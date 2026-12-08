@@ -8,6 +8,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
+import { isOccurrence } from "../services/recurring";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -31,9 +32,11 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
-  // Everyday spending only. Bills (anything that repeats) live on Budget.
+  // Money that has gone out: everyday spending and bills that have been
+  // paid, so "Spent" here is the same figure as on the Budget card. Bills
+  // still to pay live on Budget.
   const expenses = useMemo(
-    () => month.expenses.filter((tx) => !tx.recurringTransactionId),
+    () => month.expenses.filter((tx) => !isOccurrence(tx)),
     [month.expenses]
   );
   const totalExpenses = expenses.reduce(
@@ -130,7 +133,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                     transaction={transaction}
                     subtitle={
                       [
-                        transaction.description
+                        transaction.recurringTransactionId
+                          ? t("home.paid")
+                          : transaction.description
                           ? transaction.category
                           : undefined,
                         showCalories && transaction.calories

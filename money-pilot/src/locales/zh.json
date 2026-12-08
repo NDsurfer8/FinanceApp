@@ -476,7 +476,10 @@
     "filter_all": "全部",
     "unpaid": "未付",
     "all_paid": "所有账单都已支付。",
-    "none_paid": "还没有已付账单。"
+    "none_paid": "还没有已付账单。",
+    "to_pay": "待付 {{amount}}",
+    "bills_to_pay": "待付账单",
+    "all_paid_short": "全部已付"
   },
   "quick": {
     "title": "快速添加",

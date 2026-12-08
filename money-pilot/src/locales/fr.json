@@ -476,7 +476,10 @@
     "filter_all": "Toutes",
     "unpaid": "À payer",
     "all_paid": "Toutes les factures sont payées.",
-    "none_paid": "Aucune facture payée pour l’instant."
+    "none_paid": "Aucune facture payée pour l’instant.",
+    "to_pay": "{{amount}} à payer",
+    "bills_to_pay": "Factures à payer",
+    "all_paid_short": "Tout est payé"
   },
   "quick": {
     "title": "Ajout rapide",

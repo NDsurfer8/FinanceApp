@@ -476,7 +476,10 @@
     "filter_all": "All",
     "unpaid": "Unpaid",
     "all_paid": "All bills are paid.",
-    "none_paid": "No bills paid yet."
+    "none_paid": "No bills paid yet.",
+    "to_pay": "{{amount}} to pay",
+    "bills_to_pay": "Bills to pay",
+    "all_paid_short": "All paid"
   },
   "quick": {
     "title": "Quick add",

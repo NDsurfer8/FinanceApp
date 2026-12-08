@@ -476,7 +476,10 @@
     "filter_all": "すべて",
     "unpaid": "未払い",
     "all_paid": "固定費はすべて支払い済みです。",
-    "none_paid": "支払い済みのものはまだありません。"
+    "none_paid": "支払い済みのものはまだありません。",
+    "to_pay": "未払い {{amount}}",
+    "bills_to_pay": "未払いの固定費",
+    "all_paid_short": "すべて支払い済み"
   },
   "quick": {
     "title": "クイック追加",

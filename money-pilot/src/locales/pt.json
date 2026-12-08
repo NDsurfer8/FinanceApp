@@ -476,7 +476,10 @@
     "filter_all": "Todas",
     "unpaid": "A pagar",
     "all_paid": "Todas as contas estão pagas.",
-    "none_paid": "Nenhuma conta paga ainda."
+    "none_paid": "Nenhuma conta paga ainda.",
+    "to_pay": "{{amount}} a pagar",
+    "bills_to_pay": "Contas a pagar",
+    "all_paid_short": "Tudo pago"
   },
   "quick": {
     "title": "Adição rápida",

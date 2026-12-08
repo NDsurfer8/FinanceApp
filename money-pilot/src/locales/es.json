@@ -476,7 +476,10 @@
     "filter_all": "Todas",
     "unpaid": "Sin pagar",
     "all_paid": "Todas las facturas están pagadas.",
-    "none_paid": "Aún no hay facturas pagadas."
+    "none_paid": "Aún no hay facturas pagadas.",
+    "to_pay": "{{amount}} por pagar",
+    "bills_to_pay": "Facturas por pagar",
+    "all_paid_short": "Todo pagado"
   },
   "quick": {
     "title": "Añadir rápido",

@@ -476,7 +476,10 @@
     "filter_all": "Alle",
     "unpaid": "Offen",
     "all_paid": "Alle Fixkosten sind bezahlt.",
-    "none_paid": "Noch nichts bezahlt."
+    "none_paid": "Noch nichts bezahlt.",
+    "to_pay": "{{amount}} offen",
+    "bills_to_pay": "Offene Fixkosten",
+    "all_paid_short": "Alles bezahlt"
   },
   "quick": {
     "title": "Schnell hinzufügen",

@@ -46,6 +46,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     "all"
   );
   const paidCount = bills.filter(isPaid).length;
+  const allPaid = bills.length > 0 && paidCount === bills.length;
+  // Once paid, a bill counts as spent; until then it is money set aside.
+  const unpaidTotal = bills
+    .filter((tx) => !isPaid(tx))
+    .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
   const shownBills =
     billFilter === "all"
       ? bills
@@ -161,6 +166,39 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               perDay: formatCurrency(today.perDay),
             })}
           </Text>
+
+          {/* How the number is made. The three always add up to what is
+              left this month: money in, minus bills still to pay, minus
+              money already spent (everyday spending and paid bills).
+              Paying a bill moves its amount from the second to the third. */}
+          <View style={styles.breakdown}>
+            {(
+              [
+                [t("home.money_in"), totalIncome],
+                // Every bill ticked: say so instead of showing a zero.
+                allPaid
+                  ? [t("home.bills"), `✓ ${t("home.all_paid_short")}`]
+                  : [t("home.bills_to_pay"), unpaidTotal],
+                [t("budget.spent"), totalExpenses - unpaidTotal],
+              ] as [string, number | string][]
+            ).map(([label, amount]) => (
+              <View key={label} style={{ flex: 1 }}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.breakdownLabel, styles.onColor]}
+                >
+                  {label}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[styles.breakdownValue, styles.onColor]}
+                >
+                  {typeof amount === "number" ? formatCurrency(amount) : amount}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : (
         <View style={styles.card}>
@@ -244,10 +282,20 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
           {t("home.bills")}
-          {billsTotal > 0 && (
-            <Text style={styles.sectionTotal}>
+          {bills.length > 0 && (
+            <Text
+              style={[
+                styles.sectionTotal,
+                allPaid && billFilter !== "paid" && { color: colors.success },
+              ]}
+            >
               {"  "}
-              {formatCurrency(billsTotal)}
+              {/* The figure always describes the rows that are showing. */}
+              {billFilter === "paid"
+                ? formatCurrency(billsTotal - unpaidTotal)
+                : allPaid
+                ? `✓ ${t("home.all_paid_short")}`
+                : t("home.to_pay", { amount: formatCurrency(unpaidTotal) })}
             </Text>
           )}
         </Text>
@@ -507,6 +555,21 @@ const makeStyles = (colors: ThemeColors) =>
     },
     todayHero: { fontSize: 56, marginBottom: 16 },
     onColor: { color: "#ffffff" },
+    breakdown: {
+      flexDirection: "row",
+      gap: 12,
+      marginTop: 18,
+      paddingTop: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: "rgba(255,255,255,0.35)",
+    },
+    breakdownLabel: { fontSize: 12, fontWeight: "500", opacity: 0.8 },
+    breakdownValue: {
+      fontSize: 16,
+      fontWeight: "700",
+      marginTop: 2,
+      fontVariant: ["tabular-nums"],
+    },
     categoryName: {
       flex: 1,
       fontSize: 16,
