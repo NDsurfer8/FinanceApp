@@ -464,7 +464,10 @@
     "repeats_monthly": "Wiederholt sich monatlich",
     "stop_repeating": "Nicht mehr wiederholen",
     "calories_label": "Kalorien",
-    "deleted": "Gelöscht"
+    "deleted": "Gelöscht",
+    "show_all": "Alle Kategorien anzeigen",
+    "show_fewer": "Weniger anzeigen",
+    "delete_category_note": "Die Ausgaben werden nach Sonstiges verschoben."
   },
   "quick": {
     "title": "Schnell hinzufügen",

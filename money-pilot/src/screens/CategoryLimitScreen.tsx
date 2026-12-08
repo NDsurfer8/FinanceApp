@@ -6,12 +6,18 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
+import { useData } from "../contexts/DataContext";
 import {
   BudgetCategory,
   getUserBudgetCategories,
   saveBudgetCategories,
+  updateRecurringTransaction,
+  updateTransaction,
 } from "../services/userData";
-import { categoryLabel, isDefaultCategory } from "../utils/categories";
+import { categoryLabel } from "../utils/categories";
+
+// Expenses with no other home land here, so this one cannot be deleted.
+const FALLBACK_CATEGORY = "Other Expenses";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 interface CategoryLimitScreenProps {
@@ -52,6 +58,13 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
   );
   const [name, setName] = useState(params.name || "");
   const [limit, setLimit] = useState("");
+  const [busy, setBusy] = useState(false);
+  const {
+    transactions,
+    recurringTransactions,
+    refreshTransactions,
+    refreshRecurringTransactions,
+  } = useData();
 
   const selected = categories.find((category) => category.id === selectedId);
   const isEditing = !!params.categoryId;
@@ -76,14 +89,48 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
     });
   }, [navigation, isEditing, name, t]);
 
-  const persist = async (next: BudgetCategory[]) => {
+  // Entries remember their category by name, so renaming or deleting a
+  // category has to carry its entries along.
+  const moveEntries = async (category: BudgetCategory, to: string) => {
     if (!user?.uid) return;
+    const uid = user.uid;
+    const from = new Set([category.name, categoryLabel(category.name, t)]);
+    if (from.has(to) && from.size === 1) return;
+    const matches = (item: any) =>
+      item?.id &&
+      item.type === "expense" &&
+      from.has(item.category) &&
+      item.category !== to;
+
+    const entries = transactions.filter(matches);
+    const templates = recurringTransactions.filter(matches);
+    if (entries.length === 0 && templates.length === 0) return;
+
+    await Promise.all([
+      ...entries.map((entry) =>
+        updateTransaction({ ...entry, category: to, userId: uid })
+      ),
+      ...templates.map((template) =>
+        updateRecurringTransaction({ ...template, category: to, userId: uid })
+      ),
+    ]);
+    await Promise.all([refreshTransactions(), refreshRecurringTransactions()]);
+  };
+
+  const persist = async (
+    next: BudgetCategory[],
+    move?: { category: BudgetCategory; to: string }
+  ) => {
+    if (!user?.uid || busy) return;
+    setBusy(true);
     try {
+      if (move) await moveEntries(move.category, move.to);
       await saveBudgetCategories(next, user.uid);
       successFeedback();
       navigation.goBack();
     } catch (error) {
       console.error("Error saving category:", error);
+      setBusy(false);
       Alert.alert(t("common.error"), t("errors.server_error"));
     }
   };
@@ -93,14 +140,32 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
     const trimmed = name.trim();
 
     if (selected) {
-      const renamed =
-        !isDefaultCategory(selected.name) && trimmed ? trimmed : selected.name;
+      const currentLabel = categoryLabel(selected.name, t);
+      const renamed = trimmed && trimmed !== currentLabel;
+      if (renamed) {
+        const taken = categories.some(
+          (category) =>
+            category.id !== selected.id &&
+            (category.name.toLowerCase() === trimmed.toLowerCase() ||
+              categoryLabel(category.name, t).toLowerCase() ===
+                trimmed.toLowerCase())
+        );
+        if (taken) {
+          warningFeedback();
+          return;
+        }
+      }
       return persist(
         categories.map((category) =>
           category.id === selected.id
-            ? { ...category, name: renamed, monthlyLimit: amount }
+            ? {
+                ...category,
+                name: renamed ? trimmed : selected.name,
+                monthlyLimit: amount,
+              }
             : category
-        )
+        ),
+        renamed ? { category: selected, to: trimmed } : undefined
       );
     }
 
@@ -136,31 +201,38 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
     ]);
   };
 
-  const handleRemove = () => {
+  const handleRemoveLimit = () => {
     if (!selected) return;
-    if (isDefaultCategory(selected.name)) {
-      // Built-in categories stay; only the limit goes.
-      return persist(
-        categories.map((category) =>
-          category.id === selected.id
-            ? { ...category, monthlyLimit: 0 }
-            : category
-        )
-      );
-    }
-    Alert.alert(t("budget.delete_category"), selected.name, [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: () =>
-          persist(categories.filter((category) => category.id !== selected.id)),
-      },
-    ]);
+    persist(
+      categories.map((category) =>
+        category.id === selected.id ? { ...category, monthlyLimit: 0 } : category
+      )
+    );
+  };
+
+  const handleDelete = () => {
+    if (!selected) return;
+    Alert.alert(
+      `${t("budget.delete_category")}: ${categoryLabel(selected.name, t)}`,
+      t("home.delete_category_note"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: () =>
+            persist(
+              categories.filter((category) => category.id !== selected.id),
+              { category: selected, to: t("categories.other_expenses") }
+            ),
+        },
+      ]
+    );
   };
 
   const suggestions = categories.filter((category) => !category.monthlyLimit);
-  const nameLocked = !!selected && isDefaultCategory(selected.name);
+  const canDelete = !!selected && selected.name !== FALLBACK_CATEGORY;
+  const nameLocked = !!selected && !canDelete;
 
   return (
     <ScrollView
@@ -230,20 +302,34 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
         />
       </View>
 
-      <PressableScale haptic onPress={handleSave} style={styles.save}>
+      <PressableScale
+        haptic
+        disabled={busy}
+        onPress={handleSave}
+        style={[styles.save, { opacity: busy ? 0.6 : 1 }]}
+      >
         <Text style={styles.saveText}>{t("common.save")}</Text>
       </PressableScale>
 
-      {isEditing && selected && (
+      {isEditing && selected && selected.monthlyLimit > 0 && (
         <Pressable
-          onPress={handleRemove}
+          disabled={busy}
+          onPress={handleRemoveLimit}
           style={({ pressed }) => [styles.remove, pressed && { opacity: 0.5 }]}
         >
-          <Text style={styles.removeText}>
-            {isDefaultCategory(selected.name)
-              ? t("home.remove_limit")
-              : t("budget.delete_category")}
+          <Text style={[styles.removeText, { color: colors.primary }]}>
+            {t("home.remove_limit")}
           </Text>
+        </Pressable>
+      )}
+
+      {isEditing && canDelete && (
+        <Pressable
+          disabled={busy}
+          onPress={handleDelete}
+          style={({ pressed }) => [styles.remove, pressed && { opacity: 0.5 }]}
+        >
+          <Text style={styles.removeText}>{t("budget.delete_category")}</Text>
         </Pressable>
       )}
     </ScrollView>

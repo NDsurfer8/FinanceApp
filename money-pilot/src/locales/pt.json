@@ -464,7 +464,10 @@
     "repeats_monthly": "Repete todo mês",
     "stop_repeating": "Parar de repetir",
     "calories_label": "Calorias",
-    "deleted": "Excluído"
+    "deleted": "Excluído",
+    "show_all": "Mostrar todas as categorias",
+    "show_fewer": "Mostrar menos",
+    "delete_category_note": "As despesas dela serão movidas para Outros."
   },
   "quick": {
     "title": "Adição rápida",

@@ -464,7 +464,10 @@
     "repeats_monthly": "Se répète chaque mois",
     "stop_repeating": "Ne plus répéter",
     "calories_label": "Calories",
-    "deleted": "Supprimé"
+    "deleted": "Supprimé",
+    "show_all": "Afficher toutes les catégories",
+    "show_fewer": "Afficher moins",
+    "delete_category_note": "Ses dépenses seront déplacées vers Autres."
   },
   "quick": {
     "title": "Ajout rapide",

@@ -464,7 +464,10 @@
     "repeats_monthly": "每月重复",
     "stop_repeating": "停止重复",
     "calories_label": "热量",
-    "deleted": "已删除"
+    "deleted": "已删除",
+    "show_all": "显示所有类别",
+    "show_fewer": "收起",
+    "delete_category_note": "其中的支出将移至“其他”。"
   },
   "quick": {
     "title": "快速添加",

@@ -464,7 +464,10 @@
     "repeats_monthly": "हर महीने दोहराएँ",
     "stop_repeating": "दोहराना बंद करें",
     "calories_label": "कैलोरी",
-    "deleted": "हटाया गया"
+    "deleted": "हटाया गया",
+    "show_all": "सभी श्रेणियाँ दिखाएँ",
+    "show_fewer": "कम दिखाएँ",
+    "delete_category_note": "इसके खर्च “अन्य” में चले जाएँगे।"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

@@ -464,7 +464,10 @@
     "repeats_monthly": "يتكرر كل شهر",
     "stop_repeating": "إيقاف التكرار",
     "calories_label": "السعرات",
-    "deleted": "تم الحذف"
+    "deleted": "تم الحذف",
+    "show_all": "عرض كل الفئات",
+    "show_fewer": "عرض أقل",
+    "delete_category_note": "ستُنقل مصروفاتها إلى «أخرى»."
   },
   "quick": {
     "title": "إضافة سريعة",

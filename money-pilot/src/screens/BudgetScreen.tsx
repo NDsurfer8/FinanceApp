@@ -38,6 +38,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { income, expenses, totalIncome, totalExpenses } =
     useMonthData(selectedMonth);
   const [categories, setCategories] = useState<BudgetCategory[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -89,13 +90,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       rows.push({ label, color: colors.textTertiary, limit: 0, spent });
     });
 
-    return rows
-      .filter((row) => row.limit > 0 || row.spent > 0)
-      .sort(
+    return rows.sort(
         (a, b) =>
           Number(b.limit > 0) - Number(a.limit > 0) || b.spent - a.spent
       );
   }, [categories, expenses, t, colors.textTertiary]);
+
+  // Unused categories stay out of the way until asked for.
+  const activeRows = categoryRows.filter(
+    (row) => row.limit > 0 || row.spent > 0
+  );
+  const hiddenCount = categoryRows.length - activeRows.length;
+  const visibleRows = showAll ? categoryRows : activeRows;
 
   const left = totalIncome - totalExpenses;
   const isOver = left < 0;
@@ -221,12 +227,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </Pressable>
       </View>
       <View style={styles.card}>
-        {categoryRows.length === 0 ? (
+        {visibleRows.length === 0 ? (
           <Text style={[styles.emptyText, { paddingVertical: 12 }]}>
             {t("home.categories_hint")}
           </Text>
         ) : (
-          categoryRows.map((row, index) => {
+          visibleRows.map((row, index) => {
             const ratio = row.limit > 0 ? row.spent / row.limit : 0;
             const remaining = row.limit - row.spent;
             return (
@@ -240,7 +246,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 }
                 style={({ pressed }) => [
                   styles.category,
-                  index < categoryRows.length - 1 && styles.divider,
+                  index < visibleRows.length - 1 && styles.divider,
                   pressed && { opacity: 0.6 },
                 ]}
               >
@@ -288,6 +294,21 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               </Pressable>
             );
           })
+        )}
+        {hiddenCount > 0 && (
+          <Pressable
+            onPress={() => setShowAll((value) => !value)}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.showAll,
+              visibleRows.length > 0 && styles.showAllBorder,
+              pressed && { opacity: 0.5 },
+            ]}
+          >
+            <Text style={styles.linkText}>
+              {showAll ? t("home.show_fewer") : t("home.show_all")}
+            </Text>
+          </Pressable>
         )}
       </View>
     </ScrollView>
@@ -357,6 +378,11 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     categoryTop: { flexDirection: "row", alignItems: "center" },
+    showAll: { alignItems: "center", paddingVertical: 14 },
+    showAllBorder: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
     dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
     categoryName: {
       flex: 1,
