@@ -10,7 +10,8 @@
     "close": "Close",
     "on": "On",
     "off": "Off",
-    "skip": "Skip"
+    "skip": "Skip",
+    "undo": "Undo"
   },
   "auth": {
     "sign_up": "Sign Up",
@@ -462,7 +463,8 @@
     "calories_day": "About {{count}} cal from food you logged",
     "repeats_monthly": "Repeats every month",
     "stop_repeating": "Stop repeating",
-    "calories_label": "Calories"
+    "calories_label": "Calories",
+    "deleted": "Deleted"
   },
   "quick": {
     "title": "Quick add",
@@ -484,6 +486,7 @@
     "repeats_biweekly": "Every 2 weeks",
     "repeats_monthly": "Monthly",
     "estimated": "Estimated price",
-    "estimate_note": "Estimated prices are a best guess. Tap an amount to correct it."
+    "estimate_note": "Estimated prices are a best guess. Tap an amount to correct it.",
+    "free_left": "Free quick adds left this month: {{count}}"
   }
 }

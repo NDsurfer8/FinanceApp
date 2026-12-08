@@ -43,6 +43,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       key: string;
       title: string;
       items: any[];
+      total: number;
       calories: number;
     }[] = [];
 
@@ -60,10 +61,11 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 month: "short",
                 day: "numeric",
               });
-        group = { key, title, items: [], calories: 0 };
+        group = { key, title, items: [], total: 0, calories: 0 };
         groups.push(group);
       }
       group.items.push(transaction);
+      group.total += Number(transaction.amount) || 0;
       group.calories += Number(transaction.calories) || 0;
     });
 
@@ -102,7 +104,12 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         ) : (
           days.map((day) => (
             <View key={day.key}>
-              <Text style={styles.dayTitle}>{day.title}</Text>
+              <View style={styles.dayHeader}>
+                <Text style={styles.dayTitle} numberOfLines={1}>
+                  {day.title}
+                </Text>
+                <Text style={styles.dayTotal}>{formatCurrency(day.total)}</Text>
+              </View>
               {showCalories && day.calories > 0 && (
                 <Text style={styles.dayCalories}>
                   {t("home.calories_day", { count: day.calories })}
@@ -183,8 +190,20 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       textTransform: "uppercase",
       letterSpacing: 0.4,
+      flex: 1,
+    },
+    dayHeader: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      gap: 12,
       marginBottom: 8,
-      marginLeft: 6,
+      marginHorizontal: 6,
+    },
+    dayTotal: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      fontVariant: ["tabular-nums"],
     },
     dayCalories: {
       fontSize: 13,

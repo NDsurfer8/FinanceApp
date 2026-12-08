@@ -23,8 +23,6 @@ import {
   BudgetCategory,
 } from "../services/userData";
 import { billReminderService } from "../services/billReminders";
-import { useTransactionLimits } from "../hooks/useTransactionLimits";
-import { usePaywall } from "../hooks/usePaywall";
 import { removeCommas } from "../utils/formatNumber";
 import { useTransactionActions } from "../hooks/useTransactionActions";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
@@ -71,13 +69,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     editMode,
     transaction,
   } = (route.params as RouteParams) || {};
-  const {
-    canAddTransaction,
-    canAddIncomeSource,
-    getTransactionLimitInfo,
-    getIncomeSourceLimitInfo,
-  } = useTransactionLimits();
-  const { presentPaywall } = usePaywall();
 
   // Use selectedMonth if provided, otherwise use today's date
   const getInitialDate = () => {
@@ -303,48 +294,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       Alert.alert("Error", t("add_transaction.error_must_be_logged_in"));
       return;
     }
-
-    // Check transaction limits (only for new transactions, not edits)
-    // TEMPORARILY DISABLED - Commented out subscription checks for transactions
-    /*
-    if (!editMode) {
-      if (formData.type === "income") {
-        if (!canAddIncomeSource()) {
-          const limitInfo = getIncomeSourceLimitInfo();
-          // Only show upgrade alert if not unlimited (i.e., not subscribed)
-          if (!limitInfo.isUnlimited) {
-            Alert.alert(
-              "Income Source Limit Reached",
-              `You've reached your limit of ${limitInfo.limit} income source${
-                limitInfo.limit !== 1 ? "s" : ""
-              } on the free plan.\n\nUpgrade to Premium for unlimited income sources!`,
-              [
-                { text: "Cancel", style: "cancel" },
-                { text: "Upgrade to Premium", onPress: presentPaywall },
-              ]
-            );
-          }
-          return;
-        }
-      } else {
-        if (!canAddTransaction()) {
-          const limitInfo = getTransactionLimitInfo();
-          // Only show upgrade alert if not unlimited (i.e., not subscribed)
-          if (!limitInfo.isUnlimited) {
-            Alert.alert(
-              "Transaction Limit Reached",
-              `You've reached your limit of ${limitInfo.limit} transactions on the free plan.\n\nUpgrade to Premium for unlimited transactions!`,
-              [
-                { text: "Cancel", style: "cancel" },
-                { text: "Upgrade to Premium", onPress: presentPaywall },
-              ]
-            );
-          }
-          return;
-        }
-      }
-    }
-    */
 
     try {
       setLoading(true);

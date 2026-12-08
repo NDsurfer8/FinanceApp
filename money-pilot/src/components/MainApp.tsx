@@ -35,6 +35,7 @@ import { LanguageProvider } from "../contexts/LanguageContext";
 import { CurrencyProvider } from "../contexts/CurrencyContext";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
+import { ToastHost } from "./Toast";
 import { BiometricAuthOverlay } from "./BiometricAuthOverlay";
 import { HeaderButton } from "./ui/HeaderButton";
 import {
@@ -338,11 +339,11 @@ export const MainApp: React.FC = () => {
                       <RootNavigator onLogout={handleSignOut} />
                     </NavigationContainer>
                   </DataPreloader>
+                  <ToastHost />
 
                   <BiometricAuthOverlay
                     visible={showBiometricOverlay && !isBiometricAuthenticated}
                     onSuccess={unlock}
-                    onUsePasscode={unlock}
                     onCancel={handleSignOut}
                     onSignOut={handleSignOut}
                   />

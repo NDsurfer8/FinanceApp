@@ -10,7 +10,8 @@
     "close": "閉じる",
     "on": "オン",
     "off": "オフ",
-    "skip": "スキップ"
+    "skip": "スキップ",
+    "undo": "元に戻す"
   },
   "auth": {
     "email": "メール",
@@ -462,7 +463,8 @@
     "calories_day": "記録した食べ物は約 {{count}} kcal",
     "repeats_monthly": "毎月繰り返す",
     "stop_repeating": "繰り返しを停止",
-    "calories_label": "カロリー"
+    "calories_label": "カロリー",
+    "deleted": "削除しました"
   },
   "quick": {
     "title": "クイック追加",
@@ -484,6 +486,7 @@
     "repeats_biweekly": "2週間ごと",
     "repeats_monthly": "毎月",
     "estimated": "推定価格",
-    "estimate_note": "推定価格は目安です。金額をタップして修正できます。"
+    "estimate_note": "推定価格は目安です。金額をタップして修正できます。",
+    "free_left": "今月の無料クイック追加の残り：{{count}}"
   }
 }

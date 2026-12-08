@@ -10,7 +10,8 @@
     "close": "Fermer",
     "on": "Activé",
     "off": "Désactivé",
-    "skip": "Ignorer"
+    "skip": "Ignorer",
+    "undo": "Annuler"
   },
   "auth": {
     "email": "E-mail",
@@ -462,7 +463,8 @@
     "calories_day": "Environ {{count}} cal dans les aliments enregistrés",
     "repeats_monthly": "Se répète chaque mois",
     "stop_repeating": "Ne plus répéter",
-    "calories_label": "Calories"
+    "calories_label": "Calories",
+    "deleted": "Supprimé"
   },
   "quick": {
     "title": "Ajout rapide",
@@ -484,6 +486,7 @@
     "repeats_biweekly": "Toutes les 2 semaines",
     "repeats_monthly": "Chaque mois",
     "estimated": "Prix estimé",
-    "estimate_note": "Les prix estimés sont approximatifs. Touchez un montant pour le corriger."
+    "estimate_note": "Les prix estimés sont approximatifs. Touchez un montant pour le corriger.",
+    "free_left": "Ajouts rapides gratuits restants ce mois-ci : {{count}}"
   }
 }

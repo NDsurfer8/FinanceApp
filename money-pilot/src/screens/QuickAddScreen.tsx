@@ -84,6 +84,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [problem, setProblem] = useState<Problem>(null);
   const [saving, setSaving] = useState(false);
+  const [freeLeft, setFreeLeft] = useState<number | null>(null);
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
 
   useLayoutEffect(() => {
@@ -98,6 +99,19 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       )
       .catch((error) => console.error("Error loading categories:", error));
   }, [user?.uid, t]);
+
+  const premium = hasPremiumAccess();
+  useEffect(() => {
+    if (!user?.uid || premium) {
+      setFreeLeft(null);
+      return;
+    }
+    getQuickAddUsage(user.uid)
+      .then((used) =>
+        setFreeLeft(Math.max(0, FREE_QUICK_ADDS_PER_MONTH - used))
+      )
+      .catch(() => {});
+  }, [user?.uid, premium]);
 
   const incomeCategories = useMemo(
     () =>
@@ -153,6 +167,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
         return;
       }
       await recordQuickAddUse(user.uid);
+      setFreeLeft((left) => (left === null ? left : Math.max(0, left - 1)));
       tapFeedback();
       setItems(found.map((item) => ({ ...item, amountText: String(item.amount) })));
       setPhase("review");
@@ -517,6 +532,12 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
         </Pressable>
       )}
 
+      {freeLeft !== null && phase === "compose" && problem !== "limit" && (
+        <Text style={styles.freeLeft}>
+          {t("quick.free_left", { count: freeLeft })}
+        </Text>
+      )}
+
       <Text style={styles.privacy}>{t("quick.privacy_note")}</Text>
     </ScrollView>
   );
@@ -635,6 +656,12 @@ const makeStyles = (colors: ThemeColors) =>
     problemText: { fontSize: 15, lineHeight: 21, color: colors.text },
     link: { marginTop: 18, alignItems: "center", padding: 6 },
     linkText: { fontSize: 16, fontWeight: "600", color: colors.primary },
+    freeLeft: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: "center",
+      marginTop: 18,
+    },
     privacy: {
       fontSize: 12,
       lineHeight: 17,

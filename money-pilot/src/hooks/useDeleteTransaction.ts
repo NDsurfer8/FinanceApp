@@ -3,14 +3,16 @@ import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
 import { useData } from "../contexts/DataContext";
-import { removeTransaction } from "../services/userData";
+import { removeTransaction, saveTransaction } from "../services/userData";
+import { showToast } from "../components/Toast";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { successFeedback, warningFeedback } from "../utils/feedback";
 
 /**
- * Deletes a transaction from a list row. A one-off entry goes straight away;
- * a recurring one asks first, because it also removes future months.
+ * Deletes a transaction from a list row. A one-off entry goes straight away
+ * and can be brought back from the toast; a recurring one asks first, because
+ * it also removes future months.
  */
 export const useDeleteTransaction = () => {
   const { user } = useAuth();
@@ -47,7 +49,25 @@ export const useDeleteTransaction = () => {
           transactions.filter((item) => item.id !== transaction.id)
         );
         successFeedback();
-        removeTransaction(uid, transaction.id).catch(fail);
+        const removal = removeTransaction(uid, transaction.id);
+        removal.catch(fail);
+        showToast({
+          message: t("home.deleted"),
+          actionLabel: t("common.undo"),
+          onAction: async () => {
+            try {
+              // Wait for the delete so the restored copy is not removed by it.
+              await removal;
+              const { id: _id, ...entry } = transaction;
+              await saveTransaction({ ...entry, userId: uid });
+              await refreshTransactions();
+            } catch (error) {
+              console.error("Error restoring transaction:", error);
+              warningFeedback();
+              refreshTransactions().catch(() => {});
+            }
+          },
+        });
         return;
       }
 

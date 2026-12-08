@@ -10,7 +10,8 @@
     "close": "Schließen",
     "on": "An",
     "off": "Aus",
-    "skip": "Überspringen"
+    "skip": "Überspringen",
+    "undo": "Rückgängig"
   },
   "auth": {
     "email": "E-Mail",
@@ -462,7 +463,8 @@
     "calories_day": "Etwa {{count}} kcal aus erfasstem Essen",
     "repeats_monthly": "Wiederholt sich monatlich",
     "stop_repeating": "Nicht mehr wiederholen",
-    "calories_label": "Kalorien"
+    "calories_label": "Kalorien",
+    "deleted": "Gelöscht"
   },
   "quick": {
     "title": "Schnell hinzufügen",
@@ -484,6 +486,7 @@
     "repeats_biweekly": "Alle 2 Wochen",
     "repeats_monthly": "Monatlich",
     "estimated": "Geschätzter Preis",
-    "estimate_note": "Geschätzte Preise sind nur eine Annäherung. Tippe auf einen Betrag, um ihn zu korrigieren."
+    "estimate_note": "Geschätzte Preise sind nur eine Annäherung. Tippe auf einen Betrag, um ihn zu korrigieren.",
+    "free_left": "Kostenlose Schnelleinträge in diesem Monat übrig: {{count}}"
   }
 }

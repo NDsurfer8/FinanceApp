@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
-  ScrollView,
-  View,
-  TouchableOpacity,
   Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
 } from "react-native";
 import { Image } from "expo-image";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../hooks/useAuth";
 import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
@@ -18,13 +18,12 @@ import { sendEmailVerificationLink } from "../services/auth";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
-import { useTheme } from "../contexts/ThemeContext";
-import { useScrollDetection } from "../hooks/useScrollDetection";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { PressableScale } from "../components/ui/PressableScale";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { CurrencySelector } from "../components/CurrencySelector";
 import { useLanguage } from "../contexts/LanguageContext";
-import { LanguageAwareText } from "../components/LanguageAwareText";
 import { useCurrency } from "../contexts/CurrencyContext";
 
 interface SettingsScreenProps {
@@ -38,8 +37,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 }) => {
   const { user } = useAuth();
   const { currentUser, forceRefresh } = useUser();
-  const { isScrolling, handleScrollBegin, handleScrollEnd } =
-    useScrollDetection();
   const [photoKey, setPhotoKey] = useState(Date.now());
   const { presentPaywall } = usePaywall();
   const [showLanguageSelector, setShowLanguageSelector] = useState(false);
@@ -153,12 +150,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const handleLogout = async () => {
     Alert.alert(
-      "Logout",
-      "Are you sure you want to logout?",
+      t("settings.logout"),
+      undefined,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Logout",
+          text: t("settings.logout"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -175,868 +172,309 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     );
   };
 
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const isPremium = !!subscriptionStatus?.isPremium;
+  const { firstName, lastName } = formatDisplayName(currentUser?.displayName);
+  const displayName = [firstName, lastName].filter(Boolean).join(" ");
+  const languageName =
+    availableLanguages.find((lang) => lang.code === currentLanguage)
+      ?.nativeName || "English";
+
+  const linkRow = (
+    icon: keyof typeof Ionicons.glyphMap,
+    label: string,
+    onPress: () => void,
+    options: { value?: string; last?: boolean } = {}
+  ) => (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        !options.last && styles.divider,
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={colors.textSecondary} />
+      <Text style={styles.rowLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      {!!options.value && (
+        <Text style={styles.rowValue} numberOfLines={1}>
+          {options.value}
+        </Text>
+      )}
+      <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+    </Pressable>
+  );
+
+  const switchRow = (
+    icon: keyof typeof Ionicons.glyphMap,
+    label: string,
+    value: boolean,
+    onChange: () => void
+  ) => (
+    <View style={[styles.row, styles.divider]}>
+      <Ionicons name={icon} size={20} color={colors.textSecondary} />
+      <Text style={styles.rowLabel} numberOfLines={2}>
+        {label}
+      </Text>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.border, true: colors.primary }}
+      />
+    </View>
+  );
+
   return (
-    <SafeAreaView edges={["left", "right"]} style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
-        contentContainerStyle={{ padding: 16 }}
-        onScrollBeginDrag={handleScrollBegin}
-        onScrollEndDrag={handleScrollEnd}
-        onMomentumScrollBegin={handleScrollBegin}
-        onMomentumScrollEnd={handleScrollEnd}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
       >
-        {/* Enhanced User Profile */}
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: 20,
-            padding: 24,
-            shadowColor: colors.shadow,
-            shadowOpacity: 0.08,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 4,
-            marginBottom: 20,
-          }}
+        {/* Profile */}
+        <Pressable
+          onPress={() => navigation?.navigate("EditProfile")}
+          style={({ pressed }) => [styles.profile, pressed && { opacity: 0.7 }]}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              marginBottom: 20,
-            }}
-          >
-            <View
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                backgroundColor: "#6366f1",
-                alignItems: "center",
-                justifyContent: "center",
-                marginRight: 20,
-                shadowColor: "#6366f1",
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 4 },
-                elevation: 4,
-                overflow: "hidden",
-              }}
-            >
-              {currentUser?.photoURL ? (
-                <Image
-                  key={photoKey} // Force re-render when photoURL changes
-                  source={{ uri: currentUser?.photoURL }}
-                  contentFit="cover"
-                  transition={150}
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 40,
-                  }}
-                />
-              ) : (
-                <Ionicons name="person" size={36} color="white" />
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              {(() => {
-                const { firstName, lastName } = formatDisplayName(
-                  currentUser?.displayName
-                );
-                return (
-                  <>
-                    <Text
-                      style={{
-                        fontSize: 24,
-                        fontWeight: "700",
-                        color: colors.text,
-                        marginBottom: lastName ? 2 : 4,
-                        letterSpacing: -0.3,
-                      }}
-                    >
-                      {firstName}
-                    </Text>
-                    {lastName && (
-                      <Text
-                        style={{
-                          fontSize: 20,
-                          fontWeight: "600",
-                          color: colors.text,
-                          marginBottom: 4,
-                          letterSpacing: -0.3,
-                        }}
-                      >
-                        {lastName}
-                      </Text>
-                    )}
-                  </>
-                );
-              })()}
-
-              <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-                {t("settings.member_since")}{" "}
-                {currentUser?.metadata?.creationTime
-                  ? new Date(
-                      currentUser.metadata.creationTime
-                    ).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : t("settings.recently")}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={{
-                backgroundColor: colors.surface,
-                borderRadius: 16,
-                borderWidth: 1.5,
-                borderColor: colors.border,
-                alignSelf: "flex-start",
-                shadowColor: colors.shadow,
-                shadowOpacity: 0.08,
-                shadowRadius: 12,
-                shadowOffset: { width: 0, height: 6 },
-                elevation: 3,
-                minWidth: 44,
-                minHeight: 44,
-                justifyContent: "center",
-                alignItems: "center",
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-              }}
-              onPress={() => navigation.navigate("EditProfile")}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="create-outline" size={18} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Profile Stats */}
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              paddingTop: 20,
-              borderTopWidth: 1,
-              borderTopColor: "#f1f5f9",
-            }}
-          >
-            <View style={{ alignItems: "center", flex: 1 }}>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: "600",
-                  color: colors.text,
-                  marginBottom: 6,
-                  fontFamily: "System",
-                }}
-              >
-                {currentUser?.metadata?.lastSignInTime
-                  ? new Date(
-                      currentUser.metadata.lastSignInTime
-                    ).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  : "Today"}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 11,
-                  color: colors.textSecondary,
-                  fontWeight: "500",
-                  textTransform: "uppercase",
-                  letterSpacing: 1.2,
-                  opacity: 0.8,
-                }}
-              >
-                {t("settings.last_login")}
-              </Text>
-            </View>
-            <View style={{ alignItems: "center", flex: 1 }}>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: "600",
-                  color: subscriptionStatus?.isPremium
-                    ? "#10b981"
-                    : colors.text,
-                  marginBottom: 6,
-                  fontFamily: "System",
-                }}
-              >
-                {subscriptionStatus?.isPremium
-                  ? t("settings.premium")
-                  : t("settings.free")}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 11,
-                  color: colors.textSecondary,
-                  fontWeight: "500",
-                  textTransform: "uppercase",
-                  letterSpacing: 1.2,
-                  opacity: 0.8,
-                }}
-              >
-                {t("settings.plan")}
-              </Text>
-            </View>
-            <View style={{ alignItems: "center", flex: 1 }}>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: "600",
-                  color: currentUser?.emailVerified ? "#10b981" : "#ef4444",
-                  marginBottom: 6,
-                  fontFamily: "System",
-                }}
-              >
-                {currentUser?.emailVerified ? "✓" : "✗"}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 11,
-                  color: colors.textSecondary,
-                  fontWeight: "500",
-                  textTransform: "uppercase",
-                  letterSpacing: 1.2,
-                  opacity: 0.8,
-                }}
-              >
-                {t("settings.verified")}
-              </Text>
-              {!currentUser?.emailVerified && currentUser?.email && (
-                <TouchableOpacity
-                  onPress={handleEmailVerification}
-                  disabled={emailVerificationLoading}
-                  style={{
-                    marginTop: 8,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    backgroundColor: colors.primary,
-                    borderRadius: 8,
-                    opacity: emailVerificationLoading ? 0.6 : 1,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: "white",
-                      fontSize: 10,
-                      fontWeight: "600",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {t("settings.verify_email")}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </View>
-
-        {/* Premium */}
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: 16,
-            padding: 16,
-            shadowColor: colors.shadow,
-            shadowOpacity: 0.06,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 2,
-            marginBottom: 12,
-          }}
-        >
-          {/* <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              marginBottom: 8,
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: colors.text,
-              }}
-            >
-              Premium
-            </Text>
-            {subscriptionStatus?.isPremium && (
-              <Ionicons
-                name="star"
-                size={16}
-                color="#f59e0b"
-                style={{ marginLeft: 6 }}
+          <View style={styles.avatar}>
+            {currentUser?.photoURL ? (
+              <Image
+                key={photoKey}
+                source={{ uri: currentUser.photoURL }}
+                style={styles.avatarImage}
+                contentFit="cover"
+                transition={150}
               />
-            )}
-          </View> */}
-
-          {subscriptionStatus?.isPremium ? (
-            <View>
-              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-                {t("settings.premium_active_description")}
+            ) : (
+              <Text style={styles.avatarInitial}>
+                {(displayName || "U").charAt(0).toUpperCase()}
               </Text>
-              {subscriptionStatus.expirationDate && (
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: 12,
-                    marginTop: 4,
-                  }}
-                >
-                  {t("settings.renews")}{" "}
-                  {subscriptionStatus.expirationDate.toLocaleDateString()}
-                </Text>
-              )}
-            </View>
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name} numberOfLines={1}>
+              {displayName}
+            </Text>
+            {!!currentUser?.email && (
+              <Text style={styles.email} numberOfLines={1}>
+                {currentUser.email}
+              </Text>
+            )}
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={colors.textTertiary}
+          />
+        </Pressable>
+
+        {!!currentUser?.email && !currentUser.emailVerified && (
+          <Pressable
+            onPress={handleEmailVerification}
+            disabled={emailVerificationLoading}
+            style={({ pressed }) => [
+              styles.verify,
+              (pressed || emailVerificationLoading) && { opacity: 0.5 },
+            ]}
+          >
+            <Ionicons name="mail-outline" size={18} color={colors.warning} />
+            <Text style={styles.verifyText}>{t("settings.verify_email")}</Text>
+          </Pressable>
+        )}
+
+        {/* Plan */}
+        <View style={styles.plan}>
+          <View style={styles.planHeader}>
+            <Ionicons
+              name={isPremium ? "star" : "star-outline"}
+              size={20}
+              color={colors.primary}
+            />
+            <Text style={styles.planTitle}>
+              {isPremium ? t("settings.premium") : t("settings.free")}
+            </Text>
+          </View>
+          <Text style={styles.planText}>
+            {t("settings.premium_active_description")}
+          </Text>
+          {isPremium ? (
+            subscriptionStatus?.expirationDate && (
+              <Text style={styles.planMeta}>
+                {t("settings.renews")}{" "}
+                {subscriptionStatus.expirationDate.toLocaleDateString()}
+              </Text>
+            )
           ) : (
-            <View>
-              <TouchableOpacity
-                style={{
-                  backgroundColor: introOfferEligible ? "#10b981" : "#6366f1",
-                  paddingVertical: 16,
-                  paddingHorizontal: 24,
-                  borderRadius: 16,
-                  alignSelf: "flex-start",
-                  opacity: loading ? 0.6 : 1,
-                  shadowColor: introOfferEligible ? "#10b981" : "#6366f1",
-                  shadowOpacity: 0.3,
-                  shadowRadius: 12,
-                  shadowOffset: { width: 0, height: 6 },
-                  elevation: 8,
-                  borderWidth: 1,
-                  borderColor: introOfferEligible ? "#059669" : "#4f46e5",
-                  minWidth: 160,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-                onPress={handlePaywallPress}
-                disabled={loading}
-                activeOpacity={0.8}
-              >
-                {loading ? (
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Text
-                      style={{
-                        color: "white",
-                        fontWeight: "700",
-                        fontSize: 16,
-                        letterSpacing: 0.5,
-                      }}
-                    >
-                      Loading...
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Ionicons
-                      name={introOfferEligible ? "gift" : "star"}
-                      size={20}
-                      color="white"
-                      style={{ marginRight: 8 }}
-                    />
-                    <Text
-                      style={{
-                        color: "white",
-                        fontWeight: "700",
-                        fontSize: 16,
-                        letterSpacing: 0.5,
-                      }}
-                    >
-                      {t("settings.see_plans_pricing")}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
+            <PressableScale
+              haptic
+              disabled={loading}
+              onPress={handlePaywallPress}
+              style={[styles.planButton, { opacity: loading ? 0.6 : 1 }]}
+            >
+              <Ionicons
+                name={introOfferEligible ? "gift" : "star"}
+                size={18}
+                color={colors.buttonText}
+              />
+              <Text style={styles.planButtonText}>
+                {t("settings.see_plans_pricing")}
+              </Text>
+            </PressableScale>
           )}
         </View>
 
-        {/* App Settings */}
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: 16,
-            padding: 16,
-            shadowColor: colors.shadow,
-            shadowOpacity: 0.06,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 2,
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              fontWeight: "600",
-              marginBottom: 12,
-              color: colors.text,
-            }}
-          >
-            {t("settings.title")}
-          </Text>
-
-          {/* Dark Mode Toggle */}
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={handleToggleTheme}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name={isDark ? "moon" : "sunny"}
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.dark_mode")}
-              </LanguageAwareText>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  marginRight: 8,
-                  fontSize: 14,
-                }}
-              >
-                {isDark ? t("common.on") : t("common.off")}
-              </Text>
-              <View
-                style={{
-                  width: 44,
-                  height: 24,
-                  borderRadius: 12,
-                  backgroundColor: isDark ? colors.primary : colors.border,
-                  padding: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    backgroundColor: "#fff",
-                    transform: [{ translateX: isDark ? 20 : 0 }],
-                  }}
-                />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Calorie estimates for food logged with Quick add */}
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={toggleCalories}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name={"flame-outline"}
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.calories_title")}
-              </LanguageAwareText>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  marginRight: 8,
-                  fontSize: 14,
-                }}
-              >
-                {showCalories ? t("common.on") : t("common.off")}
-              </Text>
-              <View
-                style={{
-                  width: 44,
-                  height: 24,
-                  borderRadius: 12,
-                  backgroundColor: showCalories ? colors.primary : colors.border,
-                  padding: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    backgroundColor: "#fff",
-                    transform: [{ translateX: showCalories ? 20 : 0 }],
-                  }}
-                />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Language Selector */}
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={() => setShowLanguageSelector(true)}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Ionicons
-                name="language"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <Text style={[styles.settingText, { color: colors.text }]}>
-                {t("settings.language")}
-              </Text>
-            </View>
-            <View
-              style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-            >
-              <Text style={{ color: colors.textSecondary, marginRight: 8 }}>
-                {" "}
-              </Text>
-              <LanguageAwareText
-                style={{
-                  color: colors.textSecondary,
-                  marginRight: 8,
-                  fontSize: 14,
-                  flex: 1,
-                }}
-                maxLines={1}
-              >
-                {availableLanguages.find(
-                  (lang) => lang.code === currentLanguage
-                )?.nativeName || "English"}
-              </LanguageAwareText>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.textSecondary}
-              />
-            </View>
-          </TouchableOpacity>
-
-          {/* Currency Selector */}
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={() => setShowCurrencySelector(true)}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Ionicons
-                name="cash"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <Text style={[styles.settingText, { color: colors.text }]}>
-                {t("settings.currency")}
-              </Text>
-            </View>
-            <View
-              style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-            >
-              <Text style={{ color: colors.textSecondary, marginRight: 8 }}>
-                {" "}
-              </Text>
-              <LanguageAwareText
-                style={{
-                  color: colors.textSecondary,
-                  marginRight: 8,
-                  fontSize: 14,
-                  flex: 1,
-                }}
-                maxLines={1}
-              >
-                {availableCurrencies.find(
-                  (currency) => currency.code === selectedCurrency
-                )?.name || "US Dollar"}{" "}
-                ({selectedCurrency})
-              </LanguageAwareText>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.textSecondary}
-              />
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={() => navigation?.navigate("NotificationSettings")}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name="notifications"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.notifications")}
-              </LanguageAwareText>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-              style={{ flexShrink: 0 }}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={() => navigation?.navigate("PrivacySecurity")}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name="shield-checkmark"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.privacy")}
-              </LanguageAwareText>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-              style={{ flexShrink: 0 }}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={() => navigation?.navigate("HelpSupport")}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name="help-circle"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.help")}
-              </LanguageAwareText>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-              style={{ flexShrink: 0 }}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={() => navigation?.navigate("About")}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name="information-circle"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.about")}
-              </LanguageAwareText>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-              style={{ flexShrink: 0 }}
-            />
-          </TouchableOpacity>
+        {/* Preferences */}
+        <View style={styles.group}>
+          {switchRow(
+            isDark ? "moon-outline" : "sunny-outline",
+            t("settings.dark_mode"),
+            isDark,
+            handleToggleTheme
+          )}
+          {switchRow(
+            "flame-outline",
+            t("settings.calories_title"),
+            showCalories,
+            toggleCalories
+          )}
+          {linkRow(
+            "language-outline",
+            t("settings.language"),
+            () => setShowLanguageSelector(true),
+            { value: languageName }
+          )}
+          {linkRow(
+            "cash-outline",
+            t("settings.currency"),
+            () => setShowCurrencySelector(true),
+            { value: selectedCurrency, last: true }
+          )}
         </View>
 
-        {/* Logout */}
-        <TouchableOpacity
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: 16,
-            padding: 16,
-            shadowColor: colors.shadow,
-            shadowOpacity: 0.06,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 2,
-            marginBottom: 12,
-          }}
+        <View style={styles.group}>
+          {linkRow("notifications-outline", t("settings.notifications"), () =>
+            navigation?.navigate("NotificationSettings")
+          )}
+          {linkRow("lock-closed-outline", t("settings.privacy"), () =>
+            navigation?.navigate("PrivacySecurity")
+          )}
+          {linkRow("help-circle-outline", t("settings.help"), () =>
+            navigation?.navigate("HelpSupport")
+          )}
+          {linkRow(
+            "information-circle-outline",
+            t("settings.about"),
+            () => navigation?.navigate("About"),
+            { last: true }
+          )}
+        </View>
+
+        <Pressable
           onPress={handleLogout}
+          style={({ pressed }) => [styles.logout, pressed && { opacity: 0.6 }]}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons
-              name="log-out"
-              size={20}
-              color="#ef4444"
-              style={{ marginRight: 8 }}
-            />
-            <Text style={{ color: "#ef4444", fontSize: 16, fontWeight: "600" }}>
-              {t("settings.logout")}
-            </Text>
-          </View>
-        </TouchableOpacity>
+          <Text style={styles.logoutText}>{t("settings.logout")}</Text>
+        </Pressable>
       </ScrollView>
 
-      {/* Language Selector Modal */}
       <LanguageSelector
         visible={showLanguageSelector}
         onClose={() => setShowLanguageSelector(false)}
       />
-
-      {/* Currency Selector Modal */}
       <CurrencySelector
         visible={showCurrencySelector}
         onClose={() => setShowCurrencySelector(false)}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
-const styles = {
-  settingItem: {
-    flexDirection: "row" as const,
-    justifyContent: "space-between" as const,
-    alignItems: "center" as const,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f3f4f6",
-    minHeight: 60,
-  },
-  settingText: {
-    fontSize: 16,
-    color: "#374151", // This will be overridden with theme colors
-  },
-  section: {
-    marginBottom: 12,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "600" as const,
-    color: "#1f2937",
-    marginBottom: 12,
-  },
-  settingLeft: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    marginRight: 12,
-  },
-};
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: { padding: 16, paddingBottom: 48 },
+    profile: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      padding: 16,
+      marginBottom: 16,
+    },
+    avatar: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: 14,
+      overflow: "hidden",
+    },
+    avatarImage: { width: 56, height: 56 },
+    avatarInitial: { fontSize: 22, fontWeight: "700", color: colors.buttonText },
+    name: { fontSize: 18, fontWeight: "700", color: colors.text },
+    email: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+    verify: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: colors.warningLight,
+      borderRadius: 16,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      marginBottom: 16,
+    },
+    verifyText: { fontSize: 15, fontWeight: "600", color: colors.text },
+    plan: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      padding: 18,
+      marginBottom: 16,
+    },
+    planHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+    planTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+    planText: {
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.textSecondary,
+      marginTop: 6,
+    },
+    planMeta: { fontSize: 13, color: colors.textTertiary, marginTop: 8 },
+    planButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      marginTop: 14,
+      backgroundColor: colors.primary,
+      borderRadius: 16,
+      paddingVertical: 14,
+    },
+    planButtonText: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: colors.buttonText,
+    },
+    group: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      paddingHorizontal: 16,
+      marginBottom: 16,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 54,
+    },
+    divider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    rowLabel: { flex: 1, fontSize: 16, color: colors.text },
+    rowValue: { fontSize: 15, color: colors.textSecondary, maxWidth: 140 },
+    logout: { alignItems: "center", padding: 14, marginTop: 4 },
+    logoutText: { fontSize: 16, fontWeight: "600", color: colors.error },
+  });

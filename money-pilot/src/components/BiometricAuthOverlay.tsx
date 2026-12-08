@@ -69,7 +69,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
           "Biometric authentication is not available on this device.",
           [
             { text: "OK", onPress: onCancel },
-            { text: "Use Passcode", onPress: onUsePasscode },
+            { text: "Use Passcode", onPress: handleBiometricAuth },
           ]
         );
         return;
@@ -100,7 +100,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
             "Authentication Failed",
             "Multiple authentication attempts failed. Please choose an alternative method.",
             [
-              { text: "Use Passcode", onPress: onUsePasscode },
+              { text: "Use Passcode", onPress: handleBiometricAuth },
               { text: "Sign Out", onPress: onSignOut, style: "destructive" },
               { text: "Cancel", onPress: onCancel },
             ]
@@ -112,7 +112,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
             result.error || "Please try again or use your device passcode.",
             [
               { text: "Try Again", onPress: handleBiometricAuth },
-              { text: "Use Passcode", onPress: onUsePasscode },
+              { text: "Use Passcode", onPress: handleBiometricAuth },
               { text: "Cancel", onPress: onCancel },
             ]
           );
@@ -139,7 +139,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
           "Authentication Error",
           "An error occurred during authentication. Please choose an alternative method.",
           [
-            { text: "Use Passcode", onPress: onUsePasscode },
+            { text: "Use Passcode", onPress: handleBiometricAuth },
             { text: "Sign Out", onPress: onSignOut, style: "destructive" },
             { text: "Cancel", onPress: onCancel },
           ]

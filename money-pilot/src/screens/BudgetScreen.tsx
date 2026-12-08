@@ -5,6 +5,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
+import { ProgressBar } from "../components/ui/ProgressBar";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useAuth } from "../hooks/useAuth";
@@ -139,19 +140,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           {formatCurrency(Math.abs(left))}
         </Text>
 
-        <View style={styles.track}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${(isOver ? 1 : spentRatio) * 100}%`,
-                backgroundColor: isOver
-                  ? colors.error
-                  : barColor(spentRatio),
-              },
-            ]}
-          />
-        </View>
+        <ProgressBar
+          ratio={isOver ? 1 : spentRatio}
+          color={isOver ? colors.error : barColor(spentRatio)}
+          trackColor={colors.surfaceSecondary}
+        />
 
         <View style={styles.totals}>
           <View style={{ flex: 1 }}>
@@ -270,17 +263,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 </View>
                 {row.limit > 0 && (
                   <>
-                    <View style={[styles.track, { marginTop: 10 }]}>
-                      <View
-                        style={[
-                          styles.fill,
-                          {
-                            width: `${Math.min(ratio, 1) * 100}%`,
-                            backgroundColor: barColor(ratio),
-                          },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar
+                      ratio={ratio}
+                      color={barColor(ratio)}
+                      trackColor={colors.surfaceSecondary}
+                      style={{ marginTop: 10 }}
+                    />
                     <Text
                       style={[
                         styles.categoryNote,
@@ -325,13 +313,6 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 14,
       fontVariant: ["tabular-nums"],
     },
-    track: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: colors.surfaceSecondary,
-      overflow: "hidden",
-    },
-    fill: { height: 8, borderRadius: 4 },
     totals: { flexDirection: "row", marginTop: 16, marginBottom: 10 },
     total: {
       fontSize: 18,

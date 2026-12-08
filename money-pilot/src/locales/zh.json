@@ -10,7 +10,8 @@
     "close": "关闭",
     "on": "开启",
     "off": "关闭",
-    "skip": "跳过"
+    "skip": "跳过",
+    "undo": "撤销"
   },
   "auth": {
     "email": "邮箱",
@@ -462,7 +463,8 @@
     "calories_day": "记录的食物约 {{count}} 千卡",
     "repeats_monthly": "每月重复",
     "stop_repeating": "停止重复",
-    "calories_label": "热量"
+    "calories_label": "热量",
+    "deleted": "已删除"
   },
   "quick": {
     "title": "快速添加",
@@ -484,6 +486,7 @@
     "repeats_biweekly": "每两周",
     "repeats_monthly": "每月",
     "estimated": "估算价格",
-    "estimate_note": "估算价格仅供参考。点按金额即可修改。"
+    "estimate_note": "估算价格仅供参考。点按金额即可修改。",
+    "free_left": "本月剩余免费快速添加次数：{{count}}"
   }
 }
