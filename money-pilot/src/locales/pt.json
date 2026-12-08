@@ -461,8 +461,8 @@
   "quick": {
     "title": "Adição rápida",
     "placeholder": "Café 4,50, gasolina 40, aluguel 1200 todo mês",
-    "hint": "Escreva do jeito que você falaria. Dá para adicionar vários de uma vez.",
-    "scan_receipt": "Escanear recibo",
+    "hint": "Escreva do jeito que você falaria, ou tire uma foto do recibo ou do que você comprou.",
+    "scan_receipt": "Tirar foto",
     "choose_photo": "Escolher foto",
     "reading": "Lendo…",
     "nothing_found": "Não encontrei nenhum valor. Tente de novo ou insira manualmente.",
@@ -476,6 +476,8 @@
     "upgrade": "Assinar o Premium",
     "repeats_weekly": "Semanal",
     "repeats_biweekly": "A cada 2 semanas",
-    "repeats_monthly": "Mensal"
+    "repeats_monthly": "Mensal",
+    "estimated": "Preço estimado",
+    "estimate_note": "Preços estimados são aproximados. Toque em um valor para corrigir."
   }
 }

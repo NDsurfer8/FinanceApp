@@ -461,8 +461,8 @@
   "quick": {
     "title": "Quick add",
     "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
-    "hint": "Type it the way you’d say it. You can add several at once.",
-    "scan_receipt": "Scan receipt",
+    "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
+    "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",
     "reading": "Reading…",
     "nothing_found": "I couldn’t find an amount in that. Try again or enter it manually.",
@@ -476,6 +476,8 @@
     "upgrade": "Upgrade to Premium",
     "repeats_weekly": "Weekly",
     "repeats_biweekly": "Every 2 weeks",
-    "repeats_monthly": "Monthly"
+    "repeats_monthly": "Monthly",
+    "estimated": "Estimated price",
+    "estimate_note": "Estimated prices are a best guess. Tap an amount to correct it."
   }
 }

@@ -10,6 +10,8 @@ export interface ParsedEntry {
   /** YYYY-MM-DD */
   date: string;
   repeats: "none" | "weekly" | "biweekly" | "monthly";
+  /** True when the amount is the AI's guess, not something written down. */
+  estimated?: boolean;
 }
 
 interface ParseEntryRequest {

@@ -461,8 +461,8 @@
   "quick": {
     "title": "快速添加",
     "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
-    "hint": "像说话一样输入即可，可以一次添加多笔。",
-    "scan_receipt": "扫描小票",
+    "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
+    "scan_receipt": "拍照",
     "choose_photo": "选择照片",
     "reading": "正在识别…",
     "nothing_found": "没有找到金额。请重试或手动输入。",
@@ -476,6 +476,8 @@
     "upgrade": "升级到高级版",
     "repeats_weekly": "每周",
     "repeats_biweekly": "每两周",
-    "repeats_monthly": "每月"
+    "repeats_monthly": "每月",
+    "estimated": "估算价格",
+    "estimate_note": "估算价格仅供参考。点按金额即可修改。"
   }
 }

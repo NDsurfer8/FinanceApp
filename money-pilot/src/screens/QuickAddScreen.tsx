@@ -51,6 +51,9 @@ const INCOME_CATEGORY_KEYS = [
   "other_income",
 ];
 
+/** A parsed entry plus the amount as the person may be editing it. */
+type ReviewItem = ParsedEntry & { amountText: string };
+
 type Phase = "compose" | "reading" | "review";
 type Problem = "nothing_found" | "failed" | "limit" | "camera_denied" | null;
 
@@ -65,7 +68,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
-  const { formatCurrency, selectedCurrency } = useCurrency();
+  const { getCurrencySymbol, selectedCurrency } = useCurrency();
   const { transactions, updateTransactionsOptimistically, refreshTransactions, refreshRecurringTransactions } =
     useData();
   const { hasPremiumAccess } = useSubscription();
@@ -76,7 +79,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
   const [phase, setPhase] = useState<Phase>("compose");
   const [text, setText] = useState("");
-  const [items, setItems] = useState<ParsedEntry[]>([]);
+  const [items, setItems] = useState<ReviewItem[]>([]);
   const [problem, setProblem] = useState<Problem>(null);
   const [saving, setSaving] = useState(false);
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
@@ -148,7 +151,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       }
       await recordQuickAddUse(user.uid);
       tapFeedback();
-      setItems(found);
+      setItems(found.map((item) => ({ ...item, amountText: String(item.amount) })));
       setPhase("review");
     } catch (error) {
       console.error("Quick add failed:", error);
@@ -188,12 +191,23 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
   const save = async () => {
     if (!user?.uid || saving || items.length === 0) return;
+
+    // Amounts can be edited on the review list; use what is typed there.
+    const entries = items.map((item) => ({
+      ...item,
+      amount: parseFloat(item.amountText.replace(",", ".")),
+    }));
+    if (entries.some((item) => !(item.amount > 0))) {
+      warningFeedback();
+      return;
+    }
+
     setSaving(true);
     try {
       const added: any[] = [];
       let hasRecurring = false;
 
-      for (const item of items) {
+      for (const item of entries) {
         const date = isoDateToTimestamp(item.date);
         if (item.repeats !== "none") {
           hasRecurring = true;
@@ -361,16 +375,45 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>
+                    {item.estimated && (
+                      <Text style={styles.estimate}>{t("quick.estimated")}</Text>
+                    )}
                   </View>
-                  <Text
-                    style={[
-                      styles.itemAmount,
-                      item.type === "income" && { color: colors.success },
-                    ]}
-                  >
-                    {item.type === "income" ? "+" : ""}
-                    {formatCurrency(item.amount)}
-                  </Text>
+                  <View style={styles.amountBox}>
+                    <Text
+                      style={[
+                        styles.itemAmount,
+                        item.type === "income" && { color: colors.success },
+                      ]}
+                    >
+                      {item.type === "income" ? "+" : ""}
+                      {getCurrencySymbol()}
+                    </Text>
+                    <TextInput
+                      value={item.amountText}
+                      onChangeText={(value) =>
+                        setItems((current) =>
+                          current.map((entry, i) =>
+                            i === index
+                              ? {
+                                  ...entry,
+                                  amountText: value.replace(/[^0-9.,]/g, ""),
+                                  estimated: false,
+                                }
+                              : entry
+                          )
+                        )
+                      }
+                      keyboardType="decimal-pad"
+                      selectTextOnFocus
+                      accessibilityLabel={t("transactions.amount")}
+                      style={[
+                        styles.itemAmount,
+                        styles.amountInput,
+                        item.type === "income" && { color: colors.success },
+                      ]}
+                    />
+                  </View>
                   <Pressable
                     hitSlop={10}
                     onPress={() => {
@@ -393,6 +436,10 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
               );
             })}
           </View>
+
+          {items.some((item) => item.estimated) && (
+            <Text style={styles.hint}>{t("quick.estimate_note")}</Text>
+          )}
 
           <PressableScale
             haptic
@@ -518,6 +565,20 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "700",
       color: colors.text,
       fontVariant: ["tabular-nums"],
+    },
+    amountBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 12,
+      paddingHorizontal: 10,
+    },
+    amountInput: { minWidth: 52, paddingVertical: 8, textAlign: "right" },
+    estimate: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.warning,
+      marginTop: 3,
     },
     remove: { marginLeft: 10 },
     problem: {

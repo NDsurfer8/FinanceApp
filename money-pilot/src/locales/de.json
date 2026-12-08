@@ -461,8 +461,8 @@
   "quick": {
     "title": "Schnell hinzufügen",
     "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
-    "hint": "Schreib es so, wie du es sagen würdest. Mehrere auf einmal gehen auch.",
-    "scan_receipt": "Beleg scannen",
+    "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",
+    "scan_receipt": "Foto aufnehmen",
     "choose_photo": "Foto auswählen",
     "reading": "Wird gelesen…",
     "nothing_found": "Ich habe keinen Betrag gefunden. Versuch es noch einmal oder gib es manuell ein.",
@@ -476,6 +476,8 @@
     "upgrade": "Auf Premium upgraden",
     "repeats_weekly": "Wöchentlich",
     "repeats_biweekly": "Alle 2 Wochen",
-    "repeats_monthly": "Monatlich"
+    "repeats_monthly": "Monatlich",
+    "estimated": "Geschätzter Preis",
+    "estimate_note": "Geschätzte Preise sind nur eine Annäherung. Tippe auf einen Betrag, um ihn zu korrigieren."
   }
 }
