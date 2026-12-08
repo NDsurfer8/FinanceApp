@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
+import { HeaderButton } from "../components/ui/HeaderButton";
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
@@ -49,6 +50,8 @@ interface RouteParams {
   selectedMonth?: string;
   editMode?: boolean;
   transaction?: any;
+  /** Start a new entry as a repeating one (used by "Bills"). */
+  repeats?: boolean;
   description?: string;
   amount?: string;
   category?: string;
@@ -78,7 +81,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     selectedMonth,
     editMode,
     transaction,
+    repeats,
   } = (route.params as RouteParams) || {};
+  const [showCategories, setShowCategories] = useState(false);
 
   // The repeating series this entry belongs to, if any, and the month of
   // the occurrence being edited.
@@ -109,9 +114,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         ? transaction.date
         : new Date(transaction?.date || Date.now()).getTime()
       : new Date(getInitialDate()).getTime(),
-    isRecurring: editMode
-      ? seriesContinues
-      : false,
+    isRecurring: editMode ? seriesContinues : !!repeats,
   });
 
   const formData = formState;
@@ -487,6 +490,22 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const accent = isIncome ? colors.success : colors.primary;
   const canSave = parseFloat(removeCommas(formData.amount)) > 0 && !loading;
 
+  // Save also sits in the navigation bar, so it is reachable while the
+  // keyboard covers the bottom of the sheet.
+  const saveRef = useRef(handleSave);
+  saveRef.current = handleSave;
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <HeaderButton
+          label={t("common.save")}
+          disabled={!canSave}
+          onPress={() => saveRef.current()}
+        />
+      ),
+    });
+  }, [navigation, canSave, t]);
+
   const setDate = (date?: Date) => {
     if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
   };
@@ -600,12 +619,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
-        <View
-          style={[
-            styles.row,
-            showCalories && !isIncome ? styles.divider : null,
-          ]}
-        >
+        <View style={[styles.row, styles.divider]}>
           <Text style={styles.rowLabel}>{t("home.repeats_monthly")}</Text>
           <Switch
             value={!!formData.isRecurring}
@@ -616,6 +630,33 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             trackColor={{ false: colors.border, true: colors.primary }}
           />
         </View>
+
+        {/* Category: filled in automatically, one tap to change. */}
+        <Pressable
+          onPress={() => {
+            tapFeedback();
+            setShowCategories((value) => !value);
+          }}
+          style={[
+            styles.row,
+            showCalories && !isIncome ? styles.divider : null,
+          ]}
+        >
+          <Text style={styles.rowLabel}>{t("transactions.category")}</Text>
+          <View style={styles.categoryValue}>
+            <Text style={styles.rowValue} numberOfLines={1}>
+              {formData.category ||
+                (isIncome
+                  ? t("add_transaction.income_categories.other_income")
+                  : t("categories.other_expenses"))}
+            </Text>
+            <Ionicons
+              name={showCategories ? "chevron-up" : "chevron-down"}
+              size={16}
+              color={colors.textTertiary}
+            />
+          </View>
+        </Pressable>
 
         {showCalories && !isIncome && (
           <View style={styles.row}>
@@ -632,7 +673,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         )}
       </View>
 
-      {/* Category */}
+      {showCategories && (
       <View style={styles.chips}>
         {categories.map((category) => {
           const active = formData.category === category;
@@ -645,6 +686,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   ...prev,
                   category: active ? "" : category,
                 }));
+                setShowCategories(false);
               }}
               style={[styles.chip, active && { backgroundColor: accent }]}
             >
@@ -657,6 +699,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           );
         })}
       </View>
+      )}
 
       <PressableScale
         haptic
@@ -754,6 +797,13 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     rowLabel: { fontSize: 17, color: colors.text },
+    categoryValue: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      flexShrink: 1,
+      marginLeft: 16,
+    },
     rowValue: { fontSize: 17, fontWeight: "600", color: colors.primary },
     rowValueInput: {
       fontSize: 17,

@@ -8,6 +8,7 @@ import Swipeable, {
 import { Text } from "./ui/Text";
 import { useTheme } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
+import { categoryVisual } from "../utils/categories";
 
 interface TransactionRowProps {
   transaction: any;
@@ -35,6 +36,9 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     !!transaction.recurringTransactionId ||
     String(transaction.id || "").startsWith("projected-");
   const tint = isIncome ? colors.success : colors.text;
+  const visual = isIncome
+    ? { icon: "cash" as const, color: colors.success }
+    : categoryVisual(transaction.category, t);
 
   const row = (
     <Pressable
@@ -51,12 +55,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         pressed && { opacity: 0.6 },
       ]}
     >
-      <View style={[styles.icon, { backgroundColor: colors.surfaceSecondary }]}>
-        <Ionicons
-          name={repeats ? "repeat" : isIncome ? "arrow-down" : "arrow-up"}
-          size={16}
-          color={isIncome ? colors.success : colors.textSecondary}
-        />
+      <View style={[styles.icon, { backgroundColor: `${visual.color}26` }]}>
+        <Ionicons name={visual.icon} size={18} color={visual.color} />
       </View>
       <View style={styles.text}>
         <Text
@@ -65,13 +65,20 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         >
           {transaction.description || transaction.category}
         </Text>
-        {!!subtitle && (
-          <Text
-            numberOfLines={1}
-            style={[styles.subtitle, { color: colors.textSecondary }]}
-          >
-            {subtitle}
-          </Text>
+        {(!!subtitle || repeats) && (
+          <View style={styles.subtitleRow}>
+            {repeats && (
+              <Ionicons name="repeat" size={13} color={colors.textTertiary} />
+            )}
+            {!!subtitle && (
+              <Text
+                numberOfLines={1}
+                style={[styles.subtitle, { color: colors.textSecondary }]}
+              >
+                {subtitle}
+              </Text>
+            )}
+          </View>
         )}
       </View>
       <Text style={[styles.amount, { color: tint }]}>
@@ -114,19 +121,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    minHeight: 56,
+    minHeight: 64,
   },
   icon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   text: { flex: 1, marginRight: 12 },
   title: { fontSize: 16, fontWeight: "600" },
-  subtitle: { fontSize: 13, marginTop: 2 },
+  subtitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
+  subtitle: { fontSize: 13, flexShrink: 1 },
   amount: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
   delete: {
     width: 92,

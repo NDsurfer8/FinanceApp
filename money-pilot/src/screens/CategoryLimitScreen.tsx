@@ -1,11 +1,17 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
+import { HeaderButton } from "../components/ui/HeaderButton";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
-import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import {
   BudgetCategory,
@@ -36,10 +42,7 @@ const COLORS = [
   "#FFD700",
 ];
 
-/**
- * One small form: pick (or name) a category and say how much you want to
- * spend on it each month.
- */
+/** Add, rename or delete a spending category. */
 export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
   navigation,
   route,
@@ -47,7 +50,6 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { getCurrencySymbol } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const params = (route.params || {}) as { categoryId?: string; name?: string };
@@ -57,7 +59,6 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
     params.categoryId
   );
   const [name, setName] = useState(params.name || "");
-  const [limit, setLimit] = useState("");
   const [busy, setBusy] = useState(false);
   const {
     transactions,
@@ -77,7 +78,6 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
         const current = result.find((c) => c.id === params.categoryId);
         if (current) {
           setName(categoryLabel(current.name, t));
-          if (current.monthlyLimit > 0) setLimit(String(current.monthlyLimit));
         }
       })
       .catch((error) => console.error("Error loading categories:", error));
@@ -85,9 +85,9 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: isEditing ? name || t("home.set_limit") : t("home.set_limit"),
+      title: t("transactions.category"),
     });
-  }, [navigation, isEditing, name, t]);
+  }, [navigation, t]);
 
   // Entries remember their category by name, so renaming or deleting a
   // category has to carry its entries along.
@@ -136,7 +136,6 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
   };
 
   const handleSave = () => {
-    const amount = parseFloat(limit.replace(",", ".")) || 0;
     const trimmed = name.trim();
 
     if (selected) {
@@ -161,7 +160,6 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
             ? {
                 ...category,
                 name: renamed ? trimmed : selected.name,
-                monthlyLimit: amount,
               }
             : category
         ),
@@ -181,13 +179,8 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
         categoryLabel(category.name, t).toLowerCase() === trimmed.toLowerCase()
     );
     if (existing) {
-      return persist(
-        categories.map((category) =>
-          category.id === existing.id
-            ? { ...category, monthlyLimit: amount }
-            : category
-        )
-      );
+      navigation.goBack();
+      return;
     }
 
     return persist([
@@ -195,19 +188,10 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
       {
         id: Date.now().toString(),
         name: trimmed,
-        monthlyLimit: amount,
+        monthlyLimit: 0,
         color: COLORS[categories.length % COLORS.length],
       },
     ]);
-  };
-
-  const handleRemoveLimit = () => {
-    if (!selected) return;
-    persist(
-      categories.map((category) =>
-        category.id === selected.id ? { ...category, monthlyLimit: 0 } : category
-      )
-    );
   };
 
   const handleDelete = () => {
@@ -230,7 +214,20 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
     );
   };
 
-  const suggestions = categories.filter((category) => !category.monthlyLimit);
+  const saveRef = useRef(handleSave);
+  saveRef.current = handleSave;
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <HeaderButton
+          label={t("common.save")}
+          disabled={busy}
+          onPress={() => saveRef.current()}
+        />
+      ),
+    });
+  }, [navigation, busy, t]);
+
   const canDelete = !!selected && selected.name !== FALLBACK_CATEGORY;
   const nameLocked = !!selected && !canDelete;
 
@@ -252,55 +249,10 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
         placeholder={t("budget.category_name")}
         placeholderTextColor={colors.textTertiary}
         style={[styles.input, nameLocked && { color: colors.textSecondary }]}
-        returnKeyType="next"
+        autoFocus={!isEditing}
+        returnKeyType="done"
+        onSubmitEditing={handleSave}
       />
-
-      {!isEditing && suggestions.length > 0 && (
-        <View style={styles.chips}>
-          {suggestions.map((category) => {
-            const active = category.id === selectedId;
-            return (
-              <Pressable
-                key={category.id}
-                onPress={() => {
-                  tapFeedback();
-                  setSelectedId(category.id);
-                  setName(categoryLabel(category.name, t));
-                }}
-                style={[
-                  styles.chip,
-                  active && { backgroundColor: colors.primary },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    active && { color: colors.buttonText },
-                  ]}
-                >
-                  {categoryLabel(category.name, t)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-
-      <Text style={[styles.label, { marginTop: 24 }]}>
-        {t("home.monthly_limit")}
-      </Text>
-      <View style={styles.amountRow}>
-        <Text style={styles.symbol}>{getCurrencySymbol()}</Text>
-        <TextInput
-          value={limit}
-          onChangeText={(value) => setLimit(value.replace(/[^0-9.,]/g, ""))}
-          placeholder="0"
-          placeholderTextColor={colors.textTertiary}
-          keyboardType="decimal-pad"
-          autoFocus={isEditing}
-          style={styles.amount}
-        />
-      </View>
 
       <PressableScale
         haptic
@@ -310,18 +262,6 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
       >
         <Text style={styles.saveText}>{t("common.save")}</Text>
       </PressableScale>
-
-      {isEditing && selected && selected.monthlyLimit > 0 && (
-        <Pressable
-          disabled={busy}
-          onPress={handleRemoveLimit}
-          style={({ pressed }) => [styles.remove, pressed && { opacity: 0.5 }]}
-        >
-          <Text style={[styles.removeText, { color: colors.primary }]}>
-            {t("home.remove_limit")}
-          </Text>
-        </Pressable>
-      )}
 
       {isEditing && canDelete && (
         <Pressable

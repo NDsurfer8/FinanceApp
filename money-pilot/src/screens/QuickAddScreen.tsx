@@ -326,6 +326,29 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
           />
           <Text style={styles.hint}>{t("quick.hint")}</Text>
 
+          {!text.trim() && (
+            <View style={styles.examples}>
+              {t("quick.placeholder")
+                .split(/[,،、]\s*/)
+                .filter(Boolean)
+                .map((example) => (
+                  <Pressable
+                    key={example}
+                    onPress={() => {
+                      tapFeedback();
+                      setText(example);
+                    }}
+                    style={({ pressed }) => [
+                      styles.example,
+                      pressed && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={styles.exampleText}>{example}</Text>
+                  </Pressable>
+                ))}
+            </View>
+          )}
+
           <PressableScale
             haptic
             disabled={!text.trim()}
@@ -656,6 +679,14 @@ const makeStyles = (colors: ThemeColors) =>
     problemText: { fontSize: 15, lineHeight: 21, color: colors.text },
     link: { marginTop: 18, alignItems: "center", padding: 6 },
     linkText: { fontSize: 16, fontWeight: "600", color: colors.primary },
+    examples: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+    example: {
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 16,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+    },
+    exampleText: { fontSize: 14, fontWeight: "500", color: colors.text },
     freeLeft: {
       fontSize: 13,
       color: colors.textSecondary,
