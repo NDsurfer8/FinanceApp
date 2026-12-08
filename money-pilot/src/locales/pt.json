@@ -448,7 +448,6 @@
     "add_income": "Adicionar receita",
     "add_expense": "Adicionar despesa",
     "no_income": "Adicione sua renda para ver quanto ainda pode gastar.",
-    "categories_hint": "Seus gastos aparecerão aqui por categoria.",
     "no_expenses_title": "Nenhuma despesa ainda",
     "no_expenses_hint": "Toque em + para adicionar a primeira.",
     "today": "Hoje",
@@ -459,8 +458,6 @@
     "stop_repeating": "Parar de repetir",
     "calories_label": "Calorias",
     "deleted": "Excluído",
-    "show_all": "Mostrar todas as categorias",
-    "show_fewer": "Mostrar menos",
     "delete_category_note": "As despesas dela serão movidas para Outros.",
     "delete_repeating_message": "Repete-se todos os meses. Os meses anteriores são mantidos.",
     "delete_this_month": "Somente este mês",
@@ -471,8 +468,11 @@
     "month_note": "Restam {{left}} neste mês · {{perDay}} por dia",
     "money_in": "Entradas",
     "bills": "Contas",
-    "where_it_went": "Para onde foi",
-    "bills_hint": "Adicione aluguel, assinaturas e tudo o que se repete. As contas são reservadas antes do seu valor diário."
+    "bills_hint": "Adicione aluguel, assinaturas e tudo o que se repete. As contas são reservadas antes do seu valor diário.",
+    "paid": "Pago",
+    "due": "Vence em {{date}}",
+    "marked_paid": "{{name}}: marcado como pago",
+    "category_edit_hint": "Segure uma categoria para renomear ou excluir."
   },
   "quick": {
     "title": "Adição rápida",

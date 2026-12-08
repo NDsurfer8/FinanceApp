@@ -448,7 +448,6 @@
     "add_income": "添加收入",
     "add_expense": "添加支出",
     "no_income": "添加收入后即可查看还能花多少。",
-    "categories_hint": "您的支出将按类别显示在这里。",
     "no_expenses_title": "暂无支出",
     "no_expenses_hint": "点按 + 添加第一笔。",
     "today": "今天",
@@ -459,8 +458,6 @@
     "stop_repeating": "停止重复",
     "calories_label": "热量",
     "deleted": "已删除",
-    "show_all": "显示所有类别",
-    "show_fewer": "收起",
     "delete_category_note": "其中的支出将移至“其他”。",
     "delete_repeating_message": "此项每月重复。之前的月份会保留。",
     "delete_this_month": "仅本月",
@@ -471,8 +468,11 @@
     "month_note": "本月剩余 {{left}} · 每天 {{perDay}}",
     "money_in": "收入",
     "bills": "账单",
-    "where_it_went": "钱花在哪了",
-    "bills_hint": "添加房租、订阅和其他重复支出。账单会先预留，再计算每日可花金额。"
+    "bills_hint": "添加房租、订阅和其他重复支出。账单会先预留，再计算每日可花金额。",
+    "paid": "已付",
+    "due": "{{date}} 到期",
+    "marked_paid": "{{name}} 已标记为已付",
+    "category_edit_hint": "长按类别可重命名或删除。"
   },
   "quick": {
     "title": "快速添加",

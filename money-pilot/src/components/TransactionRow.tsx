@@ -17,6 +17,9 @@ interface TransactionRowProps {
   /** When set, the row can be swiped left to reveal Delete. */
   onDelete?: () => void;
   isLast?: boolean;
+  /** For bills: shows a tick that marks the month as paid. */
+  paid?: boolean;
+  onTogglePaid?: () => void;
 }
 
 export const TransactionRow: React.FC<TransactionRowProps> = ({
@@ -25,6 +28,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   onPress,
   onDelete,
   isLast,
+  paid,
+  onTogglePaid,
 }) => {
   const { t } = useTranslation();
   const swipeable = useRef<SwipeableMethods>(null);
@@ -85,6 +90,22 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         {isIncome ? "+" : ""}
         {formatCurrency(Number(transaction.amount) || 0)}
       </Text>
+      {!!onTogglePaid && (
+        <Pressable
+          onPress={onTogglePaid}
+          hitSlop={10}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: !!paid }}
+          accessibilityLabel={t("home.paid")}
+          style={styles.check}
+        >
+          <Ionicons
+            name={paid ? "checkmark-circle" : "ellipse-outline"}
+            size={28}
+            color={paid ? colors.success : colors.textTertiary}
+          />
+        </Pressable>
+      )}
     </Pressable>
   );
 
@@ -141,6 +162,7 @@ const styles = StyleSheet.create({
   },
   subtitle: { fontSize: 13, flexShrink: 1 },
   amount: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  check: { marginLeft: 10 },
   delete: {
     width: 92,
     alignItems: "center",

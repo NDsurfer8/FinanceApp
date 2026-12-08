@@ -448,7 +448,6 @@
     "add_income": "Añadir ingreso",
     "add_expense": "Añadir gasto",
     "no_income": "Añade tus ingresos para ver cuánto te queda por gastar.",
-    "categories_hint": "Tus gastos aparecerán aquí por categoría.",
     "no_expenses_title": "Aún no hay gastos",
     "no_expenses_hint": "Toca + para añadir el primero.",
     "today": "Hoy",
@@ -459,8 +458,6 @@
     "stop_repeating": "Dejar de repetir",
     "calories_label": "Calorías",
     "deleted": "Eliminado",
-    "show_all": "Mostrar todas las categorías",
-    "show_fewer": "Mostrar menos",
     "delete_category_note": "Sus gastos pasarán a Otros.",
     "delete_repeating_message": "Se repite cada mes. Los meses anteriores se conservan.",
     "delete_this_month": "Solo este mes",
@@ -471,8 +468,11 @@
     "month_note": "Quedan {{left}} este mes · {{perDay}} al día",
     "money_in": "Ingresos",
     "bills": "Facturas",
-    "where_it_went": "En qué se fue",
-    "bills_hint": "Añade el alquiler, las suscripciones y todo lo que se repite. Las facturas se apartan antes de calcular tu cifra diaria."
+    "bills_hint": "Añade el alquiler, las suscripciones y todo lo que se repite. Las facturas se apartan antes de calcular tu cifra diaria.",
+    "paid": "Pagado",
+    "due": "Vence el {{date}}",
+    "marked_paid": "{{name}}: marcado como pagado",
+    "category_edit_hint": "Mantén pulsada una categoría para renombrarla o eliminarla."
   },
   "quick": {
     "title": "Añadir rápido",

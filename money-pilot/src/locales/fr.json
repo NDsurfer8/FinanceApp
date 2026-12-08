@@ -448,7 +448,6 @@
     "add_income": "Ajouter un revenu",
     "add_expense": "Ajouter une dépense",
     "no_income": "Ajoutez vos revenus pour voir ce qu’il vous reste à dépenser.",
-    "categories_hint": "Vos dépenses apparaîtront ici par catégorie.",
     "no_expenses_title": "Aucune dépense pour l’instant",
     "no_expenses_hint": "Touchez + pour ajouter la première.",
     "today": "Aujourd’hui",
@@ -459,8 +458,6 @@
     "stop_repeating": "Ne plus répéter",
     "calories_label": "Calories",
     "deleted": "Supprimé",
-    "show_all": "Afficher toutes les catégories",
-    "show_fewer": "Afficher moins",
     "delete_category_note": "Ses dépenses seront déplacées vers Autres.",
     "delete_repeating_message": "Se répète chaque mois. Les mois précédents sont conservés.",
     "delete_this_month": "Ce mois uniquement",
@@ -471,8 +468,11 @@
     "month_note": "{{left}} restants ce mois-ci · {{perDay}} par jour",
     "money_in": "Rentrées",
     "bills": "Factures",
-    "where_it_went": "Où c’est parti",
-    "bills_hint": "Ajoutez le loyer, les abonnements et tout ce qui se répète. Les factures sont mises de côté avant votre montant du jour."
+    "bills_hint": "Ajoutez le loyer, les abonnements et tout ce qui se répète. Les factures sont mises de côté avant votre montant du jour.",
+    "paid": "Payé",
+    "due": "Échéance : {{date}}",
+    "marked_paid": "{{name}} : marqué comme payé",
+    "category_edit_hint": "Maintenez une catégorie pour la renommer ou la supprimer."
   },
   "quick": {
     "title": "Ajout rapide",

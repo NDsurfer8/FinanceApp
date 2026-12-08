@@ -28,6 +28,8 @@ import {
   toIsoDate,
 } from "../services/aiEntry";
 import { categoryLabel } from "../utils/categories";
+import { entriesOfMonth, findBillMatch } from "../services/recurring";
+import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 interface QuickAddScreenProps {
@@ -70,7 +72,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { getCurrencySymbol, selectedCurrency } = useCurrency();
-  const { transactions, updateTransactionsOptimistically, refreshTransactions, refreshRecurringTransactions } =
+  const { transactions, recurringTransactions, updateTransactionsOptimistically, refreshTransactions, refreshRecurringTransactions } =
     useData();
   const { hasPremiumAccess } = useSubscription();
   const { presentPaywall } = usePaywall();
@@ -223,6 +225,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     setSaving(true);
     try {
       const added: any[] = [];
+      const settled: string[] = [];
       let hasRecurring = false;
 
       for (const item of entries) {
@@ -246,8 +249,19 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             );
           if (!result.success) throw new Error(result.message);
         } else {
+          // An expense that pays one of this month's bills settles that bill.
+          const bill =
+            item.type === "expense"
+              ? findBillMatch(
+                  recurringTransactions,
+                  entriesOfMonth([...transactions, ...added], date),
+                  { description: item.description, amount: item.amount, date }
+                )
+              : undefined;
+          if (bill) settled.push(bill.name);
           const transaction = {
             id: `${Date.now()}-${added.length}`,
+            ...(bill ? { recurringTransactionId: bill.id } : {}),
             description: item.description,
             amount: item.amount,
             category: item.category,
@@ -279,6 +293,11 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
       successFeedback();
       navigation.goBack();
+      if (settled.length > 0) {
+        showToast({
+          message: t("home.marked_paid", { name: settled.join(", ") }),
+        });
+      }
     } catch (error) {
       console.error("Error saving quick add:", error);
       warningFeedback();

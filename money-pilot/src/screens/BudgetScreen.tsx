@@ -1,8 +1,7 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -10,93 +9,27 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
-import { useAuth } from "../hooks/useAuth";
+import { useBillPayment } from "../hooks/useBillPayment";
 import { useMonthData } from "../hooks/useMonthData";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
-import { BudgetCategory, getUserBudgetCategories } from "../services/userData";
-import { categoryLabel, categoryVisual } from "../utils/categories";
 
 interface BudgetScreenProps {
   navigation: any;
 }
 
-interface CategoryRow {
-  id?: string;
-  label: string;
-  color: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  spent: number;
-}
-
 export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
-  const { user } = useAuth();
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const { income, expenses, totalIncome, totalExpenses } =
     useMonthData(selectedMonth);
-  const [categories, setCategories] = useState<BudgetCategory[]>([]);
-  const [showAll, setShowAll] = useState(false);
   const deleteTransaction = useDeleteTransaction();
+  const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-
-  // Limits are edited on another screen, so re-read them whenever this tab
-  // comes back into view.
-  useFocusEffect(
-    useCallback(() => {
-      if (!user?.uid) return;
-      let cancelled = false;
-      getUserBudgetCategories(user.uid)
-        .then((result) => {
-          if (!cancelled) setCategories(result);
-        })
-        .catch((error) =>
-          console.error("Error loading budget categories:", error)
-        );
-      return () => {
-        cancelled = true;
-      };
-    }, [user?.uid])
-  );
-
-  const categoryRows = useMemo<CategoryRow[]>(() => {
-    const spentByName = new Map<string, number>();
-    expenses.forEach((tx) => {
-      const name = tx.category || t("categories.other_expenses");
-      spentByName.set(name, (spentByName.get(name) || 0) + (tx.amount || 0));
-    });
-
-    const rows: CategoryRow[] = categories.map((category) => {
-      const label = categoryLabel(category.name, t);
-      let spent = spentByName.get(label) || 0;
-      spentByName.delete(label);
-      if (label !== category.name) {
-        spent += spentByName.get(category.name) || 0;
-        spentByName.delete(category.name);
-      }
-      return {
-        id: category.id,
-        label,
-        ...categoryVisual(category.name, t),
-        spent,
-      };
-    });
-
-    // Spending in a category that is not on the list yet.
-    spentByName.forEach((spent, label) => {
-      rows.push({ label, ...categoryVisual(label, t), spent });
-    });
-
-    return rows.sort((a, b) => b.spent - a.spent);
-  }, [categories, expenses, t]);
-
-  // Unused categories stay out of the way until asked for.
-  const activeRows = categoryRows.filter((row) => row.spent > 0);
-  const largestSpend = activeRows[0]?.spent || 0;
 
   // Repeating expenses are the month's bills: set aside before anything else.
   const bills = expenses.filter((tx) => tx.recurringTransactionId);
@@ -104,8 +37,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     (total, tx) => total + (Number(tx.amount) || 0),
     0
   );
-  const hiddenCount = categoryRows.length - activeRows.length;
-  const visibleRows = showAll ? categoryRows : activeRows;
 
   const left = totalIncome - totalExpenses;
   const isOver = left < 0;
@@ -323,8 +254,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               key={transaction.id || index}
               transaction={transaction}
               subtitle={
-                transaction.description ? transaction.category : undefined
+                isPaid(transaction)
+                  ? t("home.paid")
+                  : t("home.due", {
+                      date: new Date(transaction.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
               }
+              paid={isPaid(transaction)}
+              onTogglePaid={() => togglePaid(transaction)}
               isLast={index === bills.length - 1}
               onDelete={() => deleteTransaction(transaction)}
               onPress={() => editTransaction(transaction)}
@@ -333,79 +273,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         )}
       </View>
 
-      {/* Where the money went, by category */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{t("home.where_it_went")}</Text>
-        <Pressable
-          onPress={() => navigation.navigate("CategoryLimit")}
-          hitSlop={10}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
-        >
-          <Ionicons name="add" size={18} color={colors.primary} />
-          <Text style={styles.linkText}>{t("transactions.category")}</Text>
-        </Pressable>
-      </View>
-      <View style={styles.card}>
-        {visibleRows.length === 0 ? (
-          <Text style={[styles.emptyText, { paddingVertical: 12 }]}>
-            {t("home.categories_hint")}
-          </Text>
-        ) : (
-          visibleRows.map((row, index) => (
-            <Pressable
-              key={row.id || row.label}
-              onPress={() =>
-                navigation.navigate(
-                  "CategoryLimit",
-                  row.id ? { categoryId: row.id } : { name: row.label }
-                )
-              }
-              style={({ pressed }) => [
-                styles.category,
-                index < visibleRows.length - 1 && styles.divider,
-                pressed && { opacity: 0.6 },
-              ]}
-            >
-              <View style={styles.categoryTop}>
-                <View
-                  style={[styles.dot, { backgroundColor: `${row.color}26` }]}
-                >
-                  <Ionicons name={row.icon} size={16} color={row.color} />
-                </View>
-                <Text style={styles.categoryName} numberOfLines={1}>
-                  {row.label}
-                </Text>
-                <Text style={styles.categorySpent}>
-                  {formatCurrency(row.spent)}
-                </Text>
-              </View>
-              {row.spent > 0 && (
-                <ProgressBar
-                  ratio={largestSpend > 0 ? row.spent / largestSpend : 0}
-                  color={row.color}
-                  trackColor={colors.surfaceSecondary}
-                  style={{ marginTop: 10, marginLeft: 46, height: 6 }}
-                />
-              )}
-            </Pressable>
-          ))
-        )}
-        {hiddenCount > 0 && (
-          <Pressable
-            onPress={() => setShowAll((value) => !value)}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.showAll,
-              visibleRows.length > 0 && styles.showAllBorder,
-              pressed && { opacity: 0.5 },
-            ]}
-          >
-            <Text style={styles.linkText}>
-              {showAll ? t("home.show_fewer") : t("home.show_all")}
-            </Text>
-          </Pressable>
-        )}
-      </View>
     </ScrollView>
 
       {/* Logging what you spend is the one thing done every day. */}

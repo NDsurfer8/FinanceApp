@@ -30,6 +30,8 @@ import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import {
   continuesAfter,
   editedFrom,
+  entriesOfMonth,
+  findBillMatch,
   endedAfter,
   isOccurrence,
   monthKeyOf,
@@ -68,7 +70,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const { t } = useTranslation();
   const { formatCurrency, getCurrencySymbol } = useCurrency();
   const { transactions, updateDataOptimistically } = useZeroLoading();
-  const { refreshRecurringTransactions, refreshTransactions } = useData();
+  const { recurringTransactions, refreshRecurringTransactions, refreshTransactions } =
+    useData();
   const [loading, setLoading] = useState(false);
   const { findTemplate, saveTemplate } = useRecurring();
   const deleteTransaction = useDeleteTransaction();
@@ -87,7 +90,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
   // The repeating series this entry belongs to, if any, and the month of
   // the occurrence being edited.
-  const template = editMode ? findTemplate(transaction) : undefined;
+  // A bill already paid this month is an entry of its own; editing it
+  // changes that payment only, not the series.
+  const isPayment =
+    !!editMode && !!transaction?.recurringTransactionId &&
+    !isOccurrence(transaction);
+  const template =
+    editMode && !isPayment ? findTemplate(transaction) : undefined;
   const occurrenceDate = new Date(transaction?.date || Date.now());
   const occurrenceYear = occurrenceDate.getFullYear();
   const occurrenceMonth = occurrenceDate.getMonth();
@@ -124,6 +133,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   );
 
   // Load budget categories for expense categories
+  // Re-read on focus: categories can be added or renamed from this sheet.
   React.useEffect(() => {
     const loadBudgetCategories = async () => {
       if (user?.uid) {
@@ -137,7 +147,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     };
 
     loadBudgetCategories();
-  }, [user?.uid]);
+    return navigation.addListener("focus", loadBudgetCategories);
+  }, [navigation, user?.uid]);
 
   // Function to translate category names
   const translateCategoryName = (categoryName: string): string => {
@@ -392,8 +403,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         }
       } else {
         // Create transaction (regular or recurring)
+        // An expense that pays one of this month's bills settles that bill.
+        const entryDate = new Date(formData.date).getTime();
+        const bill =
+          formData.type === "expense"
+            ? findBillMatch(
+                recurringTransactions,
+                entriesOfMonth(transactions, entryDate),
+                {
+                  description: formData.description,
+                  amount: parseFloat(removeCommas(formData.amount)),
+                  date: entryDate,
+                }
+              )
+            : undefined;
         const newTransaction = {
           id: Date.now().toString(),
+          ...(bill ? { recurringTransactionId: bill.id } : {}),
           description: formData.description,
           amount: parseFloat(removeCommas(formData.amount)),
           category: formData.category,
@@ -619,7 +645,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
-        <View style={[styles.row, styles.divider]}>
+        <View
+          style={[
+            styles.row,
+            styles.divider,
+            isPayment && { display: "none" },
+          ]}
+        >
           <Text style={styles.rowLabel}>{t("home.repeats_monthly")}</Text>
           <Switch
             value={!!formData.isRecurring}
@@ -675,7 +707,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
       {showCategories && (
       <View style={styles.chips}>
-        {categories.map((category) => {
+        {categories.map((category, index) => {
           const active = formData.category === category;
           return (
             <Pressable
@@ -688,6 +720,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 }));
                 setShowCategories(false);
               }}
+              onLongPress={
+                isIncome || !budgetCategories[index]
+                  ? undefined
+                  : () => {
+                      tapFeedback();
+                      navigation.navigate("CategoryLimit", {
+                        categoryId: budgetCategories[index].id,
+                      });
+                    }
+              }
               style={[styles.chip, active && { backgroundColor: accent }]}
             >
               <Text
@@ -698,7 +740,22 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             </Pressable>
           );
         })}
+        {!isIncome && (
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              navigation.navigate("CategoryLimit");
+            }}
+            accessibilityLabel={t("budget.category_name")}
+            style={[styles.chip, styles.newChip]}
+          >
+            <Ionicons name="add" size={18} color={colors.primary} />
+          </Pressable>
+        )}
       </View>
+      )}
+      {showCategories && !isIncome && (
+        <Text style={styles.chipsHint}>{t("home.category_edit_hint")}</Text>
       )}
 
       <PressableScale
@@ -819,6 +876,13 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 18,
       paddingHorizontal: 14,
       paddingVertical: 9,
+    },
+    newChip: { paddingHorizontal: 12 },
+    chipsHint: {
+      fontSize: 13,
+      color: colors.textTertiary,
+      marginTop: 10,
+      marginLeft: 4,
     },
     chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
     save: {

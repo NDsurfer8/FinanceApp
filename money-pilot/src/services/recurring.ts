@@ -176,3 +176,77 @@ export const editedFrom = (
     ...(resume ? { endDate: null } : {}),
   };
 };
+
+const words = (value: string | undefined) =>
+  (value || "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+const sameTitle = (a: string | undefined, b: string | undefined) => {
+  const first = words(a);
+  const second = words(b);
+  if (!first.join("") || !second.join("")) return false;
+  if (first.join("").length < 3 || second.join("").length < 3) return false;
+  const within = (inner: string[], outer: string[]) =>
+    inner.every((word) => outer.includes(word));
+  return within(first, second) || within(second, first);
+};
+
+/**
+ * The unpaid bill a newly logged expense is paying, if any: one whose name
+ * matches the description, or failing that the only one with exactly the
+ * same amount. Logging "rent 1200" then settles the Rent bill instead of
+ * being counted on top of it.
+ */
+export const findBillMatch = (
+  templates: any[],
+  monthEntries: any[],
+  entry: { description?: string; amount: number; date: number }
+): any | undefined => {
+  const date = new Date(entry.date);
+  const year = date.getFullYear();
+  const monthIndex = date.getMonth();
+  const key = monthKeyOf(year, monthIndex);
+
+  const unpaid = templates
+    .filter(
+      (template) =>
+        template.type === "expense" &&
+        occursInMonth(template, year, monthIndex) &&
+        !monthEntries.some(
+          (item) => item.recurringTransactionId === template.id
+        )
+    )
+    .map((template) => {
+      const override = template.monthOverrides?.[key];
+      return {
+        template,
+        name: override?.name || template.name,
+        amount: Number(override?.amount || template.amount) || 0,
+      };
+    });
+
+  const distance = (bill: { amount: number }) =>
+    Math.abs(bill.amount - entry.amount);
+
+  const byTitle = unpaid
+    .filter((bill) => sameTitle(bill.name, entry.description))
+    .sort((a, b) => distance(a) - distance(b));
+  if (byTitle.length > 0) return byTitle[0].template;
+
+  const byAmount = unpaid.filter((bill) => distance(bill) < 0.005);
+  return byAmount.length === 1 ? byAmount[0].template : undefined;
+};
+
+/** Entries of the same calendar month as the given date. */
+export const entriesOfMonth = (entries: any[], date: number) => {
+  const target = new Date(date);
+  return entries.filter((item) => {
+    const itemDate = new Date(item.date);
+    return (
+      itemDate.getMonth() === target.getMonth() &&
+      itemDate.getFullYear() === target.getFullYear()
+    );
+  });
+};

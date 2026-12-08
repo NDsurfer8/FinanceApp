@@ -448,7 +448,6 @@
     "add_income": "収入を追加",
     "add_expense": "支出を追加",
     "no_income": "収入を追加すると、あといくら使えるかがわかります。",
-    "categories_hint": "支出がカテゴリ別にここに表示されます。",
     "no_expenses_title": "支出はまだありません",
     "no_expenses_hint": "+ をタップして最初の支出を追加しましょう。",
     "today": "今日",
@@ -459,8 +458,6 @@
     "stop_repeating": "繰り返しを停止",
     "calories_label": "カロリー",
     "deleted": "削除しました",
-    "show_all": "すべてのカテゴリを表示",
-    "show_fewer": "表示を減らす",
     "delete_category_note": "このカテゴリの支出は「その他」に移動します。",
     "delete_repeating_message": "毎月繰り返されます。過去の月はそのまま残ります。",
     "delete_this_month": "この月のみ",
@@ -471,8 +468,11 @@
     "month_note": "今月の残り {{left}} · 1日あたり {{perDay}}",
     "money_in": "収入",
     "bills": "固定費",
-    "where_it_went": "お金の使い道",
-    "bills_hint": "家賃やサブスクなど、毎月かかるものを追加しましょう。固定費は1日の金額を出す前に差し引かれます。"
+    "bills_hint": "家賃やサブスクなど、毎月かかるものを追加しましょう。固定費は1日の金額を出す前に差し引かれます。",
+    "paid": "支払い済み",
+    "due": "期日 {{date}}",
+    "marked_paid": "{{name}} を支払い済みにしました",
+    "category_edit_hint": "カテゴリを長押しすると名前の変更や削除ができます。"
   },
   "quick": {
     "title": "クイック追加",

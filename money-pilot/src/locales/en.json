@@ -448,7 +448,6 @@
     "add_income": "Add income",
     "add_expense": "Add expense",
     "no_income": "Add your income to see what's left to spend.",
-    "categories_hint": "Your spending will show up here by category.",
     "no_expenses_title": "No expenses yet",
     "no_expenses_hint": "Tap + to add your first one.",
     "today": "Today",
@@ -459,8 +458,6 @@
     "stop_repeating": "Stop repeating",
     "calories_label": "Calories",
     "deleted": "Deleted",
-    "show_all": "Show all categories",
-    "show_fewer": "Show fewer",
     "delete_category_note": "Its expenses will move to Other.",
     "delete_repeating_message": "This repeats every month. Earlier months are kept.",
     "delete_this_month": "This month only",
@@ -471,8 +468,11 @@
     "month_note": "{{left}} left this month · {{perDay}} a day",
     "money_in": "Money in",
     "bills": "Bills",
-    "where_it_went": "Where it went",
-    "bills_hint": "Add rent, subscriptions and anything else that repeats. Bills are set aside before your daily number."
+    "bills_hint": "Add rent, subscriptions and anything else that repeats. Bills are set aside before your daily number.",
+    "paid": "Paid",
+    "due": "Due {{date}}",
+    "marked_paid": "{{name}} marked as paid",
+    "category_edit_hint": "Hold a category to rename or delete it."
   },
   "quick": {
     "title": "Quick add",
