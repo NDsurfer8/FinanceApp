@@ -6,12 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/ios/icon-1024.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ndsurf888.vectorfii",
@@ -20,7 +14,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSFaceIDUsageDescription": "VectorFi uses Face ID to securely log you into your account and protect your financial information.",
-        "UIDeviceFamily": [1]
+        "UIDeviceFamily": [
+          1
+        ]
       }
     },
     "android": {
@@ -28,20 +24,31 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
-      "permissions": ["android.permission.RECORD_AUDIO"],
       "package": "com.ndsurf888.vectorfii"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0b0f14"
+          }
+        }
+      ],
       "expo-font",
       [
         "expo-image-picker",
         {
-          "photosPermission": "The app accesses your photos to create a profile picture for you.",
-          "cameraPermission": "The app accesses your camera to take a profile picture for you."
+          "photosPermission": "VectorFi uses your photos so you can add a receipt or choose a profile picture.",
+          "cameraPermission": "VectorFi uses your camera so you can scan a receipt or take a profile picture."
         }
       ],
       [

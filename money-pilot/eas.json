@@ -9,16 +9,13 @@
       "distribution": "internal",
       "ios": {
         "simulator": false
-      },
-      "node": "20.11.0"
+      }
     },
     "preview": {
-      "distribution": "internal",
-      "node": "20.11.0"
+      "distribution": "internal"
     },
     "production": {
-      "autoIncrement": true,
-      "node": "20.11.0"
+      "autoIncrement": true
     }
   },
   "submit": {

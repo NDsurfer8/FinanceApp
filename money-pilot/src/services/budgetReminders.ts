@@ -1,8 +1,6 @@
 import { notificationService } from "./notifications";
 import {
   getUserTransactions,
-  getUserBudgetSettings,
-  getUserGoals,
   getUserBudgetCategories,
   getUserRecurringTransactions,
 } from "./userData";
@@ -99,12 +97,10 @@ export class BudgetReminderService {
         return;
       }
 
-      // Get user's transactions, budget settings, goals, and recurring transactions
-      const [transactions, budgetSettings, goals, recurringTransactions] =
+      // Get user's transactions and recurring transactions
+      const [transactions, recurringTransactions] =
         await Promise.all([
           getUserTransactions(userId),
-          getUserBudgetSettings(userId),
-          getUserGoals(userId),
           getUserRecurringTransactions(userId),
         ]);
 
@@ -148,20 +144,8 @@ export class BudgetReminderService {
       const totalExpenses = individualExpenses + activeRecurringExpenses;
 
       // Calculate remaining balance like in budget summary
-      const netIncome = totalIncome - totalExpenses;
-      const savingsPercent = budgetSettings?.savingsPercentage || 20;
-      const debtPayoffPercent = budgetSettings?.debtPayoffPercentage || 5;
-      const savingsAmount = totalIncome * (savingsPercent / 100);
-
-      // Calculate total goal contributions
-      const totalGoalContributions = goals.reduce((total, goal) => {
-        return total + goal.monthlyContribution;
-      }, 0);
-
-      const debtPayoffAmount = totalIncome * (debtPayoffPercent / 100);
-      const discretionaryIncome =
-        netIncome - savingsAmount - debtPayoffAmount - totalGoalContributions;
-      const remainingBalance = discretionaryIncome;
+      // What is left this month: income minus spending.
+      const remainingBalance = totalIncome - totalExpenses;
 
       // Schedule different types of budget reminders using dynamic calculation
       await this.scheduleDynamicBudgetReminders(userId);
@@ -220,19 +204,22 @@ export class BudgetReminderService {
         nextSunday.setHours(10, 0, 0, 0);
       }
 
-      const notificationId = await notificationService.scheduleNotification({
-        id: `weekly-budget-check-${Date.now()}`,
-        title: "📊 Weekly Budget Check",
-        body: "Time to review your budget progress! See how you're doing this month.",
-        data: {
-          type: "weekly-budget-check",
-          shouldReschedule: true, // Flag to reschedule after firing
+      const notificationId = await notificationService.scheduleNotification(
+        {
+          id: `weekly-budget-check-${Date.now()}`,
+          title: "📊 Weekly Budget Check",
+          body: "Time to review your budget progress! See how you're doing this month.",
+          data: {
+            type: "weekly-budget-check",
+            shouldReschedule: true, // Flag to reschedule after firing
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: nextSunday,
+          },
         },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: nextSunday,
-        },
-      });
+        "budget-reminders"
+      );
 
       return notificationId;
     } catch (error) {
@@ -272,19 +259,22 @@ export class BudgetReminderService {
       nextWeek.setDate(nextWeek.getDate() + 7);
       nextWeek.setHours(10, 0, 0, 0);
 
-      return await notificationService.scheduleNotification({
-        id: `weekly-budget-check-${Date.now()}`,
-        title: "📊 Weekly Budget Check",
-        body: "Time to review your budget progress! See how you're doing this month.",
-        data: {
-          type: "weekly-budget-check",
-          shouldReschedule: true,
+      return await notificationService.scheduleNotification(
+        {
+          id: `weekly-budget-check-${Date.now()}`,
+          title: "📊 Weekly Budget Check",
+          body: "Time to review your budget progress! See how you're doing this month.",
+          data: {
+            type: "weekly-budget-check",
+            shouldReschedule: true,
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: nextWeek,
+          },
         },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: nextWeek,
-        },
-      });
+        "budget-reminders"
+      );
     } catch (error) {
       console.error("Error rescheduling weekly budget check:", error);
       return "";
@@ -335,23 +325,26 @@ export class BudgetReminderService {
       }
 
       // Use a consistent ID to prevent duplicates
-      await notificationService.scheduleNotification({
-        id: `category-over-budget-${userId}`,
-        title,
-        body,
-        data: {
-          type: "category-over-budget",
-          overBudgetCategories,
-          totalOverBudget,
+      await notificationService.scheduleNotification(
+        {
+          id: `category-over-budget-${userId}-${Date.now()}`,
+          title,
+          body,
+          data: {
+            type: "category-over-budget",
+            overBudgetCategories,
+            totalOverBudget,
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+            seconds: Math.max(
+              300, // Minimum 5 minute delay
+              Math.floor((tomorrow.getTime() - Date.now()) / 1000)
+            ),
+          },
         },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: Math.max(
-            300, // Minimum 5 minute delay
-            Math.floor((tomorrow.getTime() - Date.now()) / 1000)
-          ),
-        },
-      });
+        "budget-reminders"
+      );
     } catch (error) {
       console.error(
         "Error scheduling category over-budget notifications:",
@@ -419,22 +412,25 @@ export class BudgetReminderService {
       );
 
       // Schedule the single, smart reminder with dynamic calculation flag
-      await notificationService.scheduleNotification({
-        id: `budget-reminder-${reminderType}-${userId}`,
-        title: "💰 Budget Update", // Placeholder title - will be calculated at notification time
-        body: "Calculating your current budget status...", // Placeholder body - will be calculated at notification time
-        data: {
-          type: "dynamic-budget-reminder",
-          userId,
-          reminderType,
-          needsCalculation: true,
-          scheduledAt: Date.now(),
+      await notificationService.scheduleNotification(
+        {
+          id: `budget-reminder-${reminderType}-${userId}-${Date.now()}`,
+          title: "💰 Budget Update", // Placeholder title - will be calculated at notification time
+          body: "Calculating your current budget status...", // Placeholder body - will be calculated at notification time
+          data: {
+            type: "dynamic-budget-reminder",
+            userId,
+            reminderType,
+            needsCalculation: true,
+            scheduledAt: Date.now(),
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: triggerTime,
+          },
         },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: triggerTime,
-        },
-      });
+        "budget-reminders"
+      );
 
       console.log(
         `Smart budget reminder scheduled: ${reminderType} for ${triggerTime.toLocaleDateString()}`
@@ -658,11 +654,9 @@ export class BudgetReminderService {
     daysLeft: number;
   }> {
     try {
-      const [transactions, budgetSettings, goals, recurringTransactions] =
+      const [transactions, recurringTransactions] =
         await Promise.all([
           getUserTransactions(userId),
-          getUserBudgetSettings(userId),
-          getUserGoals(userId),
           getUserRecurringTransactions(userId),
         ]);
 
@@ -702,23 +696,8 @@ export class BudgetReminderService {
       const totalExpenses = individualExpenses + activeRecurringExpenses;
 
       // Calculate remaining balance like in budget summary
-      const netIncome = totalIncome - totalExpenses;
-      const savingsPercent = budgetSettings?.savingsPercentage || 20;
-      const debtPayoffPercent = budgetSettings?.debtPayoffPercentage || 5;
-      const savingsAmount = totalIncome * (savingsPercent / 100);
-
-      // Calculate total goal contributions
-      const totalGoalContributions = goals.reduce(
-        (total: number, goal: any) => {
-          return total + goal.monthlyContribution;
-        },
-        0
-      );
-
-      const debtPayoffAmount = totalIncome * (debtPayoffPercent / 100);
-      const discretionaryIncome =
-        netIncome - savingsAmount - debtPayoffAmount - totalGoalContributions;
-      const remainingBalance = discretionaryIncome;
+      // What is left this month: income minus spending.
+      const remainingBalance = totalIncome - totalExpenses;
 
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
       const daysLeft = daysInMonth - new Date().getDate();

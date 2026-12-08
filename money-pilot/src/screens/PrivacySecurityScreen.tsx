@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   Switch,
   Alert,
   StyleSheet,
   Linking,
 } from "react-native";
+import { StandardHeader } from "../components/StandardHeader";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../hooks/useAuth";
 import { auth } from "../services/firebase";
@@ -531,10 +532,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         // Clear all AsyncStorage data
         await clearAllAsyncStorage();
 
-        // Clear PlaidService state to prevent permission errors
-        const { plaidService } = await import("../services/plaid");
-        plaidService.clearState();
-
         // Finally, delete the Firebase Auth account
         await deleteUser(user);
 
@@ -636,29 +633,14 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
 
   return (
     <SafeAreaView
+      edges={["left", "right", "bottom"]}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {t("privacy_security.title")}
-            </Text>
-            <Text
-              style={[styles.subtitle, { color: colors.textSecondary }]}
-              numberOfLines={0}
-            >
-              {t("privacy_security.subtitle")}
-            </Text>
-          </View>
-        </View>
+        <StandardHeader
+          title={t("privacy_security.title")}
+          subtitle={t("privacy_security.subtitle")}
+        />
 
         {/* Security Status */}
         <View

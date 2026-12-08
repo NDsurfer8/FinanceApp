@@ -1,17 +1,18 @@
 import React, { useEffect } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   Linking,
   Alert,
-  Image,
   Platform,
   Share,
 } from "react-native";
+import { Image } from "expo-image";
+import { StandardHeader } from "../components/StandardHeader";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { useTheme } from "../contexts/ThemeContext";
@@ -219,26 +220,14 @@ https://vectorfi.ai/
 
   return (
     <SafeAreaView
+      edges={["left", "right", "bottom"]}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <View>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {t("about.title")}
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {t("about.subtitle")}
-            </Text>
-          </View>
-        </View>
+        <StandardHeader
+          title={t("about.title")}
+          subtitle={t("about.subtitle")}
+        />
 
         {/* App Info Card */}
         <View
@@ -257,7 +246,7 @@ https://vectorfi.ai/
               <Image
                 source={require("../../assets/appstore.png")}
                 style={styles.appStoreIcon}
-                resizeMode="contain"
+                contentFit="contain"
               />
             </View>
           </View>
@@ -328,30 +317,6 @@ https://vectorfi.ai/
               <Text
                 style={[styles.featureText, { color: colors.textSecondary }]}
               >
-                {t("about.feature_goal_setting")}
-              </Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_asset_debt_management")}
-              </Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_shared_finance")}
-              </Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
                 {t("about.feature_notifications")}
               </Text>
             </View>
@@ -361,14 +326,6 @@ https://vectorfi.ai/
                 style={[styles.featureText, { color: colors.textSecondary }]}
               >
                 {t("about.feature_encryption")}
-              </Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_ai_assistant")}
               </Text>
             </View>
           </View>

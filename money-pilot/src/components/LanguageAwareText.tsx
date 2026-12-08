@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, TextProps, StyleSheet } from "react-native";
+import { TextProps, StyleSheet } from "react-native";
+import { Text } from "./ui/Text";
 import { useLanguage } from "../contexts/LanguageContext";
 
 interface LanguageAwareTextProps extends TextProps {

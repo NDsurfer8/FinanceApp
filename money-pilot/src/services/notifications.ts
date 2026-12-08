@@ -27,6 +27,7 @@ export class NotificationService {
   private static instance: NotificationService;
   private expoPushToken: string | null = null;
   private badgeCount: number = 0;
+  private sentNotifications: Set<string> = new Set(); // Track sent notifications to prevent duplicates
 
   private constructor() {}
 
@@ -35,6 +36,46 @@ export class NotificationService {
       NotificationService.instance = new NotificationService();
     }
     return NotificationService.instance;
+  }
+
+  // Check if a specific notification type is enabled
+  private async isNotificationTypeEnabled(
+    notificationType: string
+  ): Promise<boolean> {
+    try {
+      const enabled = await AsyncStorage.getItem(
+        `notification_${notificationType}`
+      );
+      return enabled === "true";
+    } catch (error) {
+      console.error(`Error checking ${notificationType} permission:`, error);
+      return false;
+    }
+  }
+
+  // Check if notifications are enabled globally
+  private async areNotificationsEnabled(): Promise<boolean> {
+    try {
+      const enabled = await AsyncStorage.getItem("notifications_enabled");
+      return enabled !== "false"; // Default to true if not set
+    } catch (error) {
+      console.error("Error checking global notification permission:", error);
+      return true; // Default to true on error
+    }
+  }
+
+  // Check if notification was already sent to prevent duplicates
+  private isDuplicateNotification(notificationId: string): boolean {
+    return this.sentNotifications.has(notificationId);
+  }
+
+  // Mark notification as sent
+  private markNotificationSent(notificationId: string): void {
+    this.sentNotifications.add(notificationId);
+    // Clean up old notifications after 24 hours to prevent memory leaks
+    setTimeout(() => {
+      this.sentNotifications.delete(notificationId);
+    }, 24 * 60 * 60 * 1000);
   }
 
   // Check if app is currently active/foreground
@@ -225,7 +266,40 @@ export class NotificationService {
   }
 
   // Schedule a local notification
-  async scheduleNotification(notification: NotificationData): Promise<string> {
+  async scheduleNotification(
+    notification: NotificationData,
+    notificationType?: string
+  ): Promise<string> {
+    // Check if notifications are enabled globally
+    const notificationsEnabled = await this.areNotificationsEnabled();
+    if (!notificationsEnabled) {
+      console.warn(
+        "Notifications are disabled globally, skipping notification"
+      );
+      return "";
+    }
+
+    // Check if specific notification type is enabled (if provided)
+    if (notificationType) {
+      const typeEnabled = await this.isNotificationTypeEnabled(
+        notificationType
+      );
+      if (!typeEnabled) {
+        console.warn(
+          `Notification type ${notificationType} is disabled, skipping notification`
+        );
+        return "";
+      }
+    }
+
+    // Check for duplicate notifications
+    if (this.isDuplicateNotification(notification.id)) {
+      console.warn(
+        `Duplicate notification detected: ${notification.id}, skipping`
+      );
+      return "";
+    }
+
     const hasPermission = await this.requestPermissions();
     if (!hasPermission) {
       console.warn(
@@ -258,6 +332,9 @@ export class NotificationService {
       trigger: notification.trigger || null,
     });
 
+    // Mark notification as sent to prevent duplicates
+    this.markNotificationSent(notification.id);
+
     return notificationId;
   }
 
@@ -266,9 +343,14 @@ export class NotificationService {
     await Notifications.cancelScheduledNotificationAsync(notificationId);
   }
 
-  // Cancel all notifications
+  // Cancel all scheduled notifications
   async cancelAllNotifications(): Promise<void> {
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      console.log("All scheduled notifications cancelled");
+    } catch (error) {
+      console.error("Error cancelling all notifications:", error);
+    }
   }
 
   // Cancel notifications by type
@@ -398,171 +480,7 @@ export class NotificationService {
     });
   }
 
-  async scheduleLowBalanceAlert(
-    accountName: string,
-    currentBalance: number
-  ): Promise<string> {
-    // Check if low balance alerts are enabled before scheduling
-    const lowBalanceAlertsEnabled = await AsyncStorage.getItem(
-      `notification_low-balance-alerts`
-    );
-    const isLowBalanceAlertsEnabled = lowBalanceAlertsEnabled === "true";
 
-    if (!isLowBalanceAlertsEnabled) {
-      return ""; // Return empty string if not enabled
-    }
-
-    // Schedule for tomorrow at 9 AM to avoid immediate panic
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(9, 0, 0, 0);
-
-    return this.scheduleNotification({
-      id: `low-balance-${Date.now()}`,
-      title: "⚠️ Low Balance Alert",
-      body: `${accountName} balance is low: $${currentBalance.toFixed(2)}`,
-      data: { type: "low-balance", accountName, balance: currentBalance },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: tomorrow,
-      },
-    });
-  }
-
-  async scheduleGoalReminder(
-    goalName: string,
-    targetAmount: number,
-    currentAmount: number,
-    targetDate: Date
-  ): Promise<string[]> {
-    // Check if goal reminders are enabled before scheduling
-    const goalRemindersEnabled = await AsyncStorage.getItem(
-      `notification_goal-reminders`
-    );
-    const isGoalRemindersEnabled = goalRemindersEnabled === "true";
-
-    if (!isGoalRemindersEnabled) {
-      return []; // Return empty array if not enabled
-    }
-
-    const progress = ((currentAmount / targetAmount) * 100).toFixed(1);
-    const notificationIds: string[] = [];
-
-    // Calculate reminder dates: 1 month, 1 week, and 1 day before target
-    const oneMonthBefore = new Date(targetDate);
-    oneMonthBefore.setMonth(oneMonthBefore.getMonth() - 1);
-    oneMonthBefore.setHours(10, 0, 0, 0);
-
-    const oneWeekBefore = new Date(targetDate);
-    oneWeekBefore.setDate(oneWeekBefore.getDate() - 7);
-    oneWeekBefore.setHours(10, 0, 0, 0);
-
-    const oneDayBefore = new Date(targetDate);
-    oneDayBefore.setDate(oneDayBefore.getDate() - 1);
-    oneDayBefore.setHours(10, 0, 0, 0);
-
-    // Only schedule if the reminder dates are in the future
-    const now = new Date();
-
-    if (oneMonthBefore > now) {
-      const id = await this.scheduleNotification({
-        id: `goal-reminder-month-${Date.now()}`,
-        title: "🎯 Goal Progress Update - 1 Month Left",
-        body: `${goalName}: ${progress}% complete! You have 1 month to reach your target.`,
-        data: {
-          type: "goal-reminder",
-          goalName,
-          progress,
-          reminderType: "month",
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: oneMonthBefore,
-        },
-      });
-      notificationIds.push(id);
-    }
-
-    if (oneWeekBefore > now) {
-      const id = await this.scheduleNotification({
-        id: `goal-reminder-week-${Date.now()}`,
-        title: "🎯 Goal Progress Update - 1 Week Left",
-        body: `${goalName}: ${progress}% complete! Final push to reach your target.`,
-        data: {
-          type: "goal-reminder",
-          goalName,
-          progress,
-          reminderType: "week",
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: oneWeekBefore,
-        },
-      });
-      notificationIds.push(id);
-    }
-
-    if (oneDayBefore > now) {
-      const id = await this.scheduleNotification({
-        id: `goal-reminder-day-${Date.now()}`,
-        title: "🎯 Goal Progress Update - 1 Day Left",
-        body: `${goalName}: ${progress}% complete! Tomorrow is your target date!`,
-        data: {
-          type: "goal-reminder",
-          goalName,
-          progress,
-          reminderType: "day",
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: oneDayBefore,
-        },
-      });
-      notificationIds.push(id);
-    }
-
-    return notificationIds;
-  }
-
-  // Webhook notification methods for real-time updates
-  async notifyNewTransactions(transactionCount: number = 1): Promise<string> {
-    const notification = {
-      id: `webhook-transactions-${Date.now()}`,
-      title: "🔄 New Transactions Available",
-      body:
-        transactionCount === 1
-          ? "1 new transaction has been synced from your bank."
-          : `${transactionCount} new transactions have been synced from your bank.`,
-      data: {
-        type: "webhook-transactions",
-        timestamp: Date.now(),
-        transactionCount,
-      },
-      trigger: null, // Send immediately
-    };
-
-    // Expo automatically handles both local and push notifications
-    return this.scheduleNotificationWithPush(notification);
-  }
-
-  async notifyNewAccounts(accountCount: number): Promise<string> {
-    const notification = {
-      id: `webhook-accounts-${Date.now()}`,
-      title: "🏦 New Accounts Detected",
-      body: `${accountCount} new account${
-        accountCount !== 1 ? "s" : ""
-      } have been found in your bank connection.`,
-      data: {
-        type: "webhook-accounts",
-        accountCount,
-        timestamp: Date.now(),
-      },
-      trigger: null, // Send immediately
-    };
-
-    // Expo automatically handles both local and push notifications
-    return this.scheduleNotificationWithPush(notification);
-  }
 
   // Setup notification listeners
   setupNotificationListeners(
@@ -581,8 +499,8 @@ export class NotificationService {
       );
 
     return () => {
-      Notifications.removeNotificationSubscription(notificationListener);
-      Notifications.removeNotificationSubscription(responseListener);
+      notificationListener.remove();
+      responseListener.remove();
     };
   }
 
@@ -648,31 +566,13 @@ export class NotificationService {
       case "bill-reminder":
         // Navigate to bills/expenses screen
         break;
-      case "goal-reminder":
-        // Navigate to goals screen
-        break;
       case "weekly-report":
         // Navigate to reports screen
         break;
       case "monthly-report":
         // Navigate to reports screen
         break;
-      case "low-balance":
-        // Navigate to accounts screen
-        break;
-      case "savings-reminder":
-        // Navigate to savings/goals screen
-        break;
-      case "webhook-transactions":
-        // Navigate to bank transactions screen
-        break;
-      case "webhook-accounts":
-        // Navigate to bank transactions screen to see new accounts
-        break;
 
-      case "goal-reminder":
-        // Navigate to goals screen
-        break;
     }
   };
 }

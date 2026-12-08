@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   Linking,
@@ -11,6 +9,9 @@ import {
   Switch,
   Platform,
 } from "react-native";
+import { StandardHeader } from "../components/StandardHeader";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import * as MailComposer from "expo-mail-composer";
@@ -46,28 +47,10 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
         category: t("help_support.categories.getting_started"),
       },
       {
-        id: "2",
-        question: t("help_support.faq.generate_plans.question"),
-        answer: t("help_support.faq.generate_plans.answer"),
-        category: t("help_support.categories.ai_features"),
-      },
-      {
         id: "3",
         question: t("help_support.faq.setup_budget.question"),
         answer: t("help_support.faq.setup_budget.answer"),
         category: t("help_support.categories.budgeting"),
-      },
-      {
-        id: "4",
-        question: t("help_support.faq.share_finances.question"),
-        answer: t("help_support.faq.share_finances.answer"),
-        category: t("help_support.categories.shared_finance"),
-      },
-      {
-        id: "5",
-        question: t("help_support.faq.set_goals.question"),
-        answer: t("help_support.faq.set_goals.answer"),
-        category: t("help_support.categories.goals"),
       },
       {
         id: "6",
@@ -342,10 +325,6 @@ ${user?.displayName || "VectorFi User"}`,
           return "rocket";
         case "Budgeting":
           return "wallet";
-        case "Shared Finance":
-          return "people";
-        case "Goals":
-          return "flag";
         case "Security":
           return "shield-checkmark";
         case "Data Management":
@@ -354,8 +333,6 @@ ${user?.displayName || "VectorFi User"}`,
           return "settings";
         case "Account":
           return "person";
-        case "AI Features":
-          return "sparkles";
         default:
           return "help-circle";
       }
@@ -370,10 +347,6 @@ ${user?.displayName || "VectorFi User"}`,
           return "#6366f1";
         case "Budgeting":
           return "#10b981";
-        case "Shared Finance":
-          return "#f59e0b";
-        case "Goals":
-          return "#ef4444";
         case "Security":
           return "#8b5cf6";
         case "Data Management":
@@ -382,8 +355,6 @@ ${user?.displayName || "VectorFi User"}`,
           return "#6b7280";
         case "Account":
           return "#ec4899";
-        case "AI Features":
-          return "#8b5cf6";
         default:
           return "#6366f1";
       }
@@ -393,26 +364,14 @@ ${user?.displayName || "VectorFi User"}`,
 
   return (
     <SafeAreaView
+      edges={["left", "right", "bottom"]}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <View>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {t("help_support.title")}
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {t("help_support.subtitle")}
-            </Text>
-          </View>
-        </View>
+        <StandardHeader
+          title={t("help_support.title")}
+          subtitle={t("help_support.subtitle")}
+        />
 
         {/* Quick Support Options */}
         <View style={styles.section}>

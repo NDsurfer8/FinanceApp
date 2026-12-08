@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   Modal,
   StyleSheet,
   Alert,
-  ActivityIndicator,
 } from "react-native";
+import { Text } from "./ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { biometricAuthService } from "../services/biometricAuth";
@@ -302,15 +301,14 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
               onPress={handleBiometricAuth}
               disabled={isAuthenticating}
             >
-              {isAuthenticating ? (
-                <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="small" color={colors.card} />
-                </View>
-              ) : (
-                <Text style={[styles.buttonText, { color: colors.card }]}>
-                  {failureCount > 0 ? "Try Again" : "Use Face ID"}
-                </Text>
-              )}
+              <Text
+                style={[
+                  styles.buttonText,
+                  { color: colors.card, opacity: isAuthenticating ? 0.6 : 1 },
+                ]}
+              >
+                {failureCount > 0 ? "Try Again" : "Use Face ID"}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

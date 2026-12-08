@@ -1,17 +1,15 @@
 import React, { useState } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   Alert,
-  KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   Modal,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text, TextInput } from "../components/ui/Text";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -38,6 +36,7 @@ import { timestampToDateString } from "../utils/dateUtils";
 import { useTransactionActions } from "../hooks/useTransactionActions";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
+import { successFeedback } from "../utils/feedback";
 
 interface AddTransactionScreenProps {
   navigation: any;
@@ -49,7 +48,6 @@ interface RouteParams {
   selectedMonth?: string;
   editMode?: boolean;
   transaction?: any;
-  fromBankSuggestion?: boolean;
   description?: string;
   amount?: string;
   category?: string;
@@ -136,29 +134,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     originalRecurringData,
     isEditMode: editMode || false,
   });
-
-  // Handle route params for bank suggestions
-  React.useEffect(() => {
-    // Handle pre-filled data from bank suggestions
-    if (route.params?.fromBankSuggestion) {
-      setFormData((prev) => ({
-        ...prev,
-        description: route.params.description || prev.description,
-        amount: route.params.amount || prev.amount,
-        category: route.params.category || prev.category,
-        type: route.params.type || prev.type,
-        isRecurring: route.params.isRecurring || prev.isRecurring,
-        date: route.params.date
-          ? typeof route.params.date === "number"
-            ? route.params.date
-            : new Date(route.params.date).getTime()
-          : prev.date, // Use the date from bank transaction
-      }));
-
-      // Note: Bank suggestions may have biweekly/weekly frequencies, but we'll convert to monthly
-      // when saving to ensure consistent monthly display and calculations
-    }
-  }, [route.params]);
 
   // Ensure recurring status is set when transaction has recurringTransactionId
   React.useEffect(() => {
@@ -417,9 +392,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               refreshRecurringTransactions(),
             ]);
 
-            Alert.alert(t("common.success"), result.message, [
-              { text: t("common.ok"), onPress: () => navigation.goBack() },
-            ]);
+            successFeedback();
+            navigation.goBack();
           } else {
             Alert.alert("Error", result.message);
           }
@@ -467,9 +441,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             // Only refresh recurring transactions to update limits, preserve optimistic transaction updates
             await refreshRecurringTransactions();
 
-            Alert.alert(t("common.success"), result.message, [
-              { text: t("common.ok"), onPress: () => navigation.goBack() },
-            ]);
+            successFeedback();
+            navigation.goBack();
           } else {
             Alert.alert("Error", result.message);
           }
@@ -524,9 +497,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               refreshRecurringTransactions(),
             ]);
 
-            Alert.alert(t("common.success"), result.message, [
-              { text: t("common.ok"), onPress: () => navigation.goBack() },
-            ]);
+            successFeedback();
+            navigation.goBack();
           } else {
             Alert.alert("Error", result.message);
           }
@@ -551,11 +523,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // Update in database
           await updateTransaction(updatedTransaction);
 
-          Alert.alert(
-            t("common.success"),
-            t("add_transaction.success_transaction_updated"),
-            [{ text: t("common.ok"), onPress: () => navigation.goBack() }]
-          );
+          successFeedback();
+          navigation.goBack();
         }
       } else if (formData.isRecurring) {
         // Use business service to create new recurring transaction
@@ -586,9 +555,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             refreshRecurringTransactions(),
           ]);
 
-          Alert.alert(t("common.success"), result.message, [
-            { text: t("common.ok"), onPress: () => navigation.goBack() },
-          ]);
+          successFeedback();
+          navigation.goBack();
         } else {
           Alert.alert("Error", result.message);
         }
@@ -637,11 +605,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           }
         }
 
-        Alert.alert(
-          t("common.success"),
-          t("add_transaction.success_transaction_saved"),
-          [{ text: t("common.ok"), onPress: () => navigation.goBack() }]
-        );
+        successFeedback();
+        navigation.goBack();
       }
     } catch (error) {
       console.error("Error saving transaction:", error);
@@ -698,9 +663,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   refreshRecurringTransactions(),
                 ]);
 
-                Alert.alert(t("common.success"), result.message, [
-                  { text: t("common.ok"), onPress: () => navigation.goBack() },
-                ]);
+                successFeedback();
+                navigation.goBack();
               } else {
                 Alert.alert("Error", result.message);
               }
@@ -784,12 +748,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                       refreshRecurringTransactions(),
                     ]);
 
-                    Alert.alert(t("common.success"), result.message, [
-                      {
-                        text: t("common.ok"),
-                        onPress: () => navigation.goBack(),
-                      },
-                    ]);
+                    successFeedback();
+                    navigation.goBack();
                   } else {
                     Alert.alert("Error", result.message);
                   }
@@ -841,16 +801,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                     refreshRecurringTransactions(),
                   ]);
 
-                  Alert.alert(
-                    t("common.success"),
-                    t("add_transaction.success_transaction_deleted"),
-                    [
-                      {
-                        text: t("common.ok"),
-                        onPress: () => navigation.goBack(),
-                      },
-                    ]
-                  );
+                  successFeedback();
+                  navigation.goBack();
                 } catch (error) {
                   console.error("Error deleting transaction:", error);
                   Alert.alert(
@@ -1192,6 +1144,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             {/* Save Button */}
             <TouchableOpacity
               style={{
+                opacity: loading ? 0.6 : 1,
                 backgroundColor: colors.primary,
                 padding: 18,
                 borderRadius: 12,
@@ -1207,13 +1160,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               onPress={handleSave}
               disabled={loading}
             >
-              {loading && (
-                <ActivityIndicator
-                  size="small"
-                  color="white"
-                  style={{ marginRight: 8 }}
-                />
-              )}
               <Text
                 style={{
                   color: "white",
@@ -1260,6 +1206,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             {canShowStopFutureButton && (
               <TouchableOpacity
                 style={{
+                  opacity: stopFutureLoading ? 0.6 : 1,
                   backgroundColor: colors.warning + "20",
                   padding: 18,
                   borderRadius: 12,
@@ -1272,13 +1219,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 onPress={handleStopFutureRecurring}
                 disabled={stopFutureLoading}
               >
-                {stopFutureLoading && (
-                  <ActivityIndicator
-                    size="small"
-                    color={colors.warning}
-                    style={{ marginRight: 8 }}
-                  />
-                )}
                 <Text
                   style={{
                     color: colors.warning,
@@ -1295,6 +1235,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             {canShowDeleteButton && (
               <TouchableOpacity
                 style={{
+                  opacity: deleteLoading ? 0.6 : 1,
                   backgroundColor: colors.error + "20",
                   padding: 18,
                   borderRadius: 12,
@@ -1307,13 +1248,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 onPress={handleDelete}
                 disabled={deleteLoading}
               >
-                {deleteLoading && (
-                  <ActivityIndicator
-                    size="small"
-                    color={colors.error}
-                    style={{ marginRight: 8 }}
-                  />
-                )}
                 <Text
                   style={{
                     color: colors.error,

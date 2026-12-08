@@ -50,11 +50,7 @@ export const PREMIUM_FEATURES = {
   CUSTOM_CATEGORIES: "custom_categories",
   PRIORITY_SUPPORT: "priority_support",
   NO_ADS: "no_ads",
-  SHARED_FINANCE: "shared_finance",
-  GOAL_TRACKING: "goal_tracking",
   BUDGET_PLANNING: "budget_planning",
-  AI_FINANCIAL_ADVISOR: "ai_financial_advisor",
-  PLAID_BANK_CONNECTION: "plaid_bank_connection",
 };
 
 export interface SubscriptionStatus {
@@ -366,11 +362,7 @@ class RevenueCatService {
         PREMIUM_FEATURES.CUSTOM_CATEGORIES,
         PREMIUM_FEATURES.PRIORITY_SUPPORT,
         PREMIUM_FEATURES.NO_ADS,
-        PREMIUM_FEATURES.SHARED_FINANCE,
-        PREMIUM_FEATURES.GOAL_TRACKING,
-        PREMIUM_FEATURES.BUDGET_PLANNING,
-        PREMIUM_FEATURES.AI_FINANCIAL_ADVISOR,
-        PREMIUM_FEATURES.PLAID_BANK_CONNECTION
+        PREMIUM_FEATURES.BUDGET_PLANNING
       );
     }
 

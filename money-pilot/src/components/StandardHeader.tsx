@@ -1,93 +1,46 @@
-import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import React, { useLayoutEffect } from "react";
+import { StyleSheet } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { Text } from "./ui/Text";
 import { useTheme } from "../contexts/ThemeContext";
 
 interface StandardHeaderProps {
   title: string;
   subtitle?: string;
+  /** Kept for existing call sites. The native header has its own back button. */
   onBack?: () => void;
-  rightComponent?: React.ReactNode;
   showBackButton?: boolean;
 }
 
+/**
+ * Puts the screen title in the native navigation bar (so it gets the system
+ * back button, swipe-back and the platform look) and renders the optional
+ * subtitle as the first line of the screen.
+ */
 export const StandardHeader: React.FC<StandardHeaderProps> = ({
   title,
   subtitle,
-  onBack,
-  rightComponent,
-  showBackButton = true,
 }) => {
+  const navigation = useNavigation();
   const { colors } = useTheme();
 
+  useLayoutEffect(() => {
+    navigation.setOptions({ title });
+  }, [navigation, title]);
+
+  if (!subtitle) return null;
+
   return (
-    <View style={styles.header}>
-      <View style={styles.leftSection}>
-        {showBackButton && onBack && (
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-        )}
-        <View style={styles.titleContainer}>
-          <Text
-            style={[styles.title, { color: colors.text }]}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
-            {title}
-          </Text>
-          {subtitle && (
-            <Text
-              style={[styles.subtitle, { color: colors.textSecondary }]}
-              numberOfLines={1}
-              ellipsizeMode="tail"
-            >
-              {subtitle}
-            </Text>
-          )}
-        </View>
-      </View>
-      {rightComponent && (
-        <View style={styles.rightSection}>{rightComponent}</View>
-      )}
-    </View>
+    <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+      {subtitle}
+    </Text>
   );
 };
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 24,
-    paddingTop: 12,
-    paddingHorizontal: 0,
-  },
-  leftSection: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    flex: 1,
-    paddingLeft: 4,
-  },
-  backButton: {
-    marginRight: 20,
-    padding: 4,
-  },
-  titleContainer: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-  },
   subtitle: {
-    fontSize: 16,
-    marginTop: 4,
-    fontWeight: "400",
-  },
-  rightSection: {
-    alignItems: "flex-end",
+    fontSize: 15,
+    lineHeight: 21,
+    marginBottom: 20,
   },
 });

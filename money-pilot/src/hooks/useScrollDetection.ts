@@ -3,7 +3,7 @@ import { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
 export const useScrollDetection = () => {
   const [isScrolling, setIsScrolling] = useState(false);
-  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleScrollBegin = useCallback(() => {
     setIsScrolling(true);

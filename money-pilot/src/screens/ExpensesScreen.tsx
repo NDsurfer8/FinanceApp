@@ -1,0 +1,215 @@
+import React, { useMemo } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import { Text } from "../components/ui/Text";
+import { PressableScale } from "../components/ui/PressableScale";
+import { MonthSwitcher } from "../components/MonthSwitcher";
+import { TransactionRow } from "../components/TransactionRow";
+import { useMonthData } from "../hooks/useMonthData";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { useCurrency } from "../contexts/CurrencyContext";
+import { useSelectedMonth } from "../contexts/SelectedMonthContext";
+
+interface ExpensesScreenProps {
+  navigation: any;
+}
+
+const dayKey = (timestamp: number) => {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+};
+
+export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
+  navigation,
+}) => {
+  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrency();
+  const { selectedMonth } = useSelectedMonth();
+  const { expenses, totalExpenses } = useMonthData(selectedMonth);
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
+  // One card per day, newest first.
+  const days = useMemo(() => {
+    const today = dayKey(Date.now());
+    const yesterday = dayKey(Date.now() - 24 * 60 * 60 * 1000);
+    const groups: { key: string; title: string; items: any[] }[] = [];
+
+    expenses.forEach((transaction) => {
+      const key = dayKey(transaction.date);
+      let group = groups[groups.length - 1];
+      if (!group || group.key !== key) {
+        const title =
+          key === today
+            ? t("home.today")
+            : key === yesterday
+            ? t("home.yesterday")
+            : new Date(transaction.date).toLocaleDateString(i18n.language, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              });
+        group = { key, title, items: [] };
+        groups.push(group);
+      }
+      group.items.push(transaction);
+    });
+
+    return groups;
+  }, [expenses, t, i18n.language]);
+
+  const addExpense = () =>
+    navigation.navigate("QuickAdd", {
+      selectedMonth: selectedMonth.getTime(),
+    });
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <MonthSwitcher />
+
+        <View style={styles.summary}>
+          <Text style={styles.caption}>{t("budget.spent")}</Text>
+          <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
+            {formatCurrency(totalExpenses)}
+          </Text>
+        </View>
+
+        {days.length === 0 ? (
+          <PressableScale haptic onPress={addExpense} style={styles.empty}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="receipt-outline" size={26} color={colors.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>{t("home.no_expenses_title")}</Text>
+            <Text style={styles.emptyText}>{t("home.no_expenses_hint")}</Text>
+          </PressableScale>
+        ) : (
+          days.map((day) => (
+            <View key={day.key}>
+              <Text style={styles.dayTitle}>{day.title}</Text>
+              <View style={styles.card}>
+                {day.items.map((transaction, index) => (
+                  <TransactionRow
+                    key={transaction.id || index}
+                    transaction={transaction}
+                    subtitle={
+                      transaction.description ? transaction.category : undefined
+                    }
+                    isLast={index === day.items.length - 1}
+                    onPress={() =>
+                      navigation.navigate("AddTransaction", {
+                        type: "expense",
+                        editMode: true,
+                        transaction,
+                      })
+                    }
+                  />
+                ))}
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      {/* The safe area here already accounts for the floating tab bar. */}
+      <SafeAreaView
+        edges={["bottom", "right"]}
+        pointerEvents="box-none"
+        style={styles.fabArea}
+      >
+        <PressableScale
+          haptic
+          scaleTo={0.92}
+          onPress={addExpense}
+          accessibilityRole="button"
+          accessibilityLabel={t("home.add_expense")}
+          style={styles.fab}
+        >
+          <Ionicons name="add" size={32} color={colors.buttonText} />
+        </PressableScale>
+      </SafeAreaView>
+    </View>
+  );
+};
+
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: { padding: 16, paddingBottom: 120 },
+    summary: { paddingHorizontal: 4, marginBottom: 20 },
+    caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
+    hero: {
+      fontSize: 44,
+      fontWeight: "800",
+      color: colors.text,
+      marginTop: 2,
+      fontVariant: ["tabular-nums"],
+    },
+    dayTitle: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+      marginBottom: 8,
+      marginLeft: 6,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      paddingHorizontal: 18,
+      paddingVertical: 4,
+      marginBottom: 20,
+    },
+    empty: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      padding: 28,
+      alignItems: "center",
+    },
+    emptyIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+      marginBottom: 14,
+    },
+    emptyTitle: { fontSize: 18, fontWeight: "700", color: colors.text },
+    emptyText: {
+      fontSize: 15,
+      color: colors.textSecondary,
+      marginTop: 6,
+      textAlign: "center",
+    },
+    fabArea: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: "flex-end",
+      alignItems: "flex-end",
+    },
+    fab: {
+      width: 62,
+      height: 62,
+      borderRadius: 31,
+      marginRight: 20,
+      marginBottom: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.25,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 6,
+    },
+  });

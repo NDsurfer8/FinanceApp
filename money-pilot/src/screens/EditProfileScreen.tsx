@@ -1,16 +1,15 @@
 import React, { useState, useRef } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
-  TextInput,
   Alert,
-  Image,
   Platform,
-  ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
+import { StandardHeader } from "../components/StandardHeader";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../hooks/useAuth";
@@ -20,6 +19,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../services/firebase";
 import { useUser } from "../context/UserContext";
 import { useTranslation } from "react-i18next";
+import { successFeedback } from "../utils/feedback";
 
 interface EditProfileScreenProps {
   navigation: any;
@@ -177,16 +177,8 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                       displayName: displayName.trim(),
                       photoURL: photoURL, // Keep existing photo
                     });
-                    Alert.alert(
-                      t("common.success"),
-                      t("edit_profile.profile_updated_successfully"),
-                      [
-                        {
-                          text: t("common.ok"),
-                          onPress: () => navigation.goBack(),
-                        },
-                      ]
-                    );
+                    successFeedback();
+                    navigation.goBack();
                   } catch (profileError) {
                     console.error("Profile update failed:", profileError);
                     Alert.alert(
@@ -234,16 +226,8 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
       await forceRefresh();
       // User data refresh completed
 
-      Alert.alert(
-        t("common.success"),
-        t("edit_profile.profile_updated_successfully"),
-        [
-          {
-            text: t("common.ok"),
-            onPress: () => navigation.goBack(),
-          },
-        ]
-      );
+      successFeedback();
+      navigation.goBack();
     } catch (error: any) {
       console.error("Error updating profile:", error);
 
@@ -296,56 +280,18 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={["left", "right", "bottom"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            marginBottom: 32,
-            paddingTop: 8,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={{
-              marginRight: 20,
-              padding: 10,
-            }}
-          >
-            <Ionicons
-              name="arrow-back"
-              size={20}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-          <View>
-            <Text
-              style={{
-                fontSize: 26,
-                fontWeight: "700",
-                color: colors.text,
-                letterSpacing: -0.3,
-              }}
-            >
-              {t("edit_profile.title")}
-            </Text>
-            <Text
-              style={{
-                fontSize: 16,
-                color: colors.textSecondary,
-                marginTop: 4,
-                fontWeight: "400",
-              }}
-            >
-              {t("edit_profile.subtitle")}
-            </Text>
-          </View>
-        </View>
+        <StandardHeader
+          title={t("edit_profile.title")}
+          subtitle={t("edit_profile.subtitle")}
+        />
 
         {/* Profile Photo Section */}
         <View
@@ -386,6 +332,8 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                 {tempPhotoURL || photoURL ? (
                   <Image
                     source={{ uri: tempPhotoURL || photoURL }}
+                    contentFit="cover"
+                    transition={150}
                     style={{
                       width: 120,
                       height: 120,
@@ -569,6 +517,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
         <View style={{ marginTop: 20 }}>
           <TouchableOpacity
             style={{
+              opacity: loading ? 0.6 : 1,
               backgroundColor: colors.primary,
               padding: 16,
               borderRadius: 8,
@@ -579,13 +528,6 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
             onPress={handleSave}
             disabled={loading}
           >
-            {loading && (
-              <ActivityIndicator
-                size="small"
-                color="white"
-                style={{ marginRight: 8 }}
-              />
-            )}
             <Text
               style={{
                 color: "white",

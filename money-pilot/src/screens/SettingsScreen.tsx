@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   Alert,
-  Image,
-  ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -16,17 +15,10 @@ import { useAuth } from "../hooks/useAuth";
 import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
-import { PlaidLinkComponent } from "../components/PlaidLinkComponent";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
-import { plaidService, PlaidAccount } from "../services/plaid";
 import { useTheme } from "../contexts/ThemeContext";
-import { useChatbot } from "../contexts/ChatbotContext";
-import { useData } from "../contexts/DataContext";
-import { AIUsageAdminScreen } from "./AIUsageAdminScreen";
-import { FloatingAIChatbot } from "../components/FloatingAIChatbot";
 import { useScrollDetection } from "../hooks/useScrollDetection";
-import { HelpfulTooltip } from "../components/HelpfulTooltip";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { CurrencySelector } from "../components/CurrencySelector";
@@ -49,35 +41,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     useScrollDetection();
   const [photoKey, setPhotoKey] = useState(Date.now());
   const { presentPaywall } = usePaywall();
-  const [showTooltips, setShowTooltips] = useState(false);
   const [showLanguageSelector, setShowLanguageSelector] = useState(false);
   const [showCurrencySelector, setShowCurrencySelector] = useState(false);
   const { currentLanguage, availableLanguages } = useLanguage();
   const { selectedCurrency, availableCurrencies, formatCurrency } =
     useCurrency();
   const { t } = useTranslation();
-
-  // Load tooltips setting from AsyncStorage
-  useEffect(() => {
-    const loadTooltipsSetting = async () => {
-      if (!user) return;
-
-      try {
-        const saved = await AsyncStorage.getItem(`show_tooltips_${user.uid}`);
-        if (saved !== null) {
-          setShowTooltips(saved === "true");
-        } else {
-          // Default to false for new users (no tooltips)
-          setShowTooltips(false);
-        }
-      } catch (error) {
-        console.error("Error loading tooltips setting:", error);
-        setShowTooltips(false);
-      }
-    };
-
-    loadTooltipsSetting();
-  }, [user]);
 
   const handlePaywallPress = async () => {
     setLoading(true);
@@ -89,18 +58,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
   const { isDark, toggleTheme, colors } = useTheme();
-  const { isVisible: isChatbotVisible, toggleChatbot } = useChatbot();
-  const {
-    refreshBankData,
-    isBankDataLoading,
-    bankTransactions,
-    isBankConnected,
-    connectedBanks,
-  } = useData();
   const [loading, setLoading] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] =
     useState(false);
-  const [bankConnectionLoading, setBankConnectionLoading] = useState(false);
 
   // Haptic feedback wrapper functions
   const handleToggleTheme = () => {
@@ -108,67 +68,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     toggleTheme();
   };
 
-  const handleToggleChatbot = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    toggleChatbot();
-  };
-
-  const handleToggleTooltips = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newValue = !showTooltips;
-    setShowTooltips(newValue);
-
-    // Save to AsyncStorage
-    if (user) {
-      try {
-        await AsyncStorage.setItem(
-          `show_tooltips_${user.uid}`,
-          newValue.toString()
-        );
-      } catch (error) {
-        console.error("Error saving tooltips setting:", error);
-      }
-    }
-  };
-
-  // Check if user is admin (you can modify this logic as needed)
-  const isAdmin =
-    user?.email === "noahduran911@gmail.com" ||
-    user?.email === "admin@vectorfi.ai";
-
-  // Monitor bank connection status and stop loading when connected or disconnected
-  useEffect(() => {
-    if (bankConnectionLoading && isBankConnected) {
-      setBankConnectionLoading(false);
-    }
-  }, [isBankConnected, bankConnectionLoading]);
-
-  // Stop loading when bank data is loaded
-  useEffect(() => {
-    if (
-      bankConnectionLoading &&
-      !isBankDataLoading &&
-      bankTransactions.length > 0
-    ) {
-      setBankConnectionLoading(false);
-    }
-  }, [bankConnectionLoading, isBankDataLoading, bankTransactions.length]);
-
-  // Additional check to stop loading if bank is already connected on mount
-  useEffect(() => {
-    const checkAndStopLoading = async () => {
-      if (bankConnectionLoading) {
-        const connected = await plaidService.isBankConnected();
-        if (connected) {
-          setBankConnectionLoading(false);
-        }
-      }
-    };
-
-    checkAndStopLoading();
-  }, [bankConnectionLoading]);
-
-  // Function to handle email verification
   const handleEmailVerification = async () => {
     if (!currentUser?.email) {
       Alert.alert("Error", "No email address found for this account.");
@@ -222,28 +121,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   // Get introductory offer eligibility from RevenueCat
   const introOfferEligible = isEligibleForIntroOffer();
 
-  // Check bank connection status
-  useEffect(() => {
-    const checkBankConnection = async () => {
-      try {
-        const connected = await plaidService.isBankConnected();
-        // Bank connection status
-
-        // If bank is connected, stop any loading state
-        if (connected && bankConnectionLoading) {
-          // Bank is connected, clearing loading state
-          setBankConnectionLoading(false);
-        }
-
-        // Bank connection status is now managed by DataContext
-      } catch (error) {
-        console.error("Failed to check bank connection:", error);
-      }
-    };
-
-    checkBankConnection();
-  }, []);
-
   // Force re-render when photo URL changes
   useEffect(() => {
     if (currentUser?.photoURL) {
@@ -269,35 +146,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       } else {
         // Data is fresh, skipping refresh
       }
-
-      // Check bank connection status only if not already checked recently
-      const lastBankCheck = (global as any).lastBankCheckTime || 0;
-      const timeSinceLastBankCheck = Date.now() - lastBankCheck;
-      const TWO_MINUTES = 2 * 60 * 1000;
-
-      if (timeSinceLastBankCheck > TWO_MINUTES) {
-        const checkBankConnection = async () => {
-          try {
-            const connected = await plaidService.isBankConnected();
-
-            // Bank connection status is now managed by DataContext
-            (global as any).lastBankCheckTime = Date.now();
-          } catch (error) {
-            console.error("Failed to check bank connection on focus:", error);
-          }
-        };
-
-        checkBankConnection();
-      }
     }, [forceRefresh])
   );
 
   const handleLogout = async () => {
     Alert.alert(
       "Logout",
-      isBankConnected
-        ? "You will be logged out and your bank connection will be disconnected for security. You'll need to reconnect your bank when you log back in."
-        : "Are you sure you want to logout?",
+      "Are you sure you want to logout?",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -319,7 +174,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView edges={["left", "right"]} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         contentContainerStyle={{ padding: 16 }}
         onScrollBeginDrag={handleScrollBegin}
@@ -369,6 +224,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <Image
                   key={photoKey} // Force re-render when photoURL changes
                   source={{ uri: currentUser?.photoURL }}
+                  contentFit="cover"
+                  transition={150}
                   style={{
                     width: 80,
                     height: 80,
@@ -560,101 +417,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     opacity: emailVerificationLoading ? 0.6 : 1,
                   }}
                 >
-                  {emailVerificationLoading ? (
-                    <ActivityIndicator size="small" color="white" />
-                  ) : (
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: 10,
-                        fontWeight: "600",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {t("settings.verify_email")}
-                    </Text>
-                  )}
+                  <Text
+                    style={{
+                      color: "white",
+                      fontSize: 10,
+                      fontWeight: "600",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    {t("settings.verify_email")}
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
           </View>
-        </View>
-
-        {/* Data Sources */}
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: 16,
-            padding: 20,
-            shadowColor: colors.shadow,
-            shadowOpacity: 0.06,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 2,
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              fontWeight: "600",
-              marginBottom: 16,
-              color: colors.text,
-            }}
-          >
-            {t("settings.data_sources")}
-          </Text>
-          <PlaidLinkComponent
-            onSuccess={async () => {
-              // Bank connected successfully
-
-              // Bank information is now managed by DataContext
-              // Refresh bank data to load transactions
-              try {
-                await refreshBankData(true);
-              } catch (error) {
-                console.error(
-                  "Failed to refresh bank data after connection:",
-                  error
-                );
-              }
-            }}
-            onExit={() => {
-              // Plaid link exited
-              // Don't stop loading here - let it continue until connection is confirmed
-            }}
-            onLoadingChange={(loading) => {
-              setBankConnectionLoading(loading);
-            }}
-          />
-          {isBankConnected ? (
-            <View style={{ marginTop: 12 }}>
-              {connectedBanks && connectedBanks.length > 0 && (
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: 12,
-                  }}
-                >
-                  {connectedBanks.reduce(
-                    (total, bank) => total + bank.accounts.length,
-                    0
-                  )}{" "}
-                  {t("settings.account", {
-                    count: connectedBanks.reduce(
-                      (total, bank) => total + bank.accounts.length,
-                      0
-                    ),
-                  })}{" "}
-                  {t("settings.connected")}
-                </Text>
-              )}
-            </View>
-          ) : (
-            <Text style={{ marginTop: 12, color: colors.textSecondary }}>
-              {t("settings.manual_option")}
-            </Text>
-          )}
         </View>
 
         {/* Premium */}
@@ -700,7 +476,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {subscriptionStatus?.isPremium ? (
             <View>
               <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-                {t("settings.premium_plaid_description")}
+                {t("settings.premium_active_description")}
               </Text>
               {subscriptionStatus.expirationDate && (
                 <Text
@@ -742,11 +518,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               >
                 {loading ? (
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <ActivityIndicator
-                      size="small"
-                      color="white"
-                      style={{ marginRight: 8 }}
-                    />
                     <Text
                       style={{
                         color: "white",
@@ -874,151 +645,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </View>
             </View>
           </TouchableOpacity>
-
-          {/* AI Chatbot Toggle */}
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
-            onPress={handleToggleChatbot}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name="chatbubble-ellipses"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.ai_chatbot")}
-              </LanguageAwareText>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  marginRight: 8,
-                  fontSize: 14,
-                }}
-              >
-                {isChatbotVisible ? t("common.on") : t("common.off")}
-              </Text>
-              <View
-                style={{
-                  width: 44,
-                  height: 24,
-                  borderRadius: 12,
-                  backgroundColor: isChatbotVisible
-                    ? colors.primary
-                    : colors.border,
-                  padding: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    backgroundColor: "#fff",
-                    transform: [{ translateX: isChatbotVisible ? 20 : 0 }],
-                  }}
-                />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          <HelpfulTooltip
-            tooltipId="tooltips-setting"
-            title="Helpful Tooltips"
-            description="When enabled, you'll see helpful hints and tips throughout the app to guide you through features. Perfect for new users!"
-            position="bottom"
-            delay={1000}
-          >
-            <TouchableOpacity
-              style={[
-                styles.settingItem,
-                { borderBottomColor: colors.borderLight },
-              ]}
-              onPress={handleToggleTooltips}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  flex: 1,
-                  marginRight: 12,
-                }}
-              >
-                <Ionicons
-                  name="help-circle"
-                  size={20}
-                  color={colors.textSecondary}
-                  style={{ marginRight: 12 }}
-                />
-                <LanguageAwareText
-                  style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                  maxLines={2}
-                >
-                  {t("settings.show_tooltips")}
-                </LanguageAwareText>
-              </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    marginRight: 8,
-                    fontSize: 14,
-                  }}
-                >
-                  {showTooltips ? t("common.on") : t("common.off")}
-                </Text>
-                <View
-                  style={{
-                    width: 44,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: showTooltips
-                      ? colors.primary
-                      : colors.border,
-                    padding: 2,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      backgroundColor: "#fff",
-                      transform: [{ translateX: showTooltips ? 20 : 0 }],
-                    }}
-                  />
-                </View>
-              </View>
-            </TouchableOpacity>
-          </HelpfulTooltip>
 
           {/* Language Selector */}
           <TouchableOpacity
@@ -1226,42 +852,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               styles.settingItem,
               { borderBottomColor: colors.borderLight },
             ]}
-            onPress={() => navigation?.navigate("FinancialPlans")}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flex: 1,
-                marginRight: 12,
-              }}
-            >
-              <Ionicons
-                name="document-text"
-                size={20}
-                color={colors.textSecondary}
-                style={{ marginRight: 12 }}
-              />
-              <LanguageAwareText
-                style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                maxLines={2}
-              >
-                {t("settings.financial_plans")}
-              </LanguageAwareText>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-              style={{ flexShrink: 0 }}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.settingItem,
-              { borderBottomColor: colors.borderLight },
-            ]}
             onPress={() => navigation?.navigate("About")}
           >
             <View
@@ -1292,45 +882,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               style={{ flexShrink: 0 }}
             />
           </TouchableOpacity>
-
-          {/* AI Usage Admin - Only visible to admin users */}
-          {isAdmin && (
-            <TouchableOpacity
-              style={[
-                styles.settingItem,
-                { borderBottomColor: colors.borderLight },
-              ]}
-              onPress={() => navigation?.navigate("AIUsageAdmin")}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  flex: 1,
-                  marginRight: 12,
-                }}
-              >
-                <Ionicons
-                  name="settings"
-                  size={20}
-                  color={colors.textSecondary}
-                  style={{ marginRight: 12 }}
-                />
-                <LanguageAwareText
-                  style={[styles.settingText, { color: colors.text, flex: 1 }]}
-                  maxLines={2}
-                >
-                  {t("settings.ai_usage_admin")}
-                </LanguageAwareText>
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.textSecondary}
-                style={{ flexShrink: 0 }}
-              />
-            </TouchableOpacity>
-          )}
         </View>
 
         {/* Logout */}
@@ -1367,9 +918,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </View>
         </TouchableOpacity>
       </ScrollView>
-
-      {/* Floating AI Chatbot - only show on main tab screens */}
-      <FloatingAIChatbot hideOnScroll={true} isScrolling={isScrolling} />
 
       {/* Language Selector Modal */}
       <LanguageSelector

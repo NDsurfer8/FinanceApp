@@ -1,19 +1,19 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
-  KeyboardAvoidingView,
   Platform,
   Alert,
   ScrollView,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { forgotPassword, validateEmail } from "../services/auth";
+import { useTheme, type ThemeColors } from "../contexts/ThemeContext";
 
 interface ForgotPasswordScreenProps {
   onBack: () => void;
@@ -22,6 +22,8 @@ interface ForgotPasswordScreenProps {
 export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   onBack,
 }) => {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { t } = useTranslation();
@@ -76,10 +78,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity style={styles.backButton} onPress={onBack}>
-              <Ionicons name="arrow-back" size={24} color="#10b981" />
+              <Ionicons name="arrow-back" size={24} color={colors.primary} />
             </TouchableOpacity>
             <View style={styles.logoContainer}>
-              <Ionicons name="lock-open" size={60} color="#10b981" />
+              <Ionicons name="lock-open" size={60} color={colors.primary} />
             </View>
             <Text style={styles.title}>Reset Password</Text>
             <Text style={styles.subtitle}>
@@ -93,13 +95,13 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
               <Ionicons
                 name="mail"
                 size={20}
-                color="#9ca3af"
+                color={colors.textTertiary}
                 style={styles.inputIcon}
               />
               <TextInput
                 style={styles.input}
                 placeholder={t("auth.enter_your_email")}
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={colors.textTertiary}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -139,10 +141,11 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: colors.background,
   },
   keyboardView: {
     flex: 1,
@@ -175,13 +178,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#ffffff",
+    color: colors.text,
     textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: "#9ca3af",
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 24,
   },
@@ -191,10 +194,10 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1a1a1a",
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#374151",
+    borderColor: colors.border,
     paddingHorizontal: 16,
     paddingVertical: 16,
     marginBottom: 24,
@@ -210,10 +213,10 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    color: "#ffffff",
+    color: colors.text,
   },
   resetButton: {
-    backgroundColor: "#10b981",
+    backgroundColor: colors.primary,
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: "center",
@@ -225,7 +228,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   resetButtonDisabled: {
-    backgroundColor: "#6b7280",
+    backgroundColor: colors.textTertiary,
   },
   resetButtonText: {
     color: "white",
@@ -237,7 +240,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backToLoginText: {
-    color: "#10b981",
+    color: colors.primary,
     fontSize: 16,
     fontWeight: "500",
   },

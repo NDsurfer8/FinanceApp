@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -8,132 +16,134 @@ interface ThemeContextType {
   isDark: boolean;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
-  colors: typeof lightColors | typeof darkColors;
+  colors: ThemeColors;
 }
 
 const lightColors = {
   // Background colors
-  background: "#f8fafc",
+  background: "#f6f7f9",
   surface: "#ffffff",
-  surfaceSecondary: "#f1f5f9",
+  surfaceSecondary: "#eef1f4",
 
   // Text colors
-  text: "#1f2937",
-  textSecondary: "#6b7280",
-  textTertiary: "#9ca3af",
+  text: "#0f172a",
+  textSecondary: "#5b6472",
+  textTertiary: "#94a0b0",
 
-  // Primary colors
-  primary: "#6366f1",
-  primaryLight: "#818cf8",
-  primaryDark: "#4f46e5",
+  // Primary colors (one brand green in both themes)
+  primary: "#059669",
+  primaryLight: "#34d399",
+  primaryDark: "#047857",
 
   // Status colors
   success: "#16a34a",
   successLight: "#dcfce7",
-  warning: "#f59e0b",
+  warning: "#d97706",
   warningLight: "#fef3c7",
-  error: "#ef4444",
+  error: "#dc2626",
   errorLight: "#fee2e2",
-  info: "#0ea5e9",
+  info: "#0284c7",
   infoLight: "#e0f2fe",
 
   // Border colors
-  border: "#e2e8f0",
-  borderLight: "#f1f5f9",
+  border: "#e3e7ec",
+  borderLight: "#eef1f4",
+
+  // Shadow colors
+  shadow: "#0f172a",
+
+  // Card colors
+  card: "#ffffff",
+  cardSecondary: "#f6f7f9",
+
+  // Input colors
+  input: "#ffffff",
+  inputBorder: "#d5dbe2",
+  inputPlaceholder: "#94a0b0",
+
+  // Button colors
+  buttonPrimary: "#059669",
+  buttonSecondary: "#eef1f4",
+  buttonText: "#ffffff",
+  buttonTextSecondary: "#334155",
+
+  // Navigation colors
+  tabBar: "#ffffff",
+  tabBarInactive: "#94a0b0",
+  tabBarActive: "#059669",
+
+  // Modal colors
+  modal: "#ffffff",
+  modalOverlay: "rgba(15, 23, 42, 0.45)",
+
+  // Chart colors
+  chartGrid: "#e3e7ec",
+  chartText: "#5b6472",
+};
+
+const darkColors: typeof lightColors = {
+  // Background colors
+  background: "#0b0f14",
+  surface: "#141a21",
+  surfaceSecondary: "#1d252e",
+
+  // Text colors
+  text: "#f4f6f8",
+  textSecondary: "#b3bcc8",
+  textTertiary: "#7d8896",
+
+  // Primary colors
+  primary: "#10b981",
+  primaryLight: "#34d399",
+  primaryDark: "#059669",
+
+  // Status colors
+  success: "#22c55e",
+  successLight: "#11301f",
+  warning: "#fbbf24",
+  warningLight: "#3a2a08",
+  error: "#f87171",
+  errorLight: "#3b1414",
+  info: "#38bdf8",
+  infoLight: "#0c3550",
+
+  // Border colors
+  border: "#26303b",
+  borderLight: "#1d252e",
 
   // Shadow colors
   shadow: "#000000",
 
   // Card colors
-  card: "#ffffff",
-  cardSecondary: "#f8fafc",
+  card: "#141a21",
+  cardSecondary: "#1d252e",
 
   // Input colors
-  input: "#ffffff",
-  inputBorder: "#d1d5db",
-  inputPlaceholder: "#9ca3af",
+  input: "#141a21",
+  inputBorder: "#2c3743",
+  inputPlaceholder: "#7d8896",
 
   // Button colors
-  buttonPrimary: "#6366f1",
-  buttonSecondary: "#f3f4f6",
+  buttonPrimary: "#10b981",
+  buttonSecondary: "#1d252e",
   buttonText: "#ffffff",
-  buttonTextSecondary: "#374151",
+  buttonTextSecondary: "#e2e8f0",
 
   // Navigation colors
-  tabBar: "#ffffff",
-  tabBarInactive: "#9ca3af",
-  tabBarActive: "#6366f1",
+  tabBar: "#0f141a",
+  tabBarInactive: "#7d8896",
+  tabBarActive: "#10b981",
 
   // Modal colors
-  modal: "#ffffff",
-  modalOverlay: "rgba(0, 0, 0, 0.5)",
+  modal: "#141a21",
+  modalOverlay: "rgba(0, 0, 0, 0.7)",
 
   // Chart colors
-  chartGrid: "#e5e7eb",
-  chartText: "#6b7280",
+  chartGrid: "#26303b",
+  chartText: "#b3bcc8",
 };
 
-const darkColors = {
-  // Background colors - Optimized for readability and modern standards
-  background: "#0f1419", // Slightly lighter, better for long viewing
-  surface: "#1a1f2e", // Keep current - good contrast
-  surfaceSecondary: "#2a2f3e", // Keep current - good hierarchy
-
-  // Text colors - Improved hierarchy and accessibility
-  text: "#f8fafc", // Slightly softer than pure white
-  textSecondary: "#cbd5e1", // Better contrast than current
-  textTertiary: "#94a3b8", // More readable tertiary text
-
-  // Primary colors - Keep financial green (excellent choice)
-  primary: "#10b981",
-  primaryLight: "#34d399",
-  primaryDark: "#059669",
-
-  // Status colors - Enhanced for better visibility
-  success: "#22c55e", // Slightly brighter for better visibility
-  successLight: "#14532d", // Darker background for better contrast
-  warning: "#fbbf24", // Brighter amber for better visibility
-  warningLight: "#451a03", // Keep current
-  error: "#f87171", // Slightly softer red
-  errorLight: "#450a0a", // Keep current
-  info: "#38bdf8", // Brighter blue for better visibility
-  infoLight: "#0c4a6e", // Keep current
-
-  // Border colors - Enhanced for better definition
-  border: "#334155", // Slightly lighter for better visibility
-  borderLight: "#475569", // Better contrast
-
-  // Shadow colors
-  shadow: "#000000",
-
-  // Card colors - Enhanced for better depth perception
-  card: "#1e293b", // Slightly lighter for better contrast
-  cardSecondary: "#334155", // Better hierarchy
-
-  // Input colors - Improved for better usability
-  input: "#1e293b", // Better contrast with text
-  inputBorder: "#475569", // More visible borders
-  inputPlaceholder: "#64748b", // Better contrast for placeholders
-
-  // Button colors - Enhanced for better interaction
-  buttonPrimary: "#10b981", // Keep financial green
-  buttonSecondary: "#334155", // Better contrast
-  buttonText: "#ffffff", // Keep pure white for buttons
-  buttonTextSecondary: "#f1f5f9", // Better contrast
-
-  // Navigation colors - Enhanced for better usability
-  tabBar: "#1e293b", // Better contrast
-  tabBarInactive: "#64748b", // More visible inactive state
-  tabBarActive: "#10b981", // Keep financial green
-
-  // Modal colors - Enhanced for better focus
-  modal: "#1e293b", // Better contrast
-  modalOverlay: "rgba(0, 0, 0, 0.75)", // Slightly lighter for better visibility
-
-  // Chart colors - Enhanced for better data visualization
-  chartGrid: "#334155", // Better grid visibility
-  chartText: "#94a3b8", // Better text contrast
-};
+export type ThemeColors = typeof lightColors;
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
@@ -150,54 +160,45 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
-  const [isDark, setIsDark] = useState(true);
+  const systemScheme = useColorScheme();
+  // "system" until the user picks a theme explicitly.
+  const [theme, setThemeState] = useState<ThemeMode>("system");
 
   useEffect(() => {
-    loadTheme();
+    AsyncStorage.getItem("theme")
+      .then((savedTheme) => {
+        if (savedTheme === "light" || savedTheme === "dark") {
+          setThemeState(savedTheme);
+        }
+      })
+      .catch((error) => console.error("Failed to load theme:", error));
   }, []);
 
-  const loadTheme = async () => {
-    try {
-      const savedTheme = await AsyncStorage.getItem("theme");
-      if (savedTheme) {
-        setThemeState(savedTheme as ThemeMode);
-        setIsDark(savedTheme === "dark");
-      } else {
-        // Default to dark mode if no theme is saved
-        setThemeState("dark");
-        setIsDark(true);
-        await AsyncStorage.setItem("theme", "dark");
-      }
-    } catch (error) {
-      console.error("Failed to load theme:", error);
-    }
-  };
+  const isDark = theme === "system" ? systemScheme !== "light" : theme === "dark";
 
-  const setTheme = async (newTheme: ThemeMode) => {
-    try {
-      await AsyncStorage.setItem("theme", newTheme);
-      setThemeState(newTheme);
-      setIsDark(newTheme === "dark");
-    } catch (error) {
-      console.error("Failed to save theme:", error);
-    }
-  };
+  const setTheme = useCallback((newTheme: ThemeMode) => {
+    setThemeState(newTheme);
+    const persist =
+      newTheme === "system"
+        ? AsyncStorage.removeItem("theme")
+        : AsyncStorage.setItem("theme", newTheme);
+    persist.catch((error) => console.error("Failed to save theme:", error));
+  }, []);
 
-  const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-    setTheme(newTheme);
-  };
+  const toggleTheme = useCallback(() => {
+    setTheme(isDark ? "light" : "dark");
+  }, [isDark, setTheme]);
 
-  const colors = isDark ? darkColors : lightColors;
-
-  const value: ThemeContextType = {
-    theme,
-    isDark,
-    toggleTheme,
-    setTheme,
-    colors,
-  };
+  const value = useMemo<ThemeContextType>(
+    () => ({
+      theme,
+      isDark,
+      toggleTheme,
+      setTheme,
+      colors: isDark ? darkColors : lightColors,
+    }),
+    [theme, isDark, toggleTheme, setTheme]
+  );
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

@@ -1,7 +1,8 @@
 // src/services/firebase.ts
 import { initializeApp, getApps } from "firebase/app";
 import { getDatabase } from "firebase/database";
-import { initializeAuth, getReactNativePersistence } from "firebase/auth";
+import * as firebaseAuth from "firebase/auth";
+import type { Persistence } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
@@ -24,7 +25,13 @@ export const app = getApps().length
 export const db = getDatabase(app);
 
 // Initialize Auth with AsyncStorage persistence
-export const auth = initializeAuth(app, {
+// Metro resolves firebase/auth to its React Native build, which exports
+// getReactNativePersistence; the package's public typings omit it.
+const { getReactNativePersistence } = firebaseAuth as unknown as {
+  getReactNativePersistence: (storage: typeof AsyncStorage) => Persistence;
+};
+
+export const auth = firebaseAuth.initializeAuth(app, {
   persistence: getReactNativePersistence(AsyncStorage),
 });
 
