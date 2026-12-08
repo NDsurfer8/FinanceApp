@@ -73,6 +73,31 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
     navigation.goBack();
   };
 
+  // Money in is a green arrow up, money out a red arrow down.
+  const flow = (
+    direction: "in" | "out",
+    amount: number,
+    textStyle: object,
+    iconSize = 14
+  ) => (
+    <View
+      style={styles.flow}
+      accessible
+      accessibilityLabel={`${t(
+        direction === "in" ? "home.money_in" : "home.money_out"
+      )} ${formatCurrency(amount)}`}
+    >
+      <Ionicons
+        name={direction === "in" ? "arrow-up" : "arrow-down"}
+        size={iconSize}
+        color={direction === "in" ? colors.success : colors.error}
+      />
+      <Text style={textStyle} numberOfLines={1}>
+        {formatCurrency(amount)}
+      </Text>
+    </View>
+  );
+
   const yearButton = (
     icon: "chevron-back" | "chevron-forward",
     delta: number
@@ -113,16 +138,8 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
           {yearButton("chevron-forward", 1)}
         </View>
         <View style={styles.totals}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.caption}>{t("home.money_in")}</Text>
-            <Text style={[styles.total, { color: colors.success }]}>
-              {formatCurrency(totalIn)}
-            </Text>
-          </View>
-          <View style={{ flex: 1, alignItems: "flex-end" }}>
-            <Text style={styles.caption}>{t("home.money_out")}</Text>
-            <Text style={styles.total}>{formatCurrency(totalOut)}</Text>
-          </View>
+          {flow("in", totalIn, styles.total, 18)}
+          {flow("out", totalOut, styles.total, 18)}
         </View>
       </View>
 
@@ -149,10 +166,10 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
                   {isCurrent && <View style={styles.nowDot} />}
                 </View>
                 {!empty && (
-                  <Text style={styles.detail} numberOfLines={1}>
-                    {t("home.money_in")} {formatCurrency(month.moneyIn)} ·{" "}
-                    {t("home.money_out")} {formatCurrency(month.moneyOut)}
-                  </Text>
+                  <View style={styles.flows}>
+                    {flow("in", month.moneyIn, styles.detail)}
+                    {flow("out", month.moneyOut, styles.detail)}
+                  </View>
                 )}
               </View>
               <Text
@@ -204,8 +221,11 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 2,
       fontVariant: ["tabular-nums"],
     },
+    flows: { flexDirection: "row", gap: 14, marginTop: 4 },
+    flow: { flexDirection: "row", alignItems: "center", gap: 3 },
     totals: {
       flexDirection: "row",
+      justifyContent: "space-around",
       marginTop: 16,
       paddingTop: 14,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -215,7 +235,6 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 18,
       fontWeight: "700",
       color: colors.text,
-      marginTop: 2,
       fontVariant: ["tabular-nums"],
     },
     card: {
@@ -241,7 +260,11 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 4,
       backgroundColor: colors.primary,
     },
-    detail: { fontSize: 13, color: colors.textSecondary, marginTop: 3 },
+    detail: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      fontVariant: ["tabular-nums"],
+    },
     left: {
       fontSize: 17,
       fontWeight: "700",
