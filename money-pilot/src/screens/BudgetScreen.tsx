@@ -168,13 +168,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <MonthSwitcher />
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <MonthSwitcher />
-
       {/* The headline */}
       {totalIncome <= 0 ? (
         // Nothing to work from yet: one clear first step.
@@ -436,7 +435,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    content: { padding: 16, paddingBottom: 110 },
+    content: { padding: 16, paddingTop: 6, paddingBottom: 110 },
     fabArea: {
       position: "absolute",
       top: 0,

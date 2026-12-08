@@ -79,13 +79,12 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <MonthSwitcher />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <MonthSwitcher />
-
         <View style={styles.summary}>
           <Text style={styles.caption}>{t("budget.spent")}</Text>
           <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
@@ -174,7 +173,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    content: { padding: 16, paddingBottom: 120 },
+    content: { padding: 16, paddingTop: 6, paddingBottom: 120 },
     summary: { paddingHorizontal: 4, marginBottom: 20 },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {

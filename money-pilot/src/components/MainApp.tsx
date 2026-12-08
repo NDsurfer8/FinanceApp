@@ -430,44 +430,19 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 };
 
 /**
- * Each tab is a one-screen native stack so it gets a real iOS large title
- * that collapses on scroll, with the settings gear in the corner.
+ * The tabs have no navigation bar: the month title, month arrows and the
+ * settings gear are drawn by the screen itself (see MonthSwitcher). Each tab
+ * is still a one-screen native stack so content insets behave natively.
  */
 const makeTab = (
   name: keyof BottomTabParamList,
-  titleKey: string,
   Screen: React.ComponentType<any>
 ) => {
   const TabRoot: React.FC = () => {
-    const { t } = useTranslation();
-    const { colors } = useTheme();
     const headerOptions = useHeaderOptions();
-
     return (
       <TabStack.Navigator
-        screenOptions={({ navigation }) => ({
-          ...headerOptions,
-          title: t(titleKey),
-          headerLargeTitle: true,
-          headerLargeTitleShadowVisible: false,
-          headerLargeTitleStyle: {
-            fontFamily: displayFontFamily.bold,
-            color: colors.text,
-          },
-          // Let content scroll under the bar; iOS 26 draws its own glass
-          // edge, older versions get a blur.
-          headerTransparent: IS_IOS,
-          headerBlurEffect:
-            IS_IOS && IOS_MAJOR < 26 ? "systemChromeMaterial" : undefined,
-          headerStyle: IS_IOS ? undefined : headerOptions.headerStyle,
-          headerRight: () => (
-            <HeaderButton
-              icon="settings-outline"
-              accessibilityLabel={t("navigation.settings")}
-              onPress={() => navigation.navigate("Settings")}
-            />
-          ),
-        })}
+        screenOptions={{ ...headerOptions, headerShown: false }}
       >
         <TabStack.Screen name={`${name}Home`} component={Screen} />
       </TabStack.Navigator>
@@ -476,8 +451,8 @@ const makeTab = (
   return TabRoot;
 };
 
-const BudgetTab = makeTab("Budget", "navigation.budget", BudgetScreen);
-const ExpensesTab = makeTab("Expenses", "budget.expenses", ExpensesScreen);
+const BudgetTab = makeTab("Budget", BudgetScreen);
+const ExpensesTab = makeTab("Expenses", ExpensesScreen);
 
 const MainTabs: React.FC = () => {
   const { colors } = useTheme();
