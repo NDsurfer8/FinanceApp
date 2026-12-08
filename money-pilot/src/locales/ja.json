@@ -472,7 +472,11 @@
     "paid": "支払い済み",
     "due": "期日 {{date}}",
     "marked_paid": "{{name}} を支払い済みにしました",
-    "category_edit_hint": "カテゴリを長押しすると名前の変更や削除ができます。"
+    "category_edit_hint": "カテゴリを長押しすると名前の変更や削除ができます。",
+    "filter_all": "すべて",
+    "unpaid": "未払い",
+    "all_paid": "固定費はすべて支払い済みです。",
+    "none_paid": "支払い済みのものはまだありません。"
   },
   "quick": {
     "title": "クイック追加",

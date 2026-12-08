@@ -472,7 +472,11 @@
     "paid": "Bezahlt",
     "due": "Fällig am {{date}}",
     "marked_paid": "{{name}} als bezahlt markiert",
-    "category_edit_hint": "Kategorie gedrückt halten, um sie umzubenennen oder zu löschen."
+    "category_edit_hint": "Kategorie gedrückt halten, um sie umzubenennen oder zu löschen.",
+    "filter_all": "Alle",
+    "unpaid": "Offen",
+    "all_paid": "Alle Fixkosten sind bezahlt.",
+    "none_paid": "Noch nichts bezahlt."
   },
   "quick": {
     "title": "Schnell hinzufügen",

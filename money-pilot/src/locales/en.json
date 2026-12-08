@@ -472,7 +472,11 @@
     "paid": "Paid",
     "due": "Due {{date}}",
     "marked_paid": "{{name}} marked as paid",
-    "category_edit_hint": "Hold a category to rename or delete it."
+    "category_edit_hint": "Hold a category to rename or delete it.",
+    "filter_all": "All",
+    "unpaid": "Unpaid",
+    "all_paid": "All bills are paid.",
+    "none_paid": "No bills paid yet."
   },
   "quick": {
     "title": "Quick add",

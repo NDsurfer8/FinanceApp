@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,7 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
+import { tapFeedback } from "../utils/feedback";
 import { useMonthData } from "../hooks/useMonthData";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -32,7 +33,21 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Repeating expenses are the month's bills: set aside before anything else.
-  const bills = expenses.filter((tx) => tx.recurringTransactionId);
+  // Unpaid ones come first, each group in due-date order.
+  const bills = expenses
+    .filter((tx) => tx.recurringTransactionId)
+    .sort(
+      (a, b) =>
+        Number(isPaid(a)) - Number(isPaid(b)) || (a.date || 0) - (b.date || 0)
+    );
+  const [billFilter, setBillFilter] = useState<"all" | "unpaid" | "paid">(
+    "all"
+  );
+  const paidCount = bills.filter(isPaid).length;
+  const shownBills =
+    billFilter === "all"
+      ? bills
+      : bills.filter((tx) => isPaid(tx) === (billFilter === "paid"));
   const billsTotal = bills.reduce(
     (total, tx) => total + (Number(tx.amount) || 0),
     0
@@ -243,13 +258,58 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Text style={styles.linkText}>{t("common.add")}</Text>
         </Pressable>
       </View>
+      {bills.length > 1 && (
+        <View style={styles.filters}>
+          {(
+            [
+              ["all", t("home.filter_all"), bills.length],
+              ["unpaid", t("home.unpaid"), bills.length - paidCount],
+              ["paid", t("home.paid"), paidCount],
+            ] as const
+          ).map(([key, label, count]) => {
+            const active = billFilter === key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => {
+                  tapFeedback();
+                  setBillFilter(key);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.filter,
+                  active && { backgroundColor: colors.text },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    active && { color: colors.background },
+                  ]}
+                >
+                  {label} {count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       <View style={styles.card}>
         {bills.length === 0 ? (
           <Pressable onPress={addBill} style={styles.empty}>
             <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
           </Pressable>
+        ) : shownBills.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>
+              {billFilter === "unpaid"
+                ? t("home.all_paid")
+                : t("home.none_paid")}
+            </Text>
+          </View>
         ) : (
-          bills.map((transaction, index) => (
+          shownBills.map((transaction, index) => (
             <TransactionRow
               key={transaction.id || index}
               transaction={transaction}
@@ -265,7 +325,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               }
               paid={isPaid(transaction)}
               onTogglePaid={() => togglePaid(transaction)}
-              isLast={index === bills.length - 1}
+              isLast={index === shownBills.length - 1}
               onDelete={() => deleteTransaction(transaction)}
               onPress={() => editTransaction(transaction)}
             />
@@ -326,6 +386,19 @@ const makeStyles = (colors: ThemeColors) =>
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
+    },
+    filters: { flexDirection: "row", gap: 8, marginBottom: 10 },
+    filter: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+    },
+    filterText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      fontVariant: ["tabular-nums"],
     },
     sectionTotal: {
       fontSize: 15,

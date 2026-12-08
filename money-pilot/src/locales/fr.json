@@ -472,7 +472,11 @@
     "paid": "Payé",
     "due": "Échéance : {{date}}",
     "marked_paid": "{{name}} : marqué comme payé",
-    "category_edit_hint": "Maintenez une catégorie pour la renommer ou la supprimer."
+    "category_edit_hint": "Maintenez une catégorie pour la renommer ou la supprimer.",
+    "filter_all": "Toutes",
+    "unpaid": "À payer",
+    "all_paid": "Toutes les factures sont payées.",
+    "none_paid": "Aucune facture payée pour l’instant."
   },
   "quick": {
     "title": "Ajout rapide",
