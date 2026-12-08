@@ -9,6 +9,7 @@ import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useAuth } from "../hooks/useAuth";
 import { useMonthData } from "../hooks/useMonthData";
+import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
@@ -36,6 +37,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { income, expenses, totalIncome, totalExpenses } =
     useMonthData(selectedMonth);
   const [categories, setCategories] = useState<BudgetCategory[]>([]);
+  const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Limits are edited on another screen, so re-read them whenever this tab
@@ -198,6 +200,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 transaction.description ? transaction.category : undefined
               }
               isLast={index === income.length - 1}
+              onDelete={
+                transaction.isVirtual
+                  ? undefined
+                  : () => deleteTransaction(transaction)
+              }
               onPress={
                 transaction.isVirtual
                   ? undefined

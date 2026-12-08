@@ -9,6 +9,7 @@ import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
+import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
@@ -31,6 +32,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { selectedMonth } = useSelectedMonth();
   const { expenses, totalExpenses } = useMonthData(selectedMonth);
   const { showCalories } = useCaloriesSetting();
+  const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // One card per day, newest first.
@@ -126,6 +128,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                         .join(" · ") || undefined
                     }
                     isLast={index === day.items.length - 1}
+                    onDelete={() => deleteTransaction(transaction)}
                     onPress={() =>
                       navigation.navigate("AddTransaction", {
                         type: "expense",
