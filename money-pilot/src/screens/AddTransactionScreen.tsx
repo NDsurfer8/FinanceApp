@@ -68,7 +68,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { formatCurrency, getCurrencySymbol } = useCurrency();
+  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
+    useCurrency();
+  const symbolAfter = isCurrencySymbolAfter();
   const { transactions, updateDataOptimistically } = useZeroLoading();
   const { recurringTransactions, refreshRecurringTransactions, refreshTransactions } =
     useData();
@@ -579,27 +581,44 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         })}
       </View>
 
-      {/* The one thing that matters: how much */}
-      <View style={styles.amountRow}>
-        <Text style={[styles.amountSymbol, { color: accent }]}>
-          {getCurrencySymbol()}
-        </Text>
-        <TextInput
-          value={formData.amount}
-          onChangeText={(value) =>
-            setFormData((prev) => ({
-              ...prev,
-              amount: value.replace(",", ".").replace(/[^0-9.]/g, ""),
-            }))
-          }
-          placeholder="0"
-          placeholderTextColor={colors.textTertiary}
-          keyboardType="decimal-pad"
-          autoFocus={!editMode}
-          selectTextOnFocus={!!editMode}
-          accessibilityLabel={t("add_transaction.amount")}
-          style={[styles.amount, { color: accent }]}
-        />
+      {/* How much: one clear field, laid out like the others. */}
+      <View style={styles.amountCard}>
+        <Text style={styles.amountLabel}>{t("add_transaction.amount")}</Text>
+        <View style={styles.amountRow}>
+          {!symbolAfter && (
+            <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
+          )}
+          <View style={styles.amountField}>
+            {/* The empty-state "0" is drawn as ordinary text, centred in the
+                same box as the typed number. The system placeholder sits too
+                high at this size in the app typeface. */}
+            {!formData.amount && (
+              <View style={styles.amountPlaceholder} pointerEvents="none">
+                <Text style={[styles.amount, { color: colors.textTertiary }]}>
+                  0
+                </Text>
+              </View>
+            )}
+            <TextInput
+              value={formData.amount}
+              onChangeText={(value) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  amount: value.replace(",", ".").replace(/[^0-9.]/g, ""),
+                }))
+              }
+              keyboardType="decimal-pad"
+              autoFocus={!editMode}
+              selectTextOnFocus={!!editMode}
+              accessibilityLabel={t("add_transaction.amount")}
+              selectionColor={accent}
+              style={[styles.amount, styles.amountInput]}
+            />
+          </View>
+          {symbolAfter && (
+            <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
+          )}
+        </View>
       </View>
 
       <View style={styles.card}>
@@ -822,19 +841,40 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.textSecondary,
     },
-    amountRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 22,
-      marginBottom: 22,
+    amountCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingHorizontal: 18,
+      paddingTop: 14,
+      paddingBottom: 10,
+      marginTop: 18,
+      marginBottom: 14,
     },
-    amountSymbol: { fontSize: 34, fontWeight: "700", marginRight: 4 },
+    amountLabel: {
+      fontSize: 13,
+      fontWeight: "500",
+      color: colors.textSecondary,
+    },
+    amountRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    // Same size as the number, quieter colour, so the two read as one figure.
+    amountSymbol: {
+      fontSize: 40,
+      fontWeight: "700",
+      color: colors.textTertiary,
+    },
+    amountField: { flex: 1, height: 60, justifyContent: "center" },
+    amountPlaceholder: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      justifyContent: "center",
+    },
+    amountInput: { height: 60, paddingVertical: 0 },
     amount: {
-      fontSize: 56,
-      fontWeight: "800",
-      minWidth: 60,
-      paddingVertical: 0,
+      fontSize: 40,
+      fontWeight: "700",
+      color: colors.text,
       fontVariant: ["tabular-nums"],
     },
     card: {
