@@ -15,6 +15,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
+import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -58,6 +59,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
   const { isDark, toggleTheme, colors } = useTheme();
+  const { showCalories, toggleCalories } = useCaloriesSetting();
   const [loading, setLoading] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] =
     useState(false);
@@ -640,6 +642,73 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     borderRadius: 10,
                     backgroundColor: "#fff",
                     transform: [{ translateX: isDark ? 20 : 0 }],
+                  }}
+                />
+              </View>
+            </View>
+          </TouchableOpacity>
+
+          {/* Calorie estimates for food logged with Quick add */}
+          <TouchableOpacity
+            style={[
+              styles.settingItem,
+              { borderBottomColor: colors.borderLight },
+            ]}
+            onPress={toggleCalories}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flex: 1,
+                marginRight: 12,
+              }}
+            >
+              <Ionicons
+                name={"flame-outline"}
+                size={20}
+                color={colors.textSecondary}
+                style={{ marginRight: 12 }}
+              />
+              <LanguageAwareText
+                style={[styles.settingText, { color: colors.text, flex: 1 }]}
+                maxLines={2}
+              >
+                {t("settings.calories_title")}
+              </LanguageAwareText>
+            </View>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flexShrink: 0,
+              }}
+            >
+              <Text
+                style={{
+                  color: colors.textSecondary,
+                  marginRight: 8,
+                  fontSize: 14,
+                }}
+              >
+                {showCalories ? t("common.on") : t("common.off")}
+              </Text>
+              <View
+                style={{
+                  width: 44,
+                  height: 24,
+                  borderRadius: 12,
+                  backgroundColor: showCalories ? colors.primary : colors.border,
+                  padding: 2,
+                }}
+              >
+                <View
+                  style={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    backgroundColor: "#fff",
+                    transform: [{ translateX: showCalories ? 20 : 0 }],
                   }}
                 />
               </View>

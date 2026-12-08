@@ -113,7 +113,8 @@
     "search_currencies": "Rechercher des devises...",
     "no_currencies_found": "Aucune devise trouvée",
     "currency_change_failed": "Échec du changement de devise. Veuillez réessayer.",
-    "premium_active_description": "Premium : ajouts rapides, transactions et sources de revenus illimités."
+    "premium_active_description": "Premium : ajouts rapides, transactions et sources de revenus illimités.",
+    "calories_title": "Estimer les calories des aliments"
   },
   "errors": {
     "server_error": "Erreur serveur. Veuillez réessayer plus tard."
@@ -456,7 +457,12 @@
     "today": "Aujourd’hui",
     "yesterday": "Hier",
     "monthly_limit": "Limite mensuelle",
-    "remove_limit": "Supprimer la limite"
+    "remove_limit": "Supprimer la limite",
+    "calories_about": "env. {{count}} cal",
+    "calories_day": "Environ {{count}} cal dans les aliments enregistrés",
+    "repeats_monthly": "Se répète chaque mois",
+    "stop_repeating": "Ne plus répéter",
+    "calories_label": "Calories"
   },
   "quick": {
     "title": "Ajout rapide",

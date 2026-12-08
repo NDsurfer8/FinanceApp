@@ -113,7 +113,8 @@
     "search_currencies": "搜索货币...",
     "no_currencies_found": "未找到货币",
     "currency_change_failed": "货币更改失败。请重试。",
-    "premium_active_description": "高级版：无限快速添加、交易和收入来源。"
+    "premium_active_description": "高级版：无限快速添加、交易和收入来源。",
+    "calories_title": "估算食物热量"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"
@@ -456,7 +457,12 @@
     "today": "今天",
     "yesterday": "昨天",
     "monthly_limit": "每月限额",
-    "remove_limit": "移除限额"
+    "remove_limit": "移除限额",
+    "calories_about": "约 {{count}} 千卡",
+    "calories_day": "记录的食物约 {{count}} 千卡",
+    "repeats_monthly": "每月重复",
+    "stop_repeating": "停止重复",
+    "calories_label": "热量"
   },
   "quick": {
     "title": "快速添加",

@@ -1,21 +1,15 @@
-import React, { useState } from "react";
-import {
-  ScrollView,
-  View,
-  TouchableOpacity,
-  Alert,
-  Platform,
-  Modal,
-} from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useMemo, useState } from "react";
+import { Alert, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { PressableScale } from "../components/ui/PressableScale";
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../hooks/useAuth";
-import { useTheme } from "../contexts/ThemeContext";
-import { translate } from "../services/translations";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { StandardHeader } from "../components/StandardHeader";
@@ -31,12 +25,12 @@ import {
 import { billReminderService } from "../services/billReminders";
 import { useTransactionLimits } from "../hooks/useTransactionLimits";
 import { usePaywall } from "../hooks/usePaywall";
-import { formatNumberWithCommas, removeCommas } from "../utils/formatNumber";
-import { timestampToDateString } from "../utils/dateUtils";
+import { removeCommas } from "../utils/formatNumber";
 import { useTransactionActions } from "../hooks/useTransactionActions";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
-import { successFeedback } from "../utils/feedback";
+import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 
 interface AddTransactionScreenProps {
   navigation: any;
@@ -68,7 +62,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const [loading, setLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [stopFutureLoading, setStopFutureLoading] = useState(false);
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [budgetCategories, setBudgetCategories] = useState<BudgetCategory[]>(
     []
   );
@@ -94,7 +87,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     return Date.now();
   };
 
-  const [formData, setFormData] = useState({
+  const [formState, setFormData] = useState({
     description: editMode ? transaction?.description || "" : "",
     amount: editMode ? transaction?.amount?.toString() || "" : "",
     category: editMode ? transaction?.category || "" : "",
@@ -110,6 +103,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       ? transaction?.isRecurring || transaction?.recurringTransactionId || false
       : false,
   });
+
+  const formData = formState;
+  const { showCalories } = useCaloriesSetting();
+  const [calories, setCalories] = useState<string>(
+    transaction?.calories ? String(transaction.calories) : ""
+  );
 
   // Store original recurring transaction data for comparison
   const [originalRecurringData, setOriginalRecurringData] = useState<{
@@ -203,22 +202,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     loadBudgetCategories();
   }, [user?.uid]);
 
-  // Date picker handlers
-  const handleDateChange = (event: any, selectedDate?: Date) => {
-    if (selectedDate) {
-      const timestamp = selectedDate.getTime(); // Save as timestamp
-      setFormData({ ...formData, date: timestamp });
-    }
-  };
-
-  const handleDatePickerDone = () => {
-    setShowDatePicker(false);
-  };
-
-  const openDatePicker = () => {
-    setShowDatePicker(true);
-  };
-
   // Function to translate category names
   const translateCategoryName = (categoryName: string): string => {
     const categoryMap: { [key: string]: string } = {
@@ -293,10 +276,28 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const categories = getCategories(formData.type);
 
   const handleSave = async () => {
-    if (!formData.description || !formData.amount || !formData.category) {
-      Alert.alert("Error", t("add_transaction.error_fill_fields"));
+    if (!(parseFloat(removeCommas(formState.amount)) > 0)) {
+      warningFeedback();
       return;
     }
+
+    // Only the amount is required. A missing category falls back to "Other",
+    // and a missing description to the category name.
+    const category =
+      formState.category ||
+      (formState.type === "income"
+        ? t("add_transaction.income_categories.other_income")
+        : t("categories.other_expenses"));
+    const formData = {
+      ...formState,
+      category,
+      description: formState.description.trim() || category,
+    };
+    const caloriesNumber = parseInt(calories, 10);
+    const caloriesField =
+      showCalories && formData.type === "expense"
+        ? { calories: caloriesNumber > 0 ? caloriesNumber : null }
+        : {};
 
     if (!user) {
       Alert.alert("Error", t("add_transaction.error_must_be_logged_in"));
@@ -512,6 +513,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             type: formData.type as "income" | "expense",
             date: new Date(formData.date).getTime(),
             updatedAt: Date.now(),
+            ...caloriesField,
           };
 
           // Optimistic update
@@ -573,6 +575,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           createdAt: Date.now(),
           updatedAt: Date.now(),
           isManual: true, // Mark as manual transaction for matching
+          ...caloriesField,
           ...(formData.isRecurring && {
             isRecurring: true,
             frequency: "monthly", // Default to monthly for simplicity
@@ -823,559 +826,301 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     }
   };
 
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const isIncome = formData.type === "income";
+  const accent = isIncome ? colors.success : colors.primary;
+  const canSave = parseFloat(removeCommas(formData.amount)) > 0 && !loading;
+
+  const setDate = (date?: Date) => {
+    if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
+  };
+
+  const title = editMode
+    ? isIncome
+      ? t("add_transaction.edit_income")
+      : t("add_transaction.edit_expense")
+    : isIncome
+    ? t("add_transaction.add_income")
+    : t("add_transaction.add_expense");
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-      >
-        <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header */}
-          <StandardHeader
-            title={
-              editMode
-                ? formData.type === "income"
-                  ? t("add_transaction.edit_income")
-                  : t("add_transaction.edit_expense")
-                : formData.type === "income"
-                ? t("add_transaction.add_income")
-                : t("add_transaction.add_expense")
-            }
-            onBack={() => navigation.goBack()}
-          />
+    <KeyboardAwareScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
+      showsVerticalScrollIndicator={false}
+    >
+      <StandardHeader title={title} />
 
-          {/* Form Fields */}
-          {/* Type Selection */}
-          <View style={{ marginBottom: 20 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: colors.text,
-                marginBottom: 8,
+      {/* Expense / Income */}
+      <View style={styles.segment}>
+        {(["expense", "income"] as const).map((type) => {
+          const active = formData.type === type;
+          return (
+            <Pressable
+              key={type}
+              onPress={() => {
+                if (active) return;
+                tapFeedback();
+                setFormData((prev) => ({ ...prev, type, category: "" }));
               }}
-            >
-              {t("add_transaction.type")} *
-            </Text>
-            <View style={{ flexDirection: "row", gap: 12 }}>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  padding: 12,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor:
-                    formData.type === "expense" ? colors.error : colors.border,
-                  backgroundColor:
-                    formData.type === "expense" ? colors.error : "transparent",
-                  alignItems: "center",
-                }}
-                onPress={() =>
-                  setFormData({
-                    ...formData,
-                    type: "expense",
-                    category: "",
-                  })
-                }
-              >
-                <Text
-                  style={{
-                    color: formData.type === "expense" ? "white" : colors.text,
-                    fontWeight: "600",
-                  }}
-                >
-                  {t("add_transaction.expense")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  padding: 12,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor:
-                    formData.type === "income" ? colors.primary : colors.border,
-                  backgroundColor:
-                    formData.type === "income" ? colors.primary : "transparent",
-                  alignItems: "center",
-                }}
-                onPress={() =>
-                  setFormData({ ...formData, type: "income", category: "" })
-                }
-              >
-                <Text
-                  style={{
-                    color: formData.type === "income" ? "white" : colors.text,
-                    fontWeight: "600",
-                  }}
-                >
-                  {t("add_transaction.income")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Description */}
-          <View style={{ marginBottom: 24 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: colors.text,
-                marginBottom: 8,
-              }}
-            >
-              {t("add_transaction.description")} *
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 12,
-                padding: 16,
-                fontSize: 16,
-                color: colors.text,
-                backgroundColor: colors.card,
-              }}
-              value={formData.description}
-              onChangeText={(text) =>
-                setFormData({ ...formData, description: text })
-              }
-              placeholder={t("add_transaction.description_placeholder")}
-              placeholderTextColor={colors.inputPlaceholder}
-            />
-          </View>
-
-          {/* Amount */}
-          <View style={{ marginBottom: 24 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: colors.text,
-                marginBottom: 8,
-              }}
-            >
-              {getCurrencySymbol()} {t("add_transaction.amount")} *
-            </Text>
-            <TextInput
-              style={{
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 12,
-                padding: 16,
-                fontSize: 16,
-                color: colors.text,
-                backgroundColor: colors.card,
-              }}
-              value={formatNumberWithCommas(formData.amount)}
-              onChangeText={(text) => {
-                const cleanValue = removeCommas(text);
-                setFormData({ ...formData, amount: cleanValue });
-              }}
-              placeholder={t("add_transaction.amount_placeholder")}
-              placeholderTextColor={colors.inputPlaceholder}
-              keyboardType="numeric"
-            />
-          </View>
-
-          {/* Category */}
-          <View style={{ marginBottom: 20 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: colors.text,
-                marginBottom: 8,
-              }}
-            >
-              {t("add_transaction.category")} *
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ marginBottom: 8 }}
-            >
-              {categories.map((category) => (
-                <TouchableOpacity
-                  key={category}
-                  style={{
-                    paddingHorizontal: 16,
-                    paddingVertical: 8,
-                    marginRight: 8,
-                    borderRadius: 20,
-                    borderWidth: 1,
-                    borderColor:
-                      formData.category === category
-                        ? colors.primary
-                        : colors.border,
-                    backgroundColor:
-                      formData.category === category
-                        ? colors.primary
-                        : "transparent",
-                  }}
-                  onPress={() => setFormData({ ...formData, category })}
-                >
-                  <Text
-                    style={{
-                      color:
-                        formData.category === category ? "white" : colors.text,
-                      fontSize: 14,
-                    }}
-                  >
-                    {category}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          {/* Date */}
-          <View style={{ marginBottom: 20 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: colors.text,
-                marginBottom: 8,
-              }}
-            >
-              {t("add_transaction.date")} *
-            </Text>
-            <TouchableOpacity
-              style={{
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 8,
-                padding: 12,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                backgroundColor: colors.card,
-              }}
-              onPress={openDatePicker}
+              style={[styles.segmentItem, active && styles.segmentItemActive]}
             >
               <Text
-                style={{
-                  fontSize: 16,
-                  color: formData.date ? colors.text : colors.textSecondary,
-                }}
+                style={[styles.segmentText, active && { color: colors.text }]}
               >
-                {formData.date
-                  ? timestampToDateString(formData.date)
-                  : t("add_transaction.select_date")}
+                {t(`add_transaction.${type}`)}
               </Text>
-              <Ionicons
-                name="calendar-outline"
-                size={20}
-                color={colors.textSecondary}
-              />
-            </TouchableOpacity>
-          </View>
+            </Pressable>
+          );
+        })}
+      </View>
 
-          {/* Recurring Transaction Toggle */}
-          <View style={{ marginBottom: 20 }}>
-            <TouchableOpacity
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: 12,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 8,
-                backgroundColor: colors.card,
-              }}
+      {/* The one thing that matters: how much */}
+      <View style={styles.amountRow}>
+        <Text style={[styles.amountSymbol, { color: accent }]}>
+          {getCurrencySymbol()}
+        </Text>
+        <TextInput
+          value={formData.amount}
+          onChangeText={(value) =>
+            setFormData((prev) => ({
+              ...prev,
+              amount: value.replace(",", ".").replace(/[^0-9.]/g, ""),
+            }))
+          }
+          placeholder="0"
+          placeholderTextColor={colors.textTertiary}
+          keyboardType="decimal-pad"
+          autoFocus={!editMode}
+          selectTextOnFocus={!!editMode}
+          accessibilityLabel={t("add_transaction.amount")}
+          style={[styles.amount, { color: accent }]}
+        />
+      </View>
+
+      <View style={styles.card}>
+        <TextInput
+          value={formData.description}
+          onChangeText={(value) =>
+            setFormData((prev) => ({ ...prev, description: value }))
+          }
+          placeholder={t("add_transaction.description")}
+          placeholderTextColor={colors.textTertiary}
+          returnKeyType="done"
+          style={[styles.row, styles.rowInput, styles.divider]}
+        />
+
+        <View style={[styles.row, styles.divider]}>
+          <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
+          {Platform.OS === "ios" ? (
+            <DateTimePicker
+              value={new Date(formData.date)}
+              mode="date"
+              display="compact"
+              accentColor={colors.primary}
+              onChange={(_, date) => setDate(date)}
+            />
+          ) : (
+            <Pressable
+              hitSlop={8}
               onPress={() =>
-                setFormData({ ...formData, isRecurring: !formData.isRecurring })
+                DateTimePickerAndroid.open({
+                  value: new Date(formData.date),
+                  mode: "date",
+                  onChange: (_, date) => setDate(date),
+                })
               }
             >
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons
-                  name="repeat"
-                  size={20}
-                  color={
-                    formData.isRecurring ? colors.primary : colors.textSecondary
-                  }
-                />
-                <Text
-                  style={{
-                    marginLeft: 8,
-                    fontSize: 16,
-                    fontWeight: "600",
-                    color: colors.text,
-                  }}
-                >
-                  {t("add_transaction.recurring_transaction")}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: 40,
-                  height: 24,
-                  borderRadius: 12,
-                  backgroundColor: formData.isRecurring
-                    ? colors.primary
-                    : colors.border,
-                  justifyContent: "center",
-                  alignItems: formData.isRecurring ? "flex-end" : "flex-start",
-                  paddingHorizontal: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    backgroundColor: "white",
-                  }}
-                />
-              </View>
-            </TouchableOpacity>
-          </View>
+              <Text style={styles.rowValue}>
+                {new Date(formData.date).toLocaleDateString()}
+              </Text>
+            </Pressable>
+          )}
+        </View>
 
-          {/* Action Buttons */}
-          <View style={{ marginTop: 20, gap: 12 }}>
-            {/* Save Button */}
-            <TouchableOpacity
-              style={{
-                opacity: loading ? 0.6 : 1,
-                backgroundColor: colors.primary,
-                padding: 18,
-                borderRadius: 12,
-                alignItems: "center",
-                flexDirection: "row",
-                justifyContent: "center",
-                shadowColor: colors.primary,
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 4 },
-                elevation: 8,
+        <View
+          style={[
+            styles.row,
+            showCalories && !isIncome ? styles.divider : null,
+          ]}
+        >
+          <Text style={styles.rowLabel}>{t("home.repeats_monthly")}</Text>
+          <Switch
+            value={!!formData.isRecurring}
+            onValueChange={(value) => {
+              tapFeedback();
+              setFormData((prev) => ({ ...prev, isRecurring: value }));
+            }}
+            trackColor={{ false: colors.border, true: colors.primary }}
+          />
+        </View>
+
+        {showCalories && !isIncome && (
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>{t("home.calories_label")}</Text>
+            <TextInput
+              value={calories}
+              onChangeText={(value) => setCalories(value.replace(/[^0-9]/g, ""))}
+              placeholder="0"
+              placeholderTextColor={colors.textTertiary}
+              keyboardType="number-pad"
+              style={styles.rowValueInput}
+            />
+          </View>
+        )}
+      </View>
+
+      {/* Category */}
+      <View style={styles.chips}>
+        {categories.map((category) => {
+          const active = formData.category === category;
+          return (
+            <Pressable
+              key={category}
+              onPress={() => {
+                tapFeedback();
+                setFormData((prev) => ({
+                  ...prev,
+                  category: active ? "" : category,
+                }));
               }}
-              onPress={handleSave}
-              disabled={loading}
+              style={[styles.chip, active && { backgroundColor: accent }]}
             >
               <Text
-                style={{
-                  color: "white",
-                  fontSize: 16,
-                  fontWeight: "700",
-                }}
+                style={[styles.chipText, active && { color: colors.buttonText }]}
               >
-                {editMode
-                  ? t("add_transaction.update_transaction")
-                  : t("add_transaction.save_transaction")}
+                {category}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
+          );
+        })}
+      </View>
 
-            {/* Show modification indicator for recurring transactions */}
-            {canShowModificationIndicator && (
-              <View style={{ marginBottom: 16, alignItems: "center" }}>
-                {isModified ? (
-                  <Text
-                    style={{
-                      color: colors.warning,
-                      fontSize: 14,
-                      textAlign: "center",
-                      fontStyle: "italic",
-                    }}
-                  >
-                    {t("add_transaction.modified_from_original")}
-                  </Text>
-                ) : (
-                  <Text
-                    style={{
-                      color: colors.textSecondary,
-                      fontSize: 14,
-                      textAlign: "center",
-                      fontStyle: "italic",
-                    }}
-                  >
-                    {t("add_transaction.original_recurring_amount")}
-                  </Text>
-                )}
-              </View>
-            )}
-
-            {/* Stop Future Recurring Button (always show for recurring transactions in edit mode) */}
-            {canShowStopFutureButton && (
-              <TouchableOpacity
-                style={{
-                  opacity: stopFutureLoading ? 0.6 : 1,
-                  backgroundColor: colors.warning + "20",
-                  padding: 18,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  flexDirection: "row",
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: colors.warning,
-                }}
-                onPress={handleStopFutureRecurring}
-                disabled={stopFutureLoading}
-              >
-                <Text
-                  style={{
-                    color: colors.warning,
-                    fontSize: 16,
-                    fontWeight: "700",
-                  }}
-                >
-                  {t("add_transaction.stop_future_recurring")}
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {/* Delete Button (always show in edit mode) */}
-            {canShowDeleteButton && (
-              <TouchableOpacity
-                style={{
-                  opacity: deleteLoading ? 0.6 : 1,
-                  backgroundColor: colors.error + "20",
-                  padding: 18,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  flexDirection: "row",
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: colors.error,
-                }}
-                onPress={handleDelete}
-                disabled={deleteLoading}
-              >
-                <Text
-                  style={{
-                    color: colors.error,
-                    fontSize: 16,
-                    fontWeight: "700",
-                  }}
-                >
-                  {deleteButtonText}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Date Picker Modal */}
-      <Modal
-        visible={showDatePicker}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowDatePicker(false)}
+      <PressableScale
+        haptic
+        disabled={!canSave}
+        onPress={handleSave}
+        style={[
+          styles.save,
+          { backgroundColor: accent, opacity: canSave ? 1 : 0.4 },
+        ]}
       >
-        <TouchableOpacity
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-          activeOpacity={1}
-          onPress={() => setShowDatePicker(false)}
+        <Text style={styles.saveText}>{t("common.save")}</Text>
+      </PressableScale>
+
+      {canShowStopFutureButton && (
+        <Pressable
+          onPress={handleStopFutureRecurring}
+          disabled={stopFutureLoading}
+          style={({ pressed }) => [
+            styles.textButton,
+            (pressed || stopFutureLoading) && { opacity: 0.5 },
+          ]}
         >
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: 20,
-              padding: 24,
-              width: "90%",
-              maxWidth: 400,
-              shadowColor: colors.shadow,
-              shadowOpacity: 0.25,
-              shadowRadius: 20,
-              shadowOffset: { width: 0, height: 10 },
-              elevation: 10,
-            }}
-            onStartShouldSetResponder={() => true}
-          >
-            <Text
-              style={{
-                fontSize: 18,
-                fontWeight: "600",
-                color: colors.text,
-                marginBottom: 20,
-                textAlign: "center",
-              }}
-            >
-              {t("add_transaction.select_date_modal")}
-            </Text>
-            <View
-              style={{
-                alignItems: "center",
-                marginVertical: 10,
-              }}
-            >
-              <DateTimePicker
-                value={new Date(formData.date)}
-                mode="date"
-                display="spinner"
-                onChange={handleDateChange}
-                style={{
-                  backgroundColor: colors.surface,
-                  borderRadius: 12,
-                  width: "100%",
-                }}
-                textColor={colors.text}
-              />
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                gap: 12,
-                marginTop: 20,
-              }}
-            >
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  backgroundColor: colors.border,
-                  padding: 16,
-                  borderRadius: 12,
-                  alignItems: "center",
-                }}
-                onPress={() => setShowDatePicker(false)}
-              >
-                <Text
-                  style={{
-                    color: colors.text,
-                    fontSize: 16,
-                    fontWeight: "600",
-                  }}
-                >
-                  {t("add_transaction.cancel")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  backgroundColor: colors.primary,
-                  padding: 16,
-                  borderRadius: 12,
-                  alignItems: "center",
-                }}
-                onPress={handleDatePickerDone}
-              >
-                <Text
-                  style={{
-                    color: "white",
-                    fontSize: 16,
-                    fontWeight: "600",
-                  }}
-                >
-                  {t("add_transaction.done")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </SafeAreaView>
+          <Text style={[styles.textButtonLabel, { color: colors.text }]}>
+            {t("home.stop_repeating")}
+          </Text>
+        </Pressable>
+      )}
+
+      {canShowDeleteButton && (
+        <Pressable
+          onPress={handleDelete}
+          disabled={deleteLoading}
+          style={({ pressed }) => [
+            styles.textButton,
+            (pressed || deleteLoading) && { opacity: 0.5 },
+          ]}
+        >
+          <Text style={[styles.textButtonLabel, { color: colors.error }]}>
+            {t("common.delete")}
+          </Text>
+        </Pressable>
+      )}
+    </KeyboardAwareScrollView>
   );
 };
+
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: { padding: 20, paddingBottom: 48 },
+    segment: {
+      flexDirection: "row",
+      alignSelf: "center",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 14,
+      padding: 3,
+    },
+    segmentItem: {
+      paddingVertical: 8,
+      paddingHorizontal: 22,
+      borderRadius: 11,
+    },
+    segmentItemActive: { backgroundColor: colors.surface },
+    segmentText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 22,
+      marginBottom: 22,
+    },
+    amountSymbol: { fontSize: 34, fontWeight: "700", marginRight: 4 },
+    amount: {
+      fontSize: 56,
+      fontWeight: "800",
+      minWidth: 60,
+      paddingVertical: 0,
+      fontVariant: ["tabular-nums"],
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      paddingHorizontal: 18,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: 56,
+    },
+    rowInput: { fontSize: 17, color: colors.text, paddingVertical: 0 },
+    divider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    rowLabel: { fontSize: 17, color: colors.text },
+    rowValue: { fontSize: 17, fontWeight: "600", color: colors.primary },
+    rowValueInput: {
+      fontSize: 17,
+      fontWeight: "600",
+      color: colors.text,
+      minWidth: 70,
+      textAlign: "right",
+      paddingVertical: 8,
+    },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
+    chip: {
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+    },
+    chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
+    save: {
+      marginTop: 26,
+      borderRadius: 18,
+      paddingVertical: 17,
+      alignItems: "center",
+    },
+    saveText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
+    textButton: { marginTop: 16, alignItems: "center", padding: 8 },
+    textButtonLabel: { fontSize: 16, fontWeight: "600" },
+  });

@@ -12,6 +12,8 @@ export interface ParsedEntry {
   repeats: "none" | "weekly" | "biweekly" | "monthly";
   /** True when the amount is the AI's guess, not something written down. */
   estimated?: boolean;
+  /** Rough calories for a food or drink purchase, when the person asked for them. */
+  calories?: number | null;
 }
 
 interface ParseEntryRequest {
@@ -21,6 +23,7 @@ interface ParseEntryRequest {
   currency: string;
   expenseCategories: string[];
   incomeCategories: string[];
+  includeCalories?: boolean;
 }
 
 /** Quick adds a free account can make each calendar month. */

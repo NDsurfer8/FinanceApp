@@ -113,7 +113,8 @@
     "search_currencies": "通貨を検索...",
     "no_currencies_found": "通貨が見つかりません",
     "currency_change_failed": "通貨の変更に失敗しました。もう一度お試しください。",
-    "premium_active_description": "プレミアム：クイック追加・取引・収入源が無制限。"
+    "premium_active_description": "プレミアム：クイック追加・取引・収入源が無制限。",
+    "calories_title": "食べ物のカロリーを推定"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"
@@ -456,7 +457,12 @@
     "today": "今日",
     "yesterday": "昨日",
     "monthly_limit": "月の上限",
-    "remove_limit": "上限を解除"
+    "remove_limit": "上限を解除",
+    "calories_about": "約 {{count}} kcal",
+    "calories_day": "記録した食べ物は約 {{count}} kcal",
+    "repeats_monthly": "毎月繰り返す",
+    "stop_repeating": "繰り返しを停止",
+    "calories_label": "カロリー"
   },
   "quick": {
     "title": "クイック追加",

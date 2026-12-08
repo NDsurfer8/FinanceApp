@@ -15,9 +15,9 @@ initializeApp();
 
 const openaiApiKey = defineSecret("OPENAI_API_KEY");
 
-// The model the previous AI function used for everyday requests. It reads
-// images and supports strict JSON output.
-const MODEL = "gpt-4o-mini";
+// GPT-6 Luna: OpenAI's low-cost model for high-volume work. It reads images
+// and supports structured outputs on Chat Completions.
+const MODEL = "gpt-6-luna";
 
 // Cost guard: one signed-in user can make this many requests per day.
 const DAILY_LIMIT = 60;
@@ -44,6 +44,7 @@ const ENTRY_SCHEMA = {
             enum: ["none", "weekly", "biweekly", "monthly"],
           },
           estimated: { type: "boolean" },
+          calories: { type: ["number", "null"] },
         },
         required: [
           "type",
@@ -53,6 +54,7 @@ const ENTRY_SCHEMA = {
           "date",
           "repeats",
           "estimated",
+          "calories",
         ],
         additionalProperties: false,
       },
@@ -79,6 +81,8 @@ For each thing they spent or received, return one item:
 A receipt is one item for its total, unless the person asks to split it. If several separate purchases are listed in a note, return one item each.
 
 When a photo shows the thing they bought instead of a receipt, they want you to estimate what it cost so they do not have to type it. Identify what it is as specifically as you can: the brand from a logo, cup or packaging, the product, and its size. Estimate the usual retail price for that item in the request's currency, as someone would pay for it at that brand's own shop or a typical store, and set estimated to true. Name it specifically in the description ("Starbucks Iced Latte", not "Drink"). A price visible in the photo (a tag, a menu board) is not an estimate: use it and set estimated to false. If the person also typed an amount, their amount wins.
+
+- calories: when the request says estimate_calories is true and the item is food or drink the person bought to eat or drink, your best estimate of the calories in what they bought, as a whole number: the whole item at the size shown or named (the full cup, the full meal), using the brand's own figures when you know the product. This is a rough guide for them, so give a single sensible number, not a range. Use null for anything that is not food or drink, for groceries and other multi-item shopping, for income, and whenever estimate_calories is false.
 
 Do the same for a note that names a specific everyday purchase without an amount ("grabbed a Big Mac meal"). Do not estimate things whose price depends on the person, such as rent, a bill, a salary or "groceries": for those, and for a photo where you cannot tell what was bought, leave the item out. If nothing is left, return an empty items list.
 
@@ -148,6 +152,8 @@ exports.parseEntry = onCall(
     const expenseCategories = cleanList(data.expenseCategories);
     const incomeCategories = cleanList(data.incomeCategories);
 
+    const wantsCalories = data.includeCalories === true;
+
     await enforceDailyLimit(request.auth.uid);
 
     const context = JSON.stringify({
@@ -155,6 +161,7 @@ exports.parseEntry = onCall(
       currency: typeof data.currency === "string" ? data.currency.slice(0, 8) : "USD",
       expense_categories: expenseCategories,
       income_categories: incomeCategories,
+      estimate_calories: wantsCalories,
     });
 
     const content = [];
@@ -177,6 +184,8 @@ exports.parseEntry = onCall(
     try {
       const completion = await client.chat.completions.create({
         model: MODEL,
+        // A short, well-specified extraction: low effort keeps replies quick.
+        reasoning_effort: "low",
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content },
@@ -221,6 +230,14 @@ exports.parseEntry = onCall(
         date: isIsoDate(item.date) ? item.date : today,
         repeats: item.repeats,
         estimated: item.estimated === true,
+        calories:
+          wantsCalories &&
+          item.type === "expense" &&
+          Number.isFinite(item.calories) &&
+          item.calories > 0 &&
+          item.calories < 20000
+            ? Math.round(item.calories)
+            : null,
       }));
 
     return { items };

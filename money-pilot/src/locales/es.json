@@ -113,7 +113,8 @@
     "search_currencies": "Buscar monedas...",
     "no_currencies_found": "No se encontraron monedas",
     "currency_change_failed": "Error al cambiar la moneda. Inténtalo de nuevo.",
-    "premium_active_description": "Premium: añadidos rápidos, transacciones y fuentes de ingresos ilimitados."
+    "premium_active_description": "Premium: añadidos rápidos, transacciones y fuentes de ingresos ilimitados.",
+    "calories_title": "Estimar calorías de la comida"
   },
   "errors": {
     "server_error": "Error del servidor. Por favor intenta de nuevo más tarde."
@@ -456,7 +457,12 @@
     "today": "Hoy",
     "yesterday": "Ayer",
     "monthly_limit": "Límite mensual",
-    "remove_limit": "Quitar límite"
+    "remove_limit": "Quitar límite",
+    "calories_about": "unas {{count}} cal",
+    "calories_day": "Unas {{count}} cal en la comida que registraste",
+    "repeats_monthly": "Se repite cada mes",
+    "stop_repeating": "Dejar de repetir",
+    "calories_label": "Calorías"
   },
   "quick": {
     "title": "Añadir rápido",

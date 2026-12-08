@@ -198,7 +198,8 @@
     "logout": "Logout",
     "see_plans_pricing": "See Plans & Pricing",
     "renews": "Renews:",
-    "premium_active_description": "Premium: unlimited quick adds, transactions and income sources."
+    "premium_active_description": "Premium: unlimited quick adds, transactions and income sources.",
+    "calories_title": "Estimate calories for food"
   },
   "categories": {
     "rent": "Rent",
@@ -456,7 +457,12 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "monthly_limit": "Monthly limit",
-    "remove_limit": "Remove limit"
+    "remove_limit": "Remove limit",
+    "calories_about": "about {{count}} cal",
+    "calories_day": "About {{count}} cal from food you logged",
+    "repeats_monthly": "Repeats every month",
+    "stop_repeating": "Stop repeating",
+    "calories_label": "Calories"
   },
   "quick": {
     "title": "Quick add",

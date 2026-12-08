@@ -8,6 +8,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
+import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
@@ -29,13 +30,19 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const { expenses, totalExpenses } = useMonthData(selectedMonth);
+  const { showCalories } = useCaloriesSetting();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // One card per day, newest first.
   const days = useMemo(() => {
     const today = dayKey(Date.now());
     const yesterday = dayKey(Date.now() - 24 * 60 * 60 * 1000);
-    const groups: { key: string; title: string; items: any[] }[] = [];
+    const groups: {
+      key: string;
+      title: string;
+      items: any[];
+      calories: number;
+    }[] = [];
 
     expenses.forEach((transaction) => {
       const key = dayKey(transaction.date);
@@ -51,10 +58,11 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 month: "short",
                 day: "numeric",
               });
-        group = { key, title, items: [] };
+        group = { key, title, items: [], calories: 0 };
         groups.push(group);
       }
       group.items.push(transaction);
+      group.calories += Number(transaction.calories) || 0;
     });
 
     return groups;
@@ -93,13 +101,29 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
           days.map((day) => (
             <View key={day.key}>
               <Text style={styles.dayTitle}>{day.title}</Text>
+              {showCalories && day.calories > 0 && (
+                <Text style={styles.dayCalories}>
+                  {t("home.calories_day", { count: day.calories })}
+                </Text>
+              )}
               <View style={styles.card}>
                 {day.items.map((transaction, index) => (
                   <TransactionRow
                     key={transaction.id || index}
                     transaction={transaction}
                     subtitle={
-                      transaction.description ? transaction.category : undefined
+                      [
+                        transaction.description
+                          ? transaction.category
+                          : undefined,
+                        showCalories && transaction.calories
+                          ? t("home.calories_about", {
+                              count: transaction.calories,
+                            })
+                          : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || undefined
                     }
                     isLast={index === day.items.length - 1}
                     onPress={() =>
@@ -156,6 +180,13 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       textTransform: "uppercase",
       letterSpacing: 0.4,
+      marginBottom: 8,
+      marginLeft: 6,
+    },
+    dayCalories: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: -4,
       marginBottom: 8,
       marginLeft: 6,
     },

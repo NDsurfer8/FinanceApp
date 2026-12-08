@@ -113,7 +113,8 @@
     "search_currencies": "मुद्राएं खोजें...",
     "no_currencies_found": "कोई मुद्रा नहीं मिली",
     "currency_change_failed": "मुद्रा बदलने में विफल। कृपया पुनः प्रयास करें।",
-    "premium_active_description": "प्रीमियम: असीमित त्वरित जोड़, लेन-देन और आय स्रोत।"
+    "premium_active_description": "प्रीमियम: असीमित त्वरित जोड़, लेन-देन और आय स्रोत।",
+    "calories_title": "खाने की कैलोरी का अनुमान लगाएँ"
   },
   "errors": {
     "server_error": "सर्वर त्रुटि। कृपया बाद में पुनः प्रयास करें।"
@@ -456,7 +457,12 @@
     "today": "आज",
     "yesterday": "कल",
     "monthly_limit": "मासिक सीमा",
-    "remove_limit": "सीमा हटाएँ"
+    "remove_limit": "सीमा हटाएँ",
+    "calories_about": "लगभग {{count}} कैलोरी",
+    "calories_day": "दर्ज किए गए खाने में लगभग {{count}} कैलोरी",
+    "repeats_monthly": "हर महीने दोहराएँ",
+    "stop_repeating": "दोहराना बंद करें",
+    "calories_label": "कैलोरी"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

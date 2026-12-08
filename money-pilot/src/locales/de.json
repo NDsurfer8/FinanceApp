@@ -113,7 +113,8 @@
     "search_currencies": "Währungen suchen...",
     "no_currencies_found": "Keine Währungen gefunden",
     "currency_change_failed": "Währungswechsel fehlgeschlagen. Bitte versuchen Sie es erneut.",
-    "premium_active_description": "Premium: unbegrenzte Schnelleinträge, Transaktionen und Einnahmequellen."
+    "premium_active_description": "Premium: unbegrenzte Schnelleinträge, Transaktionen und Einnahmequellen.",
+    "calories_title": "Kalorien für Essen schätzen"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."
@@ -456,7 +457,12 @@
     "today": "Heute",
     "yesterday": "Gestern",
     "monthly_limit": "Monatslimit",
-    "remove_limit": "Limit entfernen"
+    "remove_limit": "Limit entfernen",
+    "calories_about": "ca. {{count}} kcal",
+    "calories_day": "Etwa {{count}} kcal aus erfasstem Essen",
+    "repeats_monthly": "Wiederholt sich monatlich",
+    "stop_repeating": "Nicht mehr wiederholen",
+    "calories_label": "Kalorien"
   },
   "quick": {
     "title": "Schnell hinzufügen",
