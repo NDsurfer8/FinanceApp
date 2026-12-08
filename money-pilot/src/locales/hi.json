@@ -479,7 +479,9 @@
     "none_paid": "अभी तक कोई बिल नहीं चुकाया गया।",
     "to_pay": "{{amount}} बाकी",
     "bills_to_pay": "बाकी बिल",
-    "all_paid_short": "सब चुका दिया"
+    "all_paid_short": "सब चुका दिया",
+    "left_over": "बचत",
+    "money_out": "खर्च"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

@@ -36,6 +36,7 @@ import { CurrencyProvider } from "../contexts/CurrencyContext";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { ToastHost } from "./Toast";
+import { YearScreen } from "../screens/YearScreen";
 import { BiometricAuthOverlay } from "./BiometricAuthOverlay";
 import { HeaderButton } from "./ui/HeaderButton";
 import {
@@ -407,6 +408,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
       </Stack.Group>
 
+      <Stack.Screen name="Year" component={YearScreen} />
       <Stack.Screen
         name="Settings"
         options={{ title: t("navigation.settings") }}

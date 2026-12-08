@@ -479,7 +479,9 @@
     "none_paid": "Пока ничего не оплачено.",
     "to_pay": "К оплате: {{amount}}",
     "bills_to_pay": "Счета к оплате",
-    "all_paid_short": "Всё оплачено"
+    "all_paid_short": "Всё оплачено",
+    "left_over": "Остаток",
+    "money_out": "Расходы"
   },
   "quick": {
     "title": "Быстрое добавление",

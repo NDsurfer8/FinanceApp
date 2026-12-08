@@ -479,7 +479,9 @@
     "none_paid": "Noch nichts bezahlt.",
     "to_pay": "{{amount}} offen",
     "bills_to_pay": "Offene Fixkosten",
-    "all_paid_short": "Alles bezahlt"
+    "all_paid_short": "Alles bezahlt",
+    "left_over": "Übrig",
+    "money_out": "Ausgaben"
   },
   "quick": {
     "title": "Schnell hinzufügen",

@@ -12,8 +12,8 @@ import { tapFeedback } from "../utils/feedback";
 /**
  * The top of both tabs, in place of a navigation bar: the month as the
  * title, previous / next, and the settings gear. Both tabs share the same
- * month, so switching here switches everywhere. Tapping the title jumps
- * back to the current month.
+ * month, so switching here switches everywhere. Tapping the title opens the
+ * year, where any month (including the current one) can be picked.
  */
 export const MonthSwitcher: React.FC = () => {
   const { colors } = useTheme();
@@ -69,12 +69,12 @@ export const MonthSwitcher: React.FC = () => {
       ]}
     >
       <Pressable
-        disabled={isCurrent}
         onPress={() => {
           tapFeedback();
-          setSelectedMonth(new Date());
+          navigation.navigate("Year");
         }}
-        style={styles.title}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.title, pressed && { opacity: 0.6 }]}
       >
         <Text
           numberOfLines={1}
@@ -83,14 +83,12 @@ export const MonthSwitcher: React.FC = () => {
         >
           {label}
         </Text>
-        {!isCurrent && (
-          <Ionicons
-            name="return-up-back"
-            size={18}
-            color={colors.primary}
-            style={{ marginLeft: 8 }}
-          />
-        )}
+        <Ionicons
+          name="chevron-down"
+          size={20}
+          color={isCurrent ? colors.textTertiary : colors.primary}
+          style={{ marginLeft: 6, marginTop: 4 }}
+        />
       </Pressable>
 
       {button("chevron-back", () => move(-1))}

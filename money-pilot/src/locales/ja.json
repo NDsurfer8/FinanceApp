@@ -479,7 +479,9 @@
     "none_paid": "支払い済みのものはまだありません。",
     "to_pay": "未払い {{amount}}",
     "bills_to_pay": "未払いの固定費",
-    "all_paid_short": "すべて支払い済み"
+    "all_paid_short": "すべて支払い済み",
+    "left_over": "残り",
+    "money_out": "支出"
   },
   "quick": {
     "title": "クイック追加",

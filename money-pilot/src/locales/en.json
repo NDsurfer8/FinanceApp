@@ -479,7 +479,9 @@
     "none_paid": "No bills paid yet.",
     "to_pay": "{{amount}} to pay",
     "bills_to_pay": "Bills to pay",
-    "all_paid_short": "All paid"
+    "all_paid_short": "All paid",
+    "left_over": "Left over",
+    "money_out": "Money out"
   },
   "quick": {
     "title": "Quick add",

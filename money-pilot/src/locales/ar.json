@@ -479,7 +479,9 @@
     "none_paid": "لم تُدفع أي فاتورة بعد.",
     "to_pay": "{{amount}} للدفع",
     "bills_to_pay": "فواتير للدفع",
-    "all_paid_short": "الكل مدفوع"
+    "all_paid_short": "الكل مدفوع",
+    "left_over": "المتبقي",
+    "money_out": "المصروف"
   },
   "quick": {
     "title": "إضافة سريعة",

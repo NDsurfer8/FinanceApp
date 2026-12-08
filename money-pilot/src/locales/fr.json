@@ -479,7 +479,9 @@
     "none_paid": "Aucune facture payée pour l’instant.",
     "to_pay": "{{amount}} à payer",
     "bills_to_pay": "Factures à payer",
-    "all_paid_short": "Tout est payé"
+    "all_paid_short": "Tout est payé",
+    "left_over": "Reste",
+    "money_out": "Sorties"
   },
   "quick": {
     "title": "Ajout rapide",

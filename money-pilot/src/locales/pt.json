@@ -479,7 +479,9 @@
     "none_paid": "Nenhuma conta paga ainda.",
     "to_pay": "{{amount}} a pagar",
     "bills_to_pay": "Contas a pagar",
-    "all_paid_short": "Tudo pago"
+    "all_paid_short": "Tudo pago",
+    "left_over": "Sobra",
+    "money_out": "Saídas"
   },
   "quick": {
     "title": "Adição rápida",

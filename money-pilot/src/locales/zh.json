@@ -479,7 +479,9 @@
     "none_paid": "还没有已付账单。",
     "to_pay": "待付 {{amount}}",
     "bills_to_pay": "待付账单",
-    "all_paid_short": "全部已付"
+    "all_paid_short": "全部已付",
+    "left_over": "结余",
+    "money_out": "支出"
   },
   "quick": {
     "title": "快速添加",

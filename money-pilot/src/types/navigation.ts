@@ -10,6 +10,7 @@ export type RootStackParamList = {
     | undefined;
   QuickAdd: { selectedMonth?: number } | undefined;
   CategoryLimit: { categoryId?: string; name?: string } | undefined;
+  Year: undefined;
   Settings: undefined;
   EditProfile: undefined;
   NotificationSettings: undefined;
