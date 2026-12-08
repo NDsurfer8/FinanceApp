@@ -30,7 +30,16 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
-  const { expenses, totalExpenses } = useMonthData(selectedMonth);
+  const month = useMonthData(selectedMonth);
+  // Everyday spending only. Bills (anything that repeats) live on Budget.
+  const expenses = useMemo(
+    () => month.expenses.filter((tx) => !tx.recurringTransactionId),
+    [month.expenses]
+  );
+  const totalExpenses = expenses.reduce(
+    (total, tx) => total + (Number(tx.amount) || 0),
+    0
+  );
   const { showCalories } = useCaloriesSetting();
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);

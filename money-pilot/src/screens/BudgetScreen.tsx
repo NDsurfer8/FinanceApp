@@ -33,12 +33,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Repeating expenses are the month's bills: set aside before anything else.
-  // Unpaid ones come first, each group in due-date order.
+  // Unpaid ones come first; within each group the largest is on top.
   const bills = expenses
     .filter((tx) => tx.recurringTransactionId)
     .sort(
       (a, b) =>
-        Number(isPaid(a)) - Number(isPaid(b)) || (a.date || 0) - (b.date || 0)
+        Number(isPaid(a)) - Number(isPaid(b)) ||
+        (Number(b.amount) || 0) - (Number(a.amount) || 0) ||
+        (a.date || 0) - (b.date || 0)
     );
   const [billFilter, setBillFilter] = useState<"all" | "unpaid" | "paid">(
     "all"
