@@ -467,7 +467,11 @@
     "deleted": "Excluído",
     "show_all": "Mostrar todas as categorias",
     "show_fewer": "Mostrar menos",
-    "delete_category_note": "As despesas dela serão movidas para Outros."
+    "delete_category_note": "As despesas dela serão movidas para Outros.",
+    "delete_repeating_message": "Repete-se todos os meses. Os meses anteriores são mantidos.",
+    "delete_this_month": "Somente este mês",
+    "delete_future": "Este mês e os próximos",
+    "stop_repeating_message": "Os meses seguintes não o incluirão mais. Este mês e os anteriores são mantidos."
   },
   "quick": {
     "title": "Adição rápida",

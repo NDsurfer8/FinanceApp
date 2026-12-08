@@ -467,7 +467,11 @@
     "deleted": "تم الحذف",
     "show_all": "عرض كل الفئات",
     "show_fewer": "عرض أقل",
-    "delete_category_note": "ستُنقل مصروفاتها إلى «أخرى»."
+    "delete_category_note": "ستُنقل مصروفاتها إلى «أخرى».",
+    "delete_repeating_message": "يتكرر هذا كل شهر. تبقى الأشهر السابقة كما هي.",
+    "delete_this_month": "هذا الشهر فقط",
+    "delete_future": "هذا الشهر والأشهر القادمة",
+    "stop_repeating_message": "لن تتضمنه الأشهر القادمة. يبقى هذا الشهر والأشهر السابقة كما هي."
   },
   "quick": {
     "title": "إضافة سريعة",

@@ -2,32 +2,37 @@ import { useCallback } from "react";
 import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
+import { useRecurring } from "./useRecurring";
 import { useData } from "../contexts/DataContext";
 import { removeTransaction, saveTransaction } from "../services/userData";
+import {
+  endedBefore,
+  isOccurrence,
+  monthKeyOf,
+  withSkippedMonth,
+  withoutSkippedMonth,
+} from "../services/recurring";
 import { showToast } from "../components/Toast";
-import { TransactionActionsService } from "../services/TransactionActionsService";
-import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { successFeedback, warningFeedback } from "../utils/feedback";
 
 /**
- * Deletes a transaction from a list row. A one-off entry goes straight away
- * and can be brought back from the toast; a recurring one asks first, because
- * it also removes future months.
+ * Deletes an entry. A one-off entry goes straight away and can be brought
+ * back from the toast. A repeating one asks whether to remove just this month
+ * or this month and every month after it; earlier months always stay.
  */
 export const useDeleteTransaction = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
-  const {
-    transactions,
-    updateTransactionsOptimistically,
-    refreshTransactions,
-    refreshRecurringTransactions,
-  } = useData();
+  const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
+  const { transactions, updateTransactionsOptimistically, refreshTransactions } =
+    useData();
 
   return useCallback(
-    (transaction: any) => {
-      if (!user?.uid || !transaction?.id || transaction.isVirtual) return;
+    (transaction: any, onDone?: () => void) => {
+      if (!user?.uid || !transaction?.id) return;
       const uid = user.uid;
+      const saved = !isOccurrence(transaction);
+      const template = findTemplate(transaction);
 
       const fail = (error: unknown) => {
         console.error("Error deleting transaction:", error);
@@ -39,18 +44,21 @@ export const useDeleteTransaction = () => {
         );
       };
 
-      const isRecurring =
-        !!transaction.isRecurring ||
-        !!transaction.recurringTransactionId ||
-        String(transaction.id).startsWith("projected-");
-
-      if (!isRecurring) {
+      // Removes the saved entry (if there is one) from the list and the server.
+      const removeSaved = (): Promise<void> => {
+        if (!saved) return Promise.resolve();
         updateTransactionsOptimistically(
           transactions.filter((item) => item.id !== transaction.id)
         );
-        successFeedback();
-        const removal = removeTransaction(uid, transaction.id);
+        return removeTransaction(uid, transaction.id);
+      };
+
+      if (!template) {
+        if (!saved) return;
+        const removal = removeSaved();
         removal.catch(fail);
+        successFeedback();
+        onDone?.();
         showToast({
           message: t("home.deleted"),
           actionLabel: t("common.undo"),
@@ -71,51 +79,60 @@ export const useDeleteTransaction = () => {
         return;
       }
 
-      const futureMonth = TransactionActionsService.isFutureMonth(
-        transaction.date
-      );
-      const monthKey =
-        TransactionActionsService.generateMonthKey(transaction.date) || "";
+      const date = new Date(transaction.date);
+      const year = date.getFullYear();
+      const monthIndex = date.getMonth();
+      const key = monthKeyOf(year, monthIndex);
+
+      const thisMonthOnly = async () => {
+        try {
+          const skipped = withSkippedMonth(template, key);
+          successFeedback();
+          onDone?.();
+          await Promise.all([removeSaved(), saveTemplate(skipped)]);
+          if (!saved) {
+            showToast({
+              message: t("home.deleted"),
+              actionLabel: t("common.undo"),
+              onAction: () =>
+                saveTemplate(withoutSkippedMonth(skipped, key)).catch(
+                  (error) => {
+                    console.error("Error restoring month:", error);
+                    warningFeedback();
+                  }
+                ),
+            });
+          }
+        } catch (error) {
+          fail(error);
+        }
+      };
+
+      const thisAndFuture = async () => {
+        try {
+          const ended = endedBefore(template, year, monthIndex);
+          successFeedback();
+          onDone?.();
+          await Promise.all([
+            removeSaved(),
+            ended ? saveTemplate(ended) : removeTemplate(template),
+          ]);
+        } catch (error) {
+          fail(error);
+        }
+      };
 
       Alert.alert(
-        t("add_transaction.delete_recurring_confirmation"),
-        futureMonth
-          ? t("add_transaction.delete_this_month_custom")
-          : t("add_transaction.delete_recurring_message"),
+        transaction.description || template.name,
+        t("home.delete_repeating_message"),
         [
-          { text: t("common.cancel"), style: "cancel" },
+          { text: t("home.delete_this_month"), onPress: thisMonthOnly },
           {
-            text: t("common.delete"),
+            text: t("home.delete_future"),
             style: "destructive",
-            onPress: async () => {
-              try {
-                const recurringId =
-                  transaction.recurringTransactionId || transaction.id;
-                updateTransactionsOptimistically(
-                  transactions.filter(
-                    (item) =>
-                      item.recurringTransactionId !== recurringId &&
-                      item.id !== transaction.id
-                  )
-                );
-                const result =
-                  await TransactionBusinessService.deleteRecurringTransaction(
-                    transaction,
-                    uid,
-                    futureMonth,
-                    monthKey
-                  );
-                if (!result.success) throw new Error(result.message);
-                await Promise.all([
-                  refreshTransactions(),
-                  refreshRecurringTransactions(),
-                ]);
-                successFeedback();
-              } catch (error) {
-                fail(error);
-              }
-            },
+            onPress: thisAndFuture,
           },
+          { text: t("common.cancel"), style: "cancel" },
         ]
       );
     },
@@ -123,9 +140,11 @@ export const useDeleteTransaction = () => {
       user?.uid,
       t,
       transactions,
+      findTemplate,
+      saveTemplate,
+      removeTemplate,
       updateTransactionsOptimistically,
       refreshTransactions,
-      refreshRecurringTransactions,
     ]
   );
 };

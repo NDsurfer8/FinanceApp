@@ -467,7 +467,11 @@
     "deleted": "Supprimé",
     "show_all": "Afficher toutes les catégories",
     "show_fewer": "Afficher moins",
-    "delete_category_note": "Ses dépenses seront déplacées vers Autres."
+    "delete_category_note": "Ses dépenses seront déplacées vers Autres.",
+    "delete_repeating_message": "Se répète chaque mois. Les mois précédents sont conservés.",
+    "delete_this_month": "Ce mois uniquement",
+    "delete_future": "Ce mois et les suivants",
+    "stop_repeating_message": "Les mois suivants ne l’incluront plus. Ce mois et les précédents sont conservés."
   },
   "quick": {
     "title": "Ajout rapide",

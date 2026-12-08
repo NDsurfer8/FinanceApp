@@ -467,7 +467,11 @@
     "deleted": "削除しました",
     "show_all": "すべてのカテゴリを表示",
     "show_fewer": "表示を減らす",
-    "delete_category_note": "このカテゴリの支出は「その他」に移動します。"
+    "delete_category_note": "このカテゴリの支出は「その他」に移動します。",
+    "delete_repeating_message": "毎月繰り返されます。過去の月はそのまま残ります。",
+    "delete_this_month": "この月のみ",
+    "delete_future": "この月以降すべて",
+    "stop_repeating_message": "以降の月には表示されなくなります。この月と過去の月はそのまま残ります。"
   },
   "quick": {
     "title": "クイック追加",

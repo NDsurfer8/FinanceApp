@@ -467,7 +467,11 @@
     "deleted": "Gelöscht",
     "show_all": "Alle Kategorien anzeigen",
     "show_fewer": "Weniger anzeigen",
-    "delete_category_note": "Die Ausgaben werden nach Sonstiges verschoben."
+    "delete_category_note": "Die Ausgaben werden nach Sonstiges verschoben.",
+    "delete_repeating_message": "Wiederholt sich jeden Monat. Frühere Monate bleiben erhalten.",
+    "delete_this_month": "Nur diesen Monat",
+    "delete_future": "Diesen und künftige Monate",
+    "stop_repeating_message": "Spätere Monate enthalten es nicht mehr. Dieser und frühere Monate bleiben erhalten."
   },
   "quick": {
     "title": "Schnell hinzufügen",

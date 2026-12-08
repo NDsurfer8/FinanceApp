@@ -24,7 +24,16 @@ import {
 } from "../services/userData";
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
-import { useTransactionActions } from "../hooks/useTransactionActions";
+import { useRecurring } from "../hooks/useRecurring";
+import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
+import {
+  continuesAfter,
+  editedFrom,
+  endedAfter,
+  isOccurrence,
+  monthKeyOf,
+  withMonthValues,
+} from "../services/recurring";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
@@ -58,8 +67,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const { transactions, updateDataOptimistically } = useZeroLoading();
   const { refreshRecurringTransactions, refreshTransactions } = useData();
   const [loading, setLoading] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [stopFutureLoading, setStopFutureLoading] = useState(false);
+  const { findTemplate, saveTemplate } = useRecurring();
+  const deleteTransaction = useDeleteTransaction();
+
   const [budgetCategories, setBudgetCategories] = useState<BudgetCategory[]>(
     []
   );
@@ -69,6 +79,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     editMode,
     transaction,
   } = (route.params as RouteParams) || {};
+
+  // The repeating series this entry belongs to, if any, and the month of
+  // the occurrence being edited.
+  const template = editMode ? findTemplate(transaction) : undefined;
+  const occurrenceDate = new Date(transaction?.date || Date.now());
+  const occurrenceYear = occurrenceDate.getFullYear();
+  const occurrenceMonth = occurrenceDate.getMonth();
+  const seriesContinues =
+    !!template && continuesAfter(template, occurrenceYear, occurrenceMonth);
 
   // Use selectedMonth if provided, otherwise use today's date
   const getInitialDate = () => {
@@ -91,7 +110,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         : new Date(transaction?.date || Date.now()).getTime()
       : new Date(getInitialDate()).getTime(),
     isRecurring: editMode
-      ? transaction?.isRecurring || transaction?.recurringTransactionId || false
+      ? seriesContinues
       : false,
   });
 
@@ -100,82 +119,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const [calories, setCalories] = useState<string>(
     transaction?.calories ? String(transaction.calories) : ""
   );
-
-  // Store original recurring transaction data for comparison
-  const [originalRecurringData, setOriginalRecurringData] = useState<{
-    amount: number;
-    category: string;
-    name: string;
-  } | null>(null);
-
-  // Use the custom hook for transaction actions
-  const {
-    actions,
-    isFutureMonth,
-    monthKey,
-    isModified,
-    canShowDeleteButton,
-    canShowStopFutureButton,
-    canShowModificationIndicator,
-    deleteButtonText,
-    stopFutureButtonText,
-  } = useTransactionActions({
-    transaction,
-    originalRecurringData,
-    isEditMode: editMode || false,
-  });
-
-  // Ensure recurring status is set when transaction has recurringTransactionId
-  React.useEffect(() => {
-    if (editMode && transaction?.recurringTransactionId) {
-      setFormData((prev) => ({
-        ...prev,
-        isRecurring: true,
-      }));
-    }
-  }, [editMode, transaction?.recurringTransactionId]);
-
-  // Fetch associated recurring transaction data when editing
-  React.useEffect(() => {
-    const fetchRecurringTransactionData = async () => {
-      if (editMode && transaction?.recurringTransactionId && user) {
-        try {
-          const { getUserRecurringTransactions } = await import(
-            "../services/userData"
-          );
-          const recurringTransactions = await getUserRecurringTransactions(
-            user.uid
-          );
-          const associatedRecurringTransaction = recurringTransactions.find(
-            (rt) => rt.id === transaction.recurringTransactionId
-          );
-
-          if (associatedRecurringTransaction) {
-            // Found associated recurring transaction
-            setFormData((prev) => ({
-              ...prev,
-              frequency: associatedRecurringTransaction.frequency,
-              endDate: associatedRecurringTransaction.endDate || undefined,
-            }));
-
-            // Store original data for comparison
-            setOriginalRecurringData({
-              amount: associatedRecurringTransaction.amount,
-              category: associatedRecurringTransaction.category,
-              name: associatedRecurringTransaction.name,
-            });
-          }
-        } catch (error) {
-          console.error(
-            "Error fetching associated recurring transaction:",
-            error
-          );
-        }
-      }
-    };
-
-    fetchRecurringTransactionData();
-  }, [editMode, transaction?.recurringTransactionId, user]);
 
   // Load budget categories for expense categories
   React.useEffect(() => {
@@ -299,13 +242,55 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       setLoading(true);
 
       if (editMode && transaction) {
-        // Check if user is trying to make a non-recurring transaction recurring
-        if (
-          formData.isRecurring &&
-          !transaction.isRecurring &&
-          !transaction.recurringTransactionId
-        ) {
-          // Use business service to convert to recurring
+        const amount = parseFloat(removeCommas(formData.amount));
+
+        if (template) {
+          // Part of a repeating series.
+          const values = {
+            name: formData.description,
+            amount,
+            category: formData.category,
+          };
+          const next = formData.isRecurring
+            ? // Still repeating: the change applies from this month on.
+              editedFrom(
+                template,
+                occurrenceYear,
+                occurrenceMonth,
+                { ...values, type: formData.type as "income" | "expense" },
+                !seriesContinues
+              )
+            : // Switched off: this month keeps the edit, later months stop.
+              withMonthValues(
+                endedAfter(template, occurrenceYear, occurrenceMonth),
+                monthKeyOf(occurrenceYear, occurrenceMonth),
+                values
+              );
+
+          if (!isOccurrence(transaction)) {
+            // This month was also saved as an entry of its own.
+            const updatedTransaction = {
+              ...transaction,
+              description: formData.description,
+              amount,
+              category: formData.category,
+              type: formData.type as "income" | "expense",
+              updatedAt: Date.now(),
+              ...caloriesField,
+            };
+            updateDataOptimistically({
+              transactions: transactions.map((item) =>
+                item.id === transaction.id ? updatedTransaction : item
+              ),
+            });
+            await updateTransaction(updatedTransaction);
+          }
+          await saveTemplate(next);
+
+          successFeedback();
+          navigation.goBack();
+        } else if (formData.isRecurring) {
+          // A one-off entry that should now repeat.
           const template = TransactionActionsService.createRecurringTemplate(
             {
               description: formData.description,
@@ -319,14 +304,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             user.uid
           );
 
-          const selectedMonthDate = selectedMonth
-            ? new Date(selectedMonth)
-            : undefined;
           const result = await TransactionBusinessService.convertToRecurring(
             transaction,
             template,
-            user.uid,
-            selectedMonthDate
+            user.uid
           );
 
           if (result.success) {
@@ -337,111 +318,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             updateDataOptimistically({ transactions: updatedTransactions });
 
             // Refresh DataContext to update other screens and ensure consistency
-            await Promise.all([
-              refreshTransactions(),
-              refreshRecurringTransactions(),
-            ]);
-
-            successFeedback();
-            navigation.goBack();
-          } else {
-            Alert.alert("Error", result.message);
-          }
-        } else if (
-          !formData.isRecurring &&
-          (transaction.isRecurring || transaction.recurringTransactionId)
-        ) {
-          // Use business service to convert to regular
-          const result = await TransactionBusinessService.convertToRegular(
-            transaction,
-            {
-              description: formData.description,
-              amount: formData.amount,
-              category: formData.category,
-              type: formData.type,
-              date: formData.date,
-            },
-            user.uid
-          );
-
-          if (result.success) {
-            // Remove the recurring transaction from UI
-            const updatedTransactions = transactions.filter(
-              (t) => t.id !== transaction.id
-            );
-            updateDataOptimistically({ transactions: updatedTransactions });
-
-            // Add the new transaction to UI
-            const finalTransactions = [
-              ...updatedTransactions,
-              {
-                id: result.data.newTransactionId,
-                description: formData.description,
-                amount: parseFloat(removeCommas(formData.amount)),
-                category: formData.category,
-                type: formData.type,
-                date: formData.date,
-                userId: user.uid,
-                createdAt: Date.now(),
-                updatedAt: Date.now(),
-              },
-            ];
-            updateDataOptimistically({ transactions: finalTransactions });
-
-            // Only refresh recurring transactions to update limits, preserve optimistic transaction updates
-            await refreshRecurringTransactions();
-
-            successFeedback();
-            navigation.goBack();
-          } else {
-            Alert.alert("Error", result.message);
-          }
-        } else if (
-          formData.isRecurring &&
-          (transaction.isRecurring || transaction.recurringTransactionId)
-        ) {
-          // Use business service to update recurring transaction
-          const finalFrequency = "monthly"; // Default to monthly for simplicity
-
-          const result =
-            await TransactionBusinessService.updateRecurringTransaction(
-              transaction,
-              {
-                description: formData.description,
-                amount: formData.amount,
-                category: formData.category,
-                type: formData.type,
-                frequency: finalFrequency,
-                date: formData.date,
-                endDate: undefined, // No end date for simplicity
-              },
-              user.uid,
-              isFutureMonth,
-              monthKey || ""
-            );
-
-          if (result.success) {
-            // Optimistic update - update the transaction to reflect the new recurring transaction ID
-            const monthlyAmount = parseFloat(removeCommas(formData.amount)); // Use amount directly for monthly
-            const updatedTransactions = transactions.map((t) => {
-              if (t.id === transaction.id) {
-                return {
-                  ...t,
-                  description: formData.description,
-                  amount: monthlyAmount,
-                  category: formData.category,
-                  type: formData.type,
-                  date: new Date(formData.date).getTime(),
-                  recurringTransactionId:
-                    transaction.recurringTransactionId || transaction.id,
-                  updatedAt: Date.now(),
-                };
-              }
-              return t;
-            });
-            updateDataOptimistically({ transactions: updatedTransactions });
-
-            // Refresh DataContext to update both transactions and recurring transactions
             await Promise.all([
               refreshTransactions(),
               refreshRecurringTransactions(),
@@ -525,10 +401,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           updatedAt: Date.now(),
           isManual: true, // Mark as manual transaction for matching
           ...caloriesField,
-          ...(formData.isRecurring && {
-            isRecurring: true,
-            frequency: "monthly", // Default to monthly for simplicity
-          }),
         };
 
         // Optimistic update - add to UI immediately
@@ -576,58 +448,29 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     }
   };
 
-  const handleStopFutureRecurring = async () => {
-    if (!user || !editMode || !transaction) {
-      Alert.alert("Error", t("add_transaction.error_cannot_stop_future"));
-      return;
-    }
-
-    // Check if this is a recurring transaction
-    const isRecurringTransaction =
-      transaction.isRecurring || transaction.recurringTransactionId;
-    if (!isRecurringTransaction) {
-      Alert.alert("Error", t("add_transaction.error_not_recurring"));
-      return;
-    }
-
-    // Show confirmation
+  const handleStopRepeating = () => {
+    if (!template) return;
     Alert.alert(
       t("add_transaction.stop_future_confirmation"),
-      t("add_transaction.stop_future_message"),
+      t("home.stop_repeating_message"),
       [
-        { text: t("add_transaction.cancel"), style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: t("add_transaction.stop_future_recurring"),
+          text: t("home.stop_repeating"),
           style: "destructive",
           onPress: async () => {
-            setStopFutureLoading(true);
             try {
-              const result =
-                await TransactionBusinessService.stopFutureRecurring(
-                  transaction,
-                  user.uid
-                );
-
-              if (result.success) {
-                // Refresh data
-                await Promise.all([
-                  refreshTransactions(),
-                  refreshRecurringTransactions(),
-                ]);
-
-                successFeedback();
-                navigation.goBack();
-              } else {
-                Alert.alert("Error", result.message);
-              }
+              await saveTemplate(
+                endedAfter(template, occurrenceYear, occurrenceMonth)
+              );
+              successFeedback();
+              navigation.goBack();
             } catch (error) {
-              console.error("Error stopping future recurring:", error);
+              console.error("Error stopping repeating item:", error);
               Alert.alert(
-                "Error",
+                t("common.error"),
                 t("add_transaction.error_failed_to_stop_future")
               );
-            } finally {
-              setStopFutureLoading(false);
             }
           },
         },
@@ -635,144 +478,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     );
   };
 
-  const handleDelete = async () => {
-    if (!user || !editMode || !transaction) {
-      Alert.alert("Error", t("add_transaction.error_cannot_delete"));
-      return;
-    }
-
-    setDeleteLoading(true);
-
-    try {
-      // Check if this is a recurring transaction
-      const isRecurringTransaction =
-        transaction.isRecurring || transaction.recurringTransactionId;
-
-      if (isRecurringTransaction) {
-        // Use hook values for future month and month key
-        const futureMonth = isFutureMonth;
-        const monthKeyValue = monthKey;
-
-        // Show confirmation for deleting recurring transaction
-        Alert.alert(
-          t("add_transaction.delete_recurring_confirmation"),
-          futureMonth
-            ? t("add_transaction.delete_this_month_custom")
-            : t("add_transaction.delete_recurring_message"),
-          [
-            {
-              text: t("add_transaction.cancel"),
-              style: "cancel",
-              onPress: () => {
-                setDeleteLoading(false);
-              },
-            },
-            {
-              text: deleteButtonText,
-              style: "destructive" as const,
-              onPress: async () => {
-                try {
-                  // Optimistic update - remove all related transactions
-                  const recurringTransactionId =
-                    transaction.recurringTransactionId || transaction.id;
-                  const updatedTransactions = transactions.filter(
-                    (t) =>
-                      t.recurringTransactionId !== recurringTransactionId &&
-                      t.id !== transaction.id
-                  );
-                  updateDataOptimistically({
-                    transactions: updatedTransactions,
-                  });
-
-                  // Use business service to delete recurring transaction
-                  const result =
-                    await TransactionBusinessService.deleteRecurringTransaction(
-                      transaction,
-                      user.uid,
-                      futureMonth,
-                      monthKeyValue || ""
-                    );
-
-                  if (result.success) {
-                    // Refresh DataContext to update transaction limits and ensure consistency
-                    await Promise.all([
-                      refreshTransactions(),
-                      refreshRecurringTransactions(),
-                    ]);
-
-                    successFeedback();
-                    navigation.goBack();
-                  } else {
-                    Alert.alert("Error", result.message);
-                  }
-                } catch (error) {
-                  console.error("Error deleting recurring transaction:", error);
-                  Alert.alert(
-                    "Error",
-                    t("add_transaction.error_failed_to_delete")
-                  );
-                } finally {
-                  setDeleteLoading(false);
-                }
-              },
-            },
-          ]
-        );
-      } else {
-        // Regular transaction deletion
-        Alert.alert(
-          t("add_transaction.delete_confirmation"),
-          t("add_transaction.delete_confirmation_message"),
-          [
-            {
-              text: t("add_transaction.cancel"),
-              style: "cancel",
-              onPress: () => {
-                setDeleteLoading(false);
-              },
-            },
-            {
-              text: t("add_transaction.delete"),
-              style: "destructive",
-              onPress: async () => {
-                try {
-                  // Optimistic update
-                  const updatedTransactions = transactions.filter(
-                    (t) => t.id !== transaction.id
-                  );
-                  updateDataOptimistically({
-                    transactions: updatedTransactions,
-                  });
-
-                  // Delete from database
-                  await removeTransaction(user.uid, transaction.id);
-
-                  // Refresh DataContext to update transaction limits and ensure consistency
-                  await Promise.all([
-                    refreshTransactions(),
-                    refreshRecurringTransactions(),
-                  ]);
-
-                  successFeedback();
-                  navigation.goBack();
-                } catch (error) {
-                  console.error("Error deleting transaction:", error);
-                  Alert.alert(
-                    "Error",
-                    t("add_transaction.error_failed_to_delete")
-                  );
-                } finally {
-                  setDeleteLoading(false);
-                }
-              },
-            },
-          ]
-        );
-      }
-    } catch (error) {
-      console.error("Error in delete confirmation:", error);
-      setDeleteLoading(false);
-    }
+  const handleDelete = () => {
+    if (transaction) deleteTransaction(transaction, () => navigation.goBack());
   };
 
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -862,33 +569,36 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           style={[styles.row, styles.rowInput, styles.divider]}
         />
 
-        <View style={[styles.row, styles.divider]}>
-          <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
-          {Platform.OS === "ios" ? (
-            <DateTimePicker
-              value={new Date(formData.date)}
-              mode="date"
-              display="compact"
-              accentColor={colors.primary}
-              onChange={(_, date) => setDate(date)}
-            />
-          ) : (
-            <Pressable
-              hitSlop={8}
-              onPress={() =>
-                DateTimePickerAndroid.open({
-                  value: new Date(formData.date),
-                  mode: "date",
-                  onChange: (_, date) => setDate(date),
-                })
-              }
-            >
-              <Text style={styles.rowValue}>
-                {new Date(formData.date).toLocaleDateString()}
-              </Text>
-            </Pressable>
-          )}
-        </View>
+        {/* A repeating item keeps its day of the month. */}
+        {!template && (
+          <View style={[styles.row, styles.divider]}>
+            <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
+            {Platform.OS === "ios" ? (
+              <DateTimePicker
+                value={new Date(formData.date)}
+                mode="date"
+                display="compact"
+                accentColor={colors.primary}
+                onChange={(_, date) => setDate(date)}
+              />
+            ) : (
+              <Pressable
+                hitSlop={8}
+                onPress={() =>
+                  DateTimePickerAndroid.open({
+                    value: new Date(formData.date),
+                    mode: "date",
+                    onChange: (_, date) => setDate(date),
+                  })
+                }
+              >
+                <Text style={styles.rowValue}>
+                  {new Date(formData.date).toLocaleDateString()}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         <View
           style={[
@@ -960,13 +670,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         <Text style={styles.saveText}>{t("common.save")}</Text>
       </PressableScale>
 
-      {canShowStopFutureButton && (
+      {seriesContinues && (
         <Pressable
-          onPress={handleStopFutureRecurring}
-          disabled={stopFutureLoading}
+          onPress={handleStopRepeating}
           style={({ pressed }) => [
             styles.textButton,
-            (pressed || stopFutureLoading) && { opacity: 0.5 },
+            pressed && { opacity: 0.5 },
           ]}
         >
           <Text style={[styles.textButtonLabel, { color: colors.text }]}>
@@ -975,13 +684,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         </Pressable>
       )}
 
-      {canShowDeleteButton && (
+      {editMode && !!transaction && (
         <Pressable
           onPress={handleDelete}
-          disabled={deleteLoading}
           style={({ pressed }) => [
             styles.textButton,
-            (pressed || deleteLoading) && { opacity: 0.5 },
+            pressed && { opacity: 0.5 },
           ]}
         >
           <Text style={[styles.textButtonLabel, { color: colors.error }]}>

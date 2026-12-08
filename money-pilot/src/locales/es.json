@@ -467,7 +467,11 @@
     "deleted": "Eliminado",
     "show_all": "Mostrar todas las categorías",
     "show_fewer": "Mostrar menos",
-    "delete_category_note": "Sus gastos pasarán a Otros."
+    "delete_category_note": "Sus gastos pasarán a Otros.",
+    "delete_repeating_message": "Se repite cada mes. Los meses anteriores se conservan.",
+    "delete_this_month": "Solo este mes",
+    "delete_future": "Este mes y los siguientes",
+    "stop_repeating_message": "Los meses siguientes ya no lo incluirán. Este mes y los anteriores se conservan."
   },
   "quick": {
     "title": "Añadir rápido",

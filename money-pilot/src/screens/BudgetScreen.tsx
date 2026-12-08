@@ -199,16 +199,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 transaction.description ? transaction.category : undefined
               }
               isLast={index === income.length - 1}
-              onDelete={
-                transaction.isVirtual
-                  ? undefined
-                  : () => deleteTransaction(transaction)
-              }
-              onPress={
-                transaction.isVirtual
-                  ? undefined
-                  : () => editTransaction(transaction)
-              }
+              onDelete={() => deleteTransaction(transaction)}
+              onPress={() => editTransaction(transaction)}
             />
           ))
         )}

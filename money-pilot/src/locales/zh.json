@@ -467,7 +467,11 @@
     "deleted": "已删除",
     "show_all": "显示所有类别",
     "show_fewer": "收起",
-    "delete_category_note": "其中的支出将移至“其他”。"
+    "delete_category_note": "其中的支出将移至“其他”。",
+    "delete_repeating_message": "此项每月重复。之前的月份会保留。",
+    "delete_this_month": "仅本月",
+    "delete_future": "本月及以后各月",
+    "stop_repeating_message": "之后的月份将不再包含此项。本月及之前的月份会保留。"
   },
   "quick": {
     "title": "快速添加",

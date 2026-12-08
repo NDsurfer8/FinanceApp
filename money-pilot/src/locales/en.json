@@ -467,7 +467,11 @@
     "deleted": "Deleted",
     "show_all": "Show all categories",
     "show_fewer": "Show fewer",
-    "delete_category_note": "Its expenses will move to Other."
+    "delete_category_note": "Its expenses will move to Other.",
+    "delete_repeating_message": "This repeats every month. Earlier months are kept.",
+    "delete_this_month": "This month only",
+    "delete_future": "This and future months",
+    "stop_repeating_message": "Later months will no longer include it. This month and earlier months are kept."
   },
   "quick": {
     "title": "Quick add",
