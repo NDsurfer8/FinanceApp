@@ -115,7 +115,8 @@
     "no_currencies_found": "कोई मुद्रा नहीं मिली",
     "currency_change_failed": "मुद्रा बदलने में विफल। कृपया पुनः प्रयास करें।",
     "premium_active_description": "प्रीमियम: असीमित त्वरित जोड़, लेन-देन और आय स्रोत।",
-    "calories_title": "खाने की कैलोरी का अनुमान लगाएँ"
+    "calories_title": "खाने की कैलोरी का अनुमान लगाएँ",
+    "carry_over_title": "बची रकम अगले महीने में ले जाएँ"
   },
   "errors": {
     "server_error": "सर्वर त्रुटि। कृपया बाद में पुनः प्रयास करें।"
@@ -473,15 +474,11 @@
     "due": "देय {{date}}",
     "marked_paid": "{{name}} को भुगतान किया हुआ चिह्नित किया गया",
     "category_edit_hint": "नाम बदलने या हटाने के लिए श्रेणी को दबाकर रखें।",
-    "filter_all": "सभी",
-    "unpaid": "बाकी",
-    "all_paid": "सभी बिल चुका दिए गए हैं।",
-    "none_paid": "अभी तक कोई बिल नहीं चुकाया गया।",
     "to_pay": "{{amount}} बाकी",
-    "bills_to_pay": "बाकी बिल",
     "all_paid_short": "सब चुका दिया",
     "left_over": "बचत",
-    "money_out": "खर्च"
+    "money_out": "खर्च",
+    "carried_from": "{{month}} से बचा"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

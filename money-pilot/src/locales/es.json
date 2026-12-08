@@ -115,7 +115,8 @@
     "no_currencies_found": "No se encontraron monedas",
     "currency_change_failed": "Error al cambiar la moneda. Inténtalo de nuevo.",
     "premium_active_description": "Premium: añadidos rápidos, transacciones y fuentes de ingresos ilimitados.",
-    "calories_title": "Estimar calorías de la comida"
+    "calories_title": "Estimar calorías de la comida",
+    "carry_over_title": "Pasar el sobrante al mes siguiente"
   },
   "errors": {
     "server_error": "Error del servidor. Por favor intenta de nuevo más tarde."
@@ -473,15 +474,11 @@
     "due": "Vence el {{date}}",
     "marked_paid": "{{name}}: marcado como pagado",
     "category_edit_hint": "Mantén pulsada una categoría para renombrarla o eliminarla.",
-    "filter_all": "Todas",
-    "unpaid": "Sin pagar",
-    "all_paid": "Todas las facturas están pagadas.",
-    "none_paid": "Aún no hay facturas pagadas.",
     "to_pay": "{{amount}} por pagar",
-    "bills_to_pay": "Facturas por pagar",
     "all_paid_short": "Todo pagado",
     "left_over": "Sobrante",
-    "money_out": "Gastos"
+    "money_out": "Gastos",
+    "carried_from": "Sobrante de {{month}}"
   },
   "quick": {
     "title": "Añadir rápido",

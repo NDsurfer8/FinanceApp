@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "./useAuth";
+import { useData } from "../contexts/DataContext";
+import { summarizeMonth } from "./useMonthData";
+
+// Carry-over is off unless switched on in Settings. When on, the value is the
+// first month whose leftover counts (the month before it was switched on),
+// as year * 12 + month. Earlier history is left out on purpose, so old months
+// that were never fully tracked cannot distort today's numbers.
+let startMonth: number | null = null;
+let loadedFor: string | null = null;
+const listeners = new Set<() => void>();
+
+const setStart = (value: number | null) => {
+  startMonth = value;
+  listeners.forEach((listener) => listener());
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const storageKey = (userId: string) => `carry_over_from_${userId}`;
+const MAX_MONTHS = 36;
+
+/** The Settings switch for carrying leftover money into the next month. */
+export const useCarryOverSetting = () => {
+  const { user } = useAuth();
+  const userId = user?.uid;
+  const start = useSyncExternalStore(subscribe, () => startMonth);
+
+  useEffect(() => {
+    if (!userId || loadedFor === userId) return;
+    loadedFor = userId;
+    AsyncStorage.getItem(storageKey(userId))
+      .then((stored) => setStart(stored ? parseInt(stored, 10) || null : null))
+      .catch(() => setStart(null));
+  }, [userId]);
+
+  const toggleCarryOver = useCallback(() => {
+    const now = new Date();
+    const next =
+      startMonth === null ? now.getFullYear() * 12 + now.getMonth() - 1 : null;
+    setStart(next);
+    if (userId) {
+      const write =
+        next === null
+          ? AsyncStorage.removeItem(storageKey(userId))
+          : AsyncStorage.setItem(storageKey(userId), String(next));
+      write.catch(() => {});
+    }
+  }, [userId]);
+
+  return { carryOver: start !== null, carryStart: start, toggleCarryOver };
+};
+
+/**
+ * What earlier months left over (or overspent, as a negative amount) that
+ * rolls into the given month. Zero when carry-over is off.
+ */
+export const useCarryInto = (month: Date): number => {
+  const { carryStart } = useCarryOverSetting();
+  const { transactions, recurringTransactions } = useData();
+  const target = month.getFullYear() * 12 + month.getMonth();
+
+  return useMemo(() => {
+    if (carryStart === null || target <= carryStart) return 0;
+    let total = 0;
+    const first = Math.max(carryStart, target - MAX_MONTHS);
+    for (let value = first; value < target; value++) {
+      const { totalIncome, totalExpenses } = summarizeMonth(
+        transactions,
+        recurringTransactions,
+        Math.floor(value / 12),
+        value % 12
+      );
+      total += totalIncome - totalExpenses;
+    }
+    return total;
+  }, [carryStart, target, transactions, recurringTransactions]);
+};

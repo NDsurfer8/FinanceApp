@@ -12,9 +12,10 @@ import { isOccurrence } from "../services/recurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 /**
- * A bill is paid for a month when an entry linked to it exists in that
- * month. Ticking a bill creates that entry; unticking removes it (or, when
- * the entry was an expense the user logged, just unlinks it).
+ * A repeating item (a bill, or income such as a paycheck) is settled for a
+ * month when an entry linked to it exists in that month: the bill was paid,
+ * the paycheck arrived. Ticking creates that entry; unticking removes it
+ * (or, when the entry was an expense the user logged, just unlinks it).
  */
 export const useBillPayment = () => {
   const { user } = useAuth();
@@ -44,7 +45,9 @@ export const useBillPayment = () => {
             description: bill.description,
             amount: bill.amount,
             category: bill.category,
-            type: "expense" as const,
+            type: (bill.type === "income" ? "income" : "expense") as
+              | "income"
+              | "expense",
             date: sameMonth ? now.getTime() : bill.date,
             userId: uid,
             recurringTransactionId: bill.recurringTransactionId,

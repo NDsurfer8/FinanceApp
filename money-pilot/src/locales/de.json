@@ -115,7 +115,8 @@
     "no_currencies_found": "Keine Währungen gefunden",
     "currency_change_failed": "Währungswechsel fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "premium_active_description": "Premium: unbegrenzte Schnelleinträge, Transaktionen und Einnahmequellen.",
-    "calories_title": "Kalorien für Essen schätzen"
+    "calories_title": "Kalorien für Essen schätzen",
+    "carry_over_title": "Rest in den nächsten Monat übernehmen"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."
@@ -473,15 +474,11 @@
     "due": "Fällig am {{date}}",
     "marked_paid": "{{name}} als bezahlt markiert",
     "category_edit_hint": "Kategorie gedrückt halten, um sie umzubenennen oder zu löschen.",
-    "filter_all": "Alle",
-    "unpaid": "Offen",
-    "all_paid": "Alle Fixkosten sind bezahlt.",
-    "none_paid": "Noch nichts bezahlt.",
     "to_pay": "{{amount}} offen",
-    "bills_to_pay": "Offene Fixkosten",
     "all_paid_short": "Alles bezahlt",
     "left_over": "Übrig",
-    "money_out": "Ausgaben"
+    "money_out": "Ausgaben",
+    "carried_from": "Übrig aus {{month}}"
   },
   "quick": {
     "title": "Schnell hinzufügen",

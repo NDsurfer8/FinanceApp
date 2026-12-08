@@ -200,7 +200,8 @@
     "see_plans_pricing": "See Plans & Pricing",
     "renews": "Renews:",
     "premium_active_description": "Premium: unlimited quick adds, transactions and income sources.",
-    "calories_title": "Estimate calories for food"
+    "calories_title": "Estimate calories for food",
+    "carry_over_title": "Carry leftover into next month"
   },
   "categories": {
     "rent": "Rent",
@@ -473,15 +474,11 @@
     "due": "Due {{date}}",
     "marked_paid": "{{name}} marked as paid",
     "category_edit_hint": "Hold a category to rename or delete it.",
-    "filter_all": "All",
-    "unpaid": "Unpaid",
-    "all_paid": "All bills are paid.",
-    "none_paid": "No bills paid yet.",
     "to_pay": "{{amount}} to pay",
-    "bills_to_pay": "Bills to pay",
     "all_paid_short": "All paid",
     "left_over": "Left over",
-    "money_out": "Money out"
+    "money_out": "Money out",
+    "carried_from": "Left over from {{month}}"
   },
   "quick": {
     "title": "Quick add",

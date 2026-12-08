@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,7 +10,7 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
-import { tapFeedback } from "../utils/feedback";
+import { useCarryInto } from "../hooks/useCarryOver";
 import { useMonthData } from "../hooks/useMonthData";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -26,8 +26,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
-  const { income, expenses, totalIncome, totalExpenses } =
-    useMonthData(selectedMonth);
+  const month = useMonthData(selectedMonth);
+  const { income, expenses, totalExpenses } = month;
+  // Leftover (or overspend) rolled in from earlier months counts as money in.
+  const carry = useCarryInto(selectedMonth);
+  const totalIncome = month.totalIncome + carry;
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -42,25 +45,25 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         (Number(b.amount) || 0) - (Number(a.amount) || 0) ||
         (a.date || 0) - (b.date || 0)
     );
-  const [billFilter, setBillFilter] = useState<"all" | "unpaid" | "paid">(
-    "all"
-  );
   const paidCount = bills.filter(isPaid).length;
   const allPaid = bills.length > 0 && paidCount === bills.length;
   // Once paid, a bill counts as spent; until then it is money set aside.
   const unpaidTotal = bills
     .filter((tx) => !isPaid(tx))
     .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
-  const shownBills =
-    billFilter === "all"
-      ? bills
-      : bills.filter((tx) => isPaid(tx) === (billFilter === "paid"));
+  const shownBills = bills;
   const billsTotal = bills.reduce(
     (total, tx) => total + (Number(tx.amount) || 0),
     0
   );
 
   const left = totalIncome - totalExpenses;
+  const previousMonthName = new Date(
+    selectedMonth.getFullYear(),
+    selectedMonth.getMonth() - 1,
+    1
+  ).toLocaleDateString(i18n.language, { month: "long" });
+
   const isOver = left < 0;
   const spentRatio =
     totalIncome > 0 ? Math.min(totalExpenses / totalIncome, 1) : 0;
@@ -166,39 +169,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               perDay: formatCurrency(today.perDay),
             })}
           </Text>
-
-          {/* How the number is made. The three always add up to what is
-              left this month: money in, minus bills still to pay, minus
-              money already spent (everyday spending and paid bills).
-              Paying a bill moves its amount from the second to the third. */}
-          <View style={styles.breakdown}>
-            {(
-              [
-                [t("home.money_in"), totalIncome],
-                // Every bill ticked: say so instead of showing a zero.
-                allPaid
-                  ? [t("home.bills"), `✓ ${t("home.all_paid_short")}`]
-                  : [t("home.bills_to_pay"), unpaidTotal],
-                [t("budget.spent"), totalExpenses - unpaidTotal],
-              ] as [string, number | string][]
-            ).map(([label, amount]) => (
-              <View key={label} style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.breakdownLabel, styles.onColor]}
-                >
-                  {label}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={[styles.breakdownValue, styles.onColor]}
-                >
-                  {typeof amount === "number" ? formatCurrency(amount) : amount}
-                </Text>
-              </View>
-            ))}
-          </View>
         </View>
       ) : (
         <View style={styles.card}>
@@ -253,7 +223,28 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </Pressable>
       </View>
       <View style={styles.card}>
-        {income.length === 0 ? (
+        {carry !== 0 && (
+          <View style={[styles.carryRow, income.length > 0 && styles.divider]}>
+            <Ionicons
+              name="arrow-redo"
+              size={18}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.carryLabel} numberOfLines={1}>
+              {t("home.carried_from", { month: previousMonthName })}
+            </Text>
+            <Text
+              style={[
+                styles.carryAmount,
+                { color: carry < 0 ? colors.error : colors.success },
+              ]}
+            >
+              {carry > 0 ? "+" : "−"}
+              {formatCurrency(Math.abs(carry))}
+            </Text>
+          </View>
+        )}
+        {income.length === 0 && carry !== 0 ? null : income.length === 0 ? (
           <Pressable
             onPress={() => addTransaction("income")}
             style={styles.empty}
@@ -286,14 +277,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             <Text
               style={[
                 styles.sectionTotal,
-                allPaid && billFilter !== "paid" && { color: colors.success },
+                allPaid && { color: colors.success },
               ]}
             >
               {"  "}
               {/* The figure always describes the rows that are showing. */}
-              {billFilter === "paid"
-                ? formatCurrency(billsTotal - unpaidTotal)
-                : allPaid
+              {allPaid
                 ? `✓ ${t("home.all_paid_short")}`
                 : t("home.to_pay", { amount: formatCurrency(unpaidTotal) })}
             </Text>
@@ -308,56 +297,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Text style={styles.linkText}>{t("common.add")}</Text>
         </Pressable>
       </View>
-      {bills.length > 1 && (
-        <View style={styles.filters}>
-          {(
-            [
-              ["all", t("home.filter_all"), bills.length],
-              ["unpaid", t("home.unpaid"), bills.length - paidCount],
-              ["paid", t("home.paid"), paidCount],
-            ] as const
-          ).map(([key, label, count]) => {
-            const active = billFilter === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => {
-                  tapFeedback();
-                  setBillFilter(key);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[
-                  styles.filter,
-                  active && { backgroundColor: colors.text },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    active && { color: colors.background },
-                  ]}
-                >
-                  {label} {count}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
       <View style={styles.card}>
         {bills.length === 0 ? (
           <Pressable onPress={addBill} style={styles.empty}>
             <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
           </Pressable>
-        ) : shownBills.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>
-              {billFilter === "unpaid"
-                ? t("home.all_paid")
-                : t("home.none_paid")}
-            </Text>
-          </View>
         ) : (
           shownBills.map((transaction, index) => (
             <TransactionRow
@@ -422,6 +366,18 @@ const makeStyles = (colors: ThemeColors) =>
       justifyContent: "flex-end",
       alignItems: "flex-end",
     },
+    carryRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 56,
+    },
+    carryLabel: { flex: 1, fontSize: 16, fontWeight: "500", color: colors.text },
+    carryAmount: {
+      fontSize: 16,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
     fab: {
       width: 62,
       height: 62,
@@ -436,19 +392,6 @@ const makeStyles = (colors: ThemeColors) =>
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
-    },
-    filters: { flexDirection: "row", gap: 8, marginBottom: 10 },
-    filter: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-    },
-    filterText: {
-      fontSize: 14,
-      fontWeight: "600",
-      color: colors.textSecondary,
-      fontVariant: ["tabular-nums"],
     },
     sectionTotal: {
       fontSize: 15,

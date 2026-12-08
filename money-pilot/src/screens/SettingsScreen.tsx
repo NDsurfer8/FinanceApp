@@ -15,6 +15,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
+import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
@@ -57,6 +58,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
   const { isDark, toggleTheme, colors } = useTheme();
   const { showCalories, toggleCalories } = useCaloriesSetting();
+  const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] =
     useState(false);
@@ -338,6 +340,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             t("settings.calories_title"),
             showCalories,
             toggleCalories
+          )}
+          {switchRow(
+            "arrow-redo-outline",
+            t("settings.carry_over_title"),
+            carryOver,
+            toggleCarryOver
           )}
           {linkRow(
             "language-outline",

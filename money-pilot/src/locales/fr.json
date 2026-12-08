@@ -115,7 +115,8 @@
     "no_currencies_found": "Aucune devise trouvée",
     "currency_change_failed": "Échec du changement de devise. Veuillez réessayer.",
     "premium_active_description": "Premium : ajouts rapides, transactions et sources de revenus illimités.",
-    "calories_title": "Estimer les calories des aliments"
+    "calories_title": "Estimer les calories des aliments",
+    "carry_over_title": "Reporter le reste sur le mois suivant"
   },
   "errors": {
     "server_error": "Erreur serveur. Veuillez réessayer plus tard."
@@ -473,15 +474,11 @@
     "due": "Échéance : {{date}}",
     "marked_paid": "{{name}} : marqué comme payé",
     "category_edit_hint": "Maintenez une catégorie pour la renommer ou la supprimer.",
-    "filter_all": "Toutes",
-    "unpaid": "À payer",
-    "all_paid": "Toutes les factures sont payées.",
-    "none_paid": "Aucune facture payée pour l’instant.",
     "to_pay": "{{amount}} à payer",
-    "bills_to_pay": "Factures à payer",
     "all_paid_short": "Tout est payé",
     "left_over": "Reste",
-    "money_out": "Sorties"
+    "money_out": "Sorties",
+    "carried_from": "Reste de {{month}}"
   },
   "quick": {
     "title": "Ajout rapide",

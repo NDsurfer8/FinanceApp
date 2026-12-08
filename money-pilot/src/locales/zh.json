@@ -115,7 +115,8 @@
     "no_currencies_found": "未找到货币",
     "currency_change_failed": "货币更改失败。请重试。",
     "premium_active_description": "高级版：无限快速添加、交易和收入来源。",
-    "calories_title": "估算食物热量"
+    "calories_title": "估算食物热量",
+    "carry_over_title": "将结余带入下个月"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"
@@ -473,15 +474,11 @@
     "due": "{{date}} 到期",
     "marked_paid": "{{name}} 已标记为已付",
     "category_edit_hint": "长按类别可重命名或删除。",
-    "filter_all": "全部",
-    "unpaid": "未付",
-    "all_paid": "所有账单都已支付。",
-    "none_paid": "还没有已付账单。",
     "to_pay": "待付 {{amount}}",
-    "bills_to_pay": "待付账单",
     "all_paid_short": "全部已付",
     "left_over": "结余",
-    "money_out": "支出"
+    "money_out": "支出",
+    "carried_from": "{{month}}结余"
   },
   "quick": {
     "title": "快速添加",

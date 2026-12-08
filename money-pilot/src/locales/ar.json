@@ -115,7 +115,8 @@
     "no_currencies_found": "لم يتم العثور على عملات",
     "currency_change_failed": "فشل في تغيير العملة. يرجى المحاولة مرة أخرى.",
     "premium_active_description": "بريميوم: إضافات سريعة ومعاملات ومصادر دخل غير محدودة.",
-    "calories_title": "تقدير سعرات الطعام"
+    "calories_title": "تقدير سعرات الطعام",
+    "carry_over_title": "ترحيل المتبقي إلى الشهر التالي"
   },
   "errors": {
     "server_error": "خطأ في الخادم. يرجى المحاولة لاحقاً."
@@ -473,15 +474,11 @@
     "due": "يستحق في {{date}}",
     "marked_paid": "تم تعليم {{name}} كمدفوع",
     "category_edit_hint": "اضغط مطولًا على فئة لإعادة تسميتها أو حذفها.",
-    "filter_all": "الكل",
-    "unpaid": "غير مدفوع",
-    "all_paid": "كل الفواتير مدفوعة.",
-    "none_paid": "لم تُدفع أي فاتورة بعد.",
     "to_pay": "{{amount}} للدفع",
-    "bills_to_pay": "فواتير للدفع",
     "all_paid_short": "الكل مدفوع",
     "left_over": "المتبقي",
-    "money_out": "المصروف"
+    "money_out": "المصروف",
+    "carried_from": "المتبقي من {{month}}"
   },
   "quick": {
     "title": "إضافة سريعة",
