@@ -48,6 +48,9 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  // A guest who typed a code is sent to create an account first; the join
+  // carries on by itself once they have one.
+  const [joinAfterAccount, setJoinAfterAccount] = useState(false);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t("share.title") });
@@ -88,6 +91,11 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
 
   const join = () => {
     if (busy || cleanCode(typed).length < 8) return;
+    if (isGuest) {
+      setJoinAfterAccount(true);
+      navigation.navigate("CreateAccount");
+      return;
+    }
     // Joining swaps the budget on screen, so say so first.
     Alert.alert(t("share.join_title"), t("share.join_message"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -114,6 +122,14 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
       },
     ]);
   };
+
+  useEffect(() => {
+    if (!isGuest && joinAfterAccount) {
+      setJoinAfterAccount(false);
+      join();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGuest, joinAfterAccount]);
 
   const leave = () =>
     Alert.alert(t("share.leave_title"), t("share.leave_message"), [
@@ -161,6 +177,35 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
     </View>
   );
 
+  const joinCard = (
+    <View style={styles.card}>
+      <Text style={styles.cardCaption}>{t("share.have_code")}</Text>
+      <View style={styles.joinRow}>
+        <TextInput
+          value={typed}
+          onChangeText={(value) => setTyped(prettyCode(cleanCode(value)))}
+          placeholder="ABCD-EFGH"
+          placeholderTextColor={colors.textTertiary}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={9}
+          style={styles.input}
+        />
+        <PressableScale
+          haptic
+          onPress={join}
+          disabled={busy || cleanCode(typed).length < 8}
+          style={{
+            ...styles.joinButton,
+            opacity: cleanCode(typed).length < 8 ? 0.4 : 1,
+          }}
+        >
+          <Text style={styles.primaryText}>{t("share.join")}</Text>
+        </PressableScale>
+      </View>
+    </View>
+  );
+
   let body: React.ReactNode;
   if (isGuest) {
     // A shared budget has to outlive a lost phone, so it needs an account.
@@ -174,6 +219,8 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
         >
           <Text style={styles.primaryText}>{t("guest.create_account")}</Text>
         </PressableScale>
+        {/* A code can be typed straight away; joining asks for the account. */}
+        {joinCard}
       </>
     );
   } else if (joined) {
@@ -249,34 +296,7 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
 
         {/* The other direction: joining a partner's budget. Not offered to
             someone already sharing their own. */}
-        {partners.length === 0 && (
-          <View style={styles.card}>
-            <Text style={styles.cardCaption}>{t("share.have_code")}</Text>
-            <View style={styles.joinRow}>
-              <TextInput
-                value={typed}
-                onChangeText={(value) => setTyped(prettyCode(cleanCode(value)))}
-                placeholder="ABCD-EFGH"
-                placeholderTextColor={colors.textTertiary}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={9}
-                style={styles.input}
-              />
-              <PressableScale
-                haptic
-                onPress={join}
-                disabled={busy || cleanCode(typed).length < 8}
-                style={{
-                  ...styles.joinButton,
-                  opacity: cleanCode(typed).length < 8 ? 0.4 : 1,
-                }}
-              >
-                <Text style={styles.primaryText}>{t("share.join")}</Text>
-              </PressableScale>
-            </View>
-          </View>
-        )}
+        {partners.length === 0 && joinCard}
       </>
     );
   }

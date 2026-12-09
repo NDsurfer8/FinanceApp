@@ -38,7 +38,9 @@ Tap send, review the two entries, then tap "Add to budget".
 You can also tap "Enter manually" to add an expense with a plain form, or use the camera icon to photograph a receipt (asks for camera permission).
 
 5) See the result
-The green card at the top of Budget shows what is left to spend today and until the next payday (or for the month). The Expenses tab lists what was spent.
+The coloured card at the top of Budget shows what is left to spend today and until the next payday (or for the month). The Expenses tab lists what was spent.
+On the Expenses tab, the search bar at the top finds entries from any month by name, category, note or amount.
+Tap any expense to edit it, add a note, or use "Add again" to enter the same thing for today. The + − × ÷ keys under the amount add up a receipt or split a bill.
 
 6) Savings
 In "Savings" on the Budget screen, tap the savings row and set a monthly amount, for example 200. Today's number drops to allow for it.
@@ -47,7 +49,16 @@ In "Savings" on the Budget screen, tap the savings row and set a monthly amount,
 Use the arrows at the top to change month. Tap the month name to open the year view.
 
 8) Settings
-Tap the gear at the top right. Appearance (Auto / Light / Dark), language, currency, notifications and Manage account are here.
+Tap the gear at the top right. Appearance (Auto / Light / Dark), Color (five colour themes), language, currency, notifications and Manage account are here.
+
+9) Export
+Settings → Export to spreadsheet. The app makes an Excel file on the device (a summary sheet and a sheet with every entry) and opens the share sheet. Nothing is uploaded by the app.
+
+10) Share with a partner (optional, needs two accounts)
+Settings → Share with a partner. On the first account tap "Invite my partner" to get a code. On a second device signed in to a different account, enter the code on the same screen and tap Join. Both then see and edit the same budget. Either person can end the sharing from that screen. This is not offered without an account.
+
+11) Home-screen widget
+Long-press the home screen → + → Hang Loose, and add the small or medium widget. It shows the same "left to spend today" figure as the Budget screen. Open the app once first so the widget has a figure to show.
 
 
 Quick Add and AI
