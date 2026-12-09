@@ -732,20 +732,8 @@ export const validatePassword = (
     };
   }
 
-  // Check for at least one uppercase, lowercase, number, and special character
-  const hasUpperCase = /[A-Z]/.test(password);
-  const hasLowerCase = /[a-z]/.test(password);
-  const hasNumbers = /\d/.test(password);
-  const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-  if (!hasUpperCase || !hasLowerCase || !hasNumbers || !hasSpecialChar) {
-    return {
-      isValid: false,
-      message:
-        "Password must contain at least one uppercase letter, lowercase letter, number, and special character.",
-    };
-  }
-
+  // Length is the one rule: it is what makes a password hard to guess,
+  // and it is the only one a person can be told about in a few words.
   return {
     isValid: true,
     message: "Password is valid.",

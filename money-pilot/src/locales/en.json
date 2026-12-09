@@ -41,6 +41,13 @@
     "signup_failed": "Sign Up Failed",
     "apple_signin_error": "An error occurred with Apple Sign In. Please try again.",
     "apple_signin_failed": "Apple Sign In Failed",
+    "password_hint": "At least 8 characters",
+    "welcome_title": "Sign in or create an account",
+    "continue_with_email": "Continue with email",
+    "continue": "Continue",
+    "email_step_hint": "New here? Your account is created when you continue. Use at least 8 characters.",
+    "wrong_password": "That password isn’t right for this email.",
+    "wrong_or_short": "That password isn’t right. If you’re new, use at least 8 characters.",
     "enter_your_email": "Enter your email"
   },
   "intro": {

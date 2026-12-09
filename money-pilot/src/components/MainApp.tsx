@@ -463,6 +463,8 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <SignUpScreen
               onSignUp={() => navigation.popToTop()}
               onBackToLogin={() => navigation.goBack()}
+              onSignIn={() => navigation.replace("SignIn")}
+              closeIcon="close"
             />
           )}
         </Stack.Screen>
