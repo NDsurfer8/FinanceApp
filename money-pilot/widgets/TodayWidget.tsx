@@ -85,19 +85,6 @@ const TodayWidget = (
       }
     >
     <VStack alignment="leading" spacing={4}>
-      {/* The name, where there is room for it: the medium widget only. */}
-      {medium ? (
-        <Text
-          modifiers={[
-            font({ size: 12, weight: "bold", design: "rounded" }),
-            foregroundStyle(ink),
-            lineLimit(1),
-            minimumScaleFactor(0.8),
-          ]}
-        >
-          Hang Loose: Simple Budget
-        </Text>
-      ) : null}
       <Text
         modifiers={[
           font({ size: 13, weight: "semibold", design: "rounded" }),
