@@ -282,7 +282,9 @@
       "other_income": "Outras Receitas"
     },
     "delete": "Excluir",
-    "delete_custom_amount": "Excluir Valor Personalizado"
+    "delete_custom_amount": "Excluir Valor Personalizado",
+    "note": "Nota",
+    "add_again": "Adicionar de novo"
   },
   "notification_settings": {
     "title": "Configurações de Notificação",
@@ -539,7 +541,10 @@
     "catch_up_income": "Ajuste de saldo",
     "catch_up_done": "Atualizado",
     "catch_up_reset": "Voltar ao valor calculado ({{left}})",
-    "catch_up_nudge": "Esteve fora? Atualize o que resta"
+    "catch_up_nudge": "Esteve fora? Atualize o que resta",
+    "search_placeholder": "Buscar em tudo",
+    "search_found": "Encontrados: {{number}}",
+    "search_none": "Nada encontrado"
   },
   "quick": {
     "title": "Adição rápida",

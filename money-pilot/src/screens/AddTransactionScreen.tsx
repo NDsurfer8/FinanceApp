@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { cleanSum, evaluateSum, isSum } from "../utils/sum";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { StandardHeader } from "../components/StandardHeader";
@@ -100,6 +101,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     editMode,
     transaction,
     repeats,
+    // "Add again" opens a new entry already filled in from an old one.
+    description: startDescription,
+    amount: startAmount,
+    category: startCategory,
   } = (route.params as RouteParams) || {};
   const [showCategories, setShowCategories] = useState(false);
 
@@ -147,9 +152,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   };
 
   const [formState, setFormData] = useState({
-    description: editMode ? transaction?.description || "" : "",
-    amount: editMode ? transaction?.amount?.toString() || "" : "",
-    category: editMode ? transaction?.category || "" : "",
+    description: editMode ? transaction?.description || "" : startDescription || "",
+    amount: editMode ? transaction?.amount?.toString() || "" : startAmount || "",
+    category: editMode ? transaction?.category || "" : startCategory || "",
     type: editMode
       ? transaction?.type || initialType || "expense"
       : initialType || "expense",
@@ -169,6 +174,26 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   });
 
   const formData = formState;
+  // What is typed in the amount field. It may be a sum ("12.50+3.20"); the
+  // form's amount is always the number it comes to.
+  const [amountText, setAmountText] = useState(formState.amount);
+  const changeAmount = (value: string) => {
+    const text = cleanSum(value);
+    setAmountText(text);
+    const total = isSum(text) ? evaluateSum(text) : null;
+    setFormData((prev) => ({
+      ...prev,
+      amount: isSum(text)
+        ? total !== null && total > 0
+          ? String(total)
+          : ""
+        : text,
+    }));
+  };
+  const [note, setNote] = useState<string>(transaction?.note || "");
+  // A note belongs to one saved entry, so it is not offered while setting
+  // up something that repeats.
+  const canNote = editMode ? !isOccurrence(transaction) : !formState.isRecurring;
   const { showCalories } = useCaloriesSetting();
   const [calories, setCalories] = useState<string>(
     transaction?.calories ? String(transaction.calories) : ""
@@ -294,6 +319,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       showCalories && formData.type === "expense"
         ? { calories: caloriesNumber > 0 ? caloriesNumber : null }
         : {};
+    const noteField = canNote ? { note: note.trim() || null } : {};
 
     if (!user) {
       Alert.alert("Error", t("add_transaction.error_must_be_logged_in"));
@@ -343,6 +369,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               type: formData.type as "income" | "expense",
               updatedAt: Date.now(),
               ...caloriesField,
+              ...noteField,
               ...paymentField,
             };
             updateDataOptimistically({
@@ -409,6 +436,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             date: atNoon(formData.date),
             updatedAt: Date.now(),
             ...caloriesField,
+            ...noteField,
             ...paymentField,
           };
           // A payment moved into another month no longer settles the bill
@@ -605,6 +633,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           updatedAt: Date.now(),
           isManual: true, // Mark as manual transaction for matching
           ...caloriesField,
+          ...noteField,
           ...paymentField,
         };
 
@@ -800,7 +829,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             {/* The empty-state "0" is drawn as ordinary text, centred in the
                 same box as the typed number. The system placeholder sits too
                 high at this size in the app typeface. */}
-            {!formData.amount && (
+            {!amountText && (
               <View style={styles.amountPlaceholder} pointerEvents="none">
                 <Text style={[styles.amount, { color: colors.textTertiary }]}>
                   0
@@ -808,25 +837,53 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               </View>
             )}
             <TextInput
-              value={formData.amount}
-              onChangeText={(value) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  amount: value.replace(",", ".").replace(/[^0-9.]/g, ""),
-                }))
-              }
+              value={amountText}
+              onChangeText={changeAmount}
               keyboardType="decimal-pad"
               autoFocus={!editMode}
               selectTextOnFocus={!!editMode}
               accessibilityLabel={t("add_transaction.amount")}
               selectionColor={accent}
-              style={[styles.amount, styles.amountInput]}
+              style={[
+                styles.amount,
+                styles.amountInput,
+                amountText.length > 9 && { fontSize: 26 },
+              ]}
             />
           </View>
           {symbolAfter && (
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
         </View>
+        {/* Adding up a receipt or splitting a bill, without leaving the
+            field. Shown once there is a number to work with. */}
+        {!!amountText && (
+          <View style={styles.sumRow}>
+            {(["+", "−", "×", "÷"] as const).map((sign) => (
+              <Pressable
+                key={sign}
+                onPress={() => {
+                  tapFeedback();
+                  changeAmount(amountText + sign);
+                }}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel={sign}
+                style={({ pressed }) => [
+                  styles.sumKey,
+                  pressed && { opacity: 0.5 },
+                ]}
+              >
+                <Text style={styles.sumKeyText}>{sign}</Text>
+              </Pressable>
+            ))}
+            {isSum(amountText) && !!formData.amount && (
+              <Text style={styles.sumTotal} numberOfLines={1}>
+                = {formatCurrency(Number(formData.amount))}
+              </Text>
+            )}
+          </View>
+        )}
       </View>
 
       <View style={styles.card}>
@@ -1035,6 +1092,18 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             />
           </View>
         )}
+
+        {canNote && (
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder={t("add_transaction.note")}
+            placeholderTextColor={colors.textTertiary}
+            multiline
+            maxLength={500}
+            style={[styles.rowInput, styles.note]}
+          />
+        )}
       </View>
 
       {showCategories && (
@@ -1126,6 +1195,36 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               </Text>
             </Pressable>
           )}
+          {/* The same thing bought again: a new entry for today, filled in
+              from this one and ready to save or adjust. */}
+          {!transaction.recurringTransactionId &&
+            !isOccurrence(transaction) && (
+              <Pressable
+                onPress={() =>
+                  navigation.replace("AddTransaction", {
+                    type: transaction.type,
+                    description: transaction.description || "",
+                    amount: String(transaction.amount ?? ""),
+                    category: transaction.category || "",
+                  })
+                }
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.action,
+                  styles.divider,
+                  pressed && { opacity: 0.5 },
+                ]}
+              >
+                <Ionicons
+                  name="copy-outline"
+                  size={21}
+                  color={colors.textSecondary}
+                />
+                <Text style={[styles.actionLabel, { color: colors.text }]}>
+                  {t("add_transaction.add_again")}
+                </Text>
+              </Pressable>
+            )}
           <Pressable
             onPress={handleDelete}
             accessibilityRole="button"
@@ -1244,6 +1343,37 @@ const makeStyles = (colors: ThemeColors) =>
       minHeight: 56,
     },
     rowInput: { fontSize: 17, color: colors.text, paddingVertical: 0 },
+    note: {
+      minHeight: 56,
+      paddingTop: 16,
+      paddingBottom: 16,
+      textAlignVertical: "top",
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    sumRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 6,
+      marginBottom: 4,
+    },
+    sumKey: {
+      width: 40,
+      height: 32,
+      borderRadius: 10,
+      backgroundColor: colors.surfaceSecondary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sumKeyText: { fontSize: 18, fontWeight: "600", color: colors.textSecondary },
+    sumTotal: {
+      flex: 1,
+      textAlign: "right",
+      fontSize: 17,
+      fontWeight: "700",
+      color: colors.text,
+    },
     divider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,

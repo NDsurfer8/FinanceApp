@@ -282,7 +282,9 @@
       "other_income": "Другие Доходы"
     },
     "delete": "Удалить",
-    "delete_custom_amount": "Удалить Пользовательскую Сумму"
+    "delete_custom_amount": "Удалить Пользовательскую Сумму",
+    "note": "Заметка",
+    "add_again": "Добавить ещё раз"
   },
   "notification_settings": {
     "title": "Настройки Уведомлений",
@@ -539,7 +541,10 @@
     "catch_up_income": "Корректировка остатка",
     "catch_up_done": "Обновлено",
     "catch_up_reset": "Вернуть рассчитанную сумму ({{left}})",
-    "catch_up_nudge": "Давно не заходили? Обновите остаток"
+    "catch_up_nudge": "Давно не заходили? Обновите остаток",
+    "search_placeholder": "Искать везде",
+    "search_found": "Найдено: {{number}}",
+    "search_none": "Ничего не найдено"
   },
   "quick": {
     "title": "Быстрое добавление",

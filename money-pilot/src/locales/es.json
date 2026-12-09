@@ -282,7 +282,9 @@
       "other_income": "Otros Ingresos"
     },
     "delete": "Eliminar",
-    "delete_custom_amount": "Eliminar Monto Personalizado"
+    "delete_custom_amount": "Eliminar Monto Personalizado",
+    "note": "Nota",
+    "add_again": "Añadir otra vez"
   },
   "notification_settings": {
     "title": "Configuración de Notificaciones",
@@ -539,7 +541,10 @@
     "catch_up_income": "Ajuste de saldo",
     "catch_up_done": "Actualizado",
     "catch_up_reset": "Volver al importe calculado ({{left}})",
-    "catch_up_nudge": "¿Has estado fuera? Actualiza lo que te queda"
+    "catch_up_nudge": "¿Has estado fuera? Actualiza lo que te queda",
+    "search_placeholder": "Buscar en todo",
+    "search_found": "Encontrados: {{number}}",
+    "search_none": "No se encontró nada"
   },
   "quick": {
     "title": "Añadir rápido",

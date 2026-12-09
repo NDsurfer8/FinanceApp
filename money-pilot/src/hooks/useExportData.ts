@@ -59,6 +59,7 @@ export const useExportData = () => {
           category: t("export.category"),
           paidWith: t("export.paid_with"),
           repeats: t("export.repeats"),
+          note: t("add_transaction.note"),
           debit: t("export.debit"),
           credit: t("export.credit"),
           monthly: t("export.monthly"),

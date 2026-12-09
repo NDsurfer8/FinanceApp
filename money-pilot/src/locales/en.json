@@ -399,7 +399,9 @@
       "gift": "Gift",
       "refund": "Refund",
       "other_income": "Other Income"
-    }
+    },
+    "note": "Note",
+    "add_again": "Add again"
   },
   "about": {
     "title": "About",
@@ -539,7 +541,10 @@
     "catch_up_income": "Balance adjustment",
     "catch_up_done": "Updated",
     "catch_up_reset": "Reset to the calculated amount ({{left}})",
-    "catch_up_nudge": "Been away? Update what you have left"
+    "catch_up_nudge": "Been away? Update what you have left",
+    "search_placeholder": "Search everything",
+    "search_found": "Found: {{number}}",
+    "search_none": "Nothing found"
   },
   "quick": {
     "title": "Quick add",

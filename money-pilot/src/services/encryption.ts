@@ -310,12 +310,12 @@ export const decryptFields = async (
 
 // Transaction encryption/decryption (income and expense)
 export const encryptTransaction = async (transaction: any): Promise<any> => {
-  const fieldsToEncrypt = ["description", "amount", "category"];
+  const fieldsToEncrypt = ["description", "amount", "category", "note"];
   return await encryptFields(transaction, fieldsToEncrypt);
 };
 
 export const decryptTransaction = async (transaction: any): Promise<any> => {
-  const fieldsToDecrypt = ["description", "amount", "category"];
+  const fieldsToDecrypt = ["description", "amount", "category", "note"];
   return await decryptFields(transaction, fieldsToDecrypt);
 };
 

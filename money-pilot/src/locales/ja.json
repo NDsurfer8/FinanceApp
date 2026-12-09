@@ -282,7 +282,9 @@
       "other_income": "その他の収入"
     },
     "delete": "削除",
-    "delete_custom_amount": "カスタム金額を削除"
+    "delete_custom_amount": "カスタム金額を削除",
+    "note": "メモ",
+    "add_again": "もう一度追加"
   },
   "notification_settings": {
     "title": "通知設定",
@@ -539,7 +541,10 @@
     "catch_up_income": "残高の調整",
     "catch_up_done": "更新しました",
     "catch_up_reset": "計算上の金額に戻す（{{left}}）",
-    "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう"
+    "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう",
+    "search_placeholder": "すべてを検索",
+    "search_found": "見つかった件数：{{number}}",
+    "search_none": "見つかりません"
   },
   "quick": {
     "title": "クイック追加",

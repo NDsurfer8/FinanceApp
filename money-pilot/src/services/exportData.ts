@@ -26,6 +26,7 @@ export interface ExportLabels {
   category: string;
   paidWith: string;
   repeats: string;
+  note: string;
   debit: string;
   credit: string;
   monthly: string;
@@ -146,6 +147,7 @@ export const buildExport = (
       { value: labels.expenses, style: "headerRight" },
       { value: labels.paidWith, style: "header" },
       { value: labels.repeats, style: "header" },
+      { value: labels.note, style: "header" },
     ],
     ...entries.map((entry): Cell[] => {
       const isIncome = entry.type === "income";
@@ -164,6 +166,7 @@ export const buildExport = (
           ? labels.debit
           : null,
         repeatLabel(entry) || null,
+        entry.note ? String(entry.note) : null,
       ];
     }),
   ];
@@ -293,10 +296,10 @@ export const buildExport = (
       },
       {
         name: labels.entriesSheet,
-        widths: [13, 32, 22, 15, 15, 12, 16],
+        widths: [13, 32, 22, 15, 15, 12, 16, 40],
         rows: ledger,
         frozenRows: 1,
-        filter: `A1:G${ledger.length}`,
+        filter: `A1:H${ledger.length}`,
         rightToLeft: options.rightToLeft,
       },
     ],

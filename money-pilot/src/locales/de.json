@@ -282,7 +282,9 @@
       "other_income": "Sonstige Einkommen"
     },
     "delete": "Löschen",
-    "delete_custom_amount": "Benutzerdefinierten Betrag Löschen"
+    "delete_custom_amount": "Benutzerdefinierten Betrag Löschen",
+    "note": "Notiz",
+    "add_again": "Nochmal hinzufügen"
   },
   "notification_settings": {
     "title": "Benachrichtigungseinstellungen",
@@ -539,7 +541,10 @@
     "catch_up_income": "Saldoanpassung",
     "catch_up_done": "Aktualisiert",
     "catch_up_reset": "Auf berechneten Betrag zurücksetzen ({{left}})",
-    "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren"
+    "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren",
+    "search_placeholder": "Alles durchsuchen",
+    "search_found": "Gefunden: {{number}}",
+    "search_none": "Nichts gefunden"
   },
   "quick": {
     "title": "Schnell hinzufügen",

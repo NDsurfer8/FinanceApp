@@ -282,7 +282,9 @@
       "other_income": "دخل آخر"
     },
     "delete": "حذف",
-    "delete_custom_amount": "حذف المبلغ المخصص"
+    "delete_custom_amount": "حذف المبلغ المخصص",
+    "note": "ملاحظة",
+    "add_again": "أضف مرة أخرى"
   },
   "notification_settings": {
     "title": "إعدادات الإشعارات",
@@ -539,7 +541,10 @@
     "catch_up_income": "تعديل الرصيد",
     "catch_up_done": "تم التحديث",
     "catch_up_reset": "العودة إلى المبلغ المحسوب ({{left}})",
-    "catch_up_nudge": "كنت غائبًا؟ حدِّث المبلغ المتبقي"
+    "catch_up_nudge": "كنت غائبًا؟ حدِّث المبلغ المتبقي",
+    "search_placeholder": "ابحث في كل شيء",
+    "search_found": "النتائج: {{number}}",
+    "search_none": "لم يتم العثور على شيء"
   },
   "quick": {
     "title": "إضافة سريعة",

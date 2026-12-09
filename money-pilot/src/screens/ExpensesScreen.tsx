@@ -1,13 +1,16 @@
-import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { Text } from "../components/ui/Text";
+import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
+import { useData } from "../contexts/DataContext";
+import { entriesToExport } from "../services/exportData";
+import { categoryLabel } from "../utils/categories";
 import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
@@ -44,6 +47,32 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
     0
   );
   const { showCalories } = useCaloriesSetting();
+
+  // Search looks through everything that has happened, in every month:
+  // names, categories, notes and amounts.
+  const [query, setQuery] = useState("");
+  const { transactions, recurringTransactions } = useData();
+  const needle = query.trim().toLowerCase();
+  const found = useMemo(() => {
+    if (!needle) return [];
+    return entriesToExport(transactions || [], recurringTransactions || [])
+      .filter((entry) =>
+        [
+          entry.description,
+          entry.category,
+          entry.category ? categoryLabel(entry.category, t) : "",
+          entry.note,
+          (Number(entry.amount) || 0).toFixed(2),
+        ].some((text) => String(text || "").toLowerCase().includes(needle))
+      )
+      .reverse();
+  }, [needle, transactions, recurringTransactions, t]);
+  const foundSpent = found
+    .filter((entry) => entry.type === "expense")
+    .reduce((total, entry) => total + (Number(entry.amount) || 0), 0);
+  const foundReceived = found
+    .filter((entry) => entry.type === "income")
+    .reduce((total, entry) => total + (Number(entry.amount) || 0), 0);
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -96,15 +125,85 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
+        <View style={styles.search}>
+          <Ionicons name="search" size={17} color={colors.textTertiary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("home.search_placeholder")}
+            placeholderTextColor={colors.textTertiary}
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+            style={styles.searchInput}
+          />
+          {!!query && (
+            <Pressable
+              onPress={() => setQuery("")}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.cancel")}
+            >
+              <Ionicons
+                name="close-circle"
+                size={18}
+                color={colors.textTertiary}
+              />
+            </Pressable>
+          )}
+        </View>
+
         <View style={styles.summary}>
-          <Text style={styles.caption}>{t("budget.spent")}</Text>
+          <Text style={styles.caption}>
+            {needle
+              ? found.length === 0
+                ? t("home.search_none")
+                : t("home.search_found", { number: found.length })
+              : t("budget.spent")}
+          </Text>
           <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
-            {formatCurrency(totalExpenses)}
+            {formatCurrency(
+              !needle
+                ? totalExpenses
+                : foundSpent > 0 || foundReceived === 0
+                ? foundSpent
+                : foundReceived
+            )}
           </Text>
         </View>
 
-        {days.length === 0 ? (
+        {needle ? (
+          found.length > 0 && (
+            <View style={styles.card}>
+              {found.map((transaction, index) => (
+                <TransactionRow
+                  key={transaction.id || index}
+                  transaction={transaction}
+                  subtitle={[
+                    new Date(transaction.date).toLocaleDateString(
+                      i18n.language,
+                      { year: "numeric", month: "short", day: "numeric" }
+                    ),
+                    transaction.note,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  isLast={index === found.length - 1}
+                  onPress={() =>
+                    navigation.navigate("AddTransaction", {
+                      type: transaction.type,
+                      editMode: true,
+                      transaction,
+                    })
+                  }
+                />
+              ))}
+            </View>
+          )
+        ) : days.length === 0 ? (
           <PressableScale haptic onPress={addExpense} style={styles.empty}>
             <View style={styles.emptyIcon}>
               <Ionicons name="receipt-outline" size={26} color={colors.primary} />
@@ -143,6 +242,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                               count: transaction.calories,
                             })
                           : undefined,
+                        transaction.note || undefined,
                       ]
                         .filter(Boolean)
                         .join(" · ") || undefined
@@ -188,6 +288,22 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 16, paddingTop: 6, paddingBottom: 120 },
+    search: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      height: 40,
+      paddingHorizontal: 12,
+      borderRadius: 14,
+      backgroundColor: colors.surface,
+      marginBottom: 16,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: 16,
+      color: colors.text,
+      paddingVertical: 0,
+    },
     summary: { paddingHorizontal: 4, marginBottom: 20 },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {

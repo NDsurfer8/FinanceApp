@@ -282,7 +282,9 @@
       "other_income": "अन्य आय"
     },
     "delete": "हटाएं",
-    "delete_custom_amount": "कस्टम राशि हटाएं"
+    "delete_custom_amount": "कस्टम राशि हटाएं",
+    "note": "नोट",
+    "add_again": "फिर से जोड़ें"
   },
   "notification_settings": {
     "title": "अधिसूचना सेटिंग्स",
@@ -539,7 +541,10 @@
     "catch_up_income": "बैलेंस समायोजन",
     "catch_up_done": "अपडेट हो गया",
     "catch_up_reset": "गणना की गई राशि पर रीसेट करें ({{left}})",
-    "catch_up_nudge": "कुछ समय से दूर थे? बची राशि अपडेट करें"
+    "catch_up_nudge": "कुछ समय से दूर थे? बची राशि अपडेट करें",
+    "search_placeholder": "सब में खोजें",
+    "search_found": "मिले: {{number}}",
+    "search_none": "कुछ नहीं मिला"
   },
   "quick": {
     "title": "त्वरित जोड़ें",
