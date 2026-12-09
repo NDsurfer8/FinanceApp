@@ -374,16 +374,31 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             </>
           )}
 
-          <Text style={styles.legal}>
-            {t("auth.by_continuing")}{" "}
-            <Text style={styles.legalLink} onPress={() => setLegal("terms")}>
-              Terms of Service
-            </Text>{" "}
-            &{" "}
-            <Text style={styles.legalLink} onPress={() => setLegal("privacy")}>
-              Privacy Policy
-            </Text>
-          </Text>
+          {/* Two real buttons rather than links inside a sentence: taps on
+              text nested in text are unreliable, and these are easier to
+              hit. */}
+          <View style={styles.legal}>
+            <Text style={styles.legalText}>{t("auth.by_continuing")}</Text>
+            <View style={styles.legalLinks}>
+              <Pressable
+                onPress={() => setLegal("terms")}
+                hitSlop={10}
+                accessibilityRole="link"
+                style={({ pressed }) => pressed && { opacity: 0.5 }}
+              >
+                <Text style={styles.legalLink}>Terms of Service</Text>
+              </Pressable>
+              <Text style={styles.legalText}>·</Text>
+              <Pressable
+                onPress={() => setLegal("privacy")}
+                hitSlop={10}
+                accessibilityRole="link"
+                style={({ pressed }) => pressed && { opacity: 0.5 }}
+              >
+                <Text style={styles.legalLink}>Privacy Policy</Text>
+              </Pressable>
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -476,13 +491,18 @@ const makeStyles = (colors: ThemeColors) =>
     link: { alignSelf: "center", paddingVertical: 10, marginTop: 6 },
     linkText: { fontSize: 15, fontWeight: "600", color: colors.primary },
     muted: { fontSize: 15, color: colors.textSecondary },
-    legal: {
-      fontSize: 12,
-      lineHeight: 17,
-      color: colors.textTertiary,
-      textAlign: "center",
-      marginTop: "auto",
-      paddingTop: 24,
+    legal: { alignItems: "center", marginTop: "auto", paddingTop: 24 },
+    legalText: { fontSize: 13, lineHeight: 18, color: colors.textTertiary },
+    legalLinks: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 4,
     },
-    legalLink: { color: colors.textSecondary, fontWeight: "600" },
+    legalLink: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "700",
+      color: colors.primary,
+    },
   });
