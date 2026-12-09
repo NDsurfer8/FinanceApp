@@ -203,7 +203,7 @@
       },
       "export_data": {
         "question": "Como exporto meus dados?",
-        "answer": "Vá para Configurações → Privacidade e Segurança → Exportar Meus Dados. Você receberá um email com seus dados financeiros em 24 horas."
+        "answer": "Vá em Configurações → Exportar para planilha. Você recebe um arquivo do Excel com um resumo e todos os lançamentos, pronto para salvar ou compartilhar."
       },
       "offline_use": {
         "question": "Posso usar o aplicativo offline?",
@@ -329,8 +329,6 @@
     "change_password_description": "Atualizar a senha da sua conta",
     "login_history": "Histórico de Login",
     "login_history_description": "Ver atividade recente de login",
-    "export_my_data": "Exportar Meus Dados",
-    "export_my_data_description": "Baixar uma cópia dos seus dados financeiros",
     "delete_account": "Excluir Conta",
     "delete_account_description": "Excluir permanentemente sua conta e todos os dados",
     "privacy_policy": "Política de Privacidade",
@@ -370,11 +368,6 @@
     "last_login": "Último login",
     "account_created": "Conta criada",
     "unknown": "Desconhecido",
-    "export_data": "Exportar Dados",
-    "export_data_message": "Este recurso exportará todos os seus dados financeiros em um formato seguro. A exportação será enviada para seu endereço de email registrado.",
-    "export": "Exportar",
-    "export_initiated": "Exportação Iniciada",
-    "export_initiated_message": "Sua exportação de dados foi iniciada. Você receberá um email com seus dados em 24 horas.",
     "permanent_account_deletion": "⚠️ EXCLUSÃO PERMANENTE DE CONTA",
     "permanent_account_deletion_message": "Esta ação NÃO pode ser desfeita. O seguinte será excluído PERMANENTEMENTE:\n\n• Todas as receitas e despesas\n• Todos os limites de orçamento\n• Todas as configurações e preferências do app\n• Todo o seu perfil de usuário\n\nEsses dados serão removidos por completo dos nossos servidores e não poderão ser recuperados.",
     "i_understand_delete_everything": "ENTENDO - EXCLUIR TUDO",
@@ -587,5 +580,37 @@
     "nudge_title": "Proteja seu orçamento",
     "nudge_text": "Por enquanto ele só existe neste telefone. Crie uma conta grátis para não perdê-lo.",
     "not_now": "Agora não"
+  },
+  "export": {
+    "row": "Exportar para planilha",
+    "title": "Exportação do orçamento",
+    "period": "{{from}} – {{to}}",
+    "amounts_in": "Valores em {{currency}}",
+    "sheet_summary": "Resumo",
+    "sheet_entries": "Lançamentos",
+    "by_month": "Por mês",
+    "by_category": "Gastos por categoria",
+    "month": "Mês",
+    "income": "Receitas",
+    "expenses": "Despesas",
+    "net": "Saldo",
+    "total": "Total",
+    "share": "Parcela",
+    "date": "Data",
+    "description": "Descrição",
+    "category": "Categoria",
+    "paid_with": "Pago com",
+    "repeats": "Repete",
+    "debit": "Débito",
+    "credit": "Crédito",
+    "monthly": "Mensal",
+    "every_2_weeks": "A cada 2 semanas",
+    "weekly": "Semanal",
+    "quarterly": "Trimestral",
+    "yearly": "Anual",
+    "empty_title": "Ainda não há nada para exportar",
+    "empty_message": "Adicione primeiro uma receita ou despesa.",
+    "failed_title": "Não foi possível exportar",
+    "failed_message": "Algo deu errado ao criar o arquivo. Tente novamente."
   }
 }

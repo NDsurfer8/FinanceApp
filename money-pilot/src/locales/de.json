@@ -203,7 +203,7 @@
       },
       "export_data": {
         "question": "Wie exportiere ich meine Daten?",
-        "answer": "Gehen Sie zu Einstellungen → Datenschutz & Sicherheit → Meine Daten Exportieren. Sie erhalten eine E-Mail mit Ihren Finanzdaten innerhalb von 24 Stunden."
+        "answer": "Gehe zu Einstellungen → Als Tabelle exportieren. Du erhältst eine Excel-Datei mit einer Übersicht und allen Buchungen, zum Speichern oder Teilen."
       },
       "offline_use": {
         "question": "Kann ich die App offline verwenden?",
@@ -329,8 +329,6 @@
     "change_password_description": "Ihr Kontopasswort aktualisieren",
     "login_history": "Anmeldeverlauf",
     "login_history_description": "Aktuelle Anmeldeaktivität anzeigen",
-    "export_my_data": "Meine Daten Exportieren",
-    "export_my_data_description": "Eine Kopie Ihrer Finanzdaten herunterladen",
     "delete_account": "Konto Löschen",
     "delete_account_description": "Ihr Konto und alle Daten dauerhaft löschen",
     "privacy_policy": "Datenschutzrichtlinie",
@@ -370,11 +368,6 @@
     "last_login": "Letzte Anmeldung",
     "account_created": "Konto erstellt",
     "unknown": "Unbekannt",
-    "export_data": "Daten Exportieren",
-    "export_data_message": "Diese Funktion exportiert alle Ihre Finanzdaten in einem sicheren Format. Der Export wird an Ihre registrierte E-Mail-Adresse gesendet.",
-    "export": "Exportieren",
-    "export_initiated": "Export Initiiert",
-    "export_initiated_message": "Ihr Datenexport wurde initiiert. Sie erhalten innerhalb von 24 Stunden eine E-Mail mit Ihren Daten.",
     "permanent_account_deletion": "⚠️ DAUERHAFTE KONTOLÖSCHUNG",
     "permanent_account_deletion_message": "Diese Aktion kann NICHT rückgängig gemacht werden. Folgendes wird DAUERHAFT gelöscht:\n\n• Alle Einnahmen und Ausgaben\n• Alle Budgetlimits\n• Alle App-Einstellungen\n• Dein gesamtes Benutzerprofil\n\nDiese Daten werden vollständig von unseren Servern entfernt und können nicht wiederhergestellt werden.",
     "i_understand_delete_everything": "ICH VERSTEHE - ALLES LÖSCHEN",
@@ -587,5 +580,37 @@
     "nudge_title": "Sichere dein Budget",
     "nudge_text": "Im Moment existiert es nur auf diesem Telefon. Erstelle ein kostenloses Konto, damit du es nicht verlierst.",
     "not_now": "Nicht jetzt"
+  },
+  "export": {
+    "row": "Als Tabelle exportieren",
+    "title": "Budget-Export",
+    "period": "{{from}} – {{to}}",
+    "amounts_in": "Beträge in {{currency}}",
+    "sheet_summary": "Übersicht",
+    "sheet_entries": "Buchungen",
+    "by_month": "Nach Monat",
+    "by_category": "Ausgaben nach Kategorie",
+    "month": "Monat",
+    "income": "Einnahmen",
+    "expenses": "Ausgaben",
+    "net": "Saldo",
+    "total": "Summe",
+    "share": "Anteil",
+    "date": "Datum",
+    "description": "Beschreibung",
+    "category": "Kategorie",
+    "paid_with": "Bezahlt mit",
+    "repeats": "Wiederholung",
+    "debit": "Debit",
+    "credit": "Kredit",
+    "monthly": "Monatlich",
+    "every_2_weeks": "Alle 2 Wochen",
+    "weekly": "Wöchentlich",
+    "quarterly": "Vierteljährlich",
+    "yearly": "Jährlich",
+    "empty_title": "Noch nichts zu exportieren",
+    "empty_message": "Füge zuerst Einnahmen oder Ausgaben hinzu.",
+    "failed_title": "Export fehlgeschlagen",
+    "failed_message": "Beim Erstellen der Datei ist etwas schiefgelaufen. Bitte versuche es erneut."
   }
 }

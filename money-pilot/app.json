@@ -67,7 +67,8 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.957229887847-o6e4jf89teoiq23mrp26afn3i8e518c9"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "firebase": {
@@ -87,6 +88,12 @@
         "webClientId": ""
       }
     },
-    "owner": "ndsurf888"
+    "owner": "ndsurf888",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ad418174-c1b3-4cd0-a54e-d1198eecb1f7"
+    }
   }
 }

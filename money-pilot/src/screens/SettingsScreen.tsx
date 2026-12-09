@@ -27,6 +27,7 @@ import { LanguageSelector } from "../components/LanguageSelector";
 import { CurrencySelector } from "../components/CurrencySelector";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useCurrency } from "../contexts/CurrencyContext";
+import { useExportData } from "../hooks/useExportData";
 
 interface SettingsScreenProps {
   onLogout?: () => void;
@@ -47,6 +48,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const { selectedCurrency, availableCurrencies, formatCurrency } =
     useCurrency();
   const { t } = useTranslation();
+  const { exportNow } = useExportData();
 
   const handlePaywallPress = async () => {
     setLoading(true);
@@ -411,6 +413,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {linkRow("lock-closed-outline", t("settings.privacy"), () =>
             navigation?.navigate("PrivacySecurity")
           )}
+          {linkRow("download-outline", t("export.row"), exportNow)}
           {linkRow("help-circle-outline", t("settings.help"), () =>
             navigation?.navigate("HelpSupport")
           )}

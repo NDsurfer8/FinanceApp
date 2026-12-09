@@ -130,7 +130,7 @@
       },
       "export_data": {
         "question": "How do I export my data?",
-        "answer": "Go to Settings → Privacy & Security → Export My Data. You'll receive an email with your financial data within 24 hours."
+        "answer": "Go to Settings → Export to spreadsheet. You get an Excel file with a summary and every entry, ready to save or share."
       },
       "offline_use": {
         "question": "Can I use the app offline?",
@@ -288,8 +288,6 @@
     "change_password_description": "Update your account password",
     "login_history": "Login History",
     "login_history_description": "View recent login activity",
-    "export_my_data": "Export My Data",
-    "export_my_data_description": "Download a copy of your financial data",
     "delete_account": "Delete Account",
     "delete_account_description": "Permanently delete your account and all data",
     "privacy_policy": "Privacy Policy",
@@ -329,11 +327,6 @@
     "last_login": "Last login",
     "account_created": "Account created",
     "unknown": "Unknown",
-    "export_data": "Export Data",
-    "export_data_message": "This feature will export all your financial data in a secure format. The export will be sent to your registered email address.",
-    "export": "Export",
-    "export_initiated": "Export Initiated",
-    "export_initiated_message": "Your data export has been initiated. You will receive an email with your data within 24 hours.",
     "permanent_account_deletion": "⚠️ PERMANENT ACCOUNT DELETION",
     "permanent_account_deletion_message": "This action CANNOT be undone. The following will be PERMANENTLY deleted:\n\n• All income and expenses\n• All budget limits\n• All app settings and preferences\n• Your entire user profile\n\nThis data will be completely removed from our servers and cannot be recovered.",
     "i_understand_delete_everything": "I UNDERSTAND - DELETE EVERYTHING",
@@ -587,5 +580,37 @@
     "nudge_title": "Keep your budget safe",
     "nudge_text": "Right now it only lives on this phone. Create a free account so you don’t lose it.",
     "not_now": "Not now"
+  },
+  "export": {
+    "row": "Export to spreadsheet",
+    "title": "Budget export",
+    "period": "{{from}} – {{to}}",
+    "amounts_in": "Amounts in {{currency}}",
+    "sheet_summary": "Summary",
+    "sheet_entries": "Entries",
+    "by_month": "By month",
+    "by_category": "Spending by category",
+    "month": "Month",
+    "income": "Income",
+    "expenses": "Expenses",
+    "net": "Net",
+    "total": "Total",
+    "share": "Share",
+    "date": "Date",
+    "description": "Description",
+    "category": "Category",
+    "paid_with": "Paid with",
+    "repeats": "Repeats",
+    "debit": "Debit",
+    "credit": "Credit",
+    "monthly": "Monthly",
+    "every_2_weeks": "Every 2 weeks",
+    "weekly": "Weekly",
+    "quarterly": "Quarterly",
+    "yearly": "Yearly",
+    "empty_title": "Nothing to export yet",
+    "empty_message": "Add some income or expenses first.",
+    "failed_title": "Couldn’t export",
+    "failed_message": "Something went wrong making the file. Please try again."
   }
 }

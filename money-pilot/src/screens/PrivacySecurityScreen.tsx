@@ -104,14 +104,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         action: () => handleLoginHistory(),
       },
       {
-        id: "data-export",
-        title: t("privacy_security.export_my_data"),
-        description: t("privacy_security.export_my_data_description"),
-        icon: "download",
-        type: "button",
-        action: () => handleDataExport(),
-      },
-      {
         id: "delete-account",
         title: t("privacy_security.delete_account"),
         description: t("privacy_security.delete_account_description"),
@@ -402,26 +394,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
           : t("privacy_security.unknown")
       }`,
       [{ text: t("common.ok") }]
-    );
-  };
-
-  const handleDataExport = () => {
-    Alert.alert(
-      t("privacy_security.export_data"),
-      t("privacy_security.export_data_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("privacy_security.export"),
-          onPress: () => {
-            Alert.alert(
-              t("privacy_security.export_initiated"),
-              t("privacy_security.export_initiated_message"),
-              [{ text: t("common.ok") }]
-            );
-          },
-        },
-      ]
     );
   };
 

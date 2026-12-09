@@ -203,7 +203,7 @@
       },
       "export_data": {
         "question": "Comment exporter mes données ?",
-        "answer": "Allez à Paramètres → Confidentialité et Sécurité → Exporter Mes Données. Vous recevrez un email avec vos données financières dans les 24 heures."
+        "answer": "Allez dans Réglages → Exporter vers un tableur. Vous obtenez un fichier Excel avec un résumé et toutes les opérations, prêt à enregistrer ou à partager."
       },
       "offline_use": {
         "question": "Puis-je utiliser l'application hors ligne ?",
@@ -329,8 +329,6 @@
     "change_password_description": "Mettre à jour le mot de passe de votre compte",
     "login_history": "Historique de Connexion",
     "login_history_description": "Voir l'activité récente de connexion",
-    "export_my_data": "Exporter Mes Données",
-    "export_my_data_description": "Télécharger une copie de vos données financières",
     "delete_account": "Supprimer le Compte",
     "delete_account_description": "Supprimer définitivement votre compte et toutes les données",
     "privacy_policy": "Politique de Confidentialité",
@@ -370,11 +368,6 @@
     "last_login": "Dernière connexion",
     "account_created": "Compte créé",
     "unknown": "Inconnu",
-    "export_data": "Exporter les Données",
-    "export_data_message": "Cette fonctionnalité exportera toutes vos données financières dans un format sécurisé. L'exportation sera envoyée à votre adresse e-mail enregistrée.",
-    "export": "Exporter",
-    "export_initiated": "Exportation Initiée",
-    "export_initiated_message": "Votre exportation de données a été initiée. Vous recevrez un e-mail avec vos données dans les 24 heures.",
     "permanent_account_deletion": "⚠️ SUPPRESSION DÉFINITIVE DU COMPTE",
     "permanent_account_deletion_message": "Cette action est IRRÉVERSIBLE. Les éléments suivants seront DÉFINITIVEMENT supprimés :\n\n• Tous les revenus et dépenses\n• Toutes les limites de budget\n• Tous les réglages et préférences de l’app\n• L’intégralité de votre profil\n\nCes données seront entièrement supprimées de nos serveurs et ne pourront pas être récupérées.",
     "i_understand_delete_everything": "JE COMPRENDS - TOUT SUPPRIMER",
@@ -587,5 +580,37 @@
     "nudge_title": "Protégez votre budget",
     "nudge_text": "Pour l’instant, il n’existe que sur ce téléphone. Créez un compte gratuit pour ne pas le perdre.",
     "not_now": "Pas maintenant"
+  },
+  "export": {
+    "row": "Exporter vers un tableur",
+    "title": "Export du budget",
+    "period": "{{from}} – {{to}}",
+    "amounts_in": "Montants en {{currency}}",
+    "sheet_summary": "Résumé",
+    "sheet_entries": "Opérations",
+    "by_month": "Par mois",
+    "by_category": "Dépenses par catégorie",
+    "month": "Mois",
+    "income": "Revenus",
+    "expenses": "Dépenses",
+    "net": "Net",
+    "total": "Total",
+    "share": "Part",
+    "date": "Date",
+    "description": "Description",
+    "category": "Catégorie",
+    "paid_with": "Payé par",
+    "repeats": "Répétition",
+    "debit": "Débit",
+    "credit": "Crédit",
+    "monthly": "Mensuel",
+    "every_2_weeks": "Toutes les 2 semaines",
+    "weekly": "Hebdomadaire",
+    "quarterly": "Trimestriel",
+    "yearly": "Annuel",
+    "empty_title": "Rien à exporter pour l’instant",
+    "empty_message": "Ajoutez d’abord un revenu ou une dépense.",
+    "failed_title": "Export impossible",
+    "failed_message": "Un problème est survenu lors de la création du fichier. Veuillez réessayer."
   }
 }

@@ -203,7 +203,7 @@
       },
       "export_data": {
         "question": "如何导出我的数据？",
-        "answer": "转到设置 → 隐私和安全 → 导出我的数据。您将在24小时内收到包含财务数据的邮件。"
+        "answer": "前往 设置 → 导出为表格。您将得到一个包含汇总和全部明细的 Excel 文件，可保存或分享。"
       },
       "offline_use": {
         "question": "我可以离线使用应用程序吗？",
@@ -329,8 +329,6 @@
     "change_password_description": "更新您的账户密码",
     "login_history": "登录历史",
     "login_history_description": "查看最近的登录活动",
-    "export_my_data": "导出我的数据",
-    "export_my_data_description": "下载您的财务数据副本",
     "delete_account": "删除账户",
     "delete_account_description": "永久删除您的账户和所有数据",
     "privacy_policy": "隐私政策",
@@ -370,11 +368,6 @@
     "last_login": "最后登录",
     "account_created": "账户创建",
     "unknown": "未知",
-    "export_data": "导出数据",
-    "export_data_message": "此功能将以安全格式导出您的所有财务数据。导出将发送到您注册的电子邮件地址。",
-    "export": "导出",
-    "export_initiated": "导出已启动",
-    "export_initiated_message": "您的数据导出已启动。您将在24小时内收到包含您数据的电子邮件。",
     "permanent_account_deletion": "⚠️ 永久账户删除",
     "permanent_account_deletion_message": "此操作无法撤销。以下内容将被永久删除：\n\n• 所有收入和支出\n• 所有预算限额\n• 所有应用设置和偏好\n• 您的完整用户资料\n\n这些数据将从我们的服务器上彻底移除，无法恢复。",
     "i_understand_delete_everything": "我理解 - 删除所有内容",
@@ -587,5 +580,37 @@
     "nudge_title": "保护好你的预算",
     "nudge_text": "目前它只保存在这部手机上。创建免费账户，以免丢失。",
     "not_now": "暂不"
+  },
+  "export": {
+    "row": "导出为表格",
+    "title": "预算导出",
+    "period": "{{from}} – {{to}}",
+    "amounts_in": "金额单位：{{currency}}",
+    "sheet_summary": "汇总",
+    "sheet_entries": "明细",
+    "by_month": "按月",
+    "by_category": "按类别支出",
+    "month": "月份",
+    "income": "收入",
+    "expenses": "支出",
+    "net": "结余",
+    "total": "合计",
+    "share": "占比",
+    "date": "日期",
+    "description": "说明",
+    "category": "类别",
+    "paid_with": "支付方式",
+    "repeats": "重复",
+    "debit": "借记",
+    "credit": "信用",
+    "monthly": "每月",
+    "every_2_weeks": "每两周",
+    "weekly": "每周",
+    "quarterly": "每季度",
+    "yearly": "每年",
+    "empty_title": "暂无可导出的内容",
+    "empty_message": "请先添加收入或支出。",
+    "failed_title": "无法导出",
+    "failed_message": "生成文件时出错，请重试。"
   }
 }

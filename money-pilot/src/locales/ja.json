@@ -203,7 +203,7 @@
       },
       "export_data": {
         "question": "データをエクスポートするにはどうすればよいですか？",
-        "answer": "設定 → プライバシーとセキュリティ → データをエクスポートに移動します。24時間以内に金融データを含むメールが送信されます。"
+        "answer": "設定 → 表計算ファイルに書き出す を開きます。概要とすべての明細が入った Excel ファイルができ、保存や共有ができます。"
       },
       "offline_use": {
         "question": "アプリをオフラインで使用できますか？",
@@ -329,8 +329,6 @@
     "change_password_description": "アカウントパスワードを更新",
     "login_history": "ログイン履歴",
     "login_history_description": "最近のログイン活動を表示",
-    "export_my_data": "データをエクスポート",
-    "export_my_data_description": "金融データのコピーをダウンロード",
     "delete_account": "アカウント削除",
     "delete_account_description": "アカウントとすべてのデータを永続的に削除",
     "privacy_policy": "プライバシーポリシー",
@@ -370,11 +368,6 @@
     "last_login": "最後のログイン",
     "account_created": "アカウント作成",
     "unknown": "不明",
-    "export_data": "データをエクスポート",
-    "export_data_message": "この機能はすべての金融データを安全な形式でエクスポートします。エクスポートは登録されたメールアドレスに送信されます。",
-    "export": "エクスポート",
-    "export_initiated": "エクスポートが開始されました",
-    "export_initiated_message": "データエクスポートが開始されました。24時間以内にデータを含むメールが送信されます。",
     "permanent_account_deletion": "⚠️ 永続的なアカウント削除",
     "permanent_account_deletion_message": "この操作は取り消せません。以下が完全に削除されます：\n\n• すべての収入と支出\n• すべての予算上限\n• すべてのアプリ設定\n• ユーザープロフィール全体\n\nこれらのデータはサーバーから完全に削除され、復元できません。",
     "i_understand_delete_everything": "理解しました - すべてを削除",
@@ -587,5 +580,37 @@
     "nudge_title": "予算を守りましょう",
     "nudge_text": "現在はこの端末にしか保存されていません。無料のアカウントを作成して、失わないようにしましょう。",
     "not_now": "今はしない"
+  },
+  "export": {
+    "row": "表計算ファイルに書き出す",
+    "title": "予算の書き出し",
+    "period": "{{from}} – {{to}}",
+    "amounts_in": "金額の通貨：{{currency}}",
+    "sheet_summary": "概要",
+    "sheet_entries": "明細",
+    "by_month": "月別",
+    "by_category": "カテゴリ別の支出",
+    "month": "月",
+    "income": "収入",
+    "expenses": "支出",
+    "net": "差額",
+    "total": "合計",
+    "share": "割合",
+    "date": "日付",
+    "description": "内容",
+    "category": "カテゴリ",
+    "paid_with": "支払い方法",
+    "repeats": "繰り返し",
+    "debit": "デビット",
+    "credit": "クレジット",
+    "monthly": "毎月",
+    "every_2_weeks": "2週間ごと",
+    "weekly": "毎週",
+    "quarterly": "四半期ごと",
+    "yearly": "毎年",
+    "empty_title": "書き出すものがまだありません",
+    "empty_message": "先に収入か支出を追加してください。",
+    "failed_title": "書き出せませんでした",
+    "failed_message": "ファイルの作成中に問題が発生しました。もう一度お試しください。"
   }
 }
