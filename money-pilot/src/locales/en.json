@@ -223,7 +223,8 @@
     "reset_all_done": "Everything was reset",
     "manage_account": "Manage account",
     "logout_note": "Sign out on this device. Your data stays in your account.",
-    "reset_all_note": "Erase everything you've entered and start over. Your account stays."
+    "reset_all_note": "Erase everything you've entered and start over. Your account stays.",
+    "theme_color": "Color"
   },
   "categories": {
     "rent": "Rent",

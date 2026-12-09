@@ -1,4 +1,5 @@
 import { ref, set, get, push, update, remove } from "firebase/database";
+import { budgetUid } from "./sharedBudget";
 import { db } from "./firebase";
 import { Transaction, RecurringTransaction } from "./userData";
 
@@ -77,7 +78,7 @@ export const deleteTransaction = async (
 ): Promise<void> => {
   try {
     // First, find which month the transaction is in
-    const transactionsRef = ref(db, `users/${userId}/transactions`);
+    const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
     const snapshot = await get(transactionsRef);
 
     if (!snapshot.exists()) {
@@ -89,7 +90,7 @@ export const deleteTransaction = async (
 
     snapshot.forEach((monthSnapshot) => {
       if (monthSnapshot.key && monthSnapshot.hasChild(transactionId)) {
-        monthPath = `users/${userId}/transactions/${monthSnapshot.key}/${transactionId}`;
+        monthPath = `users/${budgetUid(userId)}/transactions/${monthSnapshot.key}/${transactionId}`;
         transactionFound = true;
       }
     });
@@ -315,7 +316,7 @@ export const deleteRecurringTransaction = async (
     // Delete the recurring transaction from the user's collection
     const recurringTransactionRef = ref(
       db,
-      `users/${userId}/recurringTransactions/${recurringTransactionId}`
+      `users/${budgetUid(userId)}/recurringTransactions/${recurringTransactionId}`
     );
 
     // First check if it exists
@@ -340,7 +341,7 @@ export const deleteRecurringTransaction = async (
     // Optionally clean up any actual transactions that reference this recurring transaction
     // This is optional - you might want to keep historical data
     try {
-      const transactionsRef = ref(db, `users/${userId}/transactions`);
+      const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
       const transactionsSnapshot = await get(transactionsRef);
 
       if (transactionsSnapshot.exists()) {
@@ -367,7 +368,7 @@ export const deleteRecurringTransaction = async (
         for (const transactionPath of transactionIdsToUpdate) {
           const transactionRef = ref(
             db,
-            `users/${userId}/transactions/${transactionPath}`
+            `users/${budgetUid(userId)}/transactions/${transactionPath}`
           );
           await update(transactionRef, {
             recurringTransactionId: null,

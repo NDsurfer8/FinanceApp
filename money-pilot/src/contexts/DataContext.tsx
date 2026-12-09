@@ -12,6 +12,12 @@ import {
   getUserRecurringTransactions,
 } from "../services/userData";
 import revenueCatService from "../services/revenueCat";
+import { AppState } from "react-native";
+import {
+  budgetUid,
+  loadSharedBudget,
+  onSharedBudgetChange,
+} from "../services/sharedBudget";
 
 interface DataContextType {
   // Data
@@ -81,6 +87,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
     setIsLoading(true);
     try {
+      // Whose budget this is (the person's own, or a partner's shared one)
+      // has to be known before anything is read.
+      await loadSharedBudget(user.uid);
       const [
         userTransactions,
         userRecurringTransactions,
@@ -99,6 +108,46 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       setIsLoading(false);
       setHasLoadedOnce(true);
     }
+  }, [user?.uid]);
+
+  // A shared budget changes on someone else's phone too. Coming back to
+  // the app, and joining or leaving a shared budget, fetch it again quietly
+  // (no loading state, so nothing on screen flickers).
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid) return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const [nextTransactions, nextRecurring] = await Promise.all([
+          getUserTransactions(uid),
+          getUserRecurringTransactions(uid),
+        ]);
+        if (cancelled) return;
+        setTransactions(nextTransactions);
+        setRecurringTransactions(nextRecurring);
+        lastDataRefresh.current = new Date();
+      } catch (error) {
+        console.error("Error refreshing budget:", error);
+      }
+    };
+    const stopListening = onSharedBudgetChange(refresh);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      const last = lastDataRefresh.current?.getTime() || 0;
+      if (Date.now() - last < 30 * 1000) return;
+      // Looks again at whether sharing is still on; if that changed, the
+      // listener above refreshes, otherwise do it here.
+      const before = budgetUid();
+      loadSharedBudget(uid, true).then(() => {
+        if (!cancelled && budgetUid() === before) refresh();
+      });
+    });
+    return () => {
+      cancelled = true;
+      stopListening();
+      subscription.remove();
+    };
   }, [user?.uid]);
 
   // Refresh functions

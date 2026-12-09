@@ -1,4 +1,5 @@
 import CryptoJS from "react-native-crypto-js";
+import { budgetUid } from "./sharedBudget";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { get, ref, set } from "firebase/database";
@@ -77,7 +78,11 @@ const fetchRemote = async (uid: string): Promise<string[] | null> => {
 
 const loadKeyring = async (uid: string): Promise<Keyring> => {
   const local = await readJson<string[]>(localRingKey(uid), []);
-  const legacy = await legacyKeys();
+  // On a partner's shared budget the keys are the owner's: they are read,
+  // never created or changed from here, and this phone's own old keys have
+  // no place among them.
+  const own = uid === auth.currentUser?.uid;
+  const legacy = own ? await legacyKeys() : [];
 
   let remote: string[] | null = null;
   try {
@@ -89,7 +94,10 @@ const loadKeyring = async (uid: string): Promise<Keyring> => {
 
   // The account's key wins, so every phone writes with the same one.
   let keys = unique([...(remote || []), ...local, ...legacy]);
-  if (keys.length === 0) keys = [generateEncryptionKey()];
+  if (keys.length === 0) {
+    if (!own) throw new Error("The shared budget's keys could not be read");
+    keys = [generateEncryptionKey()];
+  }
 
   await AsyncStorage.setItem(localRingKey(uid), JSON.stringify(keys));
   if (legacy.length > 0) await AsyncStorage.setItem(LEGACY_ADOPTED, uid);
@@ -97,7 +105,7 @@ const loadKeyring = async (uid: string): Promise<Keyring> => {
   let synced = false;
   if (remote) {
     synced = true;
-    if (keys.length !== remote.length) {
+    if (own && keys.length !== remote.length) {
       try {
         await set(ref(db, `users/${uid}/keyring`), {
           current: keys[0],
@@ -113,8 +121,11 @@ const loadKeyring = async (uid: string): Promise<Keyring> => {
 };
 
 const getKeyring = async (): Promise<Keyring> => {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error("No signed-in user for encryption");
+  if (!auth.currentUser?.uid) {
+    throw new Error("No signed-in user for encryption");
+  }
+  // The budget being used: this person's own, or a partner's shared one.
+  const uid = budgetUid();
 
   const fresh =
     keyring?.uid === uid &&
@@ -133,7 +144,7 @@ const getKeyring = async (): Promise<Keyring> => {
     if (keyring?.uid === uid && !loaded.synced) {
       loaded.keys = unique([...keyring.keys, ...loaded.keys]);
     }
-    if (auth.currentUser?.uid === uid) keyring = loaded;
+    if (budgetUid() === uid) keyring = loaded;
     return loaded;
   };
   const pending = loadingRing.promise.then(settle);

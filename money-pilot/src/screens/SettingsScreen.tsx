@@ -20,7 +20,11 @@ import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
-import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import {
+  useTheme,
+  ThemeColors,
+  THEME_ACCENTS,
+} from "../contexts/ThemeContext";
 import { PressableScale } from "../components/ui/PressableScale";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../components/LanguageSelector";
@@ -59,7 +63,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
-  const { theme, setTheme, isDark, colors } = useTheme();
+  const { theme, setTheme, isDark, colors, accent, setAccent } = useTheme();
   const { showCalories, toggleCalories } = useCaloriesSetting();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
@@ -384,6 +388,47 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               })}
             </View>
           </View>
+          {/* Colour theme: one tap on a dot repaints the app. */}
+          <View style={[styles.row, styles.divider]}>
+            <Ionicons
+              name="color-palette-outline"
+              size={20}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.rowLabel} numberOfLines={1}>
+              {t("settings.theme_color")}
+            </Text>
+            <View style={styles.swatches}>
+              {THEME_ACCENTS.map((option) => {
+                const active = option.id === accent;
+                return (
+                  <Pressable
+                    key={option.id}
+                    onPress={() => {
+                      if (active) return;
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setAccent(option.id);
+                    }}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={option.id}
+                    accessibilityState={{ selected: active }}
+                    style={[
+                      styles.swatchRing,
+                      active && { borderColor: option.swatch },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.swatch,
+                        { backgroundColor: option.swatch },
+                      ]}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
           {switchRow(
             "flame-outline",
             t("settings.calories_title"),
@@ -559,6 +604,17 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.textSecondary,
     },
+    swatches: { flexDirection: "row", alignItems: "center", gap: 6 },
+    swatchRing: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      borderWidth: 2,
+      borderColor: "transparent",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    swatch: { width: 20, height: 20, borderRadius: 10 },
     rowValue: { fontSize: 15, color: colors.textSecondary, maxWidth: 140 },
     logout: { alignItems: "center", padding: 14, marginTop: 4 },
     logoutText: { fontSize: 16, fontWeight: "600", color: colors.error },

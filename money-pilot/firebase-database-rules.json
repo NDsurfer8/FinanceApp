@@ -26,8 +26,28 @@
         "transactions": {
           // Allow all writes to transactions for now to support both old and new structures
           // This maintains security at the user level while allowing flexible transaction structure
-          ".write": "auth != null && auth.uid === $uid",
-          ".read": "auth != null && auth.uid === $uid"
+          // A partner the owner shares the budget with may use it too.
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())"
+        },
+
+        // The keys the budget is encrypted with: a partner may read them,
+        // only the owner may change them.
+        "keyring": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())"
+        },
+
+        // Who the owner shares the budget with. A partner adds themselves
+        // with an unused invitation of this owner made in the last day, and
+        // may take themselves off again; the owner may remove anyone.
+        "sharedWith": {
+          "$partner": {
+            ".read": "auth != null && auth.uid === $partner",
+            ".write": "auth != null && auth.uid === $partner && (!newData.exists() || (newData.child('code').isString() && root.child('invites').child(newData.child('code').val()).child('owner').val() === $uid && !root.child('invites').child(newData.child('code').val()).child('usedBy').exists() && root.child('invites').child(newData.child('code').val()).child('createdAt').val() > now - 86400000))",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            }
+          }
         },
 
         "assets": {
@@ -241,6 +261,8 @@
         },
 
         "recurringTransactions": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
           "$recurringTransactionId": {
             ".validate": "newData.hasChildren(['id', 'name', 'amount', 'type', 'category', 'frequency', 'startDate', 'isActive', 'userId', 'createdAt', 'updatedAt']) && (!newData.hasChild('endDate') || newData.child('endDate').isNumber())",
             "id": {
@@ -280,7 +302,8 @@
               ".validate": "newData.isBoolean()"
             },
             "userId": {
-              ".validate": "newData.val() === auth.uid"
+              // Whoever made it: the owner, or a partner on the shared budget.
+              ".validate": "newData.val() === auth.uid || newData.val() === $uid || root.child('users').child($uid).child('sharedWith').child(newData.val()).exists()"
             },
             "createdAt": {
               ".validate": "newData.isNumber() && newData.val() > 0"
@@ -304,6 +327,31 @@
               ".validate": "newData.hasChildren() || newData.val() == null"
             }
           }
+        }
+      }
+    },
+
+    // Invitations to share a budget. Anyone signed in who knows a code can
+    // look it up (codes cannot be listed). Only its maker can create or
+    // delete it; the person who uses it marks it used, once.
+    "invites": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && $code.length === 8 && (data.exists() ? data.child('owner').val() === auth.uid : newData.child('owner').val() === auth.uid)",
+        "owner": {
+          ".validate": "newData.isString()"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "createdAt": {
+          ".validate": "newData.val() === now"
+        },
+        "usedBy": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

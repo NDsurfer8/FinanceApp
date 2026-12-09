@@ -138,7 +138,8 @@
     "reset_all_done": "已全部重置",
     "manage_account": "管理账户",
     "logout_note": "在此设备上退出登录。数据仍保留在你的账户中。",
-    "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。"
+    "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。",
+    "theme_color": "颜色"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"

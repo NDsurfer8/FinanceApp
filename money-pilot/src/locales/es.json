@@ -138,7 +138,8 @@
     "reset_all_done": "Se restableció todo",
     "manage_account": "Gestionar cuenta",
     "logout_note": "Cierra sesión en este dispositivo. Tus datos se quedan en tu cuenta.",
-    "reset_all_note": "Borra todo lo que has introducido y empieza de nuevo. Tu cuenta se mantiene."
+    "reset_all_note": "Borra todo lo que has introducido y empieza de nuevo. Tu cuenta se mantiene.",
+    "theme_color": "Color"
   },
   "errors": {
     "server_error": "Error del servidor. Por favor intenta de nuevo más tarde."

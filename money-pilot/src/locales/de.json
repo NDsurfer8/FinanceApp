@@ -138,7 +138,8 @@
     "reset_all_done": "Alles wurde zurückgesetzt",
     "manage_account": "Konto verwalten",
     "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
-    "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt."
+    "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt.",
+    "theme_color": "Farbe"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."

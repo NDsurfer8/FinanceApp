@@ -138,7 +138,8 @@
     "reset_all_done": "Tudo foi redefinido",
     "manage_account": "Gerenciar conta",
     "logout_note": "Sair neste dispositivo. Seus dados ficam na sua conta.",
-    "reset_all_note": "Apague tudo o que você inseriu e comece de novo. Sua conta permanece."
+    "reset_all_note": "Apague tudo o que você inseriu e comece de novo. Sua conta permanece.",
+    "theme_color": "Cor"
   },
   "errors": {
     "server_error": "Erro do servidor. Tente novamente mais tarde."

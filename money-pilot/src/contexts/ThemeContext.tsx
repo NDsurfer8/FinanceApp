@@ -16,6 +16,8 @@ interface ThemeContextType {
   isDark: boolean;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
+  accent: ThemeAccent;
+  setAccent: (accent: ThemeAccent) => void;
   colors: ThemeColors;
 }
 
@@ -154,6 +156,81 @@ const darkColors: typeof lightColors = {
 
 export type ThemeColors = typeof lightColors;
 
+// Colour themes: the same app in a different mood. Each swaps the accent
+// (buttons, today's card, the active tab) and, in light mode, tints the
+// canvas to match. Text, status colours and dark-mode surfaces stay as they
+// are, so every theme is as readable as the first.
+export type ThemeAccent = "mint" | "ocean" | "sunset" | "grape" | "bubblegum";
+
+const accent = (
+  primary: string,
+  primaryLight: string,
+  primaryDark: string,
+  hero: string
+) => ({
+  primary,
+  primaryLight,
+  primaryDark,
+  hero,
+  buttonPrimary: primary,
+  tabBarActive: primary,
+});
+
+const canvas = (background: string, secondary: string, border: string) => ({
+  background,
+  surfaceSecondary: secondary,
+  border,
+  borderLight: secondary,
+  cardSecondary: background,
+  buttonSecondary: secondary,
+  chartGrid: border,
+});
+
+const ACCENTS: Record<
+  ThemeAccent,
+  { light: Partial<ThemeColors>; dark: Partial<ThemeColors> }
+> = {
+  // The original: nothing to change.
+  mint: { light: {}, dark: {} },
+  ocean: {
+    light: {
+      ...accent("#1f6fd0", "#8cbcf5", "#1759ab", "#2478dc"),
+      ...canvas("#f0f5fc", "#e3edf9", "#d6e3f4"),
+    },
+    dark: accent("#3d8ef0", "#8cbcf5", "#2f74cc", "#2f7fe0"),
+  },
+  sunset: {
+    light: {
+      ...accent("#c9455a", "#f3a3ae", "#a83548", "#d24e62"),
+      ...canvas("#fdf3f0", "#f9e6e1", "#f2d8d2"),
+    },
+    dark: accent("#e8647a", "#f3a3ae", "#c44f63", "#d9566b"),
+  },
+  grape: {
+    light: {
+      ...accent("#6f4bd8", "#b9a5f2", "#5938b8", "#7854e0"),
+      ...canvas("#f5f1fd", "#ebe4fa", "#ddd3f3"),
+    },
+    dark: accent("#8b6cf0", "#b9a5f2", "#7055cf", "#7b5ce2"),
+  },
+  bubblegum: {
+    light: {
+      ...accent("#bf3a8c", "#eea0cf", "#9d2c72", "#c84495"),
+      ...canvas("#fdf1f8", "#f9e3f0", "#f2d3e6"),
+    },
+    dark: accent("#e05aa8", "#eea0cf", "#bd4689", "#cf4c9a"),
+  },
+};
+
+/** The themes in the order they are offered, each with its swatch colour. */
+export const THEME_ACCENTS: { id: ThemeAccent; swatch: string }[] = [
+  { id: "mint", swatch: "#0e8d6b" },
+  { id: "ocean", swatch: "#2478dc" },
+  { id: "sunset", swatch: "#d24e62" },
+  { id: "grape", swatch: "#7854e0" },
+  { id: "bubblegum", swatch: "#c84495" },
+];
+
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const useTheme = () => {
@@ -172,6 +249,23 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const systemScheme = useColorScheme();
   // "system" until the user picks a theme explicitly.
   const [theme, setThemeState] = useState<ThemeMode>("system");
+
+  const [accentName, setAccentState] = useState<ThemeAccent>("mint");
+
+  useEffect(() => {
+    AsyncStorage.getItem("themeAccent")
+      .then((saved) => {
+        if (saved && saved in ACCENTS) setAccentState(saved as ThemeAccent);
+      })
+      .catch((error) => console.error("Failed to load theme colour:", error));
+  }, []);
+
+  const setAccent = useCallback((next: ThemeAccent) => {
+    setAccentState(next);
+    AsyncStorage.setItem("themeAccent", next).catch((error) =>
+      console.error("Failed to save theme colour:", error)
+    );
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem("theme")
@@ -205,9 +299,13 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       isDark,
       toggleTheme,
       setTheme,
-      colors: isDark ? darkColors : lightColors,
+      accent: accentName,
+      setAccent,
+      colors: isDark
+        ? { ...darkColors, ...ACCENTS[accentName].dark }
+        : { ...lightColors, ...ACCENTS[accentName].light },
     }),
-    [theme, isDark, toggleTheme, setTheme]
+    [theme, isDark, toggleTheme, setTheme, accentName, setAccent]
   );
 
   return (
