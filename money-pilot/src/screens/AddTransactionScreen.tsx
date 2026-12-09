@@ -1102,32 +1102,44 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         <Text style={styles.saveText}>{t("common.save")}</Text>
       </PressableScale>
 
-      {seriesContinues && (
-        <Pressable
-          onPress={handleStopRepeating}
-          style={({ pressed }) => [
-            styles.textButton,
-            pressed && { opacity: 0.5 },
-          ]}
-        >
-          <Text style={[styles.textButtonLabel, { color: colors.text }]}>
-            {t("home.stop_repeating")}
-          </Text>
-        </Pressable>
-      )}
-
+      {/* The less common actions, grouped like a settings list and kept
+          clear of Save: stopping the series, and deleting. */}
       {editMode && !!transaction && (
-        <Pressable
-          onPress={handleDelete}
-          style={({ pressed }) => [
-            styles.textButton,
-            pressed && { opacity: 0.5 },
-          ]}
-        >
-          <Text style={[styles.textButtonLabel, { color: colors.error }]}>
-            {t("common.delete")}
-          </Text>
-        </Pressable>
+        <View style={styles.actions}>
+          {seriesContinues && (
+            <Pressable
+              onPress={handleStopRepeating}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.action,
+                styles.divider,
+                pressed && { opacity: 0.5 },
+              ]}
+            >
+              <Ionicons
+                name="pause-circle-outline"
+                size={22}
+                color={colors.textSecondary}
+              />
+              <Text style={[styles.actionLabel, { color: colors.text }]}>
+                {t("home.stop_repeating")}
+              </Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={handleDelete}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.action,
+              pressed && { opacity: 0.5 },
+            ]}
+          >
+            <Ionicons name="trash-outline" size={21} color={colors.error} />
+            <Text style={[styles.actionLabel, { color: colors.error }]}>
+              {t("common.delete")}
+            </Text>
+          </Pressable>
+        </View>
       )}
     </KeyboardAwareScrollView>
   );
@@ -1274,11 +1286,28 @@ const makeStyles = (colors: ThemeColors) =>
     chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
     save: {
       marginTop: 26,
-      borderRadius: 18,
-      paddingVertical: 17,
+      borderRadius: 16,
+      minHeight: 54,
       alignItems: "center",
+      justifyContent: "center",
     },
-    saveText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
-    textButton: { marginTop: 16, alignItems: "center", padding: 8 },
-    textButtonLabel: { fontSize: 16, fontWeight: "600" },
+    saveText: {
+      fontSize: 17,
+      fontWeight: "600",
+      letterSpacing: 0.2,
+      color: colors.buttonText,
+    },
+    actions: {
+      marginTop: 28,
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      paddingHorizontal: 18,
+    },
+    action: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 52,
+    },
+    actionLabel: { fontSize: 17 },
   });
