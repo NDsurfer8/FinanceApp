@@ -6,7 +6,9 @@ import { occurrencesForMonth } from "./recurring";
 /** Rounds a money amount to whole cents. */
 export const toCents = (value: number) => Math.round(value * 100) / 100;
 
-const byNewest = (a: any, b: any) => (b.date || 0) - (a.date || 0);
+// Newest day first; entries of the same day in the order they were made.
+const byNewest = (a: any, b: any) =>
+  (b.date || 0) - (a.date || 0) || (b.createdAt || 0) - (a.createdAt || 0);
 
 /**
  * One month's income and expenses: what was entered, plus the repeating

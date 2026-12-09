@@ -476,6 +476,8 @@
     "paid": "مدفوع",
     "due": "يستحق في {{date}}",
     "marked_paid": "تم تعليم {{name}} كمدفوع",
+    "marked_paid_for": "تم تعليم {{name}} كمدفوع عن {{month}}",
+    "savings_behind": "إنفاق زائد في الأشهر السابقة",
     "category_edit_hint": "اضغط مطولًا على فئة لإعادة تسميتها أو حذفها.",
     "to_pay": "{{amount}} للدفع",
     "all_paid_short": "الكل مدفوع",

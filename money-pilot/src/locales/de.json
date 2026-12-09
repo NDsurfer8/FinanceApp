@@ -476,6 +476,8 @@
     "paid": "Bezahlt",
     "due": "Fällig am {{date}}",
     "marked_paid": "{{name}} als bezahlt markiert",
+    "marked_paid_for": "{{name}} für {{month}} als bezahlt markiert",
+    "savings_behind": "In früheren Monaten zu viel ausgegeben",
     "category_edit_hint": "Kategorie gedrückt halten, um sie umzubenennen oder zu löschen.",
     "to_pay": "{{amount}} offen",
     "all_paid_short": "Alles bezahlt",

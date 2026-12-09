@@ -14,7 +14,11 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useSubscription } from "../contexts/SubscriptionContext";
-import { getUserBudgetCategories, saveTransaction } from "../services/userData";
+import {
+  getUserBudgetCategories,
+  saveTransaction,
+  updateTransaction,
+} from "../services/userData";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { billReminderService } from "../services/billReminders";
@@ -28,7 +32,12 @@ import {
   toIsoDate,
 } from "../services/aiEntry";
 import { categoryLabel } from "../utils/categories";
-import { entriesOfMonth, findBillMatch } from "../services/recurring";
+import {
+  entriesOfMonth,
+  findBillMatch,
+  findEarlyBillMatch,
+  findEntryForBill,
+} from "../services/recurring";
 import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
@@ -242,6 +251,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     try {
       const added: any[] = [];
       const settled: string[] = [];
+      const created: any[] = [];
       let hasRecurring = false;
 
       for (let index = 0; index < entries.length; index++) {
@@ -265,20 +275,41 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
               template
             );
           if (!result.success) throw new Error(result.message);
+          created.push({
+            id: result.data?.recurringTransactionId,
+            name: template.name,
+            amount: template.amount,
+            type: template.type,
+            startDate: template.startDate,
+          });
         } else {
           // An entry that is one of this month's repeating items (a bill
           // being paid, a paycheck arriving) settles it instead of being
           // counted on top of it.
-          const bill = findBillMatch(
+          const matchInput = {
+            description: item.description,
+            amount: item.amount,
+            type: item.type,
+          };
+          let entryDate = date;
+          let bill = findBillMatch(
             recurringTransactions,
             entriesOfMonth(getTransactions(), date),
-            {
-              description: item.description,
-              amount: item.amount,
-              date,
-              type: item.type,
-            }
+            { ...matchInput, date }
           );
+          // Paid a few days before the month it is for: filed under that
+          // month, which then shows the bill as paid.
+          if (!bill) {
+            const early = findEarlyBillMatch(
+              recurringTransactions,
+              getTransactions(),
+              { ...matchInput, date }
+            );
+            if (early) {
+              bill = early.template;
+              entryDate = early.date;
+            }
+          }
           if (bill) settled.push(bill.name);
           const transaction = {
             id: `${Date.now()}-${added.length}`,
@@ -287,7 +318,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             amount: item.amount,
             category: item.category,
             type: item.type,
-            date,
+            date: entryDate,
             userId: user.uid,
             createdAt: Date.now(),
             updatedAt: Date.now(),
@@ -310,6 +341,19 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
       if (hasRecurring) {
         await Promise.all([refreshTransactions(), refreshRecurringTransactions()]);
+        // A repeating item whose payment for this month was already logged
+        // takes that entry as its payment, so the month does not count both.
+        for (const bill of created) {
+          const existing = bill.id
+            ? findEntryForBill(getTransactions(), bill)
+            : undefined;
+          if (!existing) continue;
+          const linked = { ...existing, recurringTransactionId: bill.id };
+          updateTransactionsOptimistically((current) =>
+            current.map((entry) => (entry.id === existing.id ? linked : entry))
+          );
+          await updateTransaction({ ...linked, userId: user.uid });
+        }
       }
 
       AsyncStorage.getItem("notification_bill-reminders")

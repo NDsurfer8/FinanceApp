@@ -89,13 +89,20 @@ export const carryInto = (
   if (carryStart === null || target <= carryStart) return 0;
   let total = 0;
   const first = Math.max(carryStart, target - MAX_MONTHS);
+  const now = new Date();
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
   for (let value = first; value < target; value++) {
-    const { totalIncome, totalExpenses } = summarizeMonth(
+    const { income, expenses, totalIncome, totalExpenses } = summarizeMonth(
       transactions,
       recurringTransactions,
       Math.floor(value / 12),
       value % 12
     );
+    // A past month in which nothing was ever entered or ticked was not
+    // being tracked. Its repeating income and bills are only expectations,
+    // so it adds nothing: savings are never made up from guesses.
+    const tracked = [...income, ...expenses].some((tx) => !tx.isProjected);
+    if (value < thisMonth && !tracked) continue;
     total += totalIncome - totalExpenses;
   }
   return toCents(total);

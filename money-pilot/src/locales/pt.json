@@ -476,6 +476,8 @@
     "paid": "Pago",
     "due": "Vence em {{date}}",
     "marked_paid": "{{name}}: marcado como pago",
+    "marked_paid_for": "{{name}} marcado como pago para {{month}}",
+    "savings_behind": "Gasto a mais em meses anteriores",
     "category_edit_hint": "Segure uma categoria para renomear ou excluir.",
     "to_pay": "{{amount}} a pagar",
     "all_paid_short": "Tudo pago",

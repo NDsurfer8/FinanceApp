@@ -8,7 +8,7 @@ import {
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
-import { isOccurrence } from "../services/recurring";
+import { atNoon, isOccurrence } from "../services/recurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 const monthKey = (date: number) => {
@@ -87,7 +87,7 @@ export const useBillPayment = () => {
           type: (bill.type === "income" ? "income" : "expense") as
             | "income"
             | "expense",
-          date: sameMonth ? now.getTime() : bill.date,
+          date: sameMonth ? atNoon(now.getTime()) : bill.date,
           userId: uid,
           recurringTransactionId: templateId,
           isManual: true,

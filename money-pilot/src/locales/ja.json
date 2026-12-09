@@ -476,6 +476,8 @@
     "paid": "支払い済み",
     "due": "期日 {{date}}",
     "marked_paid": "{{name}} を支払い済みにしました",
+    "marked_paid_for": "{{name}} を{{month}}分として支払い済みにしました",
+    "savings_behind": "これまでの月の使いすぎ",
     "category_edit_hint": "カテゴリを長押しすると名前の変更や削除ができます。",
     "to_pay": "未払い {{amount}}",
     "all_paid_short": "すべて支払い済み",

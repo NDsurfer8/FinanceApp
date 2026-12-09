@@ -476,6 +476,8 @@
     "paid": "Paid",
     "due": "Due {{date}}",
     "marked_paid": "{{name}} marked as paid",
+    "marked_paid_for": "{{name}} marked as paid for {{month}}",
+    "savings_behind": "Overspent in earlier months",
     "category_edit_hint": "Hold a category to rename or delete it.",
     "to_pay": "{{amount}} to pay",
     "all_paid_short": "All paid",

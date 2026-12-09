@@ -36,11 +36,9 @@ export class TransactionBusinessService {
         isAutoImported: transaction.isAutoImported,
       };
 
-      // Remove the original transaction from database
       if (!transaction.id) {
         throw new Error("Transaction ID is required");
       }
-      await removeTransaction(userId, transaction.id);
 
       // Create the recurring transaction with preserved bank metadata
       // Filter out undefined values to prevent Firebase errors
@@ -68,6 +66,10 @@ export class TransactionBusinessService {
         recurringTransactionWithMetadata,
         selectedMonth
       );
+
+      // The entry is removed only once the repeating item exists, so a
+      // failure part-way can never lose it.
+      await removeTransaction(userId, transaction.id);
 
       return {
         success: true,

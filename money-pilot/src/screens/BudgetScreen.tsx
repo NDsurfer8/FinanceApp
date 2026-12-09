@@ -61,7 +61,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   const resetSavings = () =>
     Alert.alert(
-      `${t("home.savings")}: ${formatCurrency(savings)}`,
+      `${t(
+        savings < 0 ? "home.savings_behind" : "home.savings"
+      )}: ${formatCurrency(Math.abs(savings))}`,
       t("home.savings_reset_message"),
       [
         { text: t("common.cancel"), style: "cancel" },
@@ -620,7 +622,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.jarRow,
-            savings > 0 && styles.divider,
+            savings !== 0 && styles.divider,
             pressed && { opacity: 0.6 },
           ]}
         >
@@ -665,7 +667,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             color={colors.textTertiary}
           />
         </Pressable>
-        {savings > 0 && (
+        {savings !== 0 && (
           <Pressable
             onPress={resetSavings}
             accessibilityRole="button"
@@ -674,12 +676,23 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               pressed && { opacity: 0.6 },
             ]}
           >
-            <Ionicons name="leaf" size={18} color={colors.primary} />
+            {/* Earlier months that overspent are shown as such, in red, not
+                hidden: later leftovers go towards making it up. */}
+            <Ionicons
+              name={savings < 0 ? "alert-circle" : "leaf"}
+              size={18}
+              color={savings < 0 ? colors.error : colors.primary}
+            />
             <Text style={styles.carryLabel} numberOfLines={2}>
-              {t("home.savings_note")}
+              {t(savings < 0 ? "home.savings_behind" : "home.savings_note")}
             </Text>
-            <Text style={[styles.carryAmount, { color: colors.success }]}>
-              {formatCurrency(savings)}
+            <Text
+              style={[
+                styles.carryAmount,
+                { color: savings < 0 ? colors.error : colors.success },
+              ]}
+            >
+              {formatCurrency(Math.abs(savings))}
             </Text>
           </Pressable>
         )}

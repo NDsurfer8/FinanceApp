@@ -37,6 +37,9 @@ import {
   isOccurrence,
   monthKeyOf,
   withMonthValues,
+  atNoon,
+  findEarlyBillMatch,
+  findEntryForBill,
 } from "../services/recurring";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
@@ -68,7 +71,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 }) => {
   const { user } = useAuth();
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
   const symbolAfter = isCurrencySymbolAfter();
@@ -382,7 +385,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             amount: parseFloat(removeCommas(formData.amount)),
             category: formData.category,
             type: formData.type as "income" | "expense",
-            date: new Date(formData.date).getTime(),
+            date: atNoon(formData.date),
             updatedAt: Date.now(),
             ...caloriesField,
           };
@@ -444,6 +447,26 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             refreshRecurringTransactions(),
           ]);
 
+          // If this month's payment was already logged before the repeating
+          // item existed, link it, so the month does not count both.
+          const newId = result.data?.recurringTransactionId;
+          const existing = newId
+            ? findEntryForBill(getTransactions(), {
+                name: template.name,
+                amount: template.amount,
+                type: template.type,
+                startDate: template.startDate,
+              })
+            : undefined;
+          if (existing) {
+            const linked = { ...existing, recurringTransactionId: newId };
+            updateDataOptimistically({
+              transactions: (current) =>
+                current.map((item) => (item.id === existing.id ? linked : item)),
+            });
+            await updateTransaction({ ...linked, userId: user.uid });
+          }
+
           successFeedback();
           navigation.goBack();
         } else {
@@ -454,17 +477,32 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         // An entry that is one of this month's repeating items (a bill being
         // paid, a paycheck arriving) settles it instead of being counted on
         // top of it. A description left blank is not used for matching.
-        const entryDate = new Date(formData.date).getTime();
-        const bill = findBillMatch(
+        const matchInput = {
+          description: formState.description.trim(),
+          amount: parseFloat(removeCommas(formData.amount)),
+          type: formData.type as "income" | "expense",
+        };
+        let entryDate = atNoon(formData.date);
+        let bill = findBillMatch(
           recurringTransactions,
           entriesOfMonth(getTransactions(), entryDate),
-          {
-            description: formState.description.trim(),
-            amount: parseFloat(removeCommas(formData.amount)),
-            date: entryDate,
-            type: formData.type as "income" | "expense",
-          }
+          { ...matchInput, date: entryDate }
         );
+        // Paid a few days before the month it is for (rent due on the 1st,
+        // paid on the 30th): filed under that month, which then shows paid.
+        let paidEarlyFor: number | null = null;
+        if (!bill) {
+          const early = findEarlyBillMatch(
+            recurringTransactions,
+            getTransactions(),
+            { ...matchInput, date: entryDate }
+          );
+          if (early) {
+            bill = early.template;
+            entryDate = early.date;
+            paidEarlyFor = early.date;
+          }
+        }
         const newTransaction = {
           id: Date.now().toString(),
           ...(bill ? { recurringTransactionId: bill.id } : {}),
@@ -472,7 +510,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           amount: parseFloat(removeCommas(formData.amount)),
           category: formData.category,
           type: formData.type as "income" | "expense",
-          date: new Date(formData.date).getTime(), // Convert to timestamp
+          date: entryDate,
           userId: user.uid,
           createdAt: Date.now(),
           updatedAt: Date.now(),
@@ -504,9 +542,17 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         });
         if (bill) {
           showToast({
-            message: t("home.marked_paid", {
-              name: bill.name || formData.description,
-            }),
+            message: paidEarlyFor
+              ? t("home.marked_paid_for", {
+                  name: bill.name || formData.description,
+                  month: new Date(paidEarlyFor).toLocaleDateString(
+                    i18n.language,
+                    { month: "long" }
+                  ),
+                })
+              : t("home.marked_paid", {
+                  name: bill.name || formData.description,
+                }),
           });
         }
 

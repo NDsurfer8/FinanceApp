@@ -13,6 +13,7 @@ import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { removeTransaction, saveTransaction } from "../services/userData";
+import { atNoon } from "../services/recurring";
 import { successFeedback, warningFeedback } from "../utils/feedback";
 
 // Catch-ups are written to the database one at a time, in the order they
@@ -128,7 +129,7 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
             type: (difference > 0 ? "expense" : "income") as
               | "income"
               | "expense",
-            date: Date.now(),
+            date: atNoon(Date.now()),
             userId: uid,
             isManual: true,
             isAdjustment: true,

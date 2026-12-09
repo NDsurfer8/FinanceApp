@@ -476,6 +476,8 @@
     "paid": "已付",
     "due": "{{date}} 到期",
     "marked_paid": "{{name}} 已标记为已付",
+    "marked_paid_for": "{{name}} 已标记为 {{month}} 已付",
+    "savings_behind": "之前月份超支",
     "category_edit_hint": "长按类别可重命名或删除。",
     "to_pay": "待付 {{amount}}",
     "all_paid_short": "全部已付",

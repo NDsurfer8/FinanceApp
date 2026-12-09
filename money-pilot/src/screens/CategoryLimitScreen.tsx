@@ -103,7 +103,32 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
       item.category !== to;
 
     const entries = transactions.filter(matches);
-    const templates = recurringTransactions.filter(matches);
+    // A repeating item can also carry the category on individual months.
+    const inOverrides = (item: any) =>
+      Object.values(item?.monthOverrides || {}).some(
+        (values: any) => from.has(values?.category) && values.category !== to
+      );
+    const templates = recurringTransactions.filter(
+      (item) => item?.id && (matches(item) || inOverrides(item))
+    );
+    const moved = (template: any) => ({
+      ...template,
+      category: matches(template) ? to : template.category,
+      ...(template.monthOverrides
+        ? {
+            monthOverrides: Object.fromEntries(
+              Object.entries(template.monthOverrides).map(
+                ([key, values]: [string, any]) => [
+                  key,
+                  from.has(values?.category)
+                    ? { ...values, category: to }
+                    : values,
+                ]
+              )
+            ),
+          }
+        : {}),
+    });
     if (entries.length === 0 && templates.length === 0) return;
 
     await Promise.all([
@@ -111,7 +136,7 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
         updateTransaction({ ...entry, category: to, userId: uid })
       ),
       ...templates.map((template) =>
-        updateRecurringTransaction({ ...template, category: to, userId: uid })
+        updateRecurringTransaction({ ...moved(template), userId: uid })
       ),
     ]);
     await Promise.all([refreshTransactions(), refreshRecurringTransactions()]);

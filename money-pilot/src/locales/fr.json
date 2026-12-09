@@ -476,6 +476,8 @@
     "paid": "Payé",
     "due": "Échéance : {{date}}",
     "marked_paid": "{{name}} : marqué comme payé",
+    "marked_paid_for": "{{name}} marqué comme payé pour {{month}}",
+    "savings_behind": "Dépassement des mois précédents",
     "category_edit_hint": "Maintenez une catégorie pour la renommer ou la supprimer.",
     "to_pay": "{{amount}} à payer",
     "all_paid_short": "Tout est payé",
