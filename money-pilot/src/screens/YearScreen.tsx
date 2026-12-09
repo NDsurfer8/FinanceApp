@@ -82,11 +82,6 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const isCurrent = (monthIndex: number) =>
     year === now.getFullYear() && monthIndex === now.getMonth();
 
-  const changeYear = (delta: number) => {
-    tapFeedback();
-    setYear((value) => value + delta);
-  };
-
   const openMonth = (monthIndex: number) => {
     tapFeedback();
     setSelectedMonth(new Date(year, monthIndex, 1));
@@ -112,40 +107,49 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
     </View>
   );
 
-  const yearButton = (
-    icon: "chevron-back" | "chevron-forward",
-    delta: number
-  ) => (
-    <Pressable
-      onPress={() => changeYear(delta)}
-      hitSlop={8}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.yearButton, pressed && { opacity: 0.6 }]}
-    >
-      <Ionicons name={icon} size={19} color={colors.text} />
-    </Pressable>
-  );
-
-  // The year sits in the navigation bar, level with the back button, with an
-  // arrow either side. Tapping the year returns to this year.
+  // The navigation bar shows a short run of years, level with the back
+  // button: the one in view as a filled pill, with last year and next year
+  // either side to tap. Tapping the pill returns to this year.
   useLayoutEffect(() => {
+    const thisYear = new Date().getFullYear();
     navigation.setOptions({
       headerTitleAlign: "center",
       headerTitle: () => (
         <View style={styles.yearRow}>
-          {yearButton("chevron-back", -1)}
-          <Pressable
-            disabled={year === new Date().getFullYear()}
-            onPress={() => {
-              tapFeedback();
-              setYear(new Date().getFullYear());
-            }}
-            hitSlop={6}
-            style={styles.yearLabel}
-          >
-            <Text style={styles.yearText}>{year}</Text>
-          </Pressable>
-          {yearButton("chevron-forward", 1)}
+          {[year - 1, year, year + 1].map((value) => {
+            const selected = value === year;
+            return (
+              <Pressable
+                key={value}
+                hitSlop={6}
+                disabled={selected && year === thisYear}
+                onPress={() => {
+                  tapFeedback();
+                  setYear(selected ? thisYear : value);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.yearChip,
+                  selected && { backgroundColor: colors.primary },
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.yearChipText,
+                    selected && styles.yearChipTextSelected,
+                  ]}
+                >
+                  {value}
+                </Text>
+                {/* A dot marks the real current year. */}
+                {value === thisYear && !selected && (
+                  <View style={styles.yearDot} />
+                )}
+              </Pressable>
+            );
+          })}
         </View>
       ),
     });
@@ -307,21 +311,32 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: 4,
     },
-    yearLabel: { minWidth: 64, alignItems: "center" },
-    yearText: {
-      fontSize: 20,
-      fontWeight: "700",
-      color: colors.text,
+    yearChip: {
+      alignItems: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 16,
+    },
+    yearChipText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.textTertiary,
       fontVariant: ["tabular-nums"],
     },
-    yearButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: "center",
-      justifyContent: "center",
+    yearChipTextSelected: {
+      fontSize: 18,
+      fontWeight: "800",
+      color: colors.buttonText,
+    },
+    yearDot: {
+      position: "absolute",
+      bottom: 0,
+      width: 4,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.primary,
     },
     summary: {
       backgroundColor: colors.surface,
