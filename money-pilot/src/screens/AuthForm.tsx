@@ -421,7 +421,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
+    container: { flex: 1, backgroundColor: colors.backdrop },
     content: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
     top: { height: 48, justifyContent: "center" },
     logo: {

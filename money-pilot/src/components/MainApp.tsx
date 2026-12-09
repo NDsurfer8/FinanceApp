@@ -151,8 +151,8 @@ export const MainApp: React.FC = () => {
   // Paint the native window behind the app in the theme colour so screen
   // transitions and the keyboard never flash white.
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
-  }, [colors.background]);
+    SystemUI.setBackgroundColorAsync(colors.backdrop).catch(() => {});
+  }, [colors.backdrop]);
 
   // Notification listeners + badge reset. Runs in the background and never
   // delays the UI.
@@ -331,7 +331,7 @@ export const MainApp: React.FC = () => {
       colors: {
         ...base.colors,
         primary: colors.primary,
-        background: colors.background,
+        background: colors.backdrop,
         card: colors.surface,
         text: colors.text,
         border: colors.border,
@@ -414,17 +414,22 @@ export const MainApp: React.FC = () => {
  * swipe-back, app fonts, no hairline.
  */
 const useHeaderOptions = (): NativeStackNavigationOptions => {
-  const { colors } = useTheme();
+  const { colors, backdropImage } = useTheme();
   return useMemo(
     () => ({
       headerShadowVisible: false,
       headerTintColor: colors.text,
       headerBackButtonDisplayMode: "minimal",
-      headerStyle: { backgroundColor: colors.background },
+      headerStyle: { backgroundColor: colors.backdrop },
       headerTitleStyle: { fontFamily: fontFamily.semiBold, color: colors.text },
-      contentStyle: { backgroundColor: colors.background },
+      // The canvas of every screen. In the Glass theme it is a soft
+      // gradient, which the see-through screens and cards sit on.
+      contentStyle: {
+        backgroundColor: colors.backdrop,
+        ...(backdropImage ? ({ backgroundImage: backdropImage } as object) : {}),
+      },
     }),
-    [colors]
+    [colors, backdropImage]
   );
 };
 
@@ -624,7 +629,7 @@ const MainTabs: React.FC = () => {
           borderTopWidth: StyleSheet.hairlineWidth,
           elevation: 0,
         },
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: colors.backdrop },
       }}
     >
       <JsTab.Screen

@@ -64,7 +64,7 @@ export const ToastHost: React.FC = () => {
       ]}
     >
       <Text
-        style={[styles.message, { color: colors.background }]}
+        style={[styles.message, { color: colors.backdrop }]}
         numberOfLines={2}
       >
         {toast.message}
@@ -79,7 +79,7 @@ export const ToastHost: React.FC = () => {
             toast.onAction?.();
           }}
         >
-          <Text style={[styles.action, { color: colors.background }]}>
+          <Text style={[styles.action, { color: colors.backdrop }]}>
             {toast.actionLabel}
           </Text>
         </Pressable>

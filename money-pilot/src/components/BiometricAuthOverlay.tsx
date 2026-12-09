@@ -207,7 +207,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
       statusBarTranslucent
       hardwareAccelerated
     >
-      <View style={[styles.overlay, { backgroundColor: colors.background }]}>
+      <View style={[styles.overlay, { backgroundColor: colors.backdrop }]}>
         <View style={[styles.container, { backgroundColor: colors.card }]}>
           <View
             style={[styles.iconContainer, { backgroundColor: colors.primary }]}

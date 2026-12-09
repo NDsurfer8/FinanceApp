@@ -98,7 +98,7 @@ export const ScreenSkeleton: React.FC = () => {
     <View
       style={{
         flex: 1,
-        backgroundColor: colors.background,
+        backgroundColor: colors.backdrop,
         paddingHorizontal: 20,
         paddingTop: 72,
       }}

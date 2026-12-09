@@ -18,6 +18,8 @@ interface ThemeContextType {
   setTheme: (theme: ThemeMode) => void;
   accent: ThemeAccent;
   setAccent: (accent: ThemeAccent) => void;
+  /** A gradient for the canvas behind each screen, in themes that have one. */
+  backdropImage?: string;
   colors: ThemeColors;
 }
 
@@ -30,6 +32,12 @@ interface ThemeContextType {
 const lightColors = {
   // Background colors
   background: "#f5f1fb",
+  // A solid stand-in for the canvas and for cards, for the few places that
+  // must hide what is behind them (pop-ups, the launch screen, list rows
+  // with a swipe action underneath). The same as `background` and `surface`
+  // in every theme except Glass, where those two are see-through.
+  backdrop: "#f5f1fb",
+  surfaceSolid: "#ffffff",
   surface: "#ffffff",
   surfaceSecondary: "#ede7f7",
 
@@ -94,6 +102,8 @@ const lightColors = {
 const darkColors: typeof lightColors = {
   // Background colors
   background: "#15131f",
+  backdrop: "#15131f",
+  surfaceSolid: "#201d2d",
   surface: "#201d2d",
   surfaceSecondary: "#2b273b",
 
@@ -160,7 +170,13 @@ export type ThemeColors = typeof lightColors;
 // (buttons, today's card, the active tab) and, in light mode, tints the
 // canvas to match. Text, status colours and dark-mode surfaces stay as they
 // are, so every theme is as readable as the first.
-export type ThemeAccent = "mint" | "ocean" | "sunset" | "grape" | "bubblegum";
+export type ThemeAccent =
+  | "mint"
+  | "ocean"
+  | "sunset"
+  | "grape"
+  | "bubblegum"
+  | "glass";
 
 const accent = (
   primary: string,
@@ -178,6 +194,7 @@ const accent = (
 
 const canvas = (background: string, secondary: string, border: string) => ({
   background,
+  backdrop: background,
   surfaceSecondary: secondary,
   border,
   borderLight: secondary,
@@ -186,10 +203,72 @@ const canvas = (background: string, secondary: string, border: string) => ({
   chartGrid: border,
 });
 
+// Glass: frosted, see-through cards over a soft wash of colour. The screens
+// themselves are transparent and the navigator paints the wash behind each
+// one (see `backdropImage`), so the cards read as glass without any blur
+// layer: over a smooth gradient the two look the same.
+const glass = (
+  solid: string,
+  surfaceSolid: string,
+  sheet: string,
+  card: string,
+  quiet: string,
+  line: string
+): Partial<ThemeColors> => ({
+  background: "transparent",
+  backdrop: solid,
+  surfaceSolid,
+  surface: card,
+  surfaceSecondary: quiet,
+  card,
+  cardSecondary: quiet,
+  input: card,
+  inputBorder: line,
+  border: line,
+  borderLight: line,
+  buttonSecondary: quiet,
+  tabBar: sheet,
+  modal: sheet,
+  chartGrid: line,
+});
+
 const ACCENTS: Record<
   ThemeAccent,
-  { light: Partial<ThemeColors>; dark: Partial<ThemeColors> }
+  {
+    light: Partial<ThemeColors>;
+    dark: Partial<ThemeColors>;
+    /** A gradient painted behind every screen, top to bottom. */
+    image?: { light: string; dark: string };
+  }
 > = {
+  glass: {
+    light: {
+      ...accent("#6f4bd8", "#b9a5f2", "#5938b8", "#7854e0"),
+      ...glass(
+        "#e6ecff",
+        "#f8f7fe",
+        "#f4f2fd",
+        "rgba(255,255,255,0.6)",
+        "rgba(255,255,255,0.42)",
+        "rgba(42,36,64,0.1)"
+      ),
+    },
+    dark: {
+      ...accent("#8b6cf0", "#b9a5f2", "#7055cf", "#7b5ce2"),
+      ...glass(
+        "#16152e",
+        "#2f2b47",
+        "#1f1d38",
+        "rgba(255,255,255,0.09)",
+        "rgba(255,255,255,0.07)",
+        "rgba(255,255,255,0.13)"
+      ),
+    },
+    image: {
+      light: "linear-gradient(180deg, #e6ecff 0%, #efe4fb 50%, #ffe8f0 100%)",
+      dark: "linear-gradient(180deg, #16152e 0%, #1f1a3a 55%, #2c1b3d 100%)",
+    },
+  },
   // The original: nothing to change.
   mint: { light: {}, dark: {} },
   ocean: {
@@ -236,6 +315,7 @@ export const THEME_ACCENTS: {
   { id: "sunset", swatch: "#d24e62", premium: true },
   { id: "grape", swatch: "#7854e0", premium: true },
   { id: "bubblegum", swatch: "#c84495", premium: true },
+  { id: "glass", swatch: "#b7c3f3", premium: true },
 ];
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -308,6 +388,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       setTheme,
       accent: accentName,
       setAccent,
+      backdropImage: ACCENTS[accentName].image?.[isDark ? "dark" : "light"],
       colors: isDark
         ? { ...darkColors, ...ACCENTS[accentName].dark }
         : { ...lightColors, ...ACCENTS[accentName].light },

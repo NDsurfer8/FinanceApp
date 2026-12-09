@@ -142,7 +142,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.container, { backgroundColor: colors.backdrop }]}>
         {/* Header */}
         <SheetHeader
           title={t("settings.select_currency")}

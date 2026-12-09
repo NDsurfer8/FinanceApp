@@ -123,7 +123,7 @@ const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.background,
+      backgroundColor: colors.backdrop,
     },
     signIn: { position: "absolute", right: 20 },
     signInText: { fontSize: 15, fontWeight: "600", color: colors.primary },
@@ -133,7 +133,7 @@ const makeStyles = (colors: ThemeColors) =>
       justifyContent: "center",
       paddingHorizontal: 32,
       paddingBottom: 96,
-      backgroundColor: colors.background,
+      backgroundColor: colors.backdrop,
     },
     iconHalo: {
       width: 184,

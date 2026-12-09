@@ -63,7 +63,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           borderBottomColor: colors.border,
         },
         // Opaque, so the Delete action stays hidden until the row slides.
-        { backgroundColor: colors.surface },
+        // Solid, so the delete action lying underneath never shows through.
+        { backgroundColor: colors.surfaceSolid },
         pressed && { opacity: 0.6 },
       ]}
     >
@@ -76,7 +77,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           <View
             style={[
               styles.repeatBadge,
-              { backgroundColor: colors.primary, borderColor: colors.surface },
+              { backgroundColor: colors.primary, borderColor: colors.surfaceSolid },
             ]}
             accessible
             accessibilityLabel={t("home.repeats_monthly")}

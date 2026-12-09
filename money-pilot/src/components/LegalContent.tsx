@@ -720,7 +720,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           bottom edge needs keeping clear. */}
       <SafeAreaView
         edges={["bottom"]}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={{ flex: 1, backgroundColor: colors.backdrop }}
       >
         <SheetHeader
           title={type === "privacy" ? "Privacy Policy" : "Terms of Service"}

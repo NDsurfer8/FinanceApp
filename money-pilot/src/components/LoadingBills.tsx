@@ -143,7 +143,7 @@ export const LoadingBills: React.FC = () => {
 
   return (
     <View
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, { backgroundColor: colors.backdrop }]}
       accessibilityRole="progressbar"
       accessibilityLabel="Hang Loose"
     >
