@@ -10,6 +10,7 @@ import {
   containerBackground,
   font,
   foregroundStyle,
+  lineLimit,
   minimumScaleFactor,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
@@ -23,6 +24,10 @@ export type TodayWidgetProps = {
   note: string;
   /** The card colour, following the app's colour theme. */
   background: string;
+  /** A small second line under the amount ("$1,240 · This month"). */
+  detail?: string;
+  /** Amber amount: spending has run past what is in hand. */
+  warn?: boolean;
   /** Glass theme: a frosted card with no colour of its own. */
   glass?: boolean;
 };
@@ -69,13 +74,26 @@ const TodayWidget = (
         <Text
           modifiers={[
             font({ size: 34, weight: "heavy", design: "rounded" }),
-            foregroundStyle(ink),
+            foregroundStyle(props.warn ? "#fbbf24" : ink),
             minimumScaleFactor(0.5),
           ]}
         >
           {props.amount}
         </Text>
-      ) : (
+      ) : null}
+      {props.amount && props.detail ? (
+        <Text
+          modifiers={[
+            font({ size: 12, weight: "medium", design: "rounded" }),
+            foregroundStyle(quiet),
+            lineLimit(1),
+            minimumScaleFactor(0.7),
+          ]}
+        >
+          {props.detail}
+        </Text>
+      ) : null}
+      {props.amount ? null : (
         <Text
           modifiers={[
             font({ size: 15, weight: "medium", design: "rounded" }),

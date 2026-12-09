@@ -22,7 +22,7 @@ export const useTodayWidget = (
   month: { income: any[]; expenses: any[]; left: number; hasIncome: boolean } | null,
   todayKey: string
 ) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { colors, glass } = useTheme();
 
@@ -36,6 +36,8 @@ export const useTodayWidget = (
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
       const openApp = {
         ...base,
+        detail: "",
+        warn: false,
         amount: "",
         caption: t("widget.app_name"),
         note: t("widget.open_app"),
@@ -57,15 +59,38 @@ export const useTodayWidget = (
         const at = isToday
           ? now
           : new Date(now.getFullYear(), now.getMonth(), day);
-        const amount =
-          spendableToday(month.income, month.expenses, month.left, at)?.left ??
-          0;
+        // The same reading as the card in the app: today's amount and the
+        // month beside it, or, when nothing is in hand until payday, how
+        // far short and what the month has once the pay arrives.
+        const reading = spendableToday(month.income, month.expenses, month.left, at);
+        const waiting = reading?.waiting;
+        const payday = waiting
+          ? new Date(waiting.date).toLocaleDateString(i18n.language, {
+              month: "short",
+              day: "numeric",
+            })
+          : "";
+        const tight = !!waiting && waiting.inHand <= 0;
+        const second = (amount: number, label: string) =>
+          `${formatCurrency(amount)} · ${label}`;
         entries.push({
           date: at,
           props: {
             ...base,
-            amount: formatCurrency(Math.max(amount, 0)),
-            caption: t("widget.caption"),
+            amount: formatCurrency(
+              tight ? waiting.short : Math.max(reading?.left ?? 0, 0)
+            ),
+            caption: tight
+              ? t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
+                  date: payday,
+                })
+              : t("widget.caption"),
+            detail: tight
+              ? second(month.left, t("home.after_date", { date: payday }))
+              : waiting
+              ? second(waiting.inHand, t("home.until_date", { date: payday }))
+              : second(Math.max(month.left, 0), t("home.this_month")),
+            warn: tight && waiting.short > 0,
             note: "",
           },
         });
@@ -77,5 +102,5 @@ export const useTodayWidget = (
       console.warn("Widget update skipped:", error);
     }
     // todayKey: recompute when the day changes while the app stays open.
-  }, [month, todayKey, t, formatCurrency, colors.hero, glass]);
+  }, [month, todayKey, t, formatCurrency, colors.hero, glass, i18n.language]);
 };
