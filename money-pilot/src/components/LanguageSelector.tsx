@@ -1,3 +1,4 @@
+import { SheetHeader } from "./ui/SheetHeader";
 import React from "react";
 import {
   View,
@@ -38,14 +39,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       onRequestClose={onClose}
     >
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {t("settings.language")}
-          </Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={colors.text} />
-          </TouchableOpacity>
-        </View>
+        <SheetHeader
+          title={t("settings.language")}
+          onClose={onClose}
+          closeLabel={t("common.close")}
+        />
 
         <View style={styles.languageList}>
           {availableLanguages.map((language) => (
@@ -110,17 +108,22 @@ const styles = StyleSheet.create({
   closeButton: {
     padding: 4,
   },
+  // One rounded card, like the rest of the app, instead of full-width
+  // rows with square ends.
   languageList: {
-    flex: 1,
+    marginHorizontal: 16,
+    marginTop: 4,
+    borderRadius: 22,
+    overflow: "hidden",
   },
   languageItem: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    minHeight: 60,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 56,
   },
   languageInfo: {
     flex: 1,

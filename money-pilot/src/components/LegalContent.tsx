@@ -1,3 +1,4 @@
+import { SheetHeader } from "./ui/SheetHeader";
 import React, { useMemo } from "react";
 import {
   View,
@@ -715,31 +716,17 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <TouchableOpacity
-            onPress={onClose}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          >
-            <Ionicons name="close" size={24} color={colors.textSecondary} />
-          </TouchableOpacity>
-          <Text style={{ fontSize: 17, fontWeight: "600", color: colors.text }}>
-            {type === "privacy" ? "Privacy Policy" : "Terms of Service"}
-          </Text>
-          <View style={{ width: 24 }} />
-        </View>
+      {/* A page sheet starts below the status bar by itself, so only the
+          bottom edge needs keeping clear. */}
+      <SafeAreaView
+        edges={["bottom"]}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
+        <SheetHeader
+          title={type === "privacy" ? "Privacy Policy" : "Terms of Service"}
+          onClose={onClose}
+          closeLabel="Close"
+        />
         <ScrollView
           contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}

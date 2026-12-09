@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: 32,
-    borderRadius: 16,
+    borderRadius: 22,
     alignItems: "center",
     maxWidth: 300,
     width: "80%",

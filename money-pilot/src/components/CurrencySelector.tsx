@@ -1,3 +1,4 @@
+import { SheetHeader } from "./ui/SheetHeader";
 import React, { useState } from "react";
 import {
   Modal,
@@ -143,17 +144,11 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
     >
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Header */}
-        <View
-          style={[styles.header, { borderBottomColor: colors.borderLight }]}
-        >
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {t("settings.select_currency")}
-          </Text>
-          <View style={styles.placeholder} />
-        </View>
+        <SheetHeader
+          title={t("settings.select_currency")}
+          onClose={onClose}
+          closeLabel={t("common.close")}
+        />
 
         {/* Search Bar */}
         <View
@@ -184,7 +179,11 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 >
                   {groupName}
                 </Text>
-                {currencies.map(renderCurrencyItem)}
+                {/* Each group is one rounded card, like the rest of the app,
+                    instead of full-width rows with square ends. */}
+                <View style={styles.groupCard}>
+                  {currencies.map(renderCurrencyItem)}
+                </View>
               </View>
             );
           })}
@@ -228,11 +227,12 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginHorizontal: 20,
-    marginVertical: 16,
+    marginHorizontal: 16,
+    marginTop: 4,
+    marginBottom: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 16,
   },
   searchInput: {
     flex: 1,
@@ -253,10 +253,15 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
+  groupCard: {
+    marginHorizontal: 16,
+    borderRadius: 22,
+    overflow: "hidden",
+  },
   currencyItem: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingVertical: 16,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   currencyInfo: {
     flexDirection: "row",

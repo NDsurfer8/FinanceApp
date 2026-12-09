@@ -1,3 +1,4 @@
+import { CloseButton } from "../components/ui/SheetHeader";
 import React, { useState, useMemo } from "react";
 import {
   View,
@@ -77,9 +78,9 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
         >
           {/* Header */}
           <View style={styles.header}>
-            <TouchableOpacity style={styles.backButton} onPress={onBack}>
-              <Ionicons name="arrow-back" size={24} color={colors.primary} />
-            </TouchableOpacity>
+            <View style={styles.backButton}>
+              <CloseButton icon="chevron-back" onPress={onBack} />
+            </View>
             <View style={styles.logoContainer}>
               <Ionicons name="lock-open" size={60} color={colors.primary} />
             </View>
@@ -164,7 +165,6 @@ const makeStyles = (colors: ThemeColors) =>
     position: "absolute",
     top: 0,
     left: 0,
-    padding: 8,
   },
   logoContainer: {
     marginBottom: 24,

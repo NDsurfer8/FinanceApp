@@ -8,6 +8,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { LegalModal } from "../components/LegalContent";
+import { CloseButton } from "../components/ui/SheetHeader";
 import {
   signIn,
   signInWithApple,
@@ -173,29 +174,18 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         >
           <View style={styles.top}>
             {(step === "email" || !!onClose) && (
-              <Pressable
+              <CloseButton
+                icon={step === "email" ? "chevron-back" : closeIcon}
+                accessibilityLabel={t("common.close")}
                 onPress={
                   step === "email"
                     ? () => {
                         setError("");
                         setStep("choose");
                       }
-                    : onClose
+                    : onClose || (() => {})
                 }
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={t("common.close")}
-                style={({ pressed }) => [
-                  styles.close,
-                  pressed && { opacity: 0.5 },
-                ]}
-              >
-                <Ionicons
-                  name={step === "email" ? "chevron-back" : closeIcon}
-                  size={22}
-                  color={colors.text}
-                />
-              </Pressable>
+              />
             )}
           </View>
 
@@ -411,14 +401,6 @@ const makeStyles = (colors: ThemeColors) =>
     container: { flex: 1, backgroundColor: colors.background },
     content: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
     top: { height: 48, justifyContent: "center" },
-    close: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.surface,
-    },
     logo: {
       width: 64,
       height: 64,
