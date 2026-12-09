@@ -40,11 +40,6 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const gainColor = colors.primary;
   const lossColor = isDark ? "#dc2626" : "#b91c1c";
 
-  useLayoutEffect(() => {
-    // The year is shown, and changed, in the row at the top of the screen.
-    navigation.setOptions({ title: "" });
-  }, [navigation]);
-
   const months = useMemo(
     () =>
       Array.from({ length: 12 }, (_, monthIndex) => {
@@ -131,6 +126,31 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
     </Pressable>
   );
 
+  // The year sits in the navigation bar, level with the back button, with an
+  // arrow either side. Tapping the year returns to this year.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitleAlign: "center",
+      headerTitle: () => (
+        <View style={styles.yearRow}>
+          {yearButton("chevron-back", -1)}
+          <Pressable
+            disabled={year === new Date().getFullYear()}
+            onPress={() => {
+              tapFeedback();
+              setYear(new Date().getFullYear());
+            }}
+            hitSlop={6}
+            style={styles.yearLabel}
+          >
+            <Text style={styles.yearText}>{year}</Text>
+          </Pressable>
+          {yearButton("chevron-forward", 1)}
+        </View>
+      ),
+    });
+  }, [navigation, year, styles, colors]);
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -138,22 +158,6 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Which year. Tapping the year returns to this year. */}
-      <View style={styles.yearRow}>
-        {yearButton("chevron-back", -1)}
-        <Pressable
-          disabled={year === now.getFullYear()}
-          onPress={() => {
-            tapFeedback();
-            setYear(now.getFullYear());
-          }}
-          style={styles.yearLabel}
-        >
-          <Text style={styles.yearText}>{year}</Text>
-        </Pressable>
-        {yearButton("chevron-forward", 1)}
-      </View>
-
       {/* The year as a whole, and its shape month by month */}
       <View style={styles.summary}>
         <Text style={styles.caption}>
@@ -303,23 +307,21 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 18,
-      marginBottom: 16,
+      gap: 6,
     },
-    yearLabel: { minWidth: 110, alignItems: "center" },
+    yearLabel: { minWidth: 64, alignItems: "center" },
     yearText: {
-      fontSize: 34,
-      fontWeight: "800",
+      fontSize: 20,
+      fontWeight: "700",
       color: colors.text,
       fontVariant: ["tabular-nums"],
     },
     yearButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: colors.surface,
     },
     summary: {
       backgroundColor: colors.surface,
