@@ -333,19 +333,30 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     >
       {phase === "compose" && (
         <>
+          <Text style={styles.intro}>{t("quick.hint")}</Text>
+
+          {/* 1. Type it. The keyboard only opens when this is tapped, so
+              every option is visible first. */}
           <TextInput
             value={text}
             onChangeText={setText}
             placeholder={t("quick.placeholder")}
             placeholderTextColor={colors.textTertiary}
             multiline
-            autoFocus
             maxLength={500}
             style={styles.input}
           />
-          <Text style={styles.hint}>{t("quick.hint")}</Text>
 
-          {!text.trim() && (
+          {text.trim() ? (
+            <PressableScale
+              haptic
+              onPress={() => read({ text: text.trim() })}
+              style={styles.primary}
+            >
+              <Ionicons name="sparkles" size={18} color={colors.buttonText} />
+              <Text style={styles.primaryText}>{t("common.add")}</Text>
+            </PressableScale>
+          ) : (
             <View style={styles.examples}>
               {t("quick.placeholder")
                 .split(/[,،、]\s*/)
@@ -368,34 +379,46 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             </View>
           )}
 
-          <PressableScale
-            haptic
-            disabled={!text.trim()}
-            onPress={() => read({ text: text.trim() })}
-            style={[styles.primary, { opacity: text.trim() ? 1 : 0.4 }]}
-          >
-            <Ionicons name="sparkles" size={18} color={colors.buttonText} />
-            <Text style={styles.primaryText}>{t("common.add")}</Text>
-          </PressableScale>
-
-          <View style={styles.row}>
-            <PressableScale
-              haptic
-              onPress={() => scan("camera")}
-              style={styles.secondary}
-            >
-              <Ionicons name="camera-outline" size={20} color={colors.text} />
-              <Text style={styles.secondaryText}>{t("quick.scan_receipt")}</Text>
-            </PressableScale>
-            <PressableScale
-              haptic
-              onPress={() => scan("library")}
-              style={styles.secondary}
-            >
-              <Ionicons name="image-outline" size={20} color={colors.text} />
-              <Text style={styles.secondaryText}>{t("quick.choose_photo")}</Text>
-            </PressableScale>
+          <View style={styles.or}>
+            <View style={styles.orLine} />
+            <Text style={styles.orText}>{t("auth.or")}</Text>
+            <View style={styles.orLine} />
           </View>
+
+          {/* 2. Photograph it. */}
+          <View style={styles.row}>
+            {(
+              [
+                ["camera", "camera", t("quick.scan_receipt")],
+                ["library", "images", t("quick.choose_photo")],
+              ] as const
+            ).map(([source, icon, label]) => (
+              <PressableScale
+                key={source}
+                haptic
+                onPress={() => scan(source)}
+                style={styles.tile}
+              >
+                <View style={styles.tileIcon}>
+                  <Ionicons name={icon} size={24} color={colors.primary} />
+                </View>
+                <Text style={styles.tileText} numberOfLines={2}>
+                  {label}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+
+          {/* 3. Fill in the form yourself. */}
+          <PressableScale haptic onPress={enterManually} style={styles.manual}>
+            <Ionicons name="create-outline" size={22} color={colors.text} />
+            <Text style={styles.manualText}>{t("quick.enter_manually")}</Text>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.textTertiary}
+            />
+          </PressableScale>
         </>
       )}
 
@@ -568,7 +591,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
         </View>
       )}
 
-      {phase !== "reading" && (
+      {phase === "review" && (
         <Pressable onPress={enterManually} style={styles.link}>
           <Text style={styles.linkText}>{t("quick.enter_manually")}</Text>
         </Pressable>
@@ -594,11 +617,18 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 18,
       paddingTop: 16,
       paddingBottom: 16,
-      minHeight: 120,
-      fontSize: 20,
-      lineHeight: 28,
+      minHeight: 84,
+      fontSize: 19,
+      lineHeight: 26,
       color: colors.text,
       textAlignVertical: "top",
+    },
+    intro: {
+      fontSize: 15,
+      lineHeight: 21,
+      color: colors.textSecondary,
+      marginBottom: 14,
+      marginHorizontal: 4,
     },
     hint: {
       fontSize: 14,
@@ -699,6 +729,53 @@ const makeStyles = (colors: ThemeColors) =>
     link: { marginTop: 18, alignItems: "center", padding: 6 },
     linkText: { fontSize: 16, fontWeight: "600", color: colors.primary },
     examples: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+    or: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      marginTop: 22,
+      marginBottom: 4,
+    },
+    orLine: {
+      flex: 1,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
+    },
+    orText: { fontSize: 14, fontWeight: "500", color: colors.textSecondary },
+    tile: {
+      flex: 1,
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingVertical: 20,
+      paddingHorizontal: 12,
+    },
+    tileIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    tileText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.text,
+      textAlign: "center",
+    },
+    manual: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingVertical: 18,
+      paddingHorizontal: 18,
+      marginTop: 12,
+    },
+    manualText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
     example: {
       backgroundColor: colors.surfaceSecondary,
       borderRadius: 16,
