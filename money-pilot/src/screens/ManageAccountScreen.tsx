@@ -31,7 +31,7 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const { carryOver, toggleCarryOver } = useCarryOverSetting();
+  const { setCarryStart } = useCarryOverSetting();
   const { setGoal } = useSavingsGoal();
   const {
     updateTransactionsOptimistically,
@@ -70,7 +70,9 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
       updateTransactionsOptimistically([]);
       updateRecurringTransactionsOptimistically([]);
       setGoal(0);
-      if (carryOver) toggleCarryOver();
+      // Back to the default: rollover on, counting from last month.
+      const now = new Date();
+      setCarryStart(now.getFullYear() * 12 + now.getMonth() - 1);
       // Reminders were scheduled from the data that is now gone.
       const Notifications = await import("expo-notifications");
       await Notifications.cancelAllScheduledNotificationsAsync().catch(

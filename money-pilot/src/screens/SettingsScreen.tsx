@@ -57,7 +57,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
-  const { isDark, toggleTheme, colors } = useTheme();
+  const { theme, setTheme, isDark, colors } = useTheme();
   const { showCalories, toggleCalories } = useCaloriesSetting();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
@@ -65,9 +65,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     useState(false);
 
   // Haptic feedback wrapper functions
-  const handleToggleTheme = () => {
+  const chooseTheme = (mode: "system" | "light" | "dark") => {
+    if (mode === theme) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    toggleTheme();
+    setTheme(mode);
   };
 
   const handleEmailVerification = async () => {
@@ -339,12 +340,44 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
         {/* Preferences */}
         <View style={styles.group}>
-          {switchRow(
-            isDark ? "moon-outline" : "sunny-outline",
-            t("settings.dark_mode"),
-            isDark,
-            handleToggleTheme
-          )}
+          {/* Appearance: follows the phone unless light or dark is picked. */}
+          <View style={[styles.row, styles.divider]}>
+            <Ionicons
+              name={isDark ? "moon-outline" : "sunny-outline"}
+              size={20}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.rowLabel} numberOfLines={1}>
+              {t("settings.appearance")}
+            </Text>
+            <View style={styles.themeChoice}>
+              {(["system", "light", "dark"] as const).map((mode) => {
+                const active = theme === mode;
+                return (
+                  <Pressable
+                    key={mode}
+                    onPress={() => chooseTheme(mode)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={[
+                      styles.themeOption,
+                      active && { backgroundColor: colors.surface },
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.themeOptionText,
+                        active && { color: colors.text },
+                      ]}
+                    >
+                      {t(`settings.theme_${mode}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
           {switchRow(
             "flame-outline",
             t("settings.calories_title"),
@@ -496,6 +529,18 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     rowLabel: { flex: 1, fontSize: 16, color: colors.text },
+    themeChoice: {
+      flexDirection: "row",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 10,
+      padding: 3,
+    },
+    themeOption: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8 },
+    themeOptionText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
     rowValue: { fontSize: 15, color: colors.textSecondary, maxWidth: 140 },
     logout: { alignItems: "center", padding: 14, marginTop: 4 },
     logoutText: { fontSize: 16, fontWeight: "600", color: colors.error },

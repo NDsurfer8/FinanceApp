@@ -183,7 +183,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       .catch((error) => console.error("Failed to load theme:", error));
   }, []);
 
-  const isDark = theme === "system" ? systemScheme !== "light" : theme === "dark";
+  // Follows the phone's own light / dark setting unless one was chosen.
+  const isDark = theme === "system" ? systemScheme === "dark" : theme === "dark";
 
   const setTheme = useCallback((newTheme: ThemeMode) => {
     setThemeState(newTheme);

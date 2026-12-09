@@ -4,10 +4,12 @@ import { useAuth } from "./useAuth";
 import { useData } from "../contexts/DataContext";
 import { summarizeMonth, toCents } from "./useMonthData";
 
-// Carry-over is off unless switched on in Settings. When on, the value is the
-// first month whose leftover counts (the month before it was switched on),
-// as year * 12 + month. Earlier history is left out on purpose, so old months
-// that were never fully tracked cannot distort today's numbers.
+// Carry-over (rollover) is on unless switched off in Settings. When on, the
+// value is the first month whose leftover counts, as year * 12 + month: the
+// month before it was switched on, or for someone who never touched the
+// switch, the month before they first opened the app with it. Earlier
+// history is left out on purpose, so old months that were never fully
+// tracked cannot distort today's numbers.
 let startMonth: number | null = null;
 let loadedFor: string | null = null;
 const listeners = new Set<() => void>();
@@ -25,6 +27,13 @@ const subscribe = (listener: () => void) => {
 };
 
 const storageKey = (userId: string) => `carry_over_from_${userId}`;
+// Stored when it is switched off, to tell that apart from "never chosen".
+const OFF = "off";
+
+const lastMonth = () => {
+  const now = new Date();
+  return now.getFullYear() * 12 + now.getMonth() - 1;
+};
 // A safety limit only (50 years); savings never drop out of the total.
 const MAX_MONTHS = 600;
 
@@ -38,21 +47,33 @@ export const useCarryOverSetting = () => {
     if (!userId || loadedFor === userId) return;
     loadedFor = userId;
     AsyncStorage.getItem(storageKey(userId))
-      .then((stored) => setStart(stored ? parseInt(stored, 10) || null : null))
-      .catch(() => setStart(null));
+      .then((stored) => {
+        if (stored === OFF) {
+          setStart(null);
+          return;
+        }
+        const saved = stored ? parseInt(stored, 10) || null : null;
+        if (saved !== null) {
+          setStart(saved);
+          return;
+        }
+        // Never chosen: on by default, counting from last month. Saved, so
+        // the starting month stays the same from here on.
+        const start = lastMonth();
+        setStart(start);
+        AsyncStorage.setItem(storageKey(userId), String(start)).catch(() => {});
+      })
+      .catch(() => setStart(lastMonth()));
   }, [userId]);
 
   const toggleCarryOver = useCallback(() => {
-    const now = new Date();
-    const next =
-      startMonth === null ? now.getFullYear() * 12 + now.getMonth() - 1 : null;
+    const next = startMonth === null ? lastMonth() : null;
     setStart(next);
     if (userId) {
-      const write =
-        next === null
-          ? AsyncStorage.removeItem(storageKey(userId))
-          : AsyncStorage.setItem(storageKey(userId), String(next));
-      write.catch(() => {});
+      AsyncStorage.setItem(
+        storageKey(userId),
+        next === null ? OFF : String(next)
+      ).catch(() => {});
     }
   }, [userId]);
 
