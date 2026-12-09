@@ -504,10 +504,26 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       (provider) => provider.providerId === "apple.com"
     );
 
-    if (isAppleUser) {
+    // Signed in with Google only: there is no password to confirm with,
+    // so Google is asked again instead.
+    const isGoogleUser =
+      !isAppleUser &&
+      user.providerData.some((provider) => provider.providerId === "google.com") &&
+      !user.providerData.some((provider) => provider.providerId === "password");
+
+    if (isAppleUser || isGoogleUser) {
       // For Apple Sign-In users, proceed directly with deletion (confirmation already shown)
       try {
         setLoading(true);
+
+        if (isGoogleUser) {
+          try {
+            const { googleCredential } = await import("../services/googleAuth");
+            await reauthenticateWithCredential(user, await googleCredential());
+          } catch (reauthError) {
+            console.error("Re-authentication failed:", reauthError);
+          }
+        }
 
         // For Apple Sign-In users, we need to re-authenticate before deleting
         // This handles the "requires-recent-login" error
@@ -518,7 +534,9 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
             AppleAuthModule.default || AppleAuthModule;
 
           // Check if Apple Authentication is available
-          if (AppleAuthentication && AppleAuthentication.signInAsync) {
+          if (isGoogleUser) {
+            // Already confirmed with Google above.
+          } else if (AppleAuthentication && AppleAuthentication.signInAsync) {
             // Request Apple authentication again
             const credential = await AppleAuthentication.signInAsync({
               requestedScopes: [

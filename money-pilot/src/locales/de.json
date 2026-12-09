@@ -40,6 +40,8 @@
     "email_step_hint": "Neu hier? Dein Konto wird beim Fortfahren erstellt. Verwende mindestens 8 Zeichen.",
     "wrong_password": "Dieses Passwort passt nicht zu dieser E-Mail.",
     "wrong_or_short": "Dieses Passwort stimmt nicht. Wenn du neu bist, verwende mindestens 8 Zeichen.",
+    "continue_with_google": "Mit Google fortfahren",
+    "google_signin_error": "Die Anmeldung mit Google hat nicht funktioniert. Bitte versuche es erneut.",
     "enter_your_email": "Geben Sie Ihre E-Mail ein",
     "sign_up": "Registrieren",
     "sign_in": "Anmelden",

@@ -40,6 +40,8 @@
     "email_step_hint": "第一次使用？继续后将自动创建账户。请使用至少 8 个字符。",
     "wrong_password": "该密码与此邮箱不匹配。",
     "wrong_or_short": "密码不正确。如果你是新用户，请使用至少 8 个字符。",
+    "continue_with_google": "使用 Google 继续",
+    "google_signin_error": "Google 登录失败，请重试。",
     "enter_your_email": "输入您的电子邮件",
     "sign_up": "注册",
     "sign_in": "登录",

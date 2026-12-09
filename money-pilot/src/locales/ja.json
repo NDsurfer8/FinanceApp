@@ -40,6 +40,8 @@
     "email_step_hint": "初めてですか？続けるとアカウントが作成されます。8文字以上にしてください。",
     "wrong_password": "このメールアドレスのパスワードが違います。",
     "wrong_or_short": "パスワードが違います。初めての方は8文字以上にしてください。",
+    "continue_with_google": "Googleで続ける",
+    "google_signin_error": "Googleでのサインインに失敗しました。もう一度お試しください。",
     "enter_your_email": "メールアドレスを入力してください",
     "sign_up": "サインアップ",
     "sign_in": "サインイン",

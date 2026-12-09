@@ -40,6 +40,8 @@
     "email_step_hint": "¿Eres nuevo? Tu cuenta se crea al continuar. Usa al menos 8 caracteres.",
     "wrong_password": "Esa contraseña no es correcta para este correo.",
     "wrong_or_short": "Esa contraseña no es correcta. Si eres nuevo, usa al menos 8 caracteres.",
+    "continue_with_google": "Continuar con Google",
+    "google_signin_error": "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
     "enter_your_email": "Ingresa tu correo electrónico",
     "sign_up": "Registrarse",
     "sign_in": "Iniciar Sesión",

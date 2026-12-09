@@ -61,7 +61,13 @@
       "expo-local-authentication",
       "expo-dev-client",
       "expo-mail-composer",
-      "expo-localization"
+      "expo-localization",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.957229887847-o6e4jf89teoiq23mrp26afn3i8e518c9"
+        }
+      ]
     ],
     "extra": {
       "firebase": {
@@ -75,6 +81,10 @@
       },
       "eas": {
         "projectId": "ad418174-c1b3-4cd0-a54e-d1198eecb1f7"
+      },
+      "googleSignIn": {
+        "iosClientId": "957229887847-o6e4jf89teoiq23mrp26afn3i8e518c9.apps.googleusercontent.com",
+        "webClientId": ""
       }
     },
     "owner": "ndsurf888"

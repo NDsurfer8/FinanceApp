@@ -40,6 +40,8 @@
     "email_step_hint": "Novo por aqui? Sua conta é criada ao continuar. Use pelo menos 8 caracteres.",
     "wrong_password": "Essa senha não está correta para este e-mail.",
     "wrong_or_short": "Essa senha não está correta. Se você é novo, use pelo menos 8 caracteres.",
+    "continue_with_google": "Continuar com o Google",
+    "google_signin_error": "O login com o Google não funcionou. Tente novamente.",
     "enter_your_email": "Digite seu e-mail",
     "sign_up": "Cadastrar",
     "sign_in": "Entrar",

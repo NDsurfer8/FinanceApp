@@ -48,6 +48,8 @@
     "email_step_hint": "New here? Your account is created when you continue. Use at least 8 characters.",
     "wrong_password": "That password isn’t right for this email.",
     "wrong_or_short": "That password isn’t right. If you’re new, use at least 8 characters.",
+    "continue_with_google": "Continue with Google",
+    "google_signin_error": "Google sign-in didn’t work. Please try again.",
     "enter_your_email": "Enter your email"
   },
   "intro": {

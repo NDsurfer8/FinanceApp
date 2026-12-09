@@ -16,6 +16,11 @@ import {
   validatePassword,
 } from "../services/auth";
 import { confirmLeaveGuest, GUEST_KEPT, isGuest } from "../services/guest";
+import {
+  GOOGLE_CANCELLED,
+  isGoogleAvailable,
+  signInWithGoogle,
+} from "../services/googleAuth";
 import { useTheme, type ThemeColors } from "../contexts/ThemeContext";
 import { tapFeedback, warningFeedback } from "../utils/feedback";
 
@@ -138,6 +143,24 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     }
   };
 
+  const withGoogle = async () => {
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await signInWithGoogle();
+      onDone();
+    } catch (problem: any) {
+      const quiet = [GUEST_KEPT, GOOGLE_CANCELLED].includes(problem?.code);
+      if (!quiet) {
+        console.error("Google sign-in error:", problem);
+        fail(t("auth.google_signin_error"));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const canSubmit = !!email.trim() && !!password && !busy;
 
   return (
@@ -205,6 +228,22 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   style={styles.apple}
                   onPress={withApple}
                 />
+              )}
+              {isGoogleAvailable() && (
+                <Pressable
+                  onPress={withGoogle}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.option,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Ionicons name="logo-google" size={19} color={colors.text} />
+                  <Text style={styles.optionText}>
+                    {t("auth.continue_with_google")}
+                  </Text>
+                </Pressable>
               )}
               <Pressable
                 onPress={() => {
