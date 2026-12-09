@@ -11,7 +11,7 @@ import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
-import { useMonthData } from "../hooks/useMonthData";
+import { summarizeMonth, useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
@@ -27,7 +27,24 @@ interface BudgetScreenProps {
 export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
-  const { formatCurrency } = useCurrency();
+  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
+    useCurrency();
+  // Short amounts for tight spaces: "$12", "$1.2k", "$15k", "$2.4M". Never
+  // more than four characters besides the currency symbol.
+  const wholeAmount = (value: number) => {
+    const short = (scaled: number, unit: string) =>
+      `${scaled >= 10 ? Math.round(scaled) : Math.round(scaled * 10) / 10}${unit}`;
+    const rounded = Math.round(value);
+    const number =
+      rounded >= 999500
+        ? short(rounded / 1000000, "M")
+        : rounded >= 1000
+        ? short(rounded / 1000, "k")
+        : String(rounded);
+    return isCurrencySymbolAfter()
+      ? `${number}${getCurrencySymbol()}`
+      : `${getCurrencySymbol()}${number}`;
+  };
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
   const { income, expenses, totalExpenses } = month;
@@ -56,7 +73,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         },
       ]
     );
-  const { transactions } = useData();
+  const { transactions, recurringTransactions } = useData();
 
   const isThisMonth = useMemo(() => {
     const now = new Date();
@@ -80,28 +97,63 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   const catchUp = () => navigation.navigate("CatchUp");
 
-  // Everyday spending on each of the last seven days, oldest first, for the
-  // strip on the headline card.
+  // The last seven days for the strip on the headline card: what was spent
+  // each day against what that day's amount was at the time (what the month
+  // still had that morning, spread over the days it had left). A day with
+  // nothing entered is shown as blank, not as a good day.
   const lastWeek = useMemo(() => {
     const now = new Date();
+    const thisMonth = now.getFullYear() * 12 + now.getMonth();
+    const amountOf = (tx: any) => Number(tx.amount) || 0;
+    const months = new Map<
+      number,
+      { spendable: number; everyday: any[]; days: number }
+    >();
+    const monthOf = (year: number, monthIndex: number) => {
+      const key = year * 12 + monthIndex;
+      let info = months.get(key);
+      if (!info) {
+        const summary = summarizeMonth(
+          transactions,
+          recurringTransactions,
+          year,
+          monthIndex
+        );
+        const fixed = (tx: any) => tx.recurringTransactionId || tx.isAdjustment;
+        const keptBack =
+          key === thisMonth && summary.totalIncome > 0 ? goal : 0;
+        info = {
+          spendable:
+            summary.totalIncome -
+            summary.expenses.filter(fixed).reduce((t, tx) => t + amountOf(tx), 0) -
+            keptBack,
+          everyday: summary.expenses.filter((tx) => !fixed(tx)),
+          days: new Date(year, monthIndex + 1, 0).getDate(),
+        };
+        months.set(key, info);
+      }
+      return info;
+    };
+
     return Array.from({ length: 7 }, (_, index) => {
       const day = new Date(
         now.getFullYear(),
         now.getMonth(),
         now.getDate() - (6 - index)
       );
-      const spent = transactions
-        .filter((tx: any) => {
-          if (tx.type !== "expense") return false;
-          if (tx.recurringTransactionId || tx.isAdjustment) return false;
-          const date = new Date(tx.date);
-          return (
-            date.getFullYear() === day.getFullYear() &&
-            date.getMonth() === day.getMonth() &&
-            date.getDate() === day.getDate()
-          );
-        })
-        .reduce((total: number, tx: any) => total + (Number(tx.amount) || 0), 0);
+      const info = monthOf(day.getFullYear(), day.getMonth());
+      const number = day.getDate();
+      const onDay = info.everyday.filter(
+        (tx) => new Date(tx.date).getDate() === number
+      );
+      const spent = onDay.reduce((t, tx) => t + amountOf(tx), 0);
+      const before = info.everyday
+        .filter((tx) => new Date(tx.date).getDate() < number)
+        .reduce((t, tx) => t + amountOf(tx), 0);
+      const allowance = Math.max(
+        (info.spendable - before) / (info.days - number + 1),
+        0
+      );
       return {
         key: day.getTime(),
         letter: day
@@ -109,10 +161,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           .toUpperCase(),
         label: day.toLocaleDateString(i18n.language, { weekday: "long" }),
         spent,
+        allowance,
+        logged: onDay.length > 0,
         isToday: index === 6,
       };
     });
-  }, [transactions, i18n.language]);
+  }, [transactions, recurringTransactions, goal, i18n.language]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -245,14 +299,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           accessibilityHint={t("home.catch_up_title")}
           style={[styles.card, styles.todayCard]}
         >
-          {/* The card is the gauge: the bright part is what is left of
-              today's money, and it drains as spending is logged. */}
-          <ProgressBar
-            ratio={today.perDay > 0 ? Math.max(today.left, 0) / today.perDay : 0}
-            color="#047857"
-            trackColor="transparent"
-            style={styles.tank}
-          />
           <View style={styles.cardTop}>
             <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
               {today.left < 0 ? t("home.today_over") : t("home.today_left")}
@@ -266,56 +312,85 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             numberOfLines={1}
             adjustsFontSizeToFit
           />
-          <Text style={[styles.heroNote, styles.onColor]}>
-            {t("home.month_note", {
-              left: formatCurrency(left),
-              perDay: formatCurrency(today.perDay),
-            })}
-          </Text>
-          {/* The last seven days: a tick for a day kept within the daily
-              amount, a dot for a day that went over. */}
-          <View style={styles.week}>
-            {lastWeek.map((day) => {
-              const within = day.spent <= today.perDay;
-              return (
-                <View
-                  key={day.key}
-                  style={styles.weekDay}
-                  accessible
-                  accessibilityLabel={`${day.label}: ${formatCurrency(
-                    day.spent
-                  )}`}
-                >
+          {/* Today, in words and as a plain bar: spent so far out of the
+              day's amount. */}
+          <ProgressBar
+            ratio={today.perDay > 0 ? today.spentToday / today.perDay : 0}
+            color={today.left < 0 ? "#fbbf24" : "#ffffff"}
+            trackColor="rgba(255,255,255,0.25)"
+          />
+          <View style={styles.todayLine}>
+            <Text style={[styles.heroNote, styles.onColor]}>
+              {t("home.spent_today_of", {
+                spent: formatCurrency(today.spentToday),
+                perDay: formatCurrency(today.perDay),
+              })}
+            </Text>
+          </View>
+
+          {/* The last seven days as plain amounts: what was spent each day.
+              A day over its amount is amber with a marker; a day with no
+              entries shows a dash. */}
+          <View style={styles.weekBox}>
+            <Text style={[styles.weekTitle, styles.onColor]}>
+              {t("home.last_7_days")}
+            </Text>
+            <View style={styles.week}>
+              {lastWeek.map((day) => {
+                const spent = day.isToday ? today.spentToday : day.spent;
+                const allowance = day.isToday ? today.perDay : day.allowance;
+                const over = spent > allowance;
+                const logged = day.logged || spent > 0;
+                return (
                   <View
-                    style={[
-                      styles.weekMark,
-                      day.isToday
-                        ? styles.weekMarkToday
-                        : within
-                        ? styles.weekMarkGood
-                        : styles.weekMarkOver,
-                    ]}
+                    key={day.key}
+                    style={[styles.weekDay, day.isToday && styles.weekDayToday]}
+                    accessible
+                    accessibilityLabel={`${day.label}: ${formatCurrency(spent)}`}
                   >
-                    {day.isToday ? (
-                      <View style={styles.weekDot} />
-                    ) : within ? (
-                      <Ionicons name="checkmark" size={16} color="#047857" />
-                    ) : (
-                      <Ionicons name="arrow-up" size={14} color="#ffffff" />
-                    )}
+                    <Text
+                      style={[
+                        styles.weekLetter,
+                        styles.onColor,
+                        { opacity: day.isToday ? 1 : 0.7 },
+                      ]}
+                    >
+                      {day.letter}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.6}
+                      style={[
+                        styles.weekAmount,
+                        { color: over ? "#fbbf24" : "#ffffff" },
+                        !logged && { opacity: 0.5 },
+                      ]}
+                    >
+                      {logged ? wholeAmount(spent) : "–"}
+                    </Text>
+                    <View style={styles.weekCap}>
+                      {over && (
+                        <Ionicons name="caret-up" size={10} color="#fbbf24" />
+                      )}
+                    </View>
                   </View>
-                  <Text
-                    style={[
-                      styles.weekLetter,
-                      styles.onColor,
-                      { opacity: day.isToday ? 1 : 0.7 },
-                    ]}
-                  >
-                    {day.letter}
-                  </Text>
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
+          </View>
+          {/* What the month still has once bills (and the monthly saving,
+              when there is one) are taken care of. */}
+          <View style={styles.monthLine}>
+            <Ionicons name="shield-checkmark" size={16} color="#ffffff" />
+            <Text style={[styles.heroNote, styles.onColor, { flex: 1 }]}>
+              {t(
+                setAside > 0
+                  ? "home.month_left_note_saving"
+                  : "home.month_left_note",
+                { left: formatCurrency(left) }
+              )}
+            </Text>
           </View>
           {beenAway && (
             <View style={styles.nudge}>
@@ -676,7 +751,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 14,
       fontVariant: ["tabular-nums"],
     },
-    heroNote: { fontSize: 14, marginTop: 12, opacity: 0.9 },
+    heroNote: { fontSize: 14, opacity: 0.9 },
     totals: { flexDirection: "row", marginTop: 16, marginBottom: 10 },
     total: {
       fontSize: 18,
@@ -754,44 +829,41 @@ const makeStyles = (colors: ThemeColors) =>
     },
     // Brand green in both themes, dark enough for white text.
     todayCard: {
-      backgroundColor: "#064e3b",
+      backgroundColor: "#047857",
       paddingVertical: 22,
       paddingHorizontal: 22,
-      overflow: "hidden",
     },
-    tank: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: "100%",
-      borderRadius: 0,
-    },
-    week: {
+    todayLine: { marginTop: 8 },
+    monthLine: {
       flexDirection: "row",
-      justifyContent: "space-between",
-      marginTop: 18,
-    },
-    weekDay: { alignItems: "center", gap: 6 },
-    weekMark: {
-      width: 30,
-      height: 30,
-      borderRadius: 15,
       alignItems: "center",
-      justifyContent: "center",
+      gap: 8,
+      marginTop: 14,
     },
-    weekMarkGood: { backgroundColor: "#ffffff" },
-    weekMarkOver: { backgroundColor: "rgba(255,255,255,0.22)" },
-    weekMarkToday: { borderWidth: 2, borderColor: "#ffffff" },
-    weekDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: "#ffffff",
+    weekBox: {
+      marginTop: 18,
+      padding: 12,
+      borderRadius: 16,
+      backgroundColor: "rgba(0,0,0,0.16)",
     },
+    weekTitle: { fontSize: 12, fontWeight: "600", opacity: 0.75 },
+    week: { flexDirection: "row", marginTop: 8, gap: 2 },
+    weekDay: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 6,
+      borderRadius: 10,
+    },
+    weekDayToday: { backgroundColor: "rgba(255,255,255,0.18)" },
     weekLetter: { fontSize: 12, fontWeight: "600" },
-    todayHero: { fontSize: 56, marginBottom: 0 },
+    weekAmount: {
+      fontSize: 14,
+      fontWeight: "700",
+      marginTop: 4,
+      fontVariant: ["tabular-nums"],
+    },
+    weekCap: { height: 10, justifyContent: "center" },
+    todayHero: { fontSize: 56, marginBottom: 14 },
     onColor: { color: "#ffffff" },
     breakdown: {
       flexDirection: "row",
