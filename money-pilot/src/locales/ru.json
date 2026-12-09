@@ -546,7 +546,9 @@
     "catch_up_nudge": "Давно не заходили? Обновите остаток",
     "search_placeholder": "Искать везде",
     "search_found": "Найдено: {{number}}",
-    "search_none": "Ничего не найдено"
+    "search_none": "Ничего не найдено",
+    "short_until": "Не хватает до {{date}}",
+    "after_date": "После {{date}}"
   },
   "quick": {
     "title": "Быстрое добавление",

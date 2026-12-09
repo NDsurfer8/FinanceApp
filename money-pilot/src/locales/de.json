@@ -546,7 +546,9 @@
     "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren",
     "search_placeholder": "Alles durchsuchen",
     "search_found": "Gefunden: {{number}}",
-    "search_none": "Nichts gefunden"
+    "search_none": "Nichts gefunden",
+    "short_until": "Fehlt bis {{date}}",
+    "after_date": "Ab {{date}}"
   },
   "quick": {
     "title": "Schnell hinzufügen",

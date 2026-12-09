@@ -546,7 +546,9 @@
     "catch_up_nudge": "कुछ समय से दूर थे? बची राशि अपडेट करें",
     "search_placeholder": "सब में खोजें",
     "search_found": "मिले: {{number}}",
-    "search_none": "कुछ नहीं मिला"
+    "search_none": "कुछ नहीं मिला",
+    "short_until": "{{date}} तक कमी",
+    "after_date": "{{date}} के बाद"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

@@ -121,6 +121,8 @@ export const spendableToday = (
     waiting: {
       // What is in hand until that payday, after bills due before it.
       inHand: Math.max(toCents(inHand - spentToday), 0),
+      // How far spending has run past what is in hand; 0 when it has not.
+      short: Math.max(toCents(spentToday - inHand), 0),
       name: next.description as string,
       amount: Number(next.amount) || 0,
       date: next.date as number,

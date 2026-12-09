@@ -546,7 +546,9 @@
     "catch_up_nudge": "有段时间没用了？更新一下剩余金额",
     "search_placeholder": "搜索全部",
     "search_found": "找到：{{number}}",
-    "search_none": "没有找到"
+    "search_none": "没有找到",
+    "short_until": "到 {{date}} 前短缺",
+    "after_date": "{{date}} 之后"
   },
   "quick": {
     "title": "快速添加",

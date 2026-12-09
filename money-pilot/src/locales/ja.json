@@ -546,7 +546,9 @@
     "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう",
     "search_placeholder": "すべてを検索",
     "search_found": "見つかった件数：{{number}}",
-    "search_none": "見つかりません"
+    "search_none": "見つかりません",
+    "short_until": "{{date}} まで不足",
+    "after_date": "{{date}} 以降"
   },
   "quick": {
     "title": "クイック追加",

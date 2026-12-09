@@ -546,7 +546,9 @@
     "catch_up_nudge": "كنت غائبًا؟ حدِّث المبلغ المتبقي",
     "search_placeholder": "ابحث في كل شيء",
     "search_found": "النتائج: {{number}}",
-    "search_none": "لم يتم العثور على شيء"
+    "search_none": "لم يتم العثور على شيء",
+    "short_until": "عجز حتى {{date}}",
+    "after_date": "بعد {{date}}"
   },
   "quick": {
     "title": "إضافة سريعة",

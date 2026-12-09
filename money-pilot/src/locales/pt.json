@@ -546,7 +546,9 @@
     "catch_up_nudge": "Esteve fora? Atualize o que resta",
     "search_placeholder": "Buscar em tudo",
     "search_found": "Encontrados: {{number}}",
-    "search_none": "Nada encontrado"
+    "search_none": "Nada encontrado",
+    "short_until": "Falta até {{date}}",
+    "after_date": "Depois de {{date}}"
   },
   "quick": {
     "title": "Adição rápida",

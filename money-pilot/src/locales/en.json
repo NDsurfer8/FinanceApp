@@ -546,7 +546,9 @@
     "catch_up_nudge": "Been away? Update what you have left",
     "search_placeholder": "Search everything",
     "search_found": "Found: {{number}}",
-    "search_none": "Nothing found"
+    "search_none": "Nothing found",
+    "short_until": "Short until {{date}}",
+    "after_date": "After {{date}}"
   },
   "quick": {
     "title": "Quick add",

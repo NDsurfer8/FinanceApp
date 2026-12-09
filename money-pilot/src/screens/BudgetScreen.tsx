@@ -238,6 +238,15 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
 
+  // More income is on its way and nothing is in hand until it arrives.
+  const tight = !!today?.waiting && today.waiting.inHand <= 0;
+  const payday = today?.waiting
+    ? new Date(today.waiting.date).toLocaleDateString(i18n.language, {
+        month: "short",
+        day: "numeric",
+      })
+    : "";
+
   // The home-screen widget shows the same number, from the same figures.
   const widgetMonth = useMemo(() => {
     const now = new Date();
@@ -341,18 +350,35 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               is left for the whole month. */}
           <View style={styles.figures}>
             <View style={styles.figure}>
+              {/* Nothing in hand until payday (a big purchase, say): two
+                  zeros would explain nothing, so show how far short it is
+                  and, beside it, what the month has once the pay arrives. */}
               <AnimatedAmount
-                value={Math.abs(today.left)}
+                value={tight ? today.waiting!.short : Math.abs(today.left)}
                 format={formatCurrency}
                 style={[
                   styles.figureAmount,
-                  { color: today.left < 0 ? "#fbbf24" : "#ffffff" },
+                  {
+                    color:
+                      (tight ? today.waiting!.short > 0 : today.left < 0)
+                        ? "#fbbf24"
+                        : "#ffffff",
+                  },
                 ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
               <Text style={[styles.figureLabel, styles.onColor]}>
-                {today.left < 0 ? t("home.today_over") : t("home.today")}
+                {tight
+                  ? t(
+                      today.waiting!.short > 0
+                        ? "home.short_until"
+                        : "home.until_date",
+                      { date: payday }
+                    )
+                  : today.left < 0
+                  ? t("home.today_over")
+                  : t("home.today")}
               </Text>
             </View>
             <View style={styles.figureDivider} />
@@ -360,20 +386,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {/* While more income is still on its way, this is what is in
                   hand until it arrives, not the whole month's plan. */}
               <AnimatedAmount
-                value={today.waiting ? today.waiting.inHand : left}
+                value={today.waiting && !tight ? today.waiting.inHand : left}
                 format={formatCurrency}
                 style={[styles.figureAmount, styles.onColor]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
               <Text style={[styles.figureLabel, styles.onColor]}>
-                {today.waiting
-                  ? t("home.until_date", {
-                      date: new Date(today.waiting.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
+                {tight
+                  ? t("home.after_date", { date: payday })
+                  : today.waiting
+                  ? t("home.until_date", { date: payday })
                   : t("home.this_month")}
               </Text>
             </View>
