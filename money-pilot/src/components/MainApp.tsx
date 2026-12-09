@@ -36,6 +36,7 @@ import { CurrencyProvider } from "../contexts/CurrencyContext";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
+import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
 import { ToastHost } from "./Toast";
 import { YearScreen } from "../screens/YearScreen";
 import { BiometricAuthOverlay } from "./BiometricAuthOverlay";
@@ -408,6 +409,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="AddTransaction" component={AddTransactionScreen} />
         <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
         <Stack.Screen name="CatchUp" component={CatchUpScreen} />
+        <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>
 
       <Stack.Screen name="Year" component={YearScreen} />

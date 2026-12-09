@@ -12,6 +12,8 @@ import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { useMonthData } from "../hooks/useMonthData";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -36,6 +38,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // there is to spend now.
   const savings = useCarryInto(selectedMonth);
   const { setCarryStart } = useCarryOverSetting();
+  const { goal } = useSavingsGoal();
 
   const resetSavings = () =>
     Alert.alert(
@@ -136,7 +139,21 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     0
   );
 
-  const left = totalIncome - totalExpenses;
+  // The monthly saving is kept back first, like a bill, for this month and
+  // the ones ahead. Months already gone are shown as they were.
+  const monthLeft = totalIncome - totalExpenses;
+  const isPastMonth = useMemo(() => {
+    const now = new Date();
+    return (
+      selectedMonth.getFullYear() * 12 + selectedMonth.getMonth() <
+      now.getFullYear() * 12 + now.getMonth()
+    );
+  }, [selectedMonth]);
+  const setAside = goal > 0 && totalIncome > 0 && !isPastMonth ? goal : 0;
+  const left = monthLeft - setAside;
+  // Spending past what is left eats into the saving before it is "over".
+  const savingsUsed = Math.min(Math.max(-left, 0), setAside);
+  const intoSavings = setAside > 0 && left < 0 && monthLeft >= 0;
 
   const isOver = left < 0;
   const spentRatio =
@@ -310,12 +327,21 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       ) : (
         <View style={styles.card}>
           <Text style={[styles.caption, { marginTop: 10 }]}>
-            {isOver ? t("home.over_by") : t("home.left_to_spend")}
+            {intoSavings
+              ? t("home.into_savings")
+              : isOver
+              ? t("home.over_by")
+              : t("home.left_to_spend")}
           </Text>
           <AnimatedAmount
             value={Math.abs(left)}
             format={formatCurrency}
-            style={[styles.hero, isOver && { color: colors.error }]}
+            style={[
+              styles.hero,
+              isOver && {
+                color: intoSavings ? colors.warning : colors.error,
+              },
+            ]}
             numberOfLines={1}
             adjustsFontSizeToFit
           />
@@ -456,17 +482,62 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         )}
       </View>
 
-      {/* Savings: what earlier months left over, kept apart from income. */}
-      {savings > 0 && (
-        <>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
+      {/* Savings: the monthly amount kept back, and what has built up. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
+      </View>
+      <View style={styles.card}>
+        <Pressable
+          onPress={() => navigation.navigate("SavingsGoal")}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.jarRow,
+            savings > 0 && styles.divider,
+            pressed && { opacity: 0.6 },
+          ]}
+        >
+          {/* The jar is full while the saving is untouched and drains when
+              spending eats into it. */}
+          <SavingsJar
+            level={
+              goal <= 0 ? 0 : setAside > 0 ? 1 - savingsUsed / setAside : 1
+            }
+            color={savingsUsed > 0 ? colors.warning : colors.primary}
+            outline={goal > 0 ? colors.primary : colors.textTertiary}
+            empty={goal <= 0}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.jarTitle}>
+              {goal > 0
+                ? t("home.saving_this_month", { amount: formatCurrency(goal) })
+                : t("home.save_invite")}
+            </Text>
+            <Text
+              style={[
+                styles.jarNote,
+                savingsUsed > 0 && { color: colors.warning },
+              ]}
+            >
+              {goal <= 0
+                ? t("home.save_invite_note")
+                : savingsUsed > 0
+                ? t("home.saving_used", {
+                    amount: formatCurrency(savingsUsed),
+                  })
+                : t("home.saving_safe")}
+            </Text>
           </View>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={colors.textTertiary}
+          />
+        </Pressable>
+        {savings > 0 && (
           <Pressable
             onPress={resetSavings}
             accessibilityRole="button"
             style={({ pressed }) => [
-              styles.card,
               styles.carryRow,
               pressed && { opacity: 0.6 },
             ]}
@@ -479,8 +550,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {formatCurrency(savings)}
             </Text>
           </Pressable>
-        </>
-      )}
+        )}
+      </View>
 
     </ScrollView>
 
@@ -544,6 +615,18 @@ const makeStyles = (colors: ThemeColors) =>
       gap: 6,
       marginTop: 14,
       paddingBottom: 4,
+    },
+    jarRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingVertical: 14,
+    },
+    jarTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+    jarNote: {
+      fontSize: 14,
+      marginTop: 2,
+      color: colors.textSecondary,
     },
     carryRow: {
       flexDirection: "row",

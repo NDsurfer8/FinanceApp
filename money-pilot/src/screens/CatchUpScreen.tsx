@@ -8,6 +8,7 @@ import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { summarizeMonth } from "../hooks/useMonthData";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -32,6 +33,7 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
     updateTransactionsOptimistically,
     refreshTransactions,
   } = useData();
+  const { goal } = useSavingsGoal();
   const [amount, setAmount] = useState("");
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
@@ -57,8 +59,14 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
       now.getFullYear(),
       now.getMonth()
     );
-    return { base: totalIncome - totalExpenses, kept: rest, replaced: old };
-  }, [transactions, recurringTransactions]);
+    // The monthly saving is not spending money, as on the Budget screen.
+    const setAside = totalIncome > 0 ? goal : 0;
+    return {
+      base: totalIncome - totalExpenses - setAside,
+      kept: rest,
+      replaced: old,
+    };
+  }, [transactions, recurringTransactions, goal]);
 
   const target = parseFloat(amount);
   const canSave = amount !== "" && !Number.isNaN(target) && !!user?.uid;
