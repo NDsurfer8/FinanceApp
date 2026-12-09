@@ -487,6 +487,8 @@
     "delete_repeating_weekly": "यह हर हफ़्ते दोहराता है। पहले वाले बने रहेंगे।",
     "delete_repeating_biweekly": "यह हर 2 हफ़्ते में दोहराता है। पहले वाले बने रहेंगे।",
     "stop_repeating_message_one": "इसके बाद और नहीं होंगे। यह और पहले वाले बने रहेंगे।",
+    "until_date": "{{date}} तक",
+    "expected_on": "{{date}} को अपेक्षित · अभी गिना नहीं गया",
     "pay_not_counted": "{{name}} {{amount}} {{date}} को आएगा। तब तक गिना नहीं जाएगा।",
     "money_in": "आमदनी",
     "bills": "बिल",

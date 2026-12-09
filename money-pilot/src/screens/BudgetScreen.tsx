@@ -13,6 +13,7 @@ import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
 import { spendableToday } from "../services/monthSummary";
+import { isOccurrence } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { SavingsJar } from "../components/ui/SavingsJar";
@@ -250,6 +251,29 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
 
+  // Income of the current month that is still to come (a paycheck later
+  // this month). It is listed, but not counted as money in until its day.
+  const expectedIncome = useMemo(() => {
+    const now = new Date();
+    if (
+      selectedMonth.getFullYear() !== now.getFullYear() ||
+      selectedMonth.getMonth() !== now.getMonth()
+    ) {
+      return [];
+    }
+    const tomorrow = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    ).getTime();
+    return income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, income, todayKey]);
+  const receivedIncome = toCents(
+    totalIncome -
+      expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+  );
+
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
       type,
@@ -332,15 +356,24 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </View>
             <View style={styles.figureDivider} />
             <View style={styles.figure}>
+              {/* While more income is still on its way, this is what is in
+                  hand until it arrives, not the whole month's plan. */}
               <AnimatedAmount
-                value={left}
+                value={today.waiting ? today.waiting.inHand : left}
                 format={formatCurrency}
                 style={[styles.figureAmount, styles.onColor]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
               <Text style={[styles.figureLabel, styles.onColor]}>
-                {t("home.this_month")}
+                {today.waiting
+                  ? t("home.until_date", {
+                      date: new Date(today.waiting.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
+                  : t("home.this_month")}
               </Text>
             </View>
           </View>
@@ -523,7 +556,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           {totalIncome > 0 && (
             <Text style={styles.sectionTotal}>
               {"  "}
-              {formatCurrency(totalIncome)}
+              {formatCurrency(receivedIncome)}
             </Text>
           )}
         </Text>
@@ -552,7 +585,16 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               key={transaction.id || index}
               transaction={transaction}
               subtitle={
-                transaction.description ? transaction.category : undefined
+                expectedIncome.includes(transaction)
+                  ? t("home.expected_on", {
+                      date: new Date(transaction.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
+                  : transaction.description
+                  ? transaction.category
+                  : undefined
               }
               isLast={index === income.length - 1}
               onDelete={() => deleteTransaction(transaction)}

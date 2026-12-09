@@ -487,6 +487,8 @@
     "delete_repeating_weekly": "Repete toda semana. Os anteriores são mantidos.",
     "delete_repeating_biweekly": "Repete a cada 2 semanas. Os anteriores são mantidos.",
     "stop_repeating_message_one": "Não haverá mais depois deste. Este e os anteriores são mantidos.",
+    "until_date": "Até {{date}}",
+    "expected_on": "Previsto para {{date}} · ainda não contado",
     "pay_not_counted": "{{name}} {{amount}} chega em {{date}}. Não é contado até lá.",
     "money_in": "Entradas",
     "bills": "Contas",

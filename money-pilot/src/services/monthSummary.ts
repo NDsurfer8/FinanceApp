@@ -65,7 +65,7 @@ const startOfDay = (date: Date) =>
  * received so far, less everything spent, less the bills that fall due
  * before the next payday, spread over the days until that payday. The lower
  * of the two is used, so the plan is never exceeded and a bill due before
- * payday is never left short. `waiting` is set when that limit applies.
+ * payday is never left short. `waiting` describes that next payday.
  *
  * Income counts as received once it is saved (ticked or entered), or once
  * its day has come. Returns null when the month has nothing left to give.
@@ -111,14 +111,16 @@ export const spendableToday = (
   const inHand = toCents(received - paid - dueFirst + spentToday);
   const days = Math.max(1, Math.round((payday - today) / 86400000));
   const limit = Math.max(inHand, 0) / days;
-  if (limit >= plan) {
-    return { perDay: plan, spentToday, left: plan - spentToday, waiting: null };
-  }
+  // The lower of the two; either way the screen shows what is in hand
+  // rather than a month total that includes money still to come.
+  const perDay = Math.min(plan, limit);
   return {
-    perDay: limit,
+    perDay,
     spentToday,
-    left: limit - spentToday,
+    left: perDay - spentToday,
     waiting: {
+      // What is in hand until that payday, after bills due before it.
+      inHand: Math.max(toCents(inHand - spentToday), 0),
       name: next.description as string,
       amount: Number(next.amount) || 0,
       date: next.date as number,

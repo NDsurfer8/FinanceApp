@@ -487,6 +487,8 @@
     "delete_repeating_weekly": "Wiederholt sich jede Woche. Frühere bleiben erhalten.",
     "delete_repeating_biweekly": "Wiederholt sich alle 2 Wochen. Frühere bleiben erhalten.",
     "stop_repeating_message_one": "Danach kommt keiner mehr. Dieser und frühere bleiben erhalten.",
+    "until_date": "Bis {{date}}",
+    "expected_on": "Erwartet am {{date}} · noch nicht mitgezählt",
     "pay_not_counted": "{{name}} {{amount}} kommt am {{date}}. Wird bis dahin nicht mitgezählt.",
     "money_in": "Einnahmen",
     "bills": "Fixkosten",

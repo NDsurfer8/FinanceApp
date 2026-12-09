@@ -487,6 +487,8 @@
     "delete_repeating_weekly": "毎週繰り返されます。以前の分は残ります。",
     "delete_repeating_biweekly": "2週間ごとに繰り返されます。以前の分は残ります。",
     "stop_repeating_message_one": "これ以降はなくなります。これと以前の分は残ります。",
+    "until_date": "{{date}} まで",
+    "expected_on": "{{date}} に入金予定 · まだ含めていません",
     "pay_not_counted": "{{name}} {{amount}} は {{date}} に入ります。それまでは計算に含めません。",
     "money_in": "収入",
     "bills": "固定費",

@@ -487,6 +487,8 @@
     "delete_repeating_weekly": "此项每周重复。之前的会保留。",
     "delete_repeating_biweekly": "此项每两周重复。之前的会保留。",
     "stop_repeating_message_one": "这一笔之后将不再出现。这一笔及之前的会保留。",
+    "until_date": "到 {{date}} 为止",
+    "expected_on": "预计 {{date}} 到账 · 暂不计入",
     "pay_not_counted": "{{name}} {{amount}} 将于 {{date}} 到账，到账前不计入。",
     "money_in": "收入",
     "bills": "账单",
