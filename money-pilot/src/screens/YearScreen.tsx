@@ -15,13 +15,16 @@ interface YearScreenProps {
   navigation: any;
 }
 
+const CHART_HEIGHT = 96;
+
 /**
- * The whole year at a glance, one row per month: what comes in, what goes
- * out and what is left. Months ahead are filled in from repeating income and
- * bills, so the year can be planned. Tapping a month opens it.
+ * The whole year at a glance: a bar for each month showing what was (or will
+ * be) left over, and a tile for each month with the figure. Months ahead are
+ * filled in from repeating income and bills, so the year can be planned.
+ * Tapping a bar or a tile opens that month.
  */
 export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { transactions, recurringTransactions } = useData();
@@ -30,6 +33,12 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
 
   const [year, setYear] = useState(selectedMonth.getFullYear());
   const now = new Date();
+
+  // Gain and loss are told apart by position (above or below the line)
+  // first, and by colour second. This green and red pair stays
+  // distinguishable for colour-blind readers in each theme.
+  const gainColor = colors.primary;
+  const lossColor = isDark ? "#dc2626" : "#b91c1c";
 
   useLayoutEffect(() => {
     // The year is shown, and changed, in the row at the top of the screen.
@@ -45,15 +54,17 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
           year,
           monthIndex
         );
+        const date = new Date(year, monthIndex, 1);
         return {
           monthIndex,
-          name: new Date(year, monthIndex, 1).toLocaleDateString(
-            i18n.language,
-            { month: "long" }
-          ),
+          name: date.toLocaleDateString(i18n.language, { month: "short" }),
+          initial: date
+            .toLocaleDateString(i18n.language, { month: "narrow" })
+            .toUpperCase(),
           moneyIn: totalIncome,
           moneyOut: totalExpenses,
           left: totalIncome - totalExpenses,
+          empty: totalIncome === 0 && totalExpenses === 0,
         };
       }),
     [transactions, recurringTransactions, year, i18n.language]
@@ -62,6 +73,19 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const totalIn = months.reduce((sum, month) => sum + month.moneyIn, 0);
   const totalOut = months.reduce((sum, month) => sum + month.moneyOut, 0);
   const yearLeft = totalIn - totalOut;
+
+  // Chart scale: the space above and below the line is shared out in
+  // proportion to the best and the worst month.
+  const best = Math.max(0, ...months.map((month) => month.left));
+  const worst = Math.max(0, ...months.map((month) => -month.left));
+  const range = best + worst;
+  const upSpace = range > 0 ? (best / range) * CHART_HEIGHT : CHART_HEIGHT;
+  const downSpace = CHART_HEIGHT - upSpace;
+  const barHeight = (value: number) =>
+    range > 0 ? Math.max(3, (Math.abs(value) / range) * CHART_HEIGHT) : 0;
+
+  const isCurrent = (monthIndex: number) =>
+    year === now.getFullYear() && monthIndex === now.getMonth();
 
   const changeYear = (delta: number) => {
     tapFeedback();
@@ -74,13 +98,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
     navigation.goBack();
   };
 
-  // Money in is a green arrow up, money out a red arrow down.
-  const flow = (
-    direction: "in" | "out",
-    amount: number,
-    textStyle: object,
-    iconSize = 14
-  ) => (
+  const flow = (direction: "in" | "out", amount: number) => (
     <View
       style={styles.flow}
       accessible
@@ -90,10 +108,10 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
     >
       <Ionicons
         name={direction === "in" ? "arrow-up" : "arrow-down"}
-        size={iconSize}
-        color={direction === "in" ? colors.success : colors.error}
+        size={16}
+        color={direction === "in" ? gainColor : lossColor}
       />
-      <Text style={textStyle} numberOfLines={1}>
+      <Text style={styles.flowText} numberOfLines={1}>
         {formatCurrency(amount)}
       </Text>
     </View>
@@ -120,8 +138,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Which year: arrows either side of the year itself. Tapping the
-          year returns to this year. */}
+      {/* Which year. Tapping the year returns to this year. */}
       <View style={styles.yearRow}>
         {yearButton("chevron-back", -1)}
         <Pressable
@@ -137,72 +154,140 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
         {yearButton("chevron-forward", 1)}
       </View>
 
-      {/* The year as a whole */}
+      {/* The year as a whole, and its shape month by month */}
       <View style={styles.summary}>
-        <View style={styles.summaryTop}>
-          <View style={{ flex: 1, alignItems: "center" }}>
-            <Text style={styles.caption}>
-              {yearLeft < 0 ? t("home.over_by") : t("home.left_over")}
-            </Text>
-            <AnimatedAmount
-              value={Math.abs(yearLeft)}
-              format={formatCurrency}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.hero, yearLeft < 0 && { color: colors.error }]}
-            />
-          </View>
+        <Text style={styles.caption}>
+          {yearLeft < 0 ? t("home.over_by") : t("home.left_over")}
+        </Text>
+        <AnimatedAmount
+          value={Math.abs(yearLeft)}
+          format={formatCurrency}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={styles.hero}
+        />
+        <View style={styles.flows}>
+          {flow("in", totalIn)}
+          {flow("out", totalOut)}
         </View>
-        <View style={styles.totals}>
-          {flow("in", totalIn, styles.total, 18)}
-          {flow("out", totalOut, styles.total, 18)}
+
+        <View style={styles.chart}>
+          {months.map((month) => {
+            const current = isCurrent(month.monthIndex);
+            return (
+              <Pressable
+                key={month.monthIndex}
+                onPress={() => openMonth(month.monthIndex)}
+                accessibilityRole="button"
+                accessibilityLabel={`${month.name} ${formatCurrency(
+                  month.left
+                )}`}
+                style={({ pressed }) => [
+                  styles.column,
+                  pressed && { opacity: 0.5 },
+                ]}
+              >
+                <View style={{ height: upSpace, justifyContent: "flex-end" }}>
+                  {month.left > 0 && (
+                    <View
+                      style={[
+                        styles.bar,
+                        styles.barUp,
+                        {
+                          height: barHeight(month.left),
+                          backgroundColor: gainColor,
+                        },
+                      ]}
+                    />
+                  )}
+                </View>
+                <View style={styles.baseline} />
+                <View style={{ height: downSpace }}>
+                  {month.left < 0 && (
+                    <View
+                      style={[
+                        styles.bar,
+                        styles.barDown,
+                        {
+                          height: barHeight(month.left),
+                          backgroundColor: lossColor,
+                        },
+                      ]}
+                    />
+                  )}
+                </View>
+                <Text
+                  style={[
+                    styles.columnLabel,
+                    current && { color: colors.text, fontWeight: "800" },
+                  ]}
+                >
+                  {month.initial}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
-      <View style={styles.card}>
-        {months.map((month, index) => {
-          const isCurrent =
-            year === now.getFullYear() && month.monthIndex === now.getMonth();
-          const empty = month.moneyIn === 0 && month.moneyOut === 0;
+      {/* Every month, three across */}
+      <View style={styles.grid}>
+        {months.map((month) => {
+          const current = isCurrent(month.monthIndex);
+          const over = month.left < 0;
           return (
             <Pressable
               key={month.monthIndex}
               onPress={() => openMonth(month.monthIndex)}
               style={({ pressed }) => [
-                styles.row,
-                index < months.length - 1 && styles.divider,
+                styles.tile,
+                current && { borderColor: colors.primary },
                 pressed && { opacity: 0.6 },
               ]}
             >
-              <View style={{ flex: 1, marginRight: 12 }}>
-                <View style={styles.nameRow}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {month.name}
+              <View style={styles.tileTop}>
+                <Text style={styles.tileName} numberOfLines={1}>
+                  {month.name}
+                </Text>
+                {current && <View style={styles.nowDot} />}
+              </View>
+              {month.empty ? (
+                <Text style={[styles.tileAmount, styles.tileEmpty]}>—</Text>
+              ) : (
+                <View style={styles.tileAmountRow}>
+                  {over && (
+                    <Ionicons name="arrow-down" size={14} color={lossColor} />
+                  )}
+                  <Text
+                    style={styles.tileAmount}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatCurrency(Math.abs(month.left))}
                   </Text>
-                  {isCurrent && <View style={styles.nowDot} />}
                 </View>
-                {!empty && (
-                  <View style={styles.flows}>
-                    {flow("in", month.moneyIn, styles.detail)}
-                    {flow("out", month.moneyOut, styles.detail)}
-                  </View>
+              )}
+              {/* How much of the month's money is used up. */}
+              <View style={styles.meter}>
+                {!month.empty && (
+                  <View
+                    style={[
+                      styles.meterFill,
+                      {
+                        width: `${
+                          over || month.moneyIn <= 0
+                            ? 100
+                            : Math.min(
+                                100,
+                                (month.moneyOut / month.moneyIn) * 100
+                              )
+                        }%`,
+                        backgroundColor: over ? lossColor : gainColor,
+                      },
+                    ]}
+                  />
                 )}
               </View>
-              <Text
-                style={[
-                  styles.left,
-                  empty && { color: colors.textTertiary },
-                  month.left < 0 && { color: colors.error },
-                ]}
-              >
-                {empty ? "—" : formatCurrency(month.left)}
-              </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.textTertiary}
-                style={{ marginLeft: 8 }}
-              />
             </Pressable>
           );
         })}
@@ -214,13 +299,6 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 16, paddingBottom: 48 },
-    summary: {
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      padding: 18,
-      marginBottom: 16,
-    },
-    summaryTop: { flexDirection: "row", alignItems: "center", gap: 8 },
     yearRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -243,6 +321,12 @@ const makeStyles = (colors: ThemeColors) =>
       justifyContent: "center",
       backgroundColor: colors.surface,
     },
+    summary: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      padding: 18,
+      marginBottom: 12,
+    },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {
       fontSize: 38,
@@ -251,54 +335,70 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 2,
       fontVariant: ["tabular-nums"],
     },
-    flows: { flexDirection: "row", gap: 14, marginTop: 4 },
-    flow: { flexDirection: "row", alignItems: "center", gap: 3 },
-    totals: {
-      flexDirection: "row",
-      justifyContent: "space-around",
-      marginTop: 16,
-      paddingTop: 14,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-    },
-    total: {
-      fontSize: 18,
-      fontWeight: "700",
-      color: colors.text,
-      fontVariant: ["tabular-nums"],
-    },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      paddingHorizontal: 18,
-    },
-    row: { flexDirection: "row", alignItems: "center", minHeight: 66 },
-    divider: {
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    name: {
-      fontSize: 17,
+    flows: { flexDirection: "row", gap: 18, marginTop: 6 },
+    flow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    flowText: {
+      fontSize: 15,
       fontWeight: "600",
-      color: colors.text,
-      textTransform: "capitalize",
-    },
-    nowDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: colors.primary,
-    },
-    detail: {
-      fontSize: 13,
       color: colors.textSecondary,
       fontVariant: ["tabular-nums"],
     },
-    left: {
+    chart: { flexDirection: "row", gap: 2, marginTop: 20 },
+    column: { flex: 1, alignItems: "stretch" },
+    bar: { marginHorizontal: 3 },
+    barUp: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+    barDown: { borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
+    baseline: { height: 1, backgroundColor: colors.border },
+    columnLabel: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: colors.textTertiary,
+      textAlign: "center",
+      marginTop: 6,
+    },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    tile: {
+      flexBasis: "30%",
+      flexGrow: 1,
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      padding: 14,
+      borderWidth: 2,
+      borderColor: "transparent",
+    },
+    tileTop: { flexDirection: "row", alignItems: "center", gap: 6 },
+    tileName: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      textTransform: "capitalize",
+    },
+    nowDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: colors.primary,
+    },
+    tileAmountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      marginTop: 6,
+    },
+    tileAmount: {
+      flexShrink: 1,
       fontSize: 17,
       fontWeight: "700",
       color: colors.text,
       fontVariant: ["tabular-nums"],
     },
+    tileEmpty: { color: colors.textTertiary, marginTop: 6 },
+    meter: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.surfaceSecondary,
+      overflow: "hidden",
+      marginTop: 10,
+    },
+    meterFill: { height: 4, borderRadius: 2 },
   });
