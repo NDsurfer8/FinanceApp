@@ -301,17 +301,42 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         >
           <View style={styles.cardTop}>
             <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
-              {today.left < 0 ? t("home.today_over") : t("home.today_left")}
+              {t("home.left_to_spend")}
             </Text>
             <Ionicons name="pencil" size={16} color="rgba(255,255,255,0.8)" />
           </View>
-          <AnimatedAmount
-            value={Math.abs(today.left)}
-            format={formatCurrency}
-            style={[styles.hero, styles.todayHero, styles.onColor]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          />
+          {/* The two answers side by side: what is left for today, and what
+              is left for the whole month. */}
+          <View style={styles.figures}>
+            <View style={styles.figure}>
+              <AnimatedAmount
+                value={Math.abs(today.left)}
+                format={formatCurrency}
+                style={[
+                  styles.figureAmount,
+                  { color: today.left < 0 ? "#fbbf24" : "#ffffff" },
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
+              <Text style={[styles.figureLabel, styles.onColor]}>
+                {today.left < 0 ? t("home.today_over") : t("home.today")}
+              </Text>
+            </View>
+            <View style={styles.figureDivider} />
+            <View style={styles.figure}>
+              <AnimatedAmount
+                value={left}
+                format={formatCurrency}
+                style={[styles.figureAmount, styles.onColor]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
+              <Text style={[styles.figureLabel, styles.onColor]}>
+                {t("home.this_month")}
+              </Text>
+            </View>
+          </View>
           {/* Today, in words and as a plain bar: spent so far out of the
               day's amount. */}
           <ProgressBar
@@ -386,9 +411,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             <Text style={[styles.heroNote, styles.onColor, { flex: 1 }]}>
               {t(
                 setAside > 0
-                  ? "home.month_left_note_saving"
-                  : "home.month_left_note",
-                { left: formatCurrency(left) }
+                  ? "home.bills_savings_covered"
+                  : "home.bills_covered"
               )}
             </Text>
           </View>
@@ -834,6 +858,25 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 22,
     },
     todayLine: { marginTop: 8 },
+    figures: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 8,
+      marginBottom: 16,
+    },
+    figure: { flex: 1 },
+    figureDivider: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      marginHorizontal: 14,
+      backgroundColor: "rgba(255,255,255,0.45)",
+    },
+    figureAmount: {
+      fontSize: 34,
+      fontWeight: "800",
+      fontVariant: ["tabular-nums"],
+    },
+    figureLabel: { fontSize: 13, fontWeight: "600", opacity: 0.85, marginTop: 2 },
     monthLine: {
       flexDirection: "row",
       alignItems: "center",
