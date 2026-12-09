@@ -116,7 +116,16 @@
     "currency_change_failed": "通貨の変更に失敗しました。もう一度お試しください。",
     "premium_active_description": "プレミアム：クイック追加・取引・収入源が無制限。",
     "calories_title": "食べ物のカロリーを推定",
-    "carry_over_title": "残りを貯金に回す"
+    "carry_over_title": "残りを貯金に回す",
+    "reset_all": "すべてのデータをリセット",
+    "reset_all_message": "すべての収入、支出、請求、繰り返し項目と貯金の設定が消去されます。アカウントとカテゴリは残ります。",
+    "reset_all_confirm": "すべて消去",
+    "reset_all_final": "本当によろしいですか？",
+    "reset_all_final_message": "この操作は取り消せません。",
+    "reset_all_done": "すべてリセットしました",
+    "manage_account": "アカウント管理",
+    "logout_note": "この端末からログアウトします。データはアカウントに残ります。",
+    "reset_all_note": "入力した内容をすべて消去してやり直します。アカウントは残ります。"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"

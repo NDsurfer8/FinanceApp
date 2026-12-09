@@ -201,7 +201,16 @@
     "renews": "Renews:",
     "premium_active_description": "Premium: unlimited quick adds, transactions and income sources.",
     "calories_title": "Estimate calories for food",
-    "carry_over_title": "Put leftover into savings"
+    "carry_over_title": "Put leftover into savings",
+    "reset_all": "Reset all data",
+    "reset_all_message": "This erases every income, expense, bill and repeating item, and your savings settings. Your account and categories stay.",
+    "reset_all_confirm": "Erase everything",
+    "reset_all_final": "Are you sure?",
+    "reset_all_final_message": "This cannot be undone.",
+    "reset_all_done": "Everything was reset",
+    "manage_account": "Manage account",
+    "logout_note": "Sign out on this device. Your data stays in your account.",
+    "reset_all_note": "Erase everything you've entered and start over. Your account stays."
   },
   "categories": {
     "rent": "Rent",

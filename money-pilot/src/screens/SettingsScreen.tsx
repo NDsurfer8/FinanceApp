@@ -150,29 +150,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }, [forceRefresh])
   );
 
-  const handleLogout = async () => {
-    Alert.alert(
-      t("settings.logout"),
-      undefined,
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("settings.logout"),
-          style: "destructive",
-          onPress: async () => {
-            try {
-              const { signOutUser } = await import("../services/auth");
-              await signOutUser();
-              onLogout?.();
-            } catch (error) {
-              console.error("Logout error:", error);
-              Alert.alert("Error", "Failed to logout. Please try again.");
-            }
-          },
-        },
-      ]
-    );
-  };
 
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isPremium = !!subscriptionStatus?.isPremium;
@@ -379,12 +356,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           )}
         </View>
 
-        <Pressable
-          onPress={handleLogout}
-          style={({ pressed }) => [styles.logout, pressed && { opacity: 0.6 }]}
-        >
-          <Text style={styles.logoutText}>{t("settings.logout")}</Text>
-        </Pressable>
+        {/* Logging out, erasing data and deleting the account are one tap
+            further away, on their own screen. */}
+        <View style={styles.group}>
+          {linkRow(
+            "person-circle-outline",
+            t("settings.manage_account"),
+            () => navigation?.navigate("ManageAccount"),
+            { last: true }
+          )}
+        </View>
       </ScrollView>
 
       <LanguageSelector

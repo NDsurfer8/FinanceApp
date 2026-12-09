@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   ScrollView,
   View,
@@ -36,6 +36,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface PrivacySecurityScreenProps {
   navigation: any;
+  route?: { params?: { startDelete?: boolean } };
 }
 
 interface SecuritySetting {
@@ -50,6 +51,7 @@ interface SecuritySetting {
 
 export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
   navigation,
+  route,
 }) => {
   const { user } = useAuth();
   const { colors } = useTheme();
@@ -476,6 +478,17 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       ]
     );
   };
+
+  // Opened from "Delete account" in Manage account: go straight to the
+  // warnings instead of making the person find the button again.
+  const startDelete = !!route?.params?.startDelete;
+  const startedDelete = useRef(false);
+  useEffect(() => {
+    if (!startDelete || startedDelete.current) return;
+    startedDelete.current = true;
+    handleDeleteAccount();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDelete]);
 
   const confirmDeleteAccount = async () => {
     if (!user) return;

@@ -36,6 +36,7 @@ import { CurrencyProvider } from "../contexts/CurrencyContext";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
+import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
 import { ToastHost } from "./Toast";
 import { YearScreen } from "../screens/YearScreen";
@@ -419,6 +420,11 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       >
         {({ navigation }) => (
           <SettingsScreen onLogout={onLogout} navigation={navigation} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="ManageAccount">
+        {({ navigation }) => (
+          <ManageAccountScreen onLogout={onLogout} navigation={navigation} />
         )}
       </Stack.Screen>
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />

@@ -116,7 +116,16 @@
     "currency_change_failed": "Échec du changement de devise. Veuillez réessayer.",
     "premium_active_description": "Premium : ajouts rapides, transactions et sources de revenus illimités.",
     "calories_title": "Estimer les calories des aliments",
-    "carry_over_title": "Mettre le reste en épargne"
+    "carry_over_title": "Mettre le reste en épargne",
+    "reset_all": "Réinitialiser toutes les données",
+    "reset_all_message": "Cela efface tous les revenus, dépenses, factures et éléments récurrents, ainsi que vos réglages d'épargne. Votre compte et vos catégories sont conservés.",
+    "reset_all_confirm": "Tout effacer",
+    "reset_all_final": "Êtes-vous sûr ?",
+    "reset_all_final_message": "Cette action est irréversible.",
+    "reset_all_done": "Tout a été réinitialisé",
+    "manage_account": "Gérer le compte",
+    "logout_note": "Déconnectez-vous sur cet appareil. Vos données restent dans votre compte.",
+    "reset_all_note": "Effacez tout ce que vous avez saisi et recommencez. Votre compte est conservé."
   },
   "errors": {
     "server_error": "Erreur serveur. Veuillez réessayer plus tard."

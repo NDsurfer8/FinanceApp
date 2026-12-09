@@ -116,7 +116,16 @@
     "currency_change_failed": "Falha ao alterar moeda. Tente novamente.",
     "premium_active_description": "Premium: adições rápidas, transações e fontes de renda ilimitadas.",
     "calories_title": "Estimar calorias da comida",
-    "carry_over_title": "Guardar a sobra na poupança"
+    "carry_over_title": "Guardar a sobra na poupança",
+    "reset_all": "Redefinir todos os dados",
+    "reset_all_message": "Isso apaga todas as receitas, despesas, contas e itens recorrentes, e suas configurações de poupança. Sua conta e suas categorias permanecem.",
+    "reset_all_confirm": "Apagar tudo",
+    "reset_all_final": "Tem certeza?",
+    "reset_all_final_message": "Isso não pode ser desfeito.",
+    "reset_all_done": "Tudo foi redefinido",
+    "manage_account": "Gerenciar conta",
+    "logout_note": "Sair neste dispositivo. Seus dados ficam na sua conta.",
+    "reset_all_note": "Apague tudo o que você inseriu e comece de novo. Sua conta permanece."
   },
   "errors": {
     "server_error": "Erro do servidor. Tente novamente mais tarde."

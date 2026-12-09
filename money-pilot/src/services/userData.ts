@@ -414,6 +414,18 @@ export const updateTransaction = async (
 
 // ===== ACCOUNT MANAGEMENT =====
 
+/**
+ * Erases everything the user has entered: every income, expense and bill
+ * payment, and every repeating item. The account, profile and categories
+ * are kept. There is no way back from this.
+ */
+export const resetUserData = async (userId: string): Promise<void> => {
+  await Promise.all([
+    remove(ref(db, `users/${userId}/transactions`)),
+    remove(ref(db, `users/${userId}/recurringTransactions`)),
+  ]);
+};
+
 export const deleteUserAccount = async (userId: string): Promise<void> => {
   try {
     // 1. Delete user's transactions

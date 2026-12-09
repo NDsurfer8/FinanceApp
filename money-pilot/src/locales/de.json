@@ -116,7 +116,16 @@
     "currency_change_failed": "Währungswechsel fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "premium_active_description": "Premium: unbegrenzte Schnelleinträge, Transaktionen und Einnahmequellen.",
     "calories_title": "Kalorien für Essen schätzen",
-    "carry_over_title": "Rest zum Ersparten legen"
+    "carry_over_title": "Rest zum Ersparten legen",
+    "reset_all": "Alle Daten zurücksetzen",
+    "reset_all_message": "Dadurch werden alle Einnahmen, Ausgaben, Rechnungen und wiederkehrenden Einträge sowie deine Spareinstellungen gelöscht. Dein Konto und deine Kategorien bleiben erhalten.",
+    "reset_all_confirm": "Alles löschen",
+    "reset_all_final": "Bist du sicher?",
+    "reset_all_final_message": "Das kann nicht rückgängig gemacht werden.",
+    "reset_all_done": "Alles wurde zurückgesetzt",
+    "manage_account": "Konto verwalten",
+    "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
+    "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt."
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."

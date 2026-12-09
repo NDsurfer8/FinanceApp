@@ -116,7 +116,16 @@
     "currency_change_failed": "Error al cambiar la moneda. Inténtalo de nuevo.",
     "premium_active_description": "Premium: añadidos rápidos, transacciones y fuentes de ingresos ilimitados.",
     "calories_title": "Estimar calorías de la comida",
-    "carry_over_title": "Pasar el sobrante a ahorros"
+    "carry_over_title": "Pasar el sobrante a ahorros",
+    "reset_all": "Restablecer todos los datos",
+    "reset_all_message": "Esto borra todos los ingresos, gastos, facturas y elementos periódicos, y tus ajustes de ahorro. Tu cuenta y tus categorías se mantienen.",
+    "reset_all_confirm": "Borrar todo",
+    "reset_all_final": "¿Seguro?",
+    "reset_all_final_message": "Esto no se puede deshacer.",
+    "reset_all_done": "Se restableció todo",
+    "manage_account": "Gestionar cuenta",
+    "logout_note": "Cierra sesión en este dispositivo. Tus datos se quedan en tu cuenta.",
+    "reset_all_note": "Borra todo lo que has introducido y empieza de nuevo. Tu cuenta se mantiene."
   },
   "errors": {
     "server_error": "Error del servidor. Por favor intenta de nuevo más tarde."
