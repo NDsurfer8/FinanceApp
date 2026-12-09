@@ -85,8 +85,9 @@ export const useTodayWidget = (
                   date: payday,
                 })
               : t("widget.caption"),
+            // Short until payday: the caption and the amount say it all.
             detail: tight
-              ? second(waiting.afterPay, t("home.after_date", { date: payday }))
+              ? ""
               : waiting
               ? second(waiting.inHand, t("home.until_date", { date: payday }))
               : second(Math.max(month.left, 0), t("home.this_month")),
