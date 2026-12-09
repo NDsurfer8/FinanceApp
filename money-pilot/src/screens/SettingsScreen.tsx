@@ -202,11 +202,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <Text style={styles.rowLabel} numberOfLines={2}>
         {label}
       </Text>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.border, true: colors.primary }}
-      />
+      {/* A box of its own keeps the switch in the middle of the row
+          however tall the label makes it. */}
+      <View style={styles.switchBox}>
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          trackColor={{ false: colors.border, true: colors.primary }}
+        />
+      </View>
     </View>
   );
 
@@ -526,7 +530,9 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       gap: 12,
       minHeight: 54,
+      paddingVertical: 8,
     },
+    switchBox: { alignSelf: "center", justifyContent: "center" },
     divider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
@@ -537,9 +543,18 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surfaceSecondary,
       borderRadius: 10,
       padding: 3,
+      alignSelf: "center",
+      alignItems: "center",
     },
-    themeOption: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8 },
+    themeOption: {
+      minHeight: 30,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     themeOptionText: {
+      textAlign: "center",
       fontSize: 13,
       fontWeight: "600",
       color: colors.textSecondary,

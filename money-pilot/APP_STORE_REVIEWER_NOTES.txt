@@ -1,7 +1,7 @@
-VectorFi – Reviewer Instructions
+Hang Loose – Reviewer Instructions
 
 What the app is
-VectorFi is a simple personal budget. You enter your income and your bills, and it shows how much you can spend today and for the rest of the month. It has two tabs: Budget and Expenses.
+Hang Loose is a simple personal budget. You enter your income and your bills, and it shows how much you can spend today and for the rest of the month. It has two tabs: Budget and Expenses.
 
 The app no longer includes bank connections (Plaid), net worth, assets and debts, goals with timelines, shared finances or an AI chat assistant. Those were removed in this version.
 
@@ -86,4 +86,4 @@ Notes
 • The app is available in 10 languages and follows the device's light or dark setting by default.
 • If the test account already contains entries from earlier reviews, they can be removed with Reset all data.
 
-Thank you for reviewing VectorFi!
+Thank you for reviewing Hang Loose!

@@ -110,10 +110,10 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "VectorFi Support Request",
-        body: `Hello VectorFi Support Team,
+        subject: "Hang Loose Support Request",
+        body: `Hello Hang Loose Support Team,
 
-I need help with the VectorFi app. Please provide assistance with my issue.
+I need help with the Hang Loose app. Please provide assistance with my issue.
 
 ${userInfo}
 
@@ -128,7 +128,7 @@ Device Information:
 Thank you for your help!
 
 Best regards,
-${user?.displayName || "VectorFi User"}`,
+${user?.displayName || "Hang Loose User"}`,
         isHtml: false,
       };
 
@@ -199,10 +199,10 @@ ${user?.displayName || "VectorFi User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "VectorFi Bug Report",
-        body: `Hello VectorFi Team,
+        subject: "Hang Loose Bug Report",
+        body: `Hello Hang Loose Team,
 
-I found a bug in the VectorFi app. Here are the details:
+I found a bug in the Hang Loose app. Here are the details:
 
 ${userInfo}
 
@@ -228,7 +228,7 @@ Device Information:
 Thank you for your attention to this issue!
 
 Best regards,
-${user?.displayName || "VectorFi User"}`,
+${user?.displayName || "Hang Loose User"}`,
         isHtml: false,
       };
 
@@ -270,10 +270,10 @@ ${user?.displayName || "VectorFi User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "VectorFi Feature Request",
-        body: `Hello VectorFi Team,
+        subject: "Hang Loose Feature Request",
+        body: `Hello Hang Loose Team,
 
-I have a feature request for the VectorFi app. Here are the details:
+I have a feature request for the Hang Loose app. Here are the details:
 
 ${userInfo}
 
@@ -297,7 +297,7 @@ Device Information:
 Thank you for considering this feature request!
 
 Best regards,
-${user?.displayName || "VectorFi User"}`,
+${user?.displayName || "Hang Loose User"}`,
         isHtml: false,
       };
 

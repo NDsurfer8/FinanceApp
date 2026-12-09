@@ -1,6 +1,6 @@
 {
   "name": "functions",
-  "description": "VectorFi cloud functions",
+  "description": "Hang Loose cloud functions",
   "private": true,
   "main": "index.js",
   "engines": {

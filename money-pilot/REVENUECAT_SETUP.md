@@ -1,6 +1,6 @@
 # RevenueCat Setup Guide
 
-This guide will help you set up RevenueCat for subscription management in your VectorFi app.
+This guide will help you set up RevenueCat for subscription management in your Hang Loose app.
 
 ## 1. RevenueCat Dashboard Setup
 
@@ -8,7 +8,7 @@ This guide will help you set up RevenueCat for subscription management in your V
 
 1. Go to [RevenueCat Dashboard](https://app.revenuecat.com/)
 2. Sign up for a free account
-3. Create a new project for VectorFi
+3. Create a new project for Hang Loose
 
 ### Get API Keys
 

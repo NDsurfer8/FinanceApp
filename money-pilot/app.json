@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "VectorFi",
+    "name": "Hang Loose",
     "slug": "money-pilot",
     "version": "1.0.19",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
       "icon": "./assets/ios/icon-1024.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSFaceIDUsageDescription": "VectorFi uses Face ID to securely log you into your account and protect your financial information.",
+        "NSFaceIDUsageDescription": "Hang Loose uses Face ID to securely log you into your account and protect your financial information.",
         "UIDeviceFamily": [
           1
         ]
@@ -47,8 +47,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "VectorFi uses your photos so you can add a receipt or choose a profile picture.",
-          "cameraPermission": "VectorFi uses your camera so you can scan a receipt or take a profile picture."
+          "photosPermission": "Hang Loose uses your photos so you can add a receipt or choose a profile picture.",
+          "cameraPermission": "Hang Loose uses your camera so you can scan a receipt or take a profile picture."
         }
       ],
       [

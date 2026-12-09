@@ -50,7 +50,7 @@
     "app_tagline": "掌控您的财务",
     "by_continuing": "继续即表示您同意我们的",
     "creating_account": "正在创建账户...",
-    "join_vectorfi": "加入VectorFi开始追踪您的财务"
+    "join_vectorfi": "加入Hang Loose开始追踪您的财务"
   },
   "navigation": {
     "budget": "预算",
@@ -385,11 +385,11 @@
   },
   "about": {
     "title": "关于",
-    "subtitle": "了解更多关于VectorFi",
+    "subtitle": "了解更多关于Hang Loose",
     "app_tagline": "掌控您的财务未来",
     "version": "版本",
-    "about_vectorfi": "关于VectorFi",
-    "description_1": "VectorFi 是一款简单的预算应用：添加收入，记录支出，随时知道还能花多少。",
+    "about_vectorfi": "关于Hang Loose",
+    "description_1": "Hang Loose 是一款简单的预算应用：添加收入，记录支出，随时知道还能花多少。",
     "description_2": "以现代技术和安全为核心构建，我们优先考虑您财务数据的隐私，同时提供强大的工具来实现您的财务梦想。",
     "key_features": "主要功能",
     "feature_expense_tracking": "支出和收入跟踪",
@@ -415,9 +415,9 @@
     "email_sent": "邮件已发送",
     "email_sent_message": "感谢您联系我们。我们会尽快回复您。",
     "email_composer_error": "无法打开邮件编辑器。请重试或通过其他方式联系我们。",
-    "email_subject": "VectorFi支持请求",
-    "email_greeting": "您好VectorFi支持团队，",
-    "email_body": "我需要VectorFi应用的帮助。请为我的问题提供协助。",
+    "email_subject": "Hang Loose支持请求",
+    "email_greeting": "您好Hang Loose支持团队，",
+    "email_body": "我需要Hang Loose应用的帮助。请为我的问题提供协助。",
     "email_issue_description": "问题描述",
     "email_issue_placeholder": "请在此描述您的问题",
     "email_device_info": "设备信息",
@@ -426,23 +426,23 @@
     "email_device": "设备",
     "email_thanks": "感谢您的帮助！",
     "email_best_regards": "此致敬礼",
-    "email_user": "VectorFi用户",
+    "email_user": "Hang Loose用户",
     "share_error": "无法分享应用。请稍后重试。",
     "sharing_unavailable": "分享不可用",
     "sharing_unavailable_message": "此设备上分享不可用。您可以手动复制链接：https://vectorfi.ai/",
-    "share_title": "VectorFi - 掌控您的财务",
-    "share_message": "试试 VectorFi——记录支出、控制预算的简单应用！",
+    "share_title": "Hang Loose - 掌控您的财务",
+    "share_message": "试试 Hang Loose——记录支出、控制预算的简单应用！",
     "share_download": "立即下载，开始您的财务之旅",
-    "share_simple": "查看VectorFi - 智能财务应用！",
+    "share_simple": "查看Hang Loose - 智能财务应用！",
     "rating_not_available": "评价不可用",
     "rating_not_available_message": "应用评价目前不可用。请稍后重试。",
     "thank_you": "谢谢！",
-    "thank_you_message": "感谢您花时间评价VectorFi！您的反馈帮助我们改进应用。",
+    "thank_you_message": "感谢您花时间评价Hang Loose！您的反馈帮助我们改进应用。",
     "rating_error": "无法打开应用评价。请稍后重试。"
   },
   "intro": {
     "slide1": {
-      "title": "欢迎使用VectorFi",
+      "title": "欢迎使用Hang Loose",
       "text": "查看钱花在哪里的最简单方式。添加收入，记录支出，随时知道还剩多少。"
     },
     "slide4": {
@@ -451,7 +451,7 @@
     },
     "slide5": {
       "title": "说一句就行",
-      "text": "输入“咖啡 4.50”或拍一张小票，其余交给 VectorFi。"
+      "text": "输入“咖啡 4.50”或拍一张小票，其余交给 Hang Loose。"
     },
     "slide6": {
       "title": "您的安全第一",

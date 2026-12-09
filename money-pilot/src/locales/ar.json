@@ -50,7 +50,7 @@
     "app_tagline": "تحكم في أموالك",
     "by_continuing": "بالمتابعة، فإنك توافق على",
     "creating_account": "جاري إنشاء الحساب...",
-    "join_vectorfi": "انضم إلى VectorFi لبدء تتبع أموالك"
+    "join_vectorfi": "انضم إلى Hang Loose لبدء تتبع أموالك"
   },
   "navigation": {
     "budget": "الميزانية",
@@ -385,11 +385,11 @@
   },
   "about": {
     "title": "حول",
-    "subtitle": "تعرف على المزيد حول VectorFi",
+    "subtitle": "تعرف على المزيد حول Hang Loose",
     "app_tagline": "تحكم في مستقبلك المالي",
     "version": "الإصدار",
-    "about_vectorfi": "حول VectorFi",
-    "description_1": "VectorFi تطبيق ميزانية بسيط: أضف دخلك، سجّل مصروفاتك، واعرف دائمًا كم تبقّى لك للإنفاق.",
+    "about_vectorfi": "حول Hang Loose",
+    "description_1": "Hang Loose تطبيق ميزانية بسيط: أضف دخلك، سجّل مصروفاتك، واعرف دائمًا كم تبقّى لك للإنفاق.",
     "description_2": "مبني بتقنية حديثة وأمان في الاعتبار، نعطي الأولوية لخصوصية بياناتك المالية مع توفير أدوات قوية لتحقيق أحلامك المالية.",
     "key_features": "الميزات الرئيسية",
     "feature_expense_tracking": "تتبع النفقات والدخل",
@@ -415,9 +415,9 @@
     "email_sent": "تم إرسال البريد الإلكتروني",
     "email_sent_message": "شكراً لتواصلك معنا. سنعود إليك في أقرب وقت ممكن.",
     "email_composer_error": "لا يمكن فتح منشئ البريد الإلكتروني. يرجى المحاولة مرة أخرى أو الاتصال بنا بوسائل أخرى.",
-    "email_subject": "طلب دعم VectorFi",
-    "email_greeting": "مرحباً فريق دعم VectorFi،",
-    "email_body": "أحتاج مساعدة مع تطبيق VectorFi. يرجى تقديم المساعدة لمشكلتي.",
+    "email_subject": "طلب دعم Hang Loose",
+    "email_greeting": "مرحباً فريق دعم Hang Loose،",
+    "email_body": "أحتاج مساعدة مع تطبيق Hang Loose. يرجى تقديم المساعدة لمشكلتي.",
     "email_issue_description": "وصف المشكلة",
     "email_issue_placeholder": "يرجى وصف مشكلتك هنا",
     "email_device_info": "معلومات الجهاز",
@@ -426,23 +426,23 @@
     "email_device": "الجهاز",
     "email_thanks": "شكراً لمساعدتك!",
     "email_best_regards": "مع أطيب التحيات",
-    "email_user": "مستخدم VectorFi",
+    "email_user": "مستخدم Hang Loose",
     "share_error": "لا يمكن مشاركة التطبيق. يرجى المحاولة مرة أخرى لاحقاً.",
     "sharing_unavailable": "المشاركة غير متاحة",
     "sharing_unavailable_message": "المشاركة غير متاحة على هذا الجهاز. يمكنك نسخ الرابط يدوياً: https://vectorfi.ai/",
-    "share_title": "VectorFi - تحكم في أموالك",
-    "share_message": "جرّب VectorFi - التطبيق البسيط لتسجيل المصروفات والبقاء ضمن الميزانية!",
+    "share_title": "Hang Loose - تحكم في أموالك",
+    "share_message": "جرّب Hang Loose - التطبيق البسيط لتسجيل المصروفات والبقاء ضمن الميزانية!",
     "share_download": "حمّل الآن وابدأ رحلتك المالية",
-    "share_simple": "تحقق من VectorFi - تطبيق المال الذكي!",
+    "share_simple": "تحقق من Hang Loose - تطبيق المال الذكي!",
     "rating_not_available": "التقييم غير متاح",
     "rating_not_available_message": "تقييم التطبيق غير متاح في الوقت الحالي. يرجى المحاولة مرة أخرى لاحقاً.",
     "thank_you": "شكراً لك!",
-    "thank_you_message": "شكراً لأخذ الوقت لتقييم VectorFi! ملاحظاتك تساعدنا على تحسين التطبيق.",
+    "thank_you_message": "شكراً لأخذ الوقت لتقييم Hang Loose! ملاحظاتك تساعدنا على تحسين التطبيق.",
     "rating_error": "لا يمكن فتح تقييم التطبيق. يرجى المحاولة مرة أخرى لاحقاً."
   },
   "intro": {
     "slide1": {
-      "title": "مرحباً بك في VectorFi",
+      "title": "مرحباً بك في Hang Loose",
       "text": "أبسط طريقة لمعرفة أين تذهب أموالك. أضف دخلك، سجّل مصروفاتك، واعرف كم تبقّى."
     },
     "slide4": {
@@ -451,7 +451,7 @@
     },
     "slide5": {
       "title": "فقط قلها",
-      "text": "اكتب «قهوة 4.50» أو صوّر إيصالًا، وVectorFi يتكفل بالباقي."
+      "text": "اكتب «قهوة 4.50» أو صوّر إيصالًا، وHang Loose يتكفل بالباقي."
     },
     "slide6": {
       "title": "أمانك يأتي أولاً",

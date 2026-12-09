@@ -50,7 +50,7 @@
     "app_tagline": "財務をコントロールしましょう",
     "by_continuing": "続行することで、以下に同意したことになります",
     "creating_account": "アカウント作成中...",
-    "join_vectorfi": "VectorFiに参加して財務の追跡を開始しましょう"
+    "join_vectorfi": "Hang Looseに参加して財務の追跡を開始しましょう"
   },
   "navigation": {
     "budget": "予算",
@@ -385,11 +385,11 @@
   },
   "about": {
     "title": "について",
-    "subtitle": "VectorFiについて詳しく学ぶ",
+    "subtitle": "Hang Looseについて詳しく学ぶ",
     "app_tagline": "あなたの金融の未来をコントロール",
     "version": "バージョン",
-    "about_vectorfi": "VectorFiについて",
-    "description_1": "VectorFi はシンプルな予算アプリです。収入を追加し、支出を記録して、あといくら使えるかをいつでも確認できます。",
+    "about_vectorfi": "Hang Looseについて",
+    "description_1": "Hang Loose はシンプルな予算アプリです。収入を追加し、支出を記録して、あといくら使えるかをいつでも確認できます。",
     "description_2": "現代の技術とセキュリティを念頭に構築され、強力なツールを提供しながら金融データのプライバシーを優先し、金融の夢を実現します。",
     "key_features": "主要機能",
     "feature_expense_tracking": "支出・収入追跡",
@@ -415,9 +415,9 @@
     "email_sent": "メール送信済み",
     "email_sent_message": "お問い合わせいただき、ありがとうございます。できるだけ早くお返事いたします。",
     "email_composer_error": "メールコンポーザーを開けません。もう一度お試しいただくか、他の方法でお問い合わせください。",
-    "email_subject": "VectorFiサポートリクエスト",
-    "email_greeting": "VectorFiサポートチームの皆様、",
-    "email_body": "VectorFiアプリでヘルプが必要です。私の問題についてサポートをお願いします。",
+    "email_subject": "Hang Looseサポートリクエスト",
+    "email_greeting": "Hang Looseサポートチームの皆様、",
+    "email_body": "Hang Looseアプリでヘルプが必要です。私の問題についてサポートをお願いします。",
     "email_issue_description": "問題の説明",
     "email_issue_placeholder": "ここに問題を説明してください",
     "email_device_info": "デバイス情報",
@@ -426,23 +426,23 @@
     "email_device": "デバイス",
     "email_thanks": "ご協力ありがとうございます！",
     "email_best_regards": "よろしくお願いします",
-    "email_user": "VectorFiユーザー",
+    "email_user": "Hang Looseユーザー",
     "share_error": "アプリを共有できません。後でもう一度お試しください。",
     "sharing_unavailable": "共有が利用できません",
     "sharing_unavailable_message": "このデバイスでは共有が利用できません。手動でリンクをコピーできます：https://vectorfi.ai/",
-    "share_title": "VectorFi - あなたの金融をコントロール",
-    "share_message": "VectorFi を試してみて。支出を記録して予算を守るシンプルなアプリです！",
+    "share_title": "Hang Loose - あなたの金融をコントロール",
+    "share_message": "Hang Loose を試してみて。支出を記録して予算を守るシンプルなアプリです！",
     "share_download": "今すぐダウンロードして金融の旅を始めましょう",
-    "share_simple": "VectorFiをチェックしてください - スマート金融アプリ！",
+    "share_simple": "Hang Looseをチェックしてください - スマート金融アプリ！",
     "rating_not_available": "評価が利用できません",
     "rating_not_available_message": "アプリの評価は現在利用できません。後でもう一度お試しください。",
     "thank_you": "ありがとうございます！",
-    "thank_you_message": "VectorFiを評価していただき、ありがとうございます！あなたのフィードバックがアプリの改善に役立ちます。",
+    "thank_you_message": "Hang Looseを評価していただき、ありがとうございます！あなたのフィードバックがアプリの改善に役立ちます。",
     "rating_error": "アプリの評価を開けません。後でもう一度お試しください。"
   },
   "intro": {
     "slide1": {
-      "title": "VectorFiへようこそ",
+      "title": "Hang Looseへようこそ",
       "text": "お金の流れを確認するいちばん簡単な方法。収入を追加し、支出を記録して、残りを把握しましょう。"
     },
     "slide4": {
@@ -451,7 +451,7 @@
     },
     "slide5": {
       "title": "言うだけでOK",
-      "text": "「コーヒー 450」と入力するか、レシートを撮るだけ。あとは VectorFi におまかせ。"
+      "text": "「コーヒー 450」と入力するか、レシートを撮るだけ。あとは Hang Loose におまかせ。"
     },
     "slide6": {
       "title": "あなたのセキュリティが最優先",

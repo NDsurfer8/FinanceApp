@@ -23,7 +23,7 @@
     "create_account": "Create Account",
     "creating_account": "Creating Account...",
     "already_have_account": "Already have an account?",
-    "join_vectorfi": "Join VectorFi to start tracking your finances",
+    "join_vectorfi": "Join Hang Loose to start tracking your finances",
     "email": "Email",
     "password": "Password",
     "first_name": "First Name",
@@ -54,7 +54,7 @@
   },
   "intro": {
     "slide1": {
-      "title": "Welcome to VectorFi",
+      "title": "Welcome to Hang Loose",
       "text": "The simplest way to see where your money goes. Add your income, track your spending, and know what’s left."
     },
     "slide4": {
@@ -63,7 +63,7 @@
     },
     "slide5": {
       "title": "Just Say It",
-      "text": "Type “coffee 4.50” or snap a receipt. VectorFi fills in the rest."
+      "text": "Type “coffee 4.50” or snap a receipt. Hang Loose fills in the rest."
     },
     "slide6": {
       "title": "Your Security Comes First",
@@ -403,11 +403,11 @@
   },
   "about": {
     "title": "About",
-    "subtitle": "Learn more about VectorFi",
+    "subtitle": "Learn more about Hang Loose",
     "app_tagline": "Take control of your financial future",
     "version": "Version",
-    "about_vectorfi": "About VectorFi",
-    "description_1": "VectorFi is a simple budgeting app: add your income, track your expenses, and always know what you have left to spend.",
+    "about_vectorfi": "About Hang Loose",
+    "description_1": "Hang Loose is a simple budgeting app: add your income, track your expenses, and always know what you have left to spend.",
     "description_2": "Built with modern technology and security in mind, we prioritize your financial data privacy while providing powerful tools to achieve your financial dreams.",
     "key_features": "Key Features",
     "feature_expense_tracking": "Expense & Income Tracking",
@@ -433,9 +433,9 @@
     "email_sent": "Email Sent",
     "email_sent_message": "Thank you for contacting us. We'll get back to you as soon as possible.",
     "email_composer_error": "Unable to open email composer. Please try again or contact us through other means.",
-    "email_subject": "VectorFi Support Request",
-    "email_greeting": "Hello VectorFi Support Team,",
-    "email_body": "I need help with the VectorFi app. Please provide assistance with my issue.",
+    "email_subject": "Hang Loose Support Request",
+    "email_greeting": "Hello Hang Loose Support Team,",
+    "email_body": "I need help with the Hang Loose app. Please provide assistance with my issue.",
     "email_issue_description": "Issue Description",
     "email_issue_placeholder": "Please describe your issue here",
     "email_device_info": "Device Information",
@@ -444,18 +444,18 @@
     "email_device": "Device",
     "email_thanks": "Thank you for your help!",
     "email_best_regards": "Best regards",
-    "email_user": "VectorFi User",
+    "email_user": "Hang Loose User",
     "share_error": "Unable to share the app. Please try again later.",
     "sharing_unavailable": "Sharing Unavailable",
     "sharing_unavailable_message": "Sharing is not available on this device. You can copy the link manually: https://vectorfi.ai/",
-    "share_title": "VectorFi - Take Control of Your Finances",
-    "share_message": "Check out VectorFi - the simple app for tracking expenses and staying on budget!",
+    "share_title": "Hang Loose - Take Control of Your Finances",
+    "share_message": "Check out Hang Loose - the simple app for tracking expenses and staying on budget!",
     "share_download": "Download now and start your financial journey",
-    "share_simple": "Check out VectorFi - the smart finance app!",
+    "share_simple": "Check out Hang Loose - the smart finance app!",
     "rating_not_available": "Rating Not Available",
     "rating_not_available_message": "App rating is not available at this time. Please try again later.",
     "thank_you": "Thank You!",
-    "thank_you_message": "Thank you for taking the time to rate VectorFi! Your feedback helps us improve the app.",
+    "thank_you_message": "Thank you for taking the time to rate Hang Loose! Your feedback helps us improve the app.",
     "rating_error": "Unable to open app rating. Please try again later."
   },
   "home": {

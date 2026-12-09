@@ -79,7 +79,7 @@ export const useExportData = () => {
       const today = new Date();
       const file = new File(
         Paths.cache,
-        `VectorFi-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(
+        `HangLoose-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(
           today.getDate()
         )}.xlsx`
       );

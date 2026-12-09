@@ -1,4 +1,4 @@
-# App Store Submission Checklist - VectorFi
+# App Store Submission Checklist - Hang Loose
 
 ## ✅ Pre-Submission Checklist
 
@@ -43,7 +43,7 @@
 Provide this summary when uploading:
 
 ```
-VectorFi uses AES encryption via react-native-crypto-js library to protect user financial data.
+Hang Loose uses AES encryption via react-native-crypto-js library to protect user financial data.
 The app encrypts sensitive financial information including transactions, assets, debts, goals,
 and budget settings. Encryption is user-configurable and keys are stored locally on device.
 This implementation ensures user privacy and data security for financial information.

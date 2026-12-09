@@ -32,7 +32,7 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const appVersion = Constants.expoConfig?.version || "1.0.0";
   const buildNumber = Constants.expoConfig?.ios?.buildNumber || "1";
-  const appName = Constants.expoConfig?.name || "VectorFi";
+  const appName = Constants.expoConfig?.name || "Hang Loose";
 
   // Ensure language is loaded when component mounts
   useEffect(() => {
@@ -141,7 +141,7 @@ ${user?.displayName || t("about.email_user")}`,
 ${t("about.share_download")}:
 https://vectorfi.ai/
 
-#VectorFi #Finance #Budgeting #Investing`,
+#HangLoose #Finance #Budgeting #Investing`,
         url: "https://vectorfi.ai/",
       };
 

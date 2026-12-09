@@ -50,7 +50,7 @@
     "app_tagline": "Prenez le contrôle de vos finances",
     "by_continuing": "En continuant, vous acceptez nos",
     "creating_account": "Création du Compte...",
-    "join_vectorfi": "Rejoignez VectorFi pour commencer à suivre vos finances"
+    "join_vectorfi": "Rejoignez Hang Loose pour commencer à suivre vos finances"
   },
   "navigation": {
     "budget": "Budget",
@@ -385,11 +385,11 @@
   },
   "about": {
     "title": "À propos",
-    "subtitle": "En savoir plus sur VectorFi",
+    "subtitle": "En savoir plus sur Hang Loose",
     "app_tagline": "Prenez le contrôle de votre avenir financier",
     "version": "Version",
-    "about_vectorfi": "À propos de VectorFi",
-    "description_1": "VectorFi est une app de budget simple : ajoutez vos revenus, suivez vos dépenses et sachez toujours ce qu’il vous reste à dépenser.",
+    "about_vectorfi": "À propos de Hang Loose",
+    "description_1": "Hang Loose est une app de budget simple : ajoutez vos revenus, suivez vos dépenses et sachez toujours ce qu’il vous reste à dépenser.",
     "description_2": "Construit avec une technologie moderne et la sécurité à l'esprit, nous priorisons la confidentialité de vos données financières tout en fournissant des outils puissants pour réaliser vos rêves financiers.",
     "key_features": "Fonctionnalités Clés",
     "feature_expense_tracking": "Suivi des Dépenses et Revenus",
@@ -415,9 +415,9 @@
     "email_sent": "Email Envoyé",
     "email_sent_message": "Merci de nous avoir contactés. Nous vous répondrons dès que possible.",
     "email_composer_error": "Impossible d'ouvrir le composeur d'email. Veuillez réessayer ou nous contacter par d'autres moyens.",
-    "email_subject": "Demande de Support VectorFi",
-    "email_greeting": "Bonjour Équipe Support VectorFi,",
-    "email_body": "J'ai besoin d'aide avec l'app VectorFi. Veuillez fournir une assistance pour mon problème.",
+    "email_subject": "Demande de Support Hang Loose",
+    "email_greeting": "Bonjour Équipe Support Hang Loose,",
+    "email_body": "J'ai besoin d'aide avec l'app Hang Loose. Veuillez fournir une assistance pour mon problème.",
     "email_issue_description": "Description du Problème",
     "email_issue_placeholder": "Veuillez décrire votre problème ici",
     "email_device_info": "Informations sur l'Appareil",
@@ -426,23 +426,23 @@
     "email_device": "Appareil",
     "email_thanks": "Merci pour votre aide !",
     "email_best_regards": "Cordialement",
-    "email_user": "Utilisateur VectorFi",
+    "email_user": "Utilisateur Hang Loose",
     "share_error": "Impossible de partager l'app. Veuillez réessayer plus tard.",
     "sharing_unavailable": "Partage Non Disponible",
     "sharing_unavailable_message": "Le partage n'est pas disponible sur cet appareil. Vous pouvez copier le lien manuellement : https://vectorfi.ai/",
-    "share_title": "VectorFi - Prenez le Contrôle de vos Finances",
-    "share_message": "Découvrez VectorFi, l’app toute simple pour suivre ses dépenses et tenir son budget !",
+    "share_title": "Hang Loose - Prenez le Contrôle de vos Finances",
+    "share_message": "Découvrez Hang Loose, l’app toute simple pour suivre ses dépenses et tenir son budget !",
     "share_download": "Téléchargez maintenant et commencez votre parcours financier",
-    "share_simple": "Découvrez VectorFi - l'app financière intelligente !",
+    "share_simple": "Découvrez Hang Loose - l'app financière intelligente !",
     "rating_not_available": "Note Non Disponible",
     "rating_not_available_message": "La note de l'app n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
     "thank_you": "Merci !",
-    "thank_you_message": "Merci d'avoir pris le temps de noter VectorFi ! Vos commentaires nous aident à améliorer l'app.",
+    "thank_you_message": "Merci d'avoir pris le temps de noter Hang Loose ! Vos commentaires nous aident à améliorer l'app.",
     "rating_error": "Impossible d'ouvrir la note de l'app. Veuillez réessayer plus tard."
   },
   "intro": {
     "slide1": {
-      "title": "Bienvenue sur VectorFi",
+      "title": "Bienvenue sur Hang Loose",
       "text": "La façon la plus simple de voir où va votre argent. Ajoutez vos revenus, suivez vos dépenses et sachez ce qu’il vous reste."
     },
     "slide4": {
@@ -451,7 +451,7 @@
     },
     "slide5": {
       "title": "Dites-le simplement",
-      "text": "Écrivez « café 4,50 » ou photographiez un reçu. VectorFi s’occupe du reste."
+      "text": "Écrivez « café 4,50 » ou photographiez un reçu. Hang Loose s’occupe du reste."
     },
     "slide6": {
       "title": "Votre Sécurité en Premier",
