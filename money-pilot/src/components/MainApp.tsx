@@ -458,10 +458,15 @@ const WidgetLinks: React.FC = () => {
       if (path === "quick-add") {
         navigation.navigate(
           "QuickAdd",
-          query.includes("camera=1") ? { start: "camera" } : undefined
+          query.includes("camera=1")
+            ? { start: "camera", instant: true }
+            : { instant: true }
         );
       } else if (path === "add-expense") {
-        navigation.navigate("AddTransaction", { type: "expense" });
+        navigation.navigate("AddTransaction", {
+          type: "expense",
+          instant: true,
+        });
       }
     };
     if (!openedWithLinkHandled) {
@@ -492,8 +497,14 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
       {/* Data entry slides up as a sheet over the current tab. */}
       <Stack.Group
-        screenOptions={({ navigation }) => ({
+        screenOptions={({ navigation, route }) => ({
           presentation: "modal",
+          // Opened from the widget: already there when the app appears,
+          // with no slide up to wait for.
+          animation: (route.params as { instant?: boolean } | undefined)
+            ?.instant
+            ? "none"
+            : undefined,
           // A sheet keeps its title: it is what says "expense" or "income".
           headerTitle: undefined,
           headerLeft: IS_IOS

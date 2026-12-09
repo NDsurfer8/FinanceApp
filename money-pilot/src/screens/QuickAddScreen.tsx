@@ -241,13 +241,26 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   };
 
   // Opened from the widget's camera button: go straight to the camera.
+  // Not before this sheet has finished arriving, though: iOS closes a
+  // camera that is put up while the sheet under it is still being shown.
   const startedWith = useRef(false);
   useEffect(() => {
-    if (startedWith.current || route.params?.start !== "camera" || !user?.uid) {
-      return;
-    }
-    startedWith.current = true;
-    scan("camera");
+    if (route.params?.start !== "camera" || !user?.uid) return;
+    const start = () => {
+      if (startedWith.current) return;
+      startedWith.current = true;
+      scan("camera");
+    };
+    const arrived = navigation.addListener("transitionEnd", (event: any) => {
+      // A moment more, so the sheet is fully settled.
+      if (!event.data?.closing) setTimeout(start, 250);
+    });
+    // In case the sheet was shown with no transition to wait for.
+    const fallback = setTimeout(start, 1200);
+    return () => {
+      arrived();
+      clearTimeout(fallback);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
