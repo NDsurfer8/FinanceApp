@@ -16,6 +16,7 @@ import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
 import { spendableToday } from "../services/monthSummary";
 import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
+import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
@@ -251,6 +252,19 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     return spendableToday(income, expenses, left, now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
+
+  // The home-screen widget shows the same number, from the same figures.
+  const widgetMonth = useMemo(() => {
+    const now = new Date();
+    const isCurrentMonth =
+      selectedMonth.getFullYear() === now.getFullYear() &&
+      selectedMonth.getMonth() === now.getMonth();
+    return isCurrentMonth
+      ? { income, expenses, left, hasIncome: totalIncome > 0 }
+      : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
+  useTodayWidget(widgetMonth, String(todayKey));
 
   // Income of the current month that is still to come (a paycheck later
   // this month). It is listed, but not counted as money in until its day.

@@ -650,5 +650,11 @@
     "failed": "Un problème est survenu. Vérifiez votre connexion et réessayez.",
     "reset_blocked": "Vous êtes sur un budget partagé. Quittez-le d’abord pour réinitialiser le vôtre.",
     "ended": "Votre partenaire a arrêté de partager son budget : vous êtes de retour sur le vôtre."
+  },
+  "widget": {
+    "app_name": "Hang Loose",
+    "caption": "À dépenser aujourd’hui",
+    "open_app": "Ouvrez l’app pour voir le montant du jour",
+    "add_income": "Ajoutez vos revenus pour commencer"
   }
 }

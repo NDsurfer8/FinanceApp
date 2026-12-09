@@ -650,5 +650,11 @@
     "failed": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut.",
     "reset_blocked": "Du bist in einem geteilten Budget. Verlasse es zuerst, um dein eigenes zurückzusetzen.",
     "ended": "Dein Partner teilt sein Budget nicht mehr, du bist wieder in deinem eigenen."
+  },
+  "widget": {
+    "app_name": "Hang Loose",
+    "caption": "Heute noch verfügbar",
+    "open_app": "Öffne die App für den heutigen Betrag",
+    "add_income": "Füge deine Einnahmen hinzu, um zu starten"
   }
 }

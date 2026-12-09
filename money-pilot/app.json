@@ -69,7 +69,26 @@
         }
       ],
       "expo-sharing",
-      "expo-widgets"
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.ndsurf888.vectorfii",
+          "widgets": [
+            {
+              "name": "TodayWidget",
+              "displayName": "Left to spend today",
+              "description": "What you can safely spend today.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "widgets/TodayWidget.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "firebase": {

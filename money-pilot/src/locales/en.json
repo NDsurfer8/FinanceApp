@@ -650,5 +650,11 @@
     "failed": "Something went wrong. Check your connection and try again.",
     "reset_blocked": "You’re on a shared budget. Leave it first to reset your own.",
     "ended": "Your partner stopped sharing their budget, so you’re back on your own."
+  },
+  "widget": {
+    "app_name": "Hang Loose",
+    "caption": "Left to spend today",
+    "open_app": "Open the app to see today’s number",
+    "add_income": "Add your income to get started"
   }
 }

@@ -650,5 +650,11 @@
     "failed": "Algo deu errado. Verifique sua conexão e tente de novo.",
     "reset_blocked": "Você está em um orçamento compartilhado. Saia dele primeiro para redefinir o seu.",
     "ended": "Seu parceiro(a) parou de compartilhar o orçamento, então você voltou ao seu."
+  },
+  "widget": {
+    "app_name": "Hang Loose",
+    "caption": "Para gastar hoje",
+    "open_app": "Abra o app para ver o valor de hoje",
+    "add_income": "Adicione sua renda para começar"
   }
 }

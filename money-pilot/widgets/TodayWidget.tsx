@@ -1,0 +1,77 @@
+// The home-screen widget: what is left to spend today.
+//
+// This function runs inside the widget, apart from the app, so it can use
+// only what it is given: its props and the SwiftUI pieces imported here.
+// The app fills it in ahead of time, one entry per day (see
+// src/hooks/useTodayWidget.ts), so the number is right each morning even
+// when the app has not been opened.
+import { Spacer, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  containerBackground,
+  font,
+  foregroundStyle,
+  minimumScaleFactor,
+} from "@expo/ui/swift-ui/modifiers";
+import { createWidget, type WidgetEnvironment } from "expo-widgets";
+
+export type TodayWidgetProps = {
+  /** The amount, already formatted ("$42.50"). Empty when there is none. */
+  amount: string;
+  /** The small line above it ("Left to spend today"). */
+  caption: string;
+  /** A line shown instead of an amount ("Open Hang Loose to update"). */
+  note: string;
+  /** The card colour, following the app's colour theme. */
+  background: string;
+};
+
+const TodayWidget = (
+  props: TodayWidgetProps,
+  _environment: WidgetEnvironment
+) => {
+  "widget";
+  return (
+    <VStack
+      alignment="leading"
+      spacing={2}
+      modifiers={[containerBackground(props.background, "widget")]}
+    >
+      <Text
+        modifiers={[
+          font({ size: 13, weight: "semibold", design: "rounded" }),
+          foregroundStyle("#ffffff"),
+        ]}
+      >
+        {props.caption}
+      </Text>
+      <Spacer />
+      {props.amount ? (
+        <Text
+          modifiers={[
+            font({ size: 34, weight: "heavy", design: "rounded" }),
+            foregroundStyle("#ffffff"),
+            minimumScaleFactor(0.5),
+          ]}
+        >
+          {props.amount}
+        </Text>
+      ) : (
+        <Text
+          modifiers={[
+            font({ size: 15, weight: "medium", design: "rounded" }),
+            foregroundStyle("#ffffff"),
+          ]}
+        >
+          {props.note}
+        </Text>
+      )}
+    </VStack>
+  );
+};
+
+export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidget, {
+  amount: "",
+  caption: "Hang Loose",
+  note: "Open the app to see today’s number",
+  background: "#0e8d6b",
+});
