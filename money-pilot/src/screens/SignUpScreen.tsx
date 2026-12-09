@@ -9,6 +9,8 @@ interface SignUpScreenProps {
   closeIcon?: "close" | "chevron-back";
   /** Shown under the heading in place of the usual line. */
   note?: string;
+  /** Shown in place of the usual heading. */
+  heading?: string;
 }
 
 export const SignUpScreen: React.FC<SignUpScreenProps> = ({
@@ -17,6 +19,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
   onSignIn,
   closeIcon = "chevron-back",
   note,
+  heading,
 }) => (
   <AuthForm
     mode="signup"
@@ -24,5 +27,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
     onClose={onBackToLogin}
     closeIcon={closeIcon}
     note={note}
+    heading={heading}
   />
 );

@@ -650,7 +650,8 @@
     "failed": "Un problème est survenu. Vérifiez votre connexion et réessayez.",
     "reset_blocked": "Vous êtes sur un budget partagé. Quittez-le d’abord pour réinitialiser le vôtre.",
     "ended": "Votre partenaire a arrêté de partager son budget : vous êtes de retour sur le vôtre.",
-    "account_to_join": "Créez un compte pour rejoindre le budget partagé."
+    "account_to_join": "Créez d’abord un compte gratuit.",
+    "account_to_join_title": "Rejoindre le budget"
   },
   "widget": {
     "app_name": "Hang Loose",

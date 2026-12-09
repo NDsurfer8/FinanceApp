@@ -650,7 +650,8 @@
     "failed": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo.",
     "reset_blocked": "Estás en un presupuesto compartido. Sal de él primero para restablecer el tuyo.",
     "ended": "Tu pareja dejó de compartir su presupuesto, así que has vuelto al tuyo.",
-    "account_to_join": "Crea una cuenta para unirte al presupuesto compartido."
+    "account_to_join": "Primero crea una cuenta gratis.",
+    "account_to_join_title": "Únete al presupuesto"
   },
   "widget": {
     "app_name": "Hang Loose",

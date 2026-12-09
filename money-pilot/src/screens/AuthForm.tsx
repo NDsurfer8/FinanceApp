@@ -38,6 +38,8 @@ interface AuthFormProps {
   onGuest?: () => void;
   /** Why the person is being asked, shown in place of the usual line. */
   note?: string;
+  /** What they are on their way to, shown in place of the usual heading. */
+  heading?: string;
 }
 
 /**
@@ -57,6 +59,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   closeIcon = "close",
   onGuest,
   note,
+  heading,
 }) => {
   const { colors, isDark } = useTheme();
   const { t } = useTranslation();
@@ -198,7 +201,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             contentFit="contain"
           />
           <Text style={styles.title}>
-            {creating ? t("guest.create_account") : t("auth.welcome_title")}
+            {heading ||
+              (creating ? t("guest.create_account") : t("auth.welcome_title"))}
           </Text>
           <Text style={styles.subtitle}>
             {note ||

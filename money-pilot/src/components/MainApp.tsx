@@ -464,6 +464,11 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <SignUpScreen
               // Reached from "Join" on the sharing screen: say why an
               // account is needed, and return there so the join carries on.
+              heading={
+                (route.params as any)?.reason === "join"
+                  ? t("share.account_to_join_title")
+                  : undefined
+              }
               note={
                 (route.params as any)?.reason === "join"
                   ? t("share.account_to_join")

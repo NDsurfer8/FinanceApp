@@ -650,7 +650,8 @@
     "failed": "Something went wrong. Check your connection and try again.",
     "reset_blocked": "You’re on a shared budget. Leave it first to reset your own.",
     "ended": "Your partner stopped sharing their budget, so you’re back on your own.",
-    "account_to_join": "Please create an account to join the shared budget."
+    "account_to_join": "Create a free account first.",
+    "account_to_join_title": "Join the budget"
   },
   "widget": {
     "app_name": "Hang Loose",
