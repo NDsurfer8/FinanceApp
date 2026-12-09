@@ -548,7 +548,8 @@
     "search_found": "Gefunden: {{number}}",
     "search_none": "Nichts gefunden",
     "short_until": "Fehlt bis {{date}}",
-    "after_date": "Ab {{date}}"
+    "after_date": "Ab {{date}}",
+    "expected_total": "Noch erwartet"
   },
   "quick": {
     "title": "Schnell hinzufügen",

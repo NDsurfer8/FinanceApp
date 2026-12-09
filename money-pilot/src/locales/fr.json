@@ -548,7 +548,8 @@
     "search_found": "Trouvés : {{number}}",
     "search_none": "Aucun résultat",
     "short_until": "Manque jusqu’au {{date}}",
-    "after_date": "Après le {{date}}"
+    "after_date": "Après le {{date}}",
+    "expected_total": "À venir"
   },
   "quick": {
     "title": "Ajout rapide",

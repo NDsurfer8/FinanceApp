@@ -548,7 +548,8 @@
     "search_found": "見つかった件数：{{number}}",
     "search_none": "見つかりません",
     "short_until": "{{date}} まで不足",
-    "after_date": "{{date}} 以降"
+    "after_date": "{{date}} 以降",
+    "expected_total": "これから入る分"
   },
   "quick": {
     "title": "クイック追加",

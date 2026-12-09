@@ -595,11 +595,29 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   ? transaction.category
                   : undefined
               }
-              isLast={index === income.length - 1}
+              isLast={
+                index === income.length - 1 && expectedIncome.length === 0
+              }
               onDelete={() => deleteTransaction(transaction)}
               onPress={() => editTransaction(transaction)}
             />
           ))
+        )}
+        {/* The header counts only what has arrived; this is the rest. */}
+        {expectedIncome.length > 0 && (
+          <View style={styles.expected}>
+            <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+            <Text style={styles.expectedLabel}>{t("home.expected_total")}</Text>
+            <Text style={styles.expectedAmount}>
+              +
+              {formatCurrency(
+                expectedIncome.reduce(
+                  (total, tx) => total + (Number(tx.amount) || 0),
+                  0
+                )
+              )}
+            </Text>
+          </View>
         )}
       </Card>
 
@@ -854,6 +872,24 @@ const makeStyles = (colors: ThemeColors) =>
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
+    },
+    expected: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 14,
+    },
+    expectedLabel: {
+      flex: 1,
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+    expectedAmount: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: colors.textSecondary,
+      fontVariant: ["tabular-nums"],
     },
     sectionTotal: {
       fontSize: 15,

@@ -548,7 +548,8 @@
     "search_found": "النتائج: {{number}}",
     "search_none": "لم يتم العثور على شيء",
     "short_until": "عجز حتى {{date}}",
-    "after_date": "بعد {{date}}"
+    "after_date": "بعد {{date}}",
+    "expected_total": "لم يصل بعد"
   },
   "quick": {
     "title": "إضافة سريعة",

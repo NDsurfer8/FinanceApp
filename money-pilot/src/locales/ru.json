@@ -548,7 +548,8 @@
     "search_found": "Найдено: {{number}}",
     "search_none": "Ничего не найдено",
     "short_until": "Не хватает до {{date}}",
-    "after_date": "После {{date}}"
+    "after_date": "После {{date}}",
+    "expected_total": "Ещё ожидается"
   },
   "quick": {
     "title": "Быстрое добавление",
