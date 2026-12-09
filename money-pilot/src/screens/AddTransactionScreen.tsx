@@ -31,6 +31,7 @@ import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import {
   continuesPast,
   editedFrom,
+  editedFromPayment,
   periodDays,
   slotKeyOf,
   stoppedAfter,
@@ -421,8 +422,68 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // Update in database
           await updateTransaction(updatedTransaction);
 
+          // A payment of a repeating item (a ticked bill, a paycheck that
+          // arrived) was changed. The change is saved on this one; ask
+          // whether the ones after it should follow.
+          const series = updatedTransaction.recurringTransactionId
+            ? findTemplate(updatedTransaction)
+            : undefined;
+          const changes: {
+            name?: string;
+            amount?: number;
+            category?: string;
+          } = {};
+          if (updatedTransaction.description !== transaction.description) {
+            changes.name = updatedTransaction.description;
+          }
+          if (
+            Math.abs(
+              updatedTransaction.amount - (Number(transaction.amount) || 0)
+            ) >= 0.005
+          ) {
+            changes.amount = updatedTransaction.amount;
+          }
+          if (updatedTransaction.category !== transaction.category) {
+            changes.category = updatedTransaction.category;
+          }
+
           successFeedback();
-          navigation.goBack();
+          if (
+            series &&
+            Object.keys(changes).length > 0 &&
+            continuesPast(series, transaction)
+          ) {
+            const byDays = periodDays(series) > 0;
+            Alert.alert(
+              updatedTransaction.description,
+              t("home.change_later_question"),
+              [
+                {
+                  text: byDays
+                    ? t("home.delete_this_one")
+                    : t("home.delete_this_month"),
+                  onPress: () => navigation.goBack(),
+                },
+                {
+                  text: byDays
+                    ? t("home.delete_later")
+                    : t("home.delete_future"),
+                  onPress: () => {
+                    saveTemplate(
+                      editedFromPayment(series, transaction, changes)
+                    ).catch((error) => {
+                      console.error("Error updating series:", error);
+                      Alert.alert(t("common.error"), t("errors.server_error"));
+                    });
+                    navigation.goBack();
+                  },
+                },
+              ],
+              { cancelable: false }
+            );
+          } else {
+            navigation.goBack();
+          }
         }
       } else if (formData.isRecurring) {
         // Use business service to create new recurring transaction

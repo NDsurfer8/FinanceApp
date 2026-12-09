@@ -489,6 +489,7 @@
     "stop_repeating_message_one": "これ以降はなくなります。これと以前の分は残ります。",
     "until_date": "{{date}} まで",
     "expected_on": "{{date}} に入金予定 · まだ含めていません",
+    "change_later_question": "これ以降も変更しますか？",
     "pay_not_counted": "{{name}} {{amount}} は {{date}} に入ります。それまでは計算に含めません。",
     "money_in": "収入",
     "bills": "固定費",

@@ -397,6 +397,28 @@ export const editedFrom = (
   };
 };
 
+/**
+ * For a change made on a saved payment of a series (a ticked bill, a
+ * paycheck that arrived): carries the fields that were changed over to the
+ * series from that occurrence on. The payment itself is saved separately.
+ */
+export const editedFromPayment = (
+  template: any,
+  entry: any,
+  changes: Partial<Values>
+) => {
+  const date = new Date(entry.date);
+  const shown = valuesIn(template, slotKeyOf(template, entry));
+  return editedFrom(
+    template,
+    date.getFullYear(),
+    date.getMonth(),
+    { ...shown, ...changes, type: template.type },
+    false,
+    entry.occurrenceKey
+  );
+};
+
 const words = (value: string | undefined) =>
   (value || "")
     .toLowerCase()

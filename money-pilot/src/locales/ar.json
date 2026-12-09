@@ -489,6 +489,7 @@
     "stop_repeating_message_one": "لن يكون هناك المزيد بعد هذا. هذا وما قبله يبقى كما هو.",
     "until_date": "حتى {{date}}",
     "expected_on": "متوقع في {{date}} · لم يُحتسب بعد",
+    "change_later_question": "هل تريد تغيير ما بعده أيضًا؟",
     "pay_not_counted": "{{name}} {{amount}} يصل في {{date}}. لا يُحتسب حتى ذلك الحين.",
     "money_in": "الدخل",
     "bills": "الفواتير",

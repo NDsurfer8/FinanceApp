@@ -489,6 +489,7 @@
     "stop_repeating_message_one": "No habrá más después de este. Este y los anteriores se conservan.",
     "until_date": "Hasta el {{date}}",
     "expected_on": "Se espera el {{date}} · aún no se cuenta",
+    "change_later_question": "¿Deben cambiar también los siguientes?",
     "pay_not_counted": "{{name}} {{amount}} llega el {{date}}. No se cuenta hasta entonces.",
     "money_in": "Ingresos",
     "bills": "Facturas",

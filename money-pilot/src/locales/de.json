@@ -489,6 +489,7 @@
     "stop_repeating_message_one": "Danach kommt keiner mehr. Dieser und frühere bleiben erhalten.",
     "until_date": "Bis {{date}}",
     "expected_on": "Erwartet am {{date}} · noch nicht mitgezählt",
+    "change_later_question": "Sollen die späteren auch geändert werden?",
     "pay_not_counted": "{{name}} {{amount}} kommt am {{date}}. Wird bis dahin nicht mitgezählt.",
     "money_in": "Einnahmen",
     "bills": "Fixkosten",

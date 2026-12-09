@@ -489,6 +489,7 @@
     "stop_repeating_message_one": "这一笔之后将不再出现。这一笔及之前的会保留。",
     "until_date": "到 {{date}} 为止",
     "expected_on": "预计 {{date}} 到账 · 暂不计入",
+    "change_later_question": "之后的也要一起更改吗？",
     "pay_not_counted": "{{name}} {{amount}} 将于 {{date}} 到账，到账前不计入。",
     "money_in": "收入",
     "bills": "账单",
