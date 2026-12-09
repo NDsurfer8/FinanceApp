@@ -384,7 +384,13 @@ export const signUp = async (
       displayName: user.displayName || displayName,
     };
   } catch (error) {
-    console.error("Firebase auth error:", error);
+    // An address that already has an account is an expected answer, not a
+    // fault: the sign-in screen uses it to sign the person in instead.
+    const expected = [
+      "auth/email-already-in-use",
+      "auth/credential-already-in-use",
+    ].includes((error as any)?.code);
+    if (!expected) console.error("Firebase auth error:", error);
     const authError = error as AuthError;
 
     // Handle specific error cases with better messages
