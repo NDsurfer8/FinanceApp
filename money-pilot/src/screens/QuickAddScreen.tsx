@@ -22,9 +22,13 @@ import { useData } from "../contexts/DataContext";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import {
   getUserBudgetCategories,
+  removeTransaction,
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
+import { spendableToday, toCents } from "../services/monthSummary";
+import { useMonthData } from "../hooks/useMonthData";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { billReminderService } from "../services/billReminders";
@@ -86,7 +90,8 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
-  const { getCurrencySymbol, selectedCurrency } = useCurrency();
+  const { getCurrencySymbol, selectedCurrency, formatCurrency } =
+    useCurrency();
   const {
     recurringTransactions,
     getTransactions,
@@ -202,7 +207,27 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       await recordQuickAddUse(user.uid);
       setFreeLeft((left) => (left === null ? left : Math.max(0, left - 1)));
       tapFeedback();
-      setItems(found.map((item) => ({ ...item, amountText: String(item.amount) })));
+      const list = found.map((item) => ({
+        ...item,
+        amountText: String(item.amount),
+      }));
+      // "credit" or "debit" in what was typed or said decides how it was
+      // paid; otherwise it is whichever was used last.
+      const said = paymentFromWords(input.text);
+      if (said) choosePaidWith(said);
+      setItems(list);
+      // One clear entry needs no review: save it and say what it did to
+      // today. Anything uncertain, repeating or plural is shown first.
+      const only = list[0];
+      if (
+        list.length === 1 &&
+        only.repeats === "none" &&
+        !only.estimated &&
+        only.amount > 0
+      ) {
+        await save(list, said ?? paidWith);
+        return;
+      }
       setPhase("review");
     } catch (error) {
       console.error("Quick add failed:", error);
@@ -264,14 +289,94 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
-  // One answer for the whole list: how these expenses were paid.
+  // One answer for the whole list: how these expenses were paid. It starts
+  // as whichever was used last.
   const [paidWith, setPaidWith] = useState<"debit" | "credit">("debit");
+  useEffect(() => {
+    AsyncStorage.getItem("quick_add_paid_with")
+      .then((saved) => {
+        if (saved === "credit" || saved === "debit") setPaidWith(saved);
+      })
+      .catch(() => {});
+  }, []);
+  const choosePaidWith = (next: "debit" | "credit") => {
+    setPaidWith(next);
+    AsyncStorage.setItem("quick_add_paid_with", next).catch(() => {});
+  };
+  // The word itself, in English or in the app's language.
+  const paymentFromWords = (words?: string): "debit" | "credit" | null => {
+    const said = (words || "").toLowerCase();
+    if (!said) return null;
+    const has = (word: string) => !!word && said.includes(word.toLowerCase());
+    if (has("credit") || has(t("home.credit"))) return "credit";
+    if (has("debit") || has(t("home.debit"))) return "debit";
+    return null;
+  };
 
-  const save = async () => {
-    if (!user?.uid || saving || items.length === 0) return;
+  // This month as it stands before saving, for "left today" afterwards.
+  const thisMonth = useMemo(() => new Date(), []);
+  const monthNow = useMonthData(thisMonth);
+  const { goal } = useSavingsGoal();
+
+  // After one entry is saved: what it was, what it did to today, and Undo.
+  const tellSaved = (entry: any, pay: "debit" | "credit") => {
+    const uid = user?.uid;
+    if (!uid) return;
+    const now = new Date();
+    const when = new Date(entry.date);
+    const countsToday =
+      entry.type === "expense" &&
+      !entry.recurringTransactionId &&
+      when.getFullYear() === now.getFullYear() &&
+      when.getMonth() === now.getMonth() &&
+      when.getDate() === now.getDate();
+    const setAside = goal > 0 && monthNow.totalIncome > 0 ? goal : 0;
+    const left = toCents(
+      monthNow.totalIncome - monthNow.totalExpenses - setAside
+    );
+    const before = countsToday
+      ? spendableToday(monthNow.income, monthNow.expenses, left, now)
+      : null;
+    const values = {
+      name: entry.description || entry.category,
+      amount: formatCurrency(entry.amount),
+    };
+    const after = before ? toCents(before.left - entry.amount) : 0;
+    const said = !before
+      ? t("quick.saved", values)
+      : after >= 0
+      ? t("quick.saved_left", { ...values, left: formatCurrency(after) })
+      : t("quick.saved_over", { ...values, over: formatCurrency(-after) });
+    showToast({
+      message:
+        entry.type === "expense" && pay === "credit"
+          ? `${said} · ${t("home.credit")}`
+          : said,
+      actionLabel: t("common.undo"),
+      onAction: async () => {
+        try {
+          updateTransactionsOptimistically((current) =>
+            current.filter((item) => item.id !== entry.id)
+          );
+          await removeTransaction(uid, entry.id);
+          await refreshTransactions();
+        } catch (error) {
+          console.error("Error undoing quick add:", error);
+          warningFeedback();
+          refreshTransactions().catch(() => {});
+        }
+      },
+    });
+  };
+
+  const save = async (
+    source: ReviewItem[] = items,
+    pay: "debit" | "credit" = paidWith
+  ) => {
+    if (!user?.uid || saving || source.length === 0) return;
 
     // Amounts can be edited on the review list; use what is typed there.
-    const entries = items.map((item) => ({
+    const entries = source.map((item) => ({
       ...item,
       amount: parseFloat(item.amountText.replace(",", ".")),
     }));
@@ -359,7 +464,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             createdAt: Date.now(),
             updatedAt: Date.now(),
             isManual: true,
-            ...(item.type === "expense" ? { paymentType: paidWith } : {}),
+            ...(item.type === "expense" ? { paymentType: pay } : {}),
             ...(item.calories ? { calories: item.calories } : {}),
           };
           const id = await saveTransaction(transaction);
@@ -372,7 +477,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
         }
         // Saved: take it off the review list, so that if a later item fails
         // and Save is pressed again, this one is not saved a second time.
-        const done = items[index];
+        const done = source[index];
         setItems((current) => current.filter((entry) => entry !== done));
       }
 
@@ -403,7 +508,9 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
       successFeedback();
       navigation.goBack();
-      if (settled.length > 0) {
+      if (added.length === 1 && entries.length === 1) {
+        tellSaved(added[0], pay);
+      } else if (settled.length > 0) {
         showToast({
           message: t("home.marked_paid", { name: settled.join(", ") }),
         });
@@ -412,6 +519,8 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       console.error("Error saving quick add:", error);
       warningFeedback();
       setProblem("failed");
+      // Show what is left to save (an entry saved without review included).
+      setPhase("review");
       // Whatever was saved before the failure is already in the database.
       refreshTransactions().catch(() => {});
       setSaving(false);
@@ -651,7 +760,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
                       onPress={() => {
                         if (active) return;
                         tapFeedback();
-                        setPaidWith(option);
+                        choosePaidWith(option);
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
@@ -683,7 +792,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
           <PressableScale
             haptic
             disabled={saving}
-            onPress={save}
+            onPress={() => save()}
             style={[styles.primary, { opacity: saving ? 0.6 : 1 }]}
           >
             <Ionicons name="checkmark" size={20} color={colors.buttonText} />

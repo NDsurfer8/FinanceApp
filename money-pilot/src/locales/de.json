@@ -573,7 +573,10 @@
     "repeats_monthly": "Monatlich",
     "estimated": "Geschätzter Preis",
     "estimate_note": "Geschätzte Preise sind nur eine Annäherung. Tippe auf einen Betrag, um ihn zu korrigieren.",
-    "free_left": "Kostenlose Schnelleinträge in diesem Monat übrig: {{count}}"
+    "free_left": "Kostenlose Schnelleinträge in diesem Monat übrig: {{count}}",
+    "saved": "{{name}} {{amount}} gespeichert",
+    "saved_left": "{{name}} {{amount}} · heute noch {{left}}",
+    "saved_over": "{{name}} {{amount}} · heute {{over}} drüber"
   },
   "guest": {
     "continue_without": "Ohne Konto fortfahren",

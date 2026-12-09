@@ -573,7 +573,10 @@
     "repeats_monthly": "Chaque mois",
     "estimated": "Prix estimé",
     "estimate_note": "Les prix estimés sont approximatifs. Touchez un montant pour le corriger.",
-    "free_left": "Ajouts rapides gratuits restants ce mois-ci : {{count}}"
+    "free_left": "Ajouts rapides gratuits restants ce mois-ci : {{count}}",
+    "saved": "{{name}} {{amount}} enregistré",
+    "saved_left": "{{name}} {{amount}} · reste {{left}} aujourd’hui",
+    "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui"
   },
   "guest": {
     "continue_without": "Continuer sans compte",

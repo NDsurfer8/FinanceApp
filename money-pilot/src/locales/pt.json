@@ -573,7 +573,10 @@
     "repeats_monthly": "Mensal",
     "estimated": "Preço estimado",
     "estimate_note": "Preços estimados são aproximados. Toque em um valor para corrigir.",
-    "free_left": "Adições rápidas grátis restantes neste mês: {{count}}"
+    "free_left": "Adições rápidas grátis restantes neste mês: {{count}}",
+    "saved": "{{name}} {{amount}} salvo",
+    "saved_left": "{{name}} {{amount}} · restam {{left}} hoje",
+    "saved_over": "{{name}} {{amount}} · hoje passou em {{over}}"
   },
   "guest": {
     "continue_without": "Continuar sem conta",

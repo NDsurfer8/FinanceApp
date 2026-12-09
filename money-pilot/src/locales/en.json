@@ -573,7 +573,10 @@
     "repeats_monthly": "Monthly",
     "estimated": "Estimated price",
     "estimate_note": "Estimated prices are a best guess. Tap an amount to correct it.",
-    "free_left": "Free quick adds left this month: {{count}}"
+    "free_left": "Free quick adds left this month: {{count}}",
+    "saved": "{{name}} {{amount}} saved",
+    "saved_left": "{{name}} {{amount}} · {{left}} left today",
+    "saved_over": "{{name}} {{amount}} · over today by {{over}}"
   },
   "guest": {
     "continue_without": "Continue without an account",

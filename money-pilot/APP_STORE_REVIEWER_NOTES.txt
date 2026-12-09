@@ -34,7 +34,7 @@ Optional: open the bill and turn on Autopay. It then counts as paid on its due d
 4) Add an expense
 Tap the round + button at the bottom of the Budget screen. This opens Quick Add.
 Type: coffee 4.50 and gas 40
-Tap send, review the two entries, then tap "Add to budget".
+Tap send, review the two entries, then tap "Add to budget". On that review step, "Paid with" sets Debit or Credit for the expenses. A single clear entry (for example "lunch 12") skips the review: it is saved at once and a message at the bottom says what is left to spend today, with Undo.
 You can also tap "Enter manually" to add an expense with a plain form, or use the camera icon to photograph a receipt (asks for camera permission).
 
 5) See the result

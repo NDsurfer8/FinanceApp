@@ -573,7 +573,10 @@
     "repeats_monthly": "हर महीने",
     "estimated": "अनुमानित कीमत",
     "estimate_note": "अनुमानित कीमतें केवल अंदाज़ा हैं। सुधारने के लिए राशि पर टैप करें।",
-    "free_left": "इस महीने शेष मुफ़्त क्विक ऐड: {{count}}"
+    "free_left": "इस महीने शेष मुफ़्त क्विक ऐड: {{count}}",
+    "saved": "{{name}} {{amount}} सहेजा गया",
+    "saved_left": "{{name}} {{amount}} · आज {{left}} बचे",
+    "saved_over": "{{name}} {{amount}} · आज {{over}} ज़्यादा"
   },
   "guest": {
     "continue_without": "बिना खाते के जारी रखें",

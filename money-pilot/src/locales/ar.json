@@ -573,7 +573,10 @@
     "repeats_monthly": "شهريًا",
     "estimated": "سعر تقديري",
     "estimate_note": "الأسعار التقديرية تقريبية. اضغط على المبلغ لتصحيحه.",
-    "free_left": "الإضافات السريعة المجانية المتبقية هذا الشهر: {{count}}"
+    "free_left": "الإضافات السريعة المجانية المتبقية هذا الشهر: {{count}}",
+    "saved": "تم حفظ {{name}} {{amount}}",
+    "saved_left": "{{name}} {{amount}} · المتبقي اليوم {{left}}",
+    "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}"
   },
   "guest": {
     "continue_without": "المتابعة بدون حساب",

@@ -573,7 +573,10 @@
     "repeats_monthly": "毎月",
     "estimated": "推定価格",
     "estimate_note": "推定価格は目安です。金額をタップして修正できます。",
-    "free_left": "今月の無料クイック追加の残り：{{count}}"
+    "free_left": "今月の無料クイック追加の残り：{{count}}",
+    "saved": "{{name}} {{amount}} を保存しました",
+    "saved_left": "{{name}} {{amount}} · 今日の残り {{left}}",
+    "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過"
   },
   "guest": {
     "continue_without": "アカウントなしで続ける",
