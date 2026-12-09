@@ -550,7 +550,9 @@
     "short_until": "到 {{date}} 前短缺",
     "after_date": "{{date}} 之后",
     "expected_total": "待到账",
-    "none_left": "没有可花的钱了"
+    "none_left": "没有可花的钱了",
+    "show_month": "显示整个月",
+    "show_less": "收起"
   },
   "quick": {
     "title": "快速添加",

@@ -550,7 +550,9 @@
     "short_until": "عجز حتى {{date}}",
     "after_date": "بعد {{date}}",
     "expected_total": "لم يصل بعد",
-    "none_left": "لم يبقَ شيء للإنفاق"
+    "none_left": "لم يبقَ شيء للإنفاق",
+    "show_month": "عرض الشهر كاملًا",
+    "show_less": "عرض أقل"
   },
   "quick": {
     "title": "إضافة سريعة",

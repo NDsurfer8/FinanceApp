@@ -550,7 +550,9 @@
     "short_until": "Short until {{date}}",
     "after_date": "After {{date}}",
     "expected_total": "Still to come",
-    "none_left": "Nothing left to spend"
+    "none_left": "Nothing left to spend",
+    "show_month": "Show the whole month",
+    "show_less": "Show less"
   },
   "quick": {
     "title": "Quick add",

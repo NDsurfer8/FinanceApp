@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,6 +10,7 @@ import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
 import { useData } from "../contexts/DataContext";
 import { entriesToExport } from "../services/exportData";
+import { tapFeedback } from "../utils/feedback";
 import { categoryLabel } from "../utils/categories";
 import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
@@ -113,6 +114,13 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
     return groups;
   }, [expenses, t, i18n.language]);
+
+  // Only the latest day at first (today, when something was spent today);
+  // the rest of the month is one tap away. A new month starts folded again.
+  const [showAll, setShowAll] = useState(false);
+  const monthKey = `${selectedMonth.getFullYear()}-${selectedMonth.getMonth()}`;
+  useEffect(() => setShowAll(false), [monthKey]);
+  const shownDays = showAll ? days : days.slice(0, 1);
 
   const addExpense = () =>
     navigation.navigate("QuickAdd", {
@@ -218,7 +226,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
             <Text style={styles.emptyText}>{t("home.no_expenses_hint")}</Text>
           </PressableScale>
         ) : (
-          days.map((day) => (
+          shownDays.map((day) => (
             <View key={day.key}>
               <View style={styles.dayHeader}>
                 <Text style={styles.dayTitle} numberOfLines={1}>
@@ -267,6 +275,26 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               </Card>
             </View>
           ))
+        )}
+        {!needle && days.length > 1 && (
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              setShowAll((all) => !all);
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.more, pressed && { opacity: 0.5 }]}
+          >
+            <Text style={styles.moreText}>
+              {t(showAll ? "home.show_less" : "home.show_month")}
+            </Text>
+            <Ionicons
+              name={showAll ? "chevron-up" : "chevron-down"}
+              size={16}
+              color={colors.primary}
+            />
+          </Pressable>
         )}
       </ScrollView>
 
@@ -347,6 +375,14 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 8,
       marginLeft: 6,
     },
+    more: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 12,
+    },
+    moreText: { fontSize: 15, fontWeight: "700", color: colors.primary },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 22,

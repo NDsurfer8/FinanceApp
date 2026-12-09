@@ -550,7 +550,9 @@
     "short_until": "{{date}} तक कमी",
     "after_date": "{{date}} के बाद",
     "expected_total": "अभी आना बाकी",
-    "none_left": "खर्च के लिए कुछ नहीं बचा"
+    "none_left": "खर्च के लिए कुछ नहीं बचा",
+    "show_month": "पूरा महीना दिखाएँ",
+    "show_less": "कम दिखाएँ"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

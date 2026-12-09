@@ -550,7 +550,9 @@
     "short_until": "{{date}} まで不足",
     "after_date": "{{date}} 以降",
     "expected_total": "これから入る分",
-    "none_left": "使えるお金はありません"
+    "none_left": "使えるお金はありません",
+    "show_month": "今月をすべて表示",
+    "show_less": "たたむ"
   },
   "quick": {
     "title": "クイック追加",

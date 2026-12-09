@@ -550,7 +550,9 @@
     "short_until": "Manque jusqu’au {{date}}",
     "after_date": "Après le {{date}}",
     "expected_total": "À venir",
-    "none_left": "Plus rien à dépenser"
+    "none_left": "Plus rien à dépenser",
+    "show_month": "Voir tout le mois",
+    "show_less": "Voir moins"
   },
   "quick": {
     "title": "Ajout rapide",
