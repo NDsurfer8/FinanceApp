@@ -488,6 +488,7 @@
     "catch_up_expense": "未記録の支出",
     "catch_up_income": "残高の調整",
     "catch_up_done": "更新しました",
+    "catch_up_reset": "計算上の金額に戻す（{{left}}）",
     "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう"
   },
   "quick": {

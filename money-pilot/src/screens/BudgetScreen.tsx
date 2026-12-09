@@ -76,6 +76,40 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   }, [transactions]);
 
   const catchUp = () => navigation.navigate("CatchUp");
+
+  // Everyday spending on each of the last seven days, oldest first, for the
+  // strip on the headline card.
+  const lastWeek = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - (6 - index)
+      );
+      const spent = transactions
+        .filter((tx: any) => {
+          if (tx.type !== "expense") return false;
+          if (tx.recurringTransactionId || tx.isAdjustment) return false;
+          const date = new Date(tx.date);
+          return (
+            date.getFullYear() === day.getFullYear() &&
+            date.getMonth() === day.getMonth() &&
+            date.getDate() === day.getDate()
+          );
+        })
+        .reduce((total: number, tx: any) => total + (Number(tx.amount) || 0), 0);
+      return {
+        key: day.getTime(),
+        letter: day
+          .toLocaleDateString(i18n.language, { weekday: "narrow" })
+          .toUpperCase(),
+        label: day.toLocaleDateString(i18n.language, { weekday: "long" }),
+        spent,
+        isToday: index === 6,
+      };
+    });
+  }, [transactions, i18n.language]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -194,6 +228,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           accessibilityHint={t("home.catch_up_title")}
           style={[styles.card, styles.todayCard]}
         >
+          {/* The card is the gauge: the bright part is what is left of
+              today's money, and it drains as spending is logged. */}
+          <ProgressBar
+            ratio={today.perDay > 0 ? Math.max(today.left, 0) / today.perDay : 0}
+            color="#047857"
+            trackColor="transparent"
+            style={styles.tank}
+          />
           <View style={styles.cardTop}>
             <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
               {today.left < 0 ? t("home.today_over") : t("home.today_left")}
@@ -207,17 +249,57 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             numberOfLines={1}
             adjustsFontSizeToFit
           />
-          <ProgressBar
-            ratio={today.perDay > 0 ? today.spentToday / today.perDay : 0}
-            color="#ffffff"
-            trackColor="rgba(255,255,255,0.28)"
-          />
           <Text style={[styles.heroNote, styles.onColor]}>
             {t("home.month_note", {
               left: formatCurrency(left),
               perDay: formatCurrency(today.perDay),
             })}
           </Text>
+          {/* The last seven days: a tick for a day kept within the daily
+              amount, a dot for a day that went over. */}
+          <View style={styles.week}>
+            {lastWeek.map((day) => {
+              const within = day.spent <= today.perDay;
+              return (
+                <View
+                  key={day.key}
+                  style={styles.weekDay}
+                  accessible
+                  accessibilityLabel={`${day.label}: ${formatCurrency(
+                    day.spent
+                  )}`}
+                >
+                  <View
+                    style={[
+                      styles.weekMark,
+                      day.isToday
+                        ? styles.weekMarkToday
+                        : within
+                        ? styles.weekMarkGood
+                        : styles.weekMarkOver,
+                    ]}
+                  >
+                    {day.isToday ? (
+                      <View style={styles.weekDot} />
+                    ) : within ? (
+                      <Ionicons name="checkmark" size={16} color="#047857" />
+                    ) : (
+                      <Ionicons name="arrow-up" size={14} color="#ffffff" />
+                    )}
+                  </View>
+                  <Text
+                    style={[
+                      styles.weekLetter,
+                      styles.onColor,
+                      { opacity: day.isToday ? 1 : 0.7 },
+                    ]}
+                  >
+                    {day.letter}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
           {beenAway && (
             <View style={styles.nudge}>
               <Text style={styles.nudgeText}>{t("home.catch_up_nudge")}</Text>
@@ -589,11 +671,44 @@ const makeStyles = (colors: ThemeColors) =>
     },
     // Brand green in both themes, dark enough for white text.
     todayCard: {
-      backgroundColor: "#047857",
+      backgroundColor: "#064e3b",
       paddingVertical: 22,
       paddingHorizontal: 22,
+      overflow: "hidden",
     },
-    todayHero: { fontSize: 56, marginBottom: 16 },
+    tank: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: "100%",
+      borderRadius: 0,
+    },
+    week: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: 18,
+    },
+    weekDay: { alignItems: "center", gap: 6 },
+    weekMark: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    weekMarkGood: { backgroundColor: "#ffffff" },
+    weekMarkOver: { backgroundColor: "rgba(255,255,255,0.22)" },
+    weekMarkToday: { borderWidth: 2, borderColor: "#ffffff" },
+    weekDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: "#ffffff",
+    },
+    weekLetter: { fontSize: 12, fontWeight: "600" },
+    todayHero: { fontSize: 56, marginBottom: 0 },
     onColor: { color: "#ffffff" },
     breakdown: {
       flexDirection: "row",

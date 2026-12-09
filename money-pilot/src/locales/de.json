@@ -488,6 +488,7 @@
     "catch_up_expense": "Nicht erfasste Ausgaben",
     "catch_up_income": "Saldoanpassung",
     "catch_up_done": "Aktualisiert",
+    "catch_up_reset": "Auf berechneten Betrag zurücksetzen ({{left}})",
     "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren"
   },
   "quick": {

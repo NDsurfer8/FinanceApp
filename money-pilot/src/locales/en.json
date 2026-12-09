@@ -488,6 +488,7 @@
     "catch_up_expense": "Spending not tracked",
     "catch_up_income": "Balance adjustment",
     "catch_up_done": "Updated",
+    "catch_up_reset": "Reset to the calculated amount ({{left}})",
     "catch_up_nudge": "Been away? Update what you have left"
   },
   "quick": {

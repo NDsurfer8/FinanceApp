@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -115,6 +116,29 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
     }
   };
 
+  // Takes the correction back out, returning to what the app works out from
+  // the entries alone.
+  const reset = async () => {
+    if (!user?.uid) return;
+    const uid = user.uid;
+    updateTransactionsOptimistically(kept);
+    successFeedback();
+    showToast({ message: t("home.catch_up_done") });
+    navigation.goBack();
+    try {
+      await Promise.all(
+        replaced
+          .filter((tx: any) => !String(tx.id).startsWith("temp-"))
+          .map((tx: any) => removeTransaction(uid, tx.id))
+      );
+    } catch (error) {
+      console.error("Error resetting catch-up:", error);
+      warningFeedback();
+      refreshTransactions().catch(() => {});
+      Alert.alert(t("common.error"), t("errors.server_error"));
+    }
+  };
+
   const saveRef = useRef(save);
   saveRef.current = save;
   useLayoutEffect(() => {
@@ -171,6 +195,18 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
       <Text style={styles.note}>
         {t("home.catch_up_note", { left: formatCurrency(base) })}
       </Text>
+      {replaced.length > 0 && (
+        <Pressable
+          onPress={reset}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.reset, pressed && { opacity: 0.6 }]}
+        >
+          <Ionicons name="refresh" size={18} color={colors.primary} />
+          <Text style={styles.resetText}>
+            {t("home.catch_up_reset", { left: formatCurrency(base) })}
+          </Text>
+        </Pressable>
+      )}
     </KeyboardAwareScrollView>
   );
 };
@@ -212,6 +248,22 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "700",
       color: colors.text,
       fontVariant: ["tabular-nums"],
+    },
+    reset: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 56,
+      marginTop: 18,
+      paddingHorizontal: 18,
+      borderRadius: 16,
+      backgroundColor: colors.surface,
+    },
+    resetText: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.primary,
     },
     note: {
       fontSize: 14,

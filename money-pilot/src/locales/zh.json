@@ -488,6 +488,7 @@
     "catch_up_expense": "未记录的支出",
     "catch_up_income": "余额调整",
     "catch_up_done": "已更新",
+    "catch_up_reset": "恢复为计算金额（{{left}}）",
     "catch_up_nudge": "有段时间没用了？更新一下剩余金额"
   },
   "quick": {

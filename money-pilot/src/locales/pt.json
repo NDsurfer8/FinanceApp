@@ -488,6 +488,7 @@
     "catch_up_expense": "Gastos não registrados",
     "catch_up_income": "Ajuste de saldo",
     "catch_up_done": "Atualizado",
+    "catch_up_reset": "Voltar ao valor calculado ({{left}})",
     "catch_up_nudge": "Esteve fora? Atualize o que resta"
   },
   "quick": {

@@ -488,6 +488,7 @@
     "catch_up_expense": "दर्ज न किया गया खर्च",
     "catch_up_income": "बैलेंस समायोजन",
     "catch_up_done": "अपडेट हो गया",
+    "catch_up_reset": "गणना की गई राशि पर रीसेट करें ({{left}})",
     "catch_up_nudge": "कुछ समय से दूर थे? बची राशि अपडेट करें"
   },
   "quick": {

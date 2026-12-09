@@ -488,6 +488,7 @@
     "catch_up_expense": "إنفاق غير مسجَّل",
     "catch_up_income": "تعديل الرصيد",
     "catch_up_done": "تم التحديث",
+    "catch_up_reset": "العودة إلى المبلغ المحسوب ({{left}})",
     "catch_up_nudge": "كنت غائبًا؟ حدِّث المبلغ المتبقي"
   },
   "quick": {

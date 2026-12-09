@@ -488,6 +488,7 @@
     "catch_up_expense": "Dépenses non suivies",
     "catch_up_income": "Ajustement du solde",
     "catch_up_done": "Mis à jour",
+    "catch_up_reset": "Revenir au montant calculé ({{left}})",
     "catch_up_nudge": "De retour ? Mettez à jour ce qui vous reste"
   },
   "quick": {
