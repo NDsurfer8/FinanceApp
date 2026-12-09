@@ -8,6 +8,17 @@
 - [x] **Documentation Created**: `ENCRYPTION_DOCUMENTATION.md`
 - [x] **Encryption Library**: `react-native-crypto-js` documented
 
+### 0. Rename to Hang Loose: console steps still to do
+
+So that nothing during sign-in still says "VectorFi":
+
+- [ ] **Google sign-in sheet**: Google Cloud console → OAuth consent screen → App name → "Hang Loose"
+- [ ] **Sign-in emails, app name**: Firebase console → Project settings → Public-facing name → "Hang Loose"
+- [ ] **Sign-in emails, sender name**: Firebase console → Authentication → Templates → set the sender name to "Hang Loose" (password reset and email verification)
+- [ ] **New build**: the home-screen name and the Face ID / camera / photo prompts only change with a new build
+- [ ] **Decide**: Terms and Privacy still say the app was "created by VectorFi" (the service provider); keep or change
+- [ ] **Optional**: support email and website are still vectorfi.ai; emails are sent from vectorfi-888.firebaseapp.com unless a custom email domain is set up
+
 ### 2. App Store Connect Setup
 
 - [ ] **App Information**: Complete app metadata
