@@ -105,12 +105,30 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const seriesContinues =
     !!template && continuesAfter(template, occurrenceYear, occurrenceMonth);
 
-  // Use selectedMonth if provided, otherwise use today's date
+  // A new entry starts on today's date. When another month is open it
+  // starts on the same day of that month (the 31st becomes the last day of
+  // a shorter month).
   const getInitialDate = () => {
-    if (selectedMonth) {
-      return new Date(selectedMonth).getTime();
+    const now = new Date();
+    if (!selectedMonth) return now.getTime();
+    const month = new Date(selectedMonth);
+    if (
+      month.getFullYear() === now.getFullYear() &&
+      month.getMonth() === now.getMonth()
+    ) {
+      return now.getTime();
     }
-    return Date.now();
+    const lastDay = new Date(
+      month.getFullYear(),
+      month.getMonth() + 1,
+      0
+    ).getDate();
+    return new Date(
+      month.getFullYear(),
+      month.getMonth(),
+      Math.min(now.getDate(), lastDay),
+      12
+    ).getTime();
   };
 
   const [formState, setFormData] = useState({
@@ -671,8 +689,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             isPayment && { display: "none" },
           ]}
         >
-          <Text style={styles.rowLabel}>{t("home.repeats_monthly")}</Text>
+          <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
+            {t("home.repeats_monthly")}
+          </Text>
           <Switch
+            style={styles.switch}
             value={!!formData.isRecurring}
             onValueChange={(value) => {
               tapFeedback();
@@ -894,6 +915,10 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     rowLabel: { fontSize: 17, color: colors.text },
+    // The label takes the free width so the switch always sits flush right,
+    // centred in the row, however long the translated text is.
+    switchLabel: { flex: 1, marginRight: 12, paddingVertical: 12 },
+    switch: { flexShrink: 0, alignSelf: "center" },
     categoryValue: {
       flexDirection: "row",
       alignItems: "center",

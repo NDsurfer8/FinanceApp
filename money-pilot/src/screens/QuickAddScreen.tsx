@@ -134,8 +134,19 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     const sameMonth =
       month.getMonth() === now.getMonth() &&
       month.getFullYear() === now.getFullYear();
+    if (sameMonth) return toIsoDate(now);
+    // Same day of the open month; the 31st becomes a shorter month's last day.
+    const lastDay = new Date(
+      month.getFullYear(),
+      month.getMonth() + 1,
+      0
+    ).getDate();
     return toIsoDate(
-      sameMonth ? now : new Date(month.getFullYear(), month.getMonth(), 1)
+      new Date(
+        month.getFullYear(),
+        month.getMonth(),
+        Math.min(now.getDate(), lastDay)
+      )
     );
   };
 
