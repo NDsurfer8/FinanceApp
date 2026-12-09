@@ -34,12 +34,9 @@ export const MonthSwitcher: React.FC = () => {
     );
   };
 
-  // The year only matters when it is not this one.
+  // The year is shown on the calendar page beside the title.
   const label = selectedMonth.toLocaleDateString(i18n.language, {
     month: "long",
-    ...(selectedMonth.getFullYear() !== now.getFullYear()
-      ? { year: "numeric" }
-      : {}),
   });
 
   const button = (
@@ -74,8 +71,19 @@ export const MonthSwitcher: React.FC = () => {
           navigation.navigate("Year");
         }}
         accessibilityRole="button"
+        accessibilityLabel={`${label} ${selectedMonth.getFullYear()}`}
         style={({ pressed }) => [styles.title, pressed && { opacity: 0.6 }]}
       >
+        {/* A small calendar page showing the year: the way into the year
+            view. */}
+        <View style={[styles.page, { backgroundColor: colors.surface }]}>
+          <View
+            style={[styles.pageTop, { backgroundColor: colors.primary }]}
+          />
+          <Text style={[styles.pageYear, { color: colors.text }]}>
+            {selectedMonth.getFullYear()}
+          </Text>
+        </View>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -83,12 +91,6 @@ export const MonthSwitcher: React.FC = () => {
         >
           {label}
         </Text>
-        <Ionicons
-          name="chevron-down"
-          size={20}
-          color={isCurrent ? colors.textTertiary : colors.primary}
-          style={{ marginLeft: 6, marginTop: 4 }}
-        />
       </Pressable>
 
       {button("chevron-back", () => move(-1))}
@@ -113,7 +115,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
-  title: { flex: 1, flexDirection: "row", alignItems: "center" },
+  title: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  page: {
+    width: 44,
+    height: 44,
+    borderRadius: 11,
+    overflow: "hidden",
+    alignItems: "center",
+  },
+  pageTop: { alignSelf: "stretch", height: 11 },
+  pageYear: {
+    fontSize: 13,
+    fontWeight: "800",
+    marginTop: 7,
+    fontVariant: ["tabular-nums"],
+  },
   titleText: {
     flexShrink: 1,
     fontSize: 30,
