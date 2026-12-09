@@ -5,7 +5,7 @@
         ".read": "$uid === auth.uid",
         ".write": "$uid === auth.uid",
         "profile": {
-          ".validate": "newData.hasChildren(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])",
+          ".validate": "newData.hasChildren(['uid', 'displayName', 'createdAt', 'updatedAt'])",
           "uid": {
             ".validate": "newData.val() === auth.uid"
           },
