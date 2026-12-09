@@ -14,6 +14,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { useAuth } from "../hooks/useAuth";
 import { useIsGuest } from "../hooks/useIsGuest";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { Card } from "../components/ui/Card";
 import { successFeedback } from "../utils/feedback";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
@@ -189,7 +190,7 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
   );
 
   const joinCard = (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <Text style={styles.cardCaption}>{t("share.have_code")}</Text>
       <View style={styles.joinRow}>
         <TextInput
@@ -214,7 +215,7 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
           <Text style={styles.primaryText}>{t("share.join")}</Text>
         </PressableScale>
       </View>
-    </View>
+    </Card>
   );
 
   let body: React.ReactNode;
@@ -261,7 +262,7 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
         {hero("people", t("share.intro_title"), t("share.intro_text"))}
 
         {partners.length > 0 && (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <Text style={styles.cardCaption}>{t("share.sharing_with")}</Text>
             {partners.map((partner) => (
               <View key={partner.uid} style={styles.partner}>
@@ -280,11 +281,11 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
                 </Pressable>
               </View>
             ))}
-          </View>
+          </Card>
         )}
 
         {code ? (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <Text style={styles.cardCaption}>{t("share.code_caption")}</Text>
             <Text style={styles.code} selectable>
               {prettyCode(code)}
@@ -293,7 +294,7 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
             <PressableScale haptic onPress={sendCode} style={styles.primary}>
               <Text style={styles.primaryText}>{t("share.send_code")}</Text>
             </PressableScale>
-          </View>
+          </Card>
         ) : (
           <PressableScale
             haptic

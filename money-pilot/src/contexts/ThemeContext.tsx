@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { GLASS_AVAILABLE } from "../utils/glass";
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -20,6 +21,8 @@ interface ThemeContextType {
   setAccent: (accent: ThemeAccent) => void;
   /** A gradient for the canvas behind each screen, in themes that have one. */
   backdropImage?: string;
+  /** True while the Glass theme is on: cards are real Liquid Glass. */
+  glass: boolean;
   colors: ThemeColors;
 }
 
@@ -203,10 +206,10 @@ const canvas = (background: string, secondary: string, border: string) => ({
   chartGrid: border,
 });
 
-// Glass: frosted, see-through cards over a soft wash of colour. The screens
-// themselves are transparent and the navigator paints the wash behind each
-// one (see `backdropImage`), so the cards read as glass without any blur
-// layer: over a smooth gradient the two look the same.
+// Glass: cards are panes of real Liquid Glass (see `Card`) over a wash of
+// colour. The screens themselves are transparent and the navigator paints
+// the wash behind each one (see `backdropImage`). The see-through colours
+// here are for the smaller surfaces that are not glass panes: inputs, chips.
 const glass = (
   solid: string,
   surfaceSolid: string,
@@ -265,8 +268,22 @@ const ACCENTS: Record<
       ),
     },
     image: {
-      light: "linear-gradient(180deg, #e6ecff 0%, #efe4fb 50%, #ffe8f0 100%)",
-      dark: "linear-gradient(180deg, #16152e 0%, #1f1a3a 55%, #2c1b3d 100%)",
+      // Soft pools of colour over the wash: glass needs something behind
+      // it to blur and bend, and a flat gradient gives it nothing.
+      light: [
+        "radial-gradient(circle at 12% 8%, rgba(143,168,255,0.85) 0%, rgba(143,168,255,0) 42%)",
+        "radial-gradient(circle at 95% 34%, rgba(255,160,200,0.8) 0%, rgba(255,160,200,0) 40%)",
+        "radial-gradient(circle at 20% 78%, rgba(178,148,255,0.75) 0%, rgba(178,148,255,0) 44%)",
+        "radial-gradient(circle at 90% 96%, rgba(140,220,235,0.7) 0%, rgba(140,220,235,0) 38%)",
+        "linear-gradient(180deg, #e6ecff 0%, #efe4fb 50%, #ffe8f0 100%)",
+      ].join(", "),
+      dark: [
+        "radial-gradient(circle at 12% 8%, rgba(74,92,220,0.7) 0%, rgba(74,92,220,0) 42%)",
+        "radial-gradient(circle at 95% 34%, rgba(190,70,150,0.55) 0%, rgba(190,70,150,0) 40%)",
+        "radial-gradient(circle at 20% 78%, rgba(120,80,230,0.6) 0%, rgba(120,80,230,0) 44%)",
+        "radial-gradient(circle at 90% 96%, rgba(40,150,175,0.5) 0%, rgba(40,150,175,0) 38%)",
+        "linear-gradient(180deg, #16152e 0%, #1f1a3a 55%, #2c1b3d 100%)",
+      ].join(", "),
     },
   },
   // The original: nothing to change.
@@ -305,7 +322,7 @@ const ACCENTS: Record<
  * The themes in the order they are offered, each with its swatch colour.
  * Two come with the app; the rest are part of Premium.
  */
-export const THEME_ACCENTS: {
+const ALL_ACCENTS: {
   id: ThemeAccent;
   swatch: string;
   premium: boolean;
@@ -317,6 +334,11 @@ export const THEME_ACCENTS: {
   { id: "bubblegum", swatch: "#c84495", premium: true },
   { id: "glass", swatch: "#b7c3f3", premium: true },
 ];
+
+// Glass is offered only where the phone can draw it.
+export const THEME_ACCENTS = ALL_ACCENTS.filter(
+  (option) => option.id !== "glass" || GLASS_AVAILABLE
+);
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
@@ -337,7 +359,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // "system" until the user picks a theme explicitly.
   const [theme, setThemeState] = useState<ThemeMode>("system");
 
-  const [accentName, setAccentState] = useState<ThemeAccent>("mint");
+  const [savedAccent, setAccentState] = useState<ThemeAccent>("mint");
+  // Glass needs iOS 26; a phone that cannot draw it gets the default look.
+  const accentName: ThemeAccent =
+    savedAccent === "glass" && !GLASS_AVAILABLE ? "mint" : savedAccent;
 
   useEffect(() => {
     AsyncStorage.getItem("themeAccent")
@@ -389,6 +414,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       accent: accentName,
       setAccent,
       backdropImage: ACCENTS[accentName].image?.[isDark ? "dark" : "light"],
+      glass: accentName === "glass",
       colors: isDark
         ? { ...darkColors, ...ACCENTS[accentName].dark }
         : { ...lightColors, ...ACCENTS[accentName].light },

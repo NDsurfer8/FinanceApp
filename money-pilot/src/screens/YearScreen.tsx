@@ -6,6 +6,7 @@ import { Text } from "../components/ui/Text";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { useData } from "../contexts/DataContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { Card } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { summarizeMonth } from "../hooks/useMonthData";
@@ -165,7 +166,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
       showsVerticalScrollIndicator={false}
     >
       {/* The year as a whole, and its shape month by month */}
-      <View style={styles.summary}>
+      <Card style={styles.summary}>
         <Text style={styles.caption}>
           {yearLeft < 0 ? t("home.over_by") : t("home.left_over")}
         </Text>
@@ -238,7 +239,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
             );
           })}
         </View>
-      </View>
+      </Card>
 
       {/* Every month, three across */}
       <View style={styles.grid}>

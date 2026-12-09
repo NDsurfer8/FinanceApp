@@ -22,6 +22,7 @@ import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { Card, GlassFill, glassClear } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 
@@ -30,7 +31,7 @@ interface BudgetScreenProps {
 }
 
 export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
@@ -328,8 +329,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         <PressableScale
           haptic
           onPress={() => addTransaction("income")}
-          style={[styles.card, styles.start]}
+          style={[styles.card, styles.start, glass ? glassClear : {}]}
         >
+          <GlassFill radius={22} />
           <View style={styles.startIcon}>
             <Ionicons name="wallet" size={26} color={colors.primary} />
           </View>
@@ -493,7 +495,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           )}
         </PressableScale>
       ) : (
-        <View style={styles.card}>
+        <Card style={styles.card}>
           <Text style={[styles.caption, { marginTop: 10 }]}>
             {intoSavings
               ? t("home.into_savings")
@@ -557,7 +559,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               <Text style={styles.linkText}>{t("home.catch_up_title")}</Text>
             </Pressable>
           )}
-        </View>
+        </Card>
       )}
 
       {/* For a guest with a budget worth keeping, now and then. */}
@@ -587,7 +589,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Text style={styles.linkText}>{t("common.add")}</Text>
         </Pressable>
       </View>
-      <View style={styles.card}>
+      <Card style={styles.card}>
         {income.length === 0 ? (
           <Pressable
             onPress={() => addTransaction("income")}
@@ -620,7 +622,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             />
           ))
         )}
-      </View>
+      </Card>
 
       {/* Bills: repeating expenses */}
       <View style={styles.sectionHeader}>
@@ -650,7 +652,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Text style={styles.linkText}>{t("common.add")}</Text>
         </Pressable>
       </View>
-      <View style={styles.card}>
+      <Card style={styles.card}>
         {bills.length === 0 ? (
           <Pressable onPress={addBill} style={styles.empty}>
             <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
@@ -680,13 +682,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             />
           ))
         )}
-      </View>
+      </Card>
 
       {/* Savings: the monthly amount kept back, and what has built up. */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
       </View>
-      <View style={styles.card}>
+      <Card style={styles.card}>
         <Pressable
           onPress={() => navigation.navigate("SavingsGoal")}
           accessibilityRole="button"
@@ -766,7 +768,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Text>
           </Pressable>
         )}
-      </View>
+      </Card>
 
         </>
       )}

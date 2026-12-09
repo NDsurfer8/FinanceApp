@@ -15,6 +15,7 @@ import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { Card, GlassFill, glassClear } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 
@@ -30,7 +31,7 @@ const dayKey = (timestamp: number) => {
 export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   navigation,
 }) => {
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
@@ -128,7 +129,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View style={styles.search}>
+        <Card style={styles.search}>
           <Ionicons name="search" size={17} color={colors.textTertiary} />
           <TextInput
             value={query}
@@ -154,7 +155,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               />
             </Pressable>
           )}
-        </View>
+        </Card>
 
         <View style={styles.summary}>
           <Text style={styles.caption}>
@@ -177,7 +178,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
         {needle ? (
           found.length > 0 && (
-            <View style={styles.card}>
+            <Card style={styles.card}>
               {found.map((transaction, index) => (
                 <TransactionRow
                   key={transaction.id || index}
@@ -201,10 +202,15 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   }
                 />
               ))}
-            </View>
+            </Card>
           )
         ) : days.length === 0 ? (
-          <PressableScale haptic onPress={addExpense} style={styles.empty}>
+          <PressableScale
+            haptic
+            onPress={addExpense}
+            style={[styles.empty, glass ? glassClear : {}]}
+          >
+            <GlassFill radius={22} />
             <View style={styles.emptyIcon}>
               <Ionicons name="receipt-outline" size={26} color={colors.primary} />
             </View>
@@ -225,7 +231,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   {t("home.calories_day", { count: day.calories })}
                 </Text>
               )}
-              <View style={styles.card}>
+              <Card style={styles.card}>
                 {day.items.map((transaction, index) => (
                   <TransactionRow
                     key={transaction.id || index}
@@ -258,7 +264,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                     }
                   />
                 ))}
-              </View>
+              </Card>
             </View>
           ))
         )}

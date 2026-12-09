@@ -25,6 +25,7 @@ import {
   ThemeColors,
   THEME_ACCENTS,
 } from "../contexts/ThemeContext";
+import { Card, GlassFill, glassClear } from "../components/ui/Card";
 import { PressableScale } from "../components/ui/PressableScale";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../components/LanguageSelector";
@@ -63,7 +64,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
-  const { theme, setTheme, isDark, colors, accent, setAccent } = useTheme();
+  const { theme, setTheme, isDark, colors, accent, setAccent, glass } =
+    useTheme();
   const { showCalories, toggleCalories } = useCaloriesSetting();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
@@ -231,9 +233,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             onPress={() => navigation?.navigate("CreateAccount")}
             style={({ pressed }) => [
               styles.profile,
+              glass && glassClear,
               pressed && { opacity: 0.7 },
             ]}
           >
+            <GlassFill radius={22} />
             <View style={styles.avatar}>
               <Ionicons
                 name="cloud-upload-outline"
@@ -258,8 +262,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         ) : (
         <Pressable
           onPress={() => navigation?.navigate("EditProfile")}
-          style={({ pressed }) => [styles.profile, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [
+            styles.profile,
+            glass && glassClear,
+            pressed && { opacity: 0.7 },
+          ]}
         >
+          <GlassFill radius={22} />
           <View style={styles.avatar}>
             {currentUser?.photoURL ? (
               <Image
@@ -308,7 +317,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         )}
 
         {/* Plan */}
-        <View style={styles.plan}>
+        <Card style={styles.plan}>
           <View style={styles.planHeader}>
             <Ionicons
               name={isPremium ? "star" : "star-outline"}
@@ -346,10 +355,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </Text>
             </PressableScale>
           )}
-        </View>
+        </Card>
 
         {/* Preferences */}
-        <View style={styles.group}>
+        <Card style={styles.group}>
           {/* Appearance: follows the phone unless light or dark is picked. */}
           <View style={[styles.row, styles.divider]}>
             <Ionicons
@@ -463,9 +472,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             () => setShowCurrencySelector(true),
             { value: selectedCurrency, last: true }
           )}
-        </View>
+        </Card>
 
-        <View style={styles.group}>
+        <Card style={styles.group}>
           {linkRow("people-outline", t("share.title"), () =>
             navigation?.navigate("ShareBudget")
           )}
@@ -485,18 +494,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             () => navigation?.navigate("About"),
             { last: true }
           )}
-        </View>
+        </Card>
 
         {/* Logging out, erasing data and deleting the account are one tap
             further away, on their own screen. */}
-        <View style={styles.group}>
+        <Card style={styles.group}>
           {linkRow(
             "person-circle-outline",
             t("settings.manage_account"),
             () => navigation?.navigate("ManageAccount"),
             { last: true }
           )}
-        </View>
+        </Card>
       </ScrollView>
 
       <LanguageSelector

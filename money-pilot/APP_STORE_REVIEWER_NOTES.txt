@@ -49,7 +49,7 @@ In "Savings" on the Budget screen, tap the savings row and set a monthly amount,
 Use the arrows at the top to change month. Tap the month name to open the year view.
 
 8) Settings
-Tap the gear at the top right. Appearance (Auto / Light / Dark), Color (six colour themes, including a frosted Glass look), language, currency, notifications and Manage account are here.
+Tap the gear at the top right. Appearance (Auto / Light / Dark), Color (colour themes; on iOS 26 and later these include Glass, which uses Liquid Glass cards), language, currency, notifications and Manage account are here.
 
 9) Export
 Settings → Export to spreadsheet. The app makes an Excel file on the device (a summary sheet and a sheet with every entry) and opens the share sheet. Nothing is uploaded by the app.
@@ -67,7 +67,7 @@ Quick Add sends the typed note or receipt photo to our server, which uses an AI 
 
 Premium
 Free use includes the full budget, bills, reminders, the widget, export, two colour themes and 10 Quick Adds per month.
-Premium removes the Quick Add limit, unlocks four more colour themes, and lets you invite a partner to share your budget (the partner who joins does not need Premium).
+Premium removes the Quick Add limit, unlocks the extra colour themes, and lets you invite a partner to share your budget (the partner who joins does not need Premium).
 To see the paywall: Settings → the plan card near the top. It also appears in Quick Add once the free Quick Adds are used up.
 Purchases are handled by Apple in-app purchase. "Restore purchases" is on the paywall.
 

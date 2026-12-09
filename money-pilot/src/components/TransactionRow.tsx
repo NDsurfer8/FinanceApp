@@ -1,4 +1,8 @@
 import React, { useRef } from "react";
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from "react-native-reanimated";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -33,7 +37,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
 }) => {
   const { t } = useTranslation();
   const swipeable = useRef<SwipeableMethods>(null);
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const { formatCurrency } = useCurrency();
 
   const isIncome = transaction.type === "income";
@@ -62,9 +66,9 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.border,
         },
-        // Opaque, so the Delete action stays hidden until the row slides.
         // Solid, so the delete action lying underneath never shows through.
-        { backgroundColor: colors.surfaceSolid },
+        // On glass the row is clear and Delete fades in as the row slides.
+        !glass && { backgroundColor: colors.surfaceSolid },
         pressed && { opacity: 0.6 },
       ]}
     >
@@ -137,7 +141,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       friction={1.5}
       rightThreshold={36}
       overshootRight={false}
-      renderRightActions={() => (
+      renderRightActions={(progress) => (
+        <Reveal progress={progress} on={glass}>
         <Pressable
           onPress={() => {
             swipeable.current?.close();
@@ -150,6 +155,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           <Ionicons name="trash" size={20} color="#ffffff" />
           <Text style={styles.deleteText}>{t("common.delete")}</Text>
         </Pressable>
+        </Reveal>
       )}
     >
       {row}
@@ -157,7 +163,20 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   );
 };
 
+/** Keeps what lies under a clear row invisible until the row is swiped. */
+const Reveal: React.FC<{
+  progress: SharedValue<number>;
+  on: boolean;
+  children: React.ReactNode;
+}> = ({ progress, on, children }) => {
+  const style = useAnimatedStyle(() => ({
+    opacity: on ? Math.min(1, progress.value * 1.5) : 1,
+  }));
+  return <Animated.View style={[styles.reveal, style]}>{children}</Animated.View>;
+};
+
 const styles = StyleSheet.create({
+  reveal: { flexDirection: "row" },
   row: {
     flexDirection: "row",
     alignItems: "center",
