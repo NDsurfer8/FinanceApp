@@ -37,18 +37,12 @@ export type TodayWidgetProps = {
   caption: string;
   /** A line shown instead of an amount ("Open Hang Loose to update"). */
   note: string;
-  /** The card colour, following the app's colour theme. */
-  background: string;
   /** A small second line under the amount ("$1,240 · This month"). */
   detail?: string;
-  /** Amber amount: spending has run past what is in hand. */
+  /** Amber amount and bar: short, or over the amount. */
   warn?: boolean;
-  /** A deeper shade of the card colour, for the gradient's far corner. */
-  shade?: string;
   /** How much of today's amount is spent, 0 to 1. Leave out for no bar. */
   progress?: number;
-  /** Glass theme: a frosted card with no colour of its own. */
-  glass?: boolean;
 };
 
 const TodayWidget = (
@@ -59,37 +53,24 @@ const TodayWidget = (
   // Everything used in here goes by the name it is imported under: the
   // widget runs apart from the app and looks these up by name, so an
   // import renamed with "as" is not found.
-  // On a Clear or Tinted home screen the card gives up its own colour, so
-  // the system's glass shows the wallpaper through it.
+  // Always black and white on frosted glass, whatever the app's colour
+  // theme: the text is the system's own ink, dark on a light home screen
+  // and light on a dark one. On a Clear or Tinted home screen the frosting
+  // goes too and the system's glass shows the wallpaper through.
   const mode = environment.widgetRenderingMode;
-  // In the Glass theme the card is frosted, the closest iOS lets a widget
-  // come to see-through on an ordinary home screen, and the text follows
-  // light and dark mode.
   const card =
     mode && mode !== "fullColor"
       ? "#00000000"
-      : props.glass
-        ? ({ type: "material", material: "ultraThin" } as const)
-        : // A gentle diagonal from the theme colour to its deeper shade:
-          // a flat block of colour looked heavy on the home screen.
-          {
-            type: "linearGradient" as const,
-            colors: [props.background, props.shade || props.background],
-            startPoint: { x: 0, y: 0 },
-            endPoint: { x: 1, y: 1 },
-          };
-  const ink = props.glass
-    ? ({ type: "hierarchical", style: "primary" } as const)
-    : "#ffffff";
-  const quiet = props.glass
-    ? ({ type: "hierarchical", style: "secondary" } as const)
-    : "#ffffff";
+      : ({ type: "material", material: "ultraThin" } as const);
+  const ink = { type: "hierarchical", style: "primary" } as const;
+  const quiet = { type: "hierarchical", style: "secondary" } as const;
+  // The one colour on the widget: the app's own amber when the number is
+  // money you do not have.
+  const figure = props.warn ? "#fbbf24" : ink;
   // The small widget is one tap target: it opens Quick add. The medium one
   // has room for two buttons of its own: photograph a receipt, add by hand.
   const medium = environment.widgetFamily === "systemMedium";
-  const chip = props.glass
-    ? ({ type: "hierarchical", style: "quaternary" } as const)
-    : "#ffffff3d";
+  const chip = { type: "hierarchical", style: "quaternary" } as const;
   return (
     <HStack
       alignment="center"
@@ -133,7 +114,7 @@ const TodayWidget = (
         <Text
           modifiers={[
             font({ size: 36, weight: "heavy", design: "rounded" }),
-            foregroundStyle(props.warn ? "#fbbf24" : ink),
+            foregroundStyle(figure),
             lineLimit(1),
             minimumScaleFactor(0.5),
           ]}
@@ -146,7 +127,7 @@ const TodayWidget = (
           value={props.progress}
           modifiers={[
             progressViewStyle("linear"),
-            tint(props.warn ? "#fbbf24" : ink),
+            tint(figure),
           ]}
         />
       ) : null}
@@ -208,5 +189,4 @@ export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidget, {
   amount: "",
   caption: "Hang Loose",
   note: "Open the app to see today’s number",
-  background: "#0e8d6b",
 });

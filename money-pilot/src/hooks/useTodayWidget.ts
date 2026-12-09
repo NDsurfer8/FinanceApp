@@ -3,7 +3,6 @@ import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
-import { useTheme } from "../contexts/ThemeContext";
 import { spendableToday } from "../services/monthSummary";
 
 /**
@@ -24,18 +23,15 @@ export const useTodayWidget = (
 ) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
-  const { colors, glass } = useTheme();
 
   useEffect(() => {
     if (!month || Platform.OS !== "ios") return;
     if (!requireOptionalNativeModule("ExpoWidgets")) return;
     try {
       const widget = require("../../widgets/TodayWidget").default;
-      const base = { background: colors.hero, shade: colors.primaryDark, glass };
       const now = new Date();
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
       const openApp = {
-        ...base,
         detail: "",
         warn: false,
         amount: "",
@@ -73,27 +69,38 @@ export const useTodayWidget = (
         const tight = !!waiting && waiting.inHand <= 0;
         const second = (amount: number, label: string) =>
           `${formatCurrency(amount)} · ${label}`;
+        // Over for the whole month, or over today's amount: say by how much.
+        const overMonth = !reading && month.left < 0;
+        const overToday = !!reading && !tight && reading.left < 0;
         entries.push({
           date: at,
           props: {
-            ...base,
             amount: formatCurrency(
-              tight ? waiting.short : Math.max(reading?.left ?? 0, 0)
+              tight
+                ? waiting.short
+                : overMonth
+                ? -month.left
+                : Math.abs(reading?.left ?? 0)
             ),
             caption: tight
               ? t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
                   date: payday,
                 })
+              : overMonth
+              ? t("home.over_by")
+              : overToday
+              ? t("home.today_over")
               : t("widget.caption"),
+            // Amber whenever the number is money you do not have.
+            warn: overMonth || overToday || (tight && waiting.short > 0),
             // Short until payday: the caption and the amount say it all.
-            detail: tight
+            detail: tight || overMonth
               ? ""
               : waiting
               ? second(waiting.inHand, t("home.until_date", { date: payday }))
               : second(Math.max(month.left, 0), t("home.this_month")),
-            warn: tight && waiting.short > 0,
             // Today's amount used so far; full when there is none to use.
-            progress: tight
+            progress: tight || overMonth
               ? 1
               : reading && reading.perDay > 0
               ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
@@ -109,5 +116,5 @@ export const useTodayWidget = (
       console.warn("Widget update skipped:", error);
     }
     // todayKey: recompute when the day changes while the app stays open.
-  }, [month, todayKey, t, formatCurrency, colors.hero, colors.primaryDark, glass, i18n.language]);
+  }, [month, todayKey, t, formatCurrency, i18n.language]);
 };
