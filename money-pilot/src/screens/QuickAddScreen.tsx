@@ -346,78 +346,53 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
         <>
           <Text style={styles.intro}>{t("quick.hint")}</Text>
 
-          {/* 1. Type it. The keyboard only opens when this is tapped, so
-              every option is visible first. */}
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={t("quick.placeholder")}
-            placeholderTextColor={colors.textTertiary}
-            multiline
-            maxLength={500}
-            style={styles.input}
-          />
-
-          {text.trim() ? (
-            <PressableScale
-              haptic
-              onPress={() => read({ text: text.trim() })}
-              style={styles.primary}
-            >
-              <Ionicons name="sparkles" size={18} color={colors.buttonText} />
-              <Text style={styles.primaryText}>{t("common.add")}</Text>
-            </PressableScale>
-          ) : (
-            <View style={styles.examples}>
-              {t("quick.placeholder")
-                .split(/[,،、]\s*/)
-                .filter(Boolean)
-                .map((example) => (
-                  <Pressable
-                    key={example}
-                    onPress={() => {
-                      tapFeedback();
-                      setText(example);
-                    }}
-                    style={({ pressed }) => [
-                      styles.example,
-                      pressed && { opacity: 0.6 },
-                    ]}
-                  >
-                    <Text style={styles.exampleText}>{example}</Text>
-                  </Pressable>
-                ))}
-            </View>
-          )}
-
-          <View style={styles.or}>
-            <View style={styles.orLine} />
-            <Text style={styles.orText}>{t("auth.or")}</Text>
-            <View style={styles.orLine} />
-          </View>
-
-          {/* 2. Photograph it. */}
-          <View style={styles.row}>
-            {(
-              [
-                ["camera", "camera", t("quick.scan_receipt")],
-                ["library", "images", t("quick.choose_photo")],
-              ] as const
-            ).map(([source, icon, label]) => (
+          {/* One composer, laid out like a message box: type what was
+              spent, or use the camera and photo buttons, then send. The
+              keyboard only opens when the box is tapped. */}
+          <View style={styles.composer}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t("quick.placeholder")}
+              placeholderTextColor={colors.textTertiary}
+              multiline
+              maxLength={500}
+              style={styles.composerInput}
+            />
+            <View style={styles.composerBar}>
+              {(
+                [
+                  ["camera", "camera", t("quick.scan_receipt")],
+                  ["library", "images", t("quick.choose_photo")],
+                ] as const
+              ).map(([source, icon, label]) => (
+                <PressableScale
+                  key={source}
+                  haptic
+                  onPress={() => scan(source)}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  style={styles.composerButton}
+                >
+                  <Ionicons name={icon} size={22} color={colors.primary} />
+                </PressableScale>
+              ))}
+              <View style={{ flex: 1 }} />
               <PressableScale
-                key={source}
                 haptic
-                onPress={() => scan(source)}
-                style={styles.tile}
+                disabled={!text.trim()}
+                onPress={() => read({ text: text.trim() })}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.add")}
+                style={text.trim() ? styles.send : [styles.send, styles.sendDisabled]}
               >
-                <View style={styles.tileIcon}>
-                  <Ionicons name={icon} size={24} color={colors.primary} />
-                </View>
-                <Text style={styles.tileText} numberOfLines={2}>
-                  {label}
-                </Text>
+                <Ionicons
+                  name="arrow-up"
+                  size={22}
+                  color={text.trim() ? colors.buttonText : colors.textTertiary}
+                />
               </PressableScale>
-            ))}
+            </View>
           </View>
 
           {/* 3. Fill in the form yourself. */}
@@ -622,6 +597,45 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 40 },
+    composer: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      padding: 10,
+    },
+    composerInput: {
+      minHeight: 76,
+      maxHeight: 160,
+      paddingHorizontal: 10,
+      paddingTop: 8,
+      paddingBottom: 8,
+      fontSize: 19,
+      lineHeight: 26,
+      color: colors.text,
+      textAlignVertical: "top",
+    },
+    composerBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 4,
+    },
+    composerButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    send: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+    },
+    sendDisabled: { backgroundColor: colors.surfaceSecondary },
     input: {
       backgroundColor: colors.surface,
       borderRadius: 20,
@@ -784,10 +798,13 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 20,
       paddingVertical: 18,
       paddingHorizontal: 18,
-      marginTop: 12,
+      marginTop: 20,
     },
     manualText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
     example: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
       backgroundColor: colors.surfaceSecondary,
       borderRadius: 16,
       paddingHorizontal: 12,
