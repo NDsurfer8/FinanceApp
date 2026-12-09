@@ -32,8 +32,9 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const now = new Date();
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: String(year) });
-  }, [navigation, year]);
+    // The year is shown, and changed, in the row at the top of the screen.
+    navigation.setOptions({ title: "" });
+  }, [navigation]);
 
   const months = useMemo(
     () =>
@@ -119,10 +120,26 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
+      {/* Which year: arrows either side of the year itself. Tapping the
+          year returns to this year. */}
+      <View style={styles.yearRow}>
+        {yearButton("chevron-back", -1)}
+        <Pressable
+          disabled={year === now.getFullYear()}
+          onPress={() => {
+            tapFeedback();
+            setYear(now.getFullYear());
+          }}
+          style={styles.yearLabel}
+        >
+          <Text style={styles.yearText}>{year}</Text>
+        </Pressable>
+        {yearButton("chevron-forward", 1)}
+      </View>
+
       {/* The year as a whole */}
       <View style={styles.summary}>
         <View style={styles.summaryTop}>
-          {yearButton("chevron-back", -1)}
           <View style={{ flex: 1, alignItems: "center" }}>
             <Text style={styles.caption}>
               {yearLeft < 0 ? t("home.over_by") : t("home.left_over")}
@@ -135,7 +152,6 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
               style={[styles.hero, yearLeft < 0 && { color: colors.error }]}
             />
           </View>
-          {yearButton("chevron-forward", 1)}
         </View>
         <View style={styles.totals}>
           {flow("in", totalIn, styles.total, 18)}
@@ -205,13 +221,27 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 16,
     },
     summaryTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-    yearButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+    yearRow: {
+      flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: colors.surfaceSecondary,
+      gap: 18,
+      marginBottom: 16,
+    },
+    yearLabel: { minWidth: 110, alignItems: "center" },
+    yearText: {
+      fontSize: 34,
+      fontWeight: "800",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    yearButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
     },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {
