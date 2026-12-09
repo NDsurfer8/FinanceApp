@@ -24,15 +24,20 @@ export const useDeleteTransaction = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
   const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
-  const { transactions, updateTransactionsOptimistically, refreshTransactions } =
-    useData();
+  const { updateTransactionsOptimistically, refreshTransactions } = useData();
 
   return useCallback(
     (transaction: any, onDone?: () => void) => {
       if (!user?.uid || !transaction?.id) return;
       const uid = user.uid;
       const saved = !isOccurrence(transaction);
-      const template = findTemplate(transaction);
+      // An expense the user logged that happened to settle a bill is still
+      // just an expense: deleting it removes that entry (with Undo) and the
+      // bill goes back to unpaid. Only a bill row itself, or a payment made
+      // by ticking it, asks about the repeating series.
+      const loggedPayment =
+        saved && !!transaction.recurringTransactionId && !transaction.paidByCheck;
+      const template = loggedPayment ? undefined : findTemplate(transaction);
 
       const fail = (error: unknown) => {
         console.error("Error deleting transaction:", error);
@@ -47,8 +52,8 @@ export const useDeleteTransaction = () => {
       // Removes the saved entry (if there is one) from the list and the server.
       const removeSaved = (): Promise<void> => {
         if (!saved) return Promise.resolve();
-        updateTransactionsOptimistically(
-          transactions.filter((item) => item.id !== transaction.id)
+        updateTransactionsOptimistically((current) =>
+          current.filter((item) => item.id !== transaction.id)
         );
         return removeTransaction(uid, transaction.id);
       };
@@ -139,7 +144,6 @@ export const useDeleteTransaction = () => {
     [
       user?.uid,
       t,
-      transactions,
       findTemplate,
       saveTemplate,
       removeTemplate,

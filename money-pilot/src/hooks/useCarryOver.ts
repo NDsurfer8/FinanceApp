@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "./useAuth";
 import { useData } from "../contexts/DataContext";
-import { summarizeMonth } from "./useMonthData";
+import { summarizeMonth, toCents } from "./useMonthData";
 
 // Carry-over is off unless switched on in Settings. When on, the value is the
 // first month whose leftover counts (the month before it was switched on),
@@ -25,7 +25,8 @@ const subscribe = (listener: () => void) => {
 };
 
 const storageKey = (userId: string) => `carry_over_from_${userId}`;
-const MAX_MONTHS = 36;
+// A safety limit only (50 years); savings never drop out of the total.
+const MAX_MONTHS = 600;
 
 /** The Settings switch for carrying leftover money into the next month. */
 export const useCarryOverSetting = () => {
@@ -97,7 +98,7 @@ export const carryInto = (
     );
     total += totalIncome - totalExpenses;
   }
-  return total;
+  return toCents(total);
 };
 
 export const useCarryInto = (month: Date): number => {

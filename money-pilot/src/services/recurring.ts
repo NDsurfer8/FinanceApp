@@ -113,10 +113,15 @@ export const endedAfter = (template: any, year: number, monthIndex: number) => (
  * Stops the series before the given month. Returns null when that leaves
  * nothing, meaning the template itself should be removed.
  */
-export const endedBefore = (template: any, year: number, monthIndex: number) =>
-  year * 12 + monthIndex <= monthNumber(startOf(template))
-    ? null
-    : endedAfter(template, year, monthIndex - 1);
+export const endedBefore = (template: any, year: number, monthIndex: number) => {
+  if (year * 12 + monthIndex <= monthNumber(startOf(template))) return null;
+  const ended = endedAfter(template, year, monthIndex - 1);
+  // A series that already stops earlier keeps its earlier end: stopping it
+  // must never bring months back.
+  return template.endDate && template.endDate < ended.endDate
+    ? { ...template }
+    : ended;
+};
 
 interface Values {
   name: string;
@@ -130,9 +135,22 @@ export const withMonthValues = (template: any, key: string, values: Values) => (
   monthOverrides: { ...(template.monthOverrides || {}), [key]: values },
 });
 
+/** What a month shows: its own values if it has them, else the series'. */
+const valuesIn = (template: any, key: string): Values => {
+  const override = template.monthOverrides?.[key];
+  return {
+    name: override?.name ?? template.name,
+    amount: Number(override?.amount ?? template.amount) || 0,
+    category: override?.category ?? template.category,
+  };
+};
+
 /**
- * Changes the series from the given month on. Earlier months are pinned to
- * the values they had, so history does not change.
+ * Changes the series from the given month on. Only the fields the user
+ * actually changed (compared with what that month showed) are applied, to
+ * the series and to any later month that has values of its own. Earlier
+ * months are pinned to what they showed, so history does not change, and
+ * saving without changing anything changes nothing.
  */
 export const editedFrom = (
   template: any,
@@ -142,36 +160,39 @@ export const editedFrom = (
   resume: boolean
 ) => {
   const target = year * 12 + monthIndex;
-  const changed =
-    values.name !== template.name ||
-    values.amount !== template.amount ||
-    values.category !== template.category;
+  const targetKey = keyOfNumber(target);
+  const shown = valuesIn(template, targetKey);
+  const changes: Partial<Values> = {};
+  if (values.name !== shown.name) changes.name = values.name;
+  if (Math.abs(values.amount - shown.amount) >= 0.005) {
+    changes.amount = values.amount;
+  }
+  if (values.category !== shown.category) changes.category = values.category;
+  const changed = Object.keys(changes).length > 0;
+
+  if (!changed) {
+    return resume ? { ...template, endDate: null } : { ...template };
+  }
 
   const overrides: Record<string, Values> = {};
   Object.entries(template.monthOverrides || {}).forEach(([key, value]) => {
-    // Months from here on take the new values.
-    if (key < keyOfNumber(target)) overrides[key] = value as Values;
+    // Earlier months are untouched; this month and later ones that have
+    // their own values take the changed fields and keep the rest.
+    overrides[key] =
+      key < targetKey ? (value as Values) : { ...(value as Values), ...changes };
   });
-  if (changed) {
-    const first = Math.max(
-      monthNumber(startOf(template)),
-      target - MAX_FROZEN_MONTHS
-    );
-    for (let month = first; month < target; month++) {
-      const key = keyOfNumber(month);
-      if (!overrides[key]) {
-        overrides[key] = {
-          name: template.name,
-          amount: template.amount,
-          category: template.category,
-        };
-      }
-    }
+  const first = Math.max(
+    monthNumber(startOf(template)),
+    target - MAX_FROZEN_MONTHS
+  );
+  for (let month = first; month < target; month++) {
+    const key = keyOfNumber(month);
+    if (!overrides[key]) overrides[key] = valuesIn(template, key);
   }
 
   return {
     ...template,
-    ...values,
+    ...changes,
     monthOverrides: overrides,
     ...(resume ? { endDate: null } : {}),
   };
@@ -193,26 +214,40 @@ const sameTitle = (a: string | undefined, b: string | undefined) => {
   return within(first, second) || within(second, first);
 };
 
+// How far the amount may be from the bill's and still count as paying it.
+const AMOUNT_TOLERANCE = 0.25;
+
 /**
- * The unpaid bill a newly logged expense is paying, if any: one whose name
- * matches the description, or failing that the only one with exactly the
- * same amount. Logging "rent 1200" then settles the Rent bill instead of
- * being counted on top of it.
+ * The unsettled repeating item a newly logged entry belongs to, if any, so
+ * that it settles the item instead of being counted on top of it: logging
+ * "rent 1200" pays the Rent bill, logging "salary 3000" is the Salary that
+ * was already expected.
+ *
+ * To avoid swallowing unrelated entries ("car wash 15" is not the Car
+ * payment), a match needs the names to agree AND the amount to be within a
+ * quarter of the item's. With no description at all, only an exact amount
+ * matches, and only when exactly one item has that amount.
  */
 export const findBillMatch = (
   templates: any[],
   monthEntries: any[],
-  entry: { description?: string; amount: number; date: number }
+  entry: {
+    description?: string;
+    amount: number;
+    date: number;
+    type?: "income" | "expense";
+  }
 ): any | undefined => {
   const date = new Date(entry.date);
   const year = date.getFullYear();
   const monthIndex = date.getMonth();
   const key = monthKeyOf(year, monthIndex);
+  const type = entry.type || "expense";
 
   const unpaid = templates
     .filter(
       (template) =>
-        template.type === "expense" &&
+        template.type === type &&
         occursInMonth(template, year, monthIndex) &&
         !monthEntries.some(
           (item) => item.recurringTransactionId === template.id
@@ -229,12 +264,15 @@ export const findBillMatch = (
 
   const distance = (bill: { amount: number }) =>
     Math.abs(bill.amount - entry.amount);
+  const close = (bill: { amount: number }) =>
+    distance(bill) <= bill.amount * AMOUNT_TOLERANCE + 0.005;
 
   const byTitle = unpaid
-    .filter((bill) => sameTitle(bill.name, entry.description))
+    .filter((bill) => sameTitle(bill.name, entry.description) && close(bill))
     .sort((a, b) => distance(a) - distance(b));
   if (byTitle.length > 0) return byTitle[0].template;
 
+  if (words(entry.description).length > 0) return undefined;
   const byAmount = unpaid.filter((bill) => distance(bill) < 0.005);
   return byAmount.length === 1 ? byAmount[0].template : undefined;
 };

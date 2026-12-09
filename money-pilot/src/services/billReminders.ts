@@ -1,6 +1,7 @@
 import { notificationService } from "./notifications";
 import { getUserTransactions, getUserRecurringTransactions } from "./userData";
 import * as Notifications from "expo-notifications";
+import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface BillReminder {
@@ -63,18 +64,35 @@ export class BillReminderService {
         }
       }
 
-      // Schedule reminders for recurring transactions
-      for (const recurring of recurringTransactions) {
-        if (recurring.type === "expense" && recurring.isActive) {
-          const nextOccurrence = this.calculateNextOccurrence(recurring);
-          if (nextOccurrence) {
-            await this.scheduleBillReminder(
-              recurring.name,
-              nextOccurrence,
-              recurring.amount,
-              true
-            );
-          }
+      // Repeating bills: what this month and next month actually have due,
+      // worked out the same way as the Budget screen. A bill that has ended,
+      // is skipped for the month or is already paid gets no reminder, and a
+      // month with its own amount uses that amount.
+      const today = new Date();
+      for (const offset of [0, 1]) {
+        const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+        const entries = transactions.filter((item: any) => {
+          const date = new Date(item.date);
+          return (
+            date.getFullYear() === month.getFullYear() &&
+            date.getMonth() === month.getMonth()
+          );
+        });
+        const due = occurrencesForMonth(
+          recurringTransactions,
+          entries,
+          month.getFullYear(),
+          month.getMonth()
+        ).filter((bill: any) => bill.type === "expense");
+        for (const bill of due) {
+          const dueDate = new Date(bill.date);
+          if (dueDate <= today) continue;
+          await this.scheduleBillReminder(
+            bill.description,
+            dueDate,
+            Number(bill.amount) || 0,
+            true
+          );
         }
       }
     } catch (error) {
@@ -197,50 +215,6 @@ export class BillReminderService {
     }
   }
 
-  // Calculate next occurrence for recurring transactions
-  private calculateNextOccurrence(recurringTransaction: any): Date | null {
-    const now = new Date();
-    const startDate = new Date(recurringTransaction.startDate);
-
-    if (startDate > now) {
-      return startDate;
-    }
-
-    if (recurringTransaction.endDate) {
-      const endDate = new Date(recurringTransaction.endDate);
-      if (endDate < now) {
-        return null; // Recurring transaction has ended
-      }
-    }
-
-    // Calculate next occurrence based on frequency
-    let nextDate = new Date(startDate);
-
-    while (nextDate <= now) {
-      switch (recurringTransaction.frequency) {
-        case "weekly":
-          nextDate.setDate(nextDate.getDate() + 7);
-          break;
-        case "biweekly":
-          nextDate.setDate(nextDate.getDate() + 14);
-          break;
-        case "monthly":
-          nextDate.setMonth(nextDate.getMonth() + 1);
-          break;
-        case "quarterly":
-          nextDate.setMonth(nextDate.getMonth() + 3);
-          break;
-        case "yearly":
-          nextDate.setFullYear(nextDate.getFullYear() + 1);
-          break;
-        default:
-          return null;
-      }
-    }
-
-    return nextDate;
-  }
-
   // Cancel all bill reminders
   async cancelAllBillReminders(): Promise<void> {
     try {
@@ -290,21 +264,36 @@ export class BillReminderService {
         }
       }
 
-      // Add recurring transactions
-      for (const recurring of recurringTransactions) {
-        if (recurring.type === "expense" && recurring.isActive) {
-          const nextOccurrence = this.calculateNextOccurrence(recurring);
-          if (nextOccurrence && nextOccurrence <= cutoffDate) {
+      // Add repeating bills actually due (not ended, skipped or paid).
+      const today = new Date();
+      for (const offset of [0, 1]) {
+        const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+        const entries = transactions.filter((item: any) => {
+          const date = new Date(item.date);
+          return (
+            date.getFullYear() === month.getFullYear() &&
+            date.getMonth() === month.getMonth()
+          );
+        });
+        occurrencesForMonth(
+          recurringTransactions,
+          entries,
+          month.getFullYear(),
+          month.getMonth()
+        )
+          .filter((bill: any) => bill.type === "expense")
+          .forEach((bill: any) => {
+            const dueDate = new Date(bill.date);
+            if (dueDate < today || dueDate > cutoffDate) return;
             upcomingBills.push({
-              id: recurring.id || `recurring-${recurring.name}`,
-              billName: recurring.name,
-              dueDate: nextOccurrence,
-              amount: recurring.amount,
+              id: bill.id,
+              billName: bill.description,
+              dueDate,
+              amount: Number(bill.amount) || 0,
               reminderDays: 3,
               isRecurring: true,
             });
-          }
-        }
+          });
       }
 
       // Sort by due date

@@ -5,6 +5,8 @@ import {
   getUserRecurringTransactions,
 } from "./userData";
 import * as Notifications from "expo-notifications";
+import { summarizeMonth } from "./monthSummary";
+import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Shared utility for creating budget notification content
@@ -119,29 +121,15 @@ export class BudgetReminderService {
         );
       });
 
-      // Calculate income including active recurring income for current month
-      const individualIncome = monthlyTransactions
-        .filter((t) => t.type === "income" && !t.recurringTransactionId)
-        .reduce((sum, t) => sum + t.amount, 0);
-
-      // Get active recurring income for current month
-      const activeRecurringIncome = recurringTransactions
-        .filter((rt) => rt.type === "income" && rt.isActive)
-        .reduce((sum, rt) => sum + rt.amount, 0);
-
-      const totalIncome = individualIncome + activeRecurringIncome;
-
-      // Calculate expenses including all active recurring expenses (planned expenses, regardless of payment status)
-      const individualExpenses = monthlyTransactions
-        .filter((t) => t.type === "expense" && !t.recurringTransactionId)
-        .reduce((sum, t) => sum + t.amount, 0);
-
-      // Get all active recurring expenses for current month (planned expenses, regardless of payment status)
-      const activeRecurringExpenses = recurringTransactions
-        .filter((rt) => rt.type === "expense" && rt.isActive)
-        .reduce((sum, rt) => sum + rt.amount, 0);
-
-      const totalExpenses = individualExpenses + activeRecurringExpenses;
+      // The same totals the Budget screen shows: entries of the month plus
+      // the repeating items that apply to it (respecting end dates, skipped
+      // months, per-month amounts and bills already paid).
+      const { totalIncome, totalExpenses } = summarizeMonth(
+        transactions,
+        recurringTransactions,
+        currentYear,
+        currentMonth
+      );
 
       // Calculate remaining balance like in budget summary
       // What is left this month: income minus spending.
@@ -574,14 +562,14 @@ export class BudgetReminderService {
       const currentMonth = new Date().getMonth();
       const currentYear = new Date().getFullYear();
 
-      // Filter transactions for current month (excluding those created from recurring transactions)
+      // This month's expense entries, paid bills included (a paid bill is an
+      // entry; the unpaid ones are added from the repeating items below).
       const currentMonthTransactions = transactions.filter((transaction) => {
         const transactionDate = new Date(transaction.date);
         return (
           transactionDate.getMonth() === currentMonth &&
           transactionDate.getFullYear() === currentYear &&
-          transaction.type === "expense" &&
-          !transaction.recurringTransactionId // Exclude transactions created from recurring transactions
+          transaction.type === "expense"
         );
       });
 
@@ -593,19 +581,20 @@ export class BudgetReminderService {
           (categorySpending[category] || 0) + transaction.amount;
       });
 
-      // Add all active recurring expenses for current month (planned expenses, regardless of payment status)
-      const activeRecurringExpenses = recurringTransactions
-        .filter((rt) => rt.type === "expense" && rt.isActive)
-        .reduce((sum, rt) => sum + rt.amount, 0);
-
-      // Distribute recurring expenses across categories (simplified approach)
-      // This ensures all recurring expenses are counted in budget calculations
-      recurringTransactions
-        .filter((rt) => rt.type === "expense" && rt.isActive)
-        .forEach((rt) => {
-          const category = rt.category;
-          categorySpending[category] =
-            (categorySpending[category] || 0) + rt.amount;
+      // Repeating bills not yet paid this month, as the Budget screen counts
+      // them (paid ones are already among the month's entries above).
+      const now = new Date();
+      occurrencesForMonth(
+        recurringTransactions,
+        currentMonthTransactions,
+        now.getFullYear(),
+        now.getMonth()
+      )
+        .filter((bill: any) => bill.type === "expense")
+        .forEach((bill: any) => {
+          categorySpending[bill.category] =
+            (categorySpending[bill.category] || 0) +
+            (Number(bill.amount) || 0);
         });
 
       // Check each budget category for over-budget spending
@@ -671,29 +660,15 @@ export class BudgetReminderService {
         );
       });
 
-      // Calculate income including active recurring income for current month
-      const individualIncome = monthlyTransactions
-        .filter((t: any) => t.type === "income" && !t.recurringTransactionId)
-        .reduce((sum: number, t: any) => sum + t.amount, 0);
-
-      // Get active recurring income for current month
-      const activeRecurringIncome = recurringTransactions
-        .filter((rt) => rt.type === "income" && rt.isActive)
-        .reduce((sum, rt) => sum + rt.amount, 0);
-
-      const totalIncome = individualIncome + activeRecurringIncome;
-
-      // Calculate expenses including all active recurring expenses (planned expenses, regardless of payment status)
-      const individualExpenses = monthlyTransactions
-        .filter((t: any) => t.type === "expense" && !t.recurringTransactionId)
-        .reduce((sum: number, t: any) => sum + t.amount, 0);
-
-      // Get all active recurring expenses for current month (planned expenses, regardless of payment status)
-      const activeRecurringExpenses = recurringTransactions
-        .filter((rt) => rt.type === "expense" && rt.isActive)
-        .reduce((sum, rt) => sum + rt.amount, 0);
-
-      const totalExpenses = individualExpenses + activeRecurringExpenses;
+      // The same totals the Budget screen shows: entries of the month plus
+      // the repeating items that apply to it (respecting end dates, skipped
+      // months, per-month amounts and bills already paid).
+      const { totalIncome, totalExpenses } = summarizeMonth(
+        transactions,
+        recurringTransactions,
+        currentYear,
+        currentMonth
+      );
 
       // Calculate remaining balance like in budget summary
       // What is left this month: income minus spending.

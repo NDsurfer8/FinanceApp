@@ -36,9 +36,16 @@ interface DataContextType {
   setTransactions: (transactions: any[]) => void;
   setRecurringTransactions: (transactions: any[]) => void;
   // Optimistic update methods
-  updateTransactionsOptimistically: (transactions: any[]) => void;
-  updateRecurringTransactionsOptimistically: (transactions: any[]) => void;
+  // Each takes either a whole list or a function of the newest list. Use
+  // the function form after any `await`, so a change made in the meantime
+  // (a tick, a delete, another save) is never overwritten by an old copy.
+  updateTransactionsOptimistically: (update: ListUpdate) => void;
+  updateRecurringTransactionsOptimistically: (update: ListUpdate) => void;
+  /** The newest list, including updates React has not rendered yet. */
+  getTransactions: () => any[];
 }
+
+export type ListUpdate = any[] | ((current: any[]) => any[]);
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
@@ -121,20 +128,34 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     return timeDiff > 5 * 60 * 1000; // 5 minutes
   }, []);
 
-  // Optimistic update methods
+  // Optimistic update methods. The refs always hold the newest lists, so
+  // several updates in a row (before React renders) build on each other.
+  const transactionsRef = useRef(transactions);
+  transactionsRef.current = transactions;
+  const recurringRef = useRef(recurringTransactions);
+  recurringRef.current = recurringTransactions;
+
   const updateTransactionsOptimistically = useCallback(
-    (newTransactions: any[]) => {
-      setTransactions(newTransactions);
+    (update: ListUpdate) => {
+      const next =
+        typeof update === "function" ? update(transactionsRef.current) : update;
+      transactionsRef.current = next;
+      setTransactions(next);
     },
     []
   );
 
   const updateRecurringTransactionsOptimistically = useCallback(
-    (newTransactions: any[]) => {
-      setRecurringTransactions(newTransactions);
+    (update: ListUpdate) => {
+      const next =
+        typeof update === "function" ? update(recurringRef.current) : update;
+      recurringRef.current = next;
+      setRecurringTransactions(next);
     },
     []
   );
+
+  const getTransactions = useCallback(() => transactionsRef.current, []);
 
   // Load data when user changes (optimized for app refresh)
   useEffect(() => {
@@ -178,6 +199,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     setRecurringTransactions,
     updateTransactionsOptimistically,
     updateRecurringTransactionsOptimistically,
+    getTransactions,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

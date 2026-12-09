@@ -7,13 +7,19 @@ import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { summarizeMonth } from "../hooks/useMonthData";
+import { summarizeMonth, toCents } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { removeTransaction, saveTransaction } from "../services/userData";
 import { successFeedback, warningFeedback } from "../utils/feedback";
+
+// Catch-ups are written to the database one at a time, in the order they
+// were pressed, even if the screen is closed and reopened in between.
+let pending: Promise<void> = Promise.resolve();
+// Ids of corrections saved by catch-ups since the list was last seen.
+const live = new Set<string>();
 
 /**
  * For coming back after time away: the user says what they really have left
@@ -40,7 +46,7 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
 
   // This month on its own: nothing carried in, earlier corrections set aside
   // (a new one replaces them).
-  const { base, kept, replaced } = useMemo(() => {
+  const { base, shown, earned, replaced } = useMemo(() => {
     const now = new Date();
     const inThisMonth = (tx: any) => {
       const date = new Date(tx.date);
@@ -61,9 +67,19 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
     );
     // The monthly saving is not spending money, as on the Budget screen.
     const setAside = totalIncome > 0 ? goal : 0;
+    // What the Budget card shows right now, corrections included.
+    const all = summarizeMonth(
+      transactions,
+      recurringTransactions,
+      now.getFullYear(),
+      now.getMonth()
+    );
     return {
-      base: totalIncome - totalExpenses - setAside,
-      kept: rest,
+      base: toCents(totalIncome - totalExpenses - setAside),
+      shown: toCents(
+        all.totalIncome - all.totalExpenses - (all.totalIncome > 0 ? goal : 0)
+      ),
+      earned: totalIncome,
       replaced: old,
     };
   }, [transactions, recurringTransactions, goal]);
@@ -71,11 +87,34 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
   const target = parseFloat(amount);
   const canSave = amount !== "" && !Number.isNaN(target) && !!user?.uid;
 
-  const save = async () => {
-    if (!canSave || !user?.uid) return;
+  // The ids of this month's saved corrections, taken when a button is
+  // pressed; the list on screen is updated before the database is.
+  const savedCorrections = () =>
+    replaced
+      .map((tx: any) => String(tx.id))
+      .filter((id: string) => !id.startsWith("temp-"));
+  const isCorrection = (tx: any) => replaced.includes(tx);
+
+  const fail = (error: unknown) => {
+    console.error("Error saving catch-up:", error);
+    warningFeedback();
+    refreshTransactions().catch(() => {});
+    Alert.alert(t("common.error"), t("errors.server_error"));
+  };
+
+  const busy = useRef(false);
+
+  const save = () => {
+    if (!canSave || !user?.uid || busy.current) return;
+    busy.current = true;
     const uid = user.uid;
-    const now = new Date();
-    const difference = Math.round((base - target) * 100) / 100;
+    let difference = toCents(base - target);
+    // With no income entered, the correction itself becomes the month's
+    // income, which switches the monthly saving on; allow for it so the
+    // month still lands on the amount typed.
+    if (difference < 0 && earned <= 0 && goal > 0) {
+      difference = toCents(difference - goal);
+    }
     const entry =
       difference === 0
         ? null
@@ -89,7 +128,7 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
             type: (difference > 0 ? "expense" : "income") as
               | "income"
               | "expense",
-            date: now.getTime(),
+            date: Date.now(),
             userId: uid,
             isManual: true,
             isAdjustment: true,
@@ -97,54 +136,62 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
             updatedAt: Date.now(),
           };
 
-    // Show the result at once; the writes follow.
-    const tempId = `temp-${Date.now()}`;
-    updateTransactionsOptimistically(
-      entry ? [...kept, { ...entry, id: tempId }] : kept
-    );
+    // Show the result at once; the writes follow, one catch-up at a time.
+    const tempId = `temp-catchup-${Date.now()}`;
+    const toRemove = savedCorrections();
+    updateTransactionsOptimistically((current) => [
+      ...current.filter((tx) => !isCorrection(tx)),
+      ...(entry ? [{ ...entry, id: tempId }] : []),
+    ]);
     successFeedback();
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
 
-    try {
-      await Promise.all(
-        replaced
-          .filter((tx: any) => !String(tx.id).startsWith("temp-"))
-          .map((tx: any) => removeTransaction(uid, tx.id))
-      );
-      if (entry) {
+    pending = pending
+      .then(async () => {
+        // Corrections saved by a catch-up that was still running when this
+        // one was pressed are removed too, so only one is ever left.
+        const ids = [...new Set([...toRemove, ...live])];
+        live.clear();
+        await Promise.all(ids.map((id) => removeTransaction(uid, id)));
+        updateTransactionsOptimistically((current) =>
+          current.filter((tx) => !ids.includes(String(tx.id)))
+        );
+        if (!entry) return;
         const id = await saveTransaction(entry);
-        updateTransactionsOptimistically([...kept, { ...entry, id }]);
-      }
-    } catch (error) {
-      console.error("Error saving catch-up:", error);
-      warningFeedback();
-      refreshTransactions().catch(() => {});
-      Alert.alert(t("common.error"), t("errors.server_error"));
-    }
+        live.add(id);
+        // Swap the placeholder for the saved entry. If a newer catch-up has
+        // already replaced the placeholder, leave the list alone: that one
+        // removes this entry when its turn comes.
+        updateTransactionsOptimistically((current) =>
+          current.some((tx) => tx.id === tempId)
+            ? current.map((tx) => (tx.id === tempId ? { ...entry, id } : tx))
+            : current
+        );
+      })
+      .catch(fail);
   };
 
   // Takes the correction back out, returning to what the app works out from
   // the entries alone.
-  const reset = async () => {
-    if (!user?.uid) return;
+  const reset = () => {
+    if (!user?.uid || busy.current) return;
+    busy.current = true;
     const uid = user.uid;
-    updateTransactionsOptimistically(kept);
+    const toRemove = savedCorrections();
+    updateTransactionsOptimistically((current) =>
+      current.filter((tx) => !isCorrection(tx))
+    );
     successFeedback();
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
-    try {
-      await Promise.all(
-        replaced
-          .filter((tx: any) => !String(tx.id).startsWith("temp-"))
-          .map((tx: any) => removeTransaction(uid, tx.id))
-      );
-    } catch (error) {
-      console.error("Error resetting catch-up:", error);
-      warningFeedback();
-      refreshTransactions().catch(() => {});
-      Alert.alert(t("common.error"), t("errors.server_error"));
-    }
+    pending = pending
+      .then(async () => {
+        const ids = [...new Set([...toRemove, ...live])];
+        live.clear();
+        await Promise.all(ids.map((id) => removeTransaction(uid, id)));
+      })
+      .catch(fail);
   };
 
   const saveRef = useRef(save);
@@ -201,7 +248,7 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
         </View>
       </View>
       <Text style={styles.note}>
-        {t("home.catch_up_note", { left: formatCurrency(base) })}
+        {t("home.catch_up_note", { left: formatCurrency(shown) })}
       </Text>
       {replaced.length > 0 && (
         <Pressable

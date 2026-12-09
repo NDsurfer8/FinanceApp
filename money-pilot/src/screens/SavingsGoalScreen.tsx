@@ -35,9 +35,9 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
-  const { income, left, daysLeft } = useMemo(() => {
+  const { income, left, spentToday, daysLeft } = useMemo(() => {
     const now = new Date();
-    const { totalIncome, totalExpenses } = summarizeMonth(
+    const { totalIncome, totalExpenses, expenses } = summarizeMonth(
       transactions,
       recurringTransactions,
       now.getFullYear(),
@@ -48,9 +48,20 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
       now.getMonth() + 1,
       0
     ).getDate();
+    // Today's everyday spending is part of today's amount on the Budget
+    // card, so it is added back for the preview to show the same figure.
+    const spentToday = expenses
+      .filter(
+        (tx: any) =>
+          !tx.recurringTransactionId &&
+          !tx.isAdjustment &&
+          new Date(tx.date).getDate() === now.getDate()
+      )
+      .reduce((sum: number, tx: any) => sum + (Number(tx.amount) || 0), 0);
     return {
       income: totalIncome,
       left: totalIncome - totalExpenses,
+      spentToday,
       daysLeft: daysInMonth - now.getDate() + 1,
     };
   }, [transactions, recurringTransactions]);
@@ -174,7 +185,7 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
           {afterSaving < 0
             ? t("home.save_too_much", { left: formatCurrency(Math.max(left, 0)) })
             : t("home.save_preview", {
-                perDay: formatCurrency(afterSaving / daysLeft),
+                perDay: formatCurrency((afterSaving + spentToday) / daysLeft),
               })}
         </Text>
       )}

@@ -11,7 +11,8 @@ import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
-import { summarizeMonth, useMonthData } from "../hooks/useMonthData";
+import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
+import { useToday } from "../hooks/useToday";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
@@ -48,8 +49,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
   const { income, expenses, totalExpenses } = month;
-  // Leftover (or overspend) rolled in from earlier months counts as money in.
   const totalIncome = month.totalIncome;
+  // Changes when the day does, so "today" figures never go stale.
+  const todayKey = useToday();
   // What earlier months left over is savings. It is shown on its own and is
   // never counted as this month's income, so old months cannot change what
   // there is to spend now.
@@ -66,10 +68,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         {
           text: t("home.savings_reset"),
           style: "destructive",
-          onPress: () =>
+          onPress: () => {
+            // From the month on screen, but never from a month ahead: that
+            // would leave out the months between now and then.
+            const now = new Date();
             setCarryStart(
-              selectedMonth.getFullYear() * 12 + selectedMonth.getMonth()
-            ),
+              Math.min(
+                selectedMonth.getFullYear() * 12 + selectedMonth.getMonth(),
+                now.getFullYear() * 12 + now.getMonth()
+              )
+            );
+          },
         },
       ]
     );
@@ -81,7 +90,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       selectedMonth.getFullYear() === now.getFullYear() &&
       selectedMonth.getMonth() === now.getMonth()
     );
-  }, [selectedMonth]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, todayKey]);
 
   // Nothing entered for over a week: the numbers have probably drifted, so
   // the way to put them right is offered in words, not just the pencil.
@@ -166,7 +176,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         isToday: index === 6,
       };
     });
-  }, [transactions, recurringTransactions, goal, i18n.language]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, recurringTransactions, goal, i18n.language, todayKey]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -195,16 +206,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   // The monthly saving is kept back first, like a bill, for this month and
   // the ones ahead. Months already gone are shown as they were.
-  const monthLeft = totalIncome - totalExpenses;
+  const monthLeft = toCents(totalIncome - totalExpenses);
   const isPastMonth = useMemo(() => {
     const now = new Date();
     return (
       selectedMonth.getFullYear() * 12 + selectedMonth.getMonth() <
       now.getFullYear() * 12 + now.getMonth()
     );
-  }, [selectedMonth]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, todayKey]);
   const setAside = goal > 0 && totalIncome > 0 && !isPastMonth ? goal : 0;
-  const left = monthLeft - setAside;
+  const left = toCents(monthLeft - setAside);
   // Spending past what is left eats into the saving before it is "over".
   const savingsUsed = Math.min(Math.max(-left, 0), setAside);
   const intoSavings = setAside > 0 && left < 0 && monthLeft >= 0;
@@ -231,8 +243,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           new Date(tx.date).getDate() === now.getDate()
       )
       .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
-    const pool = left + spentToday;
-    if (pool <= 0) return null;
+    const pool = toCents(left + spentToday);
+    // Once the month itself is in the red there is no daily amount to give:
+    // the card below says by how much instead.
+    if (pool <= 0 || left < 0) return null;
 
     const daysInMonth = new Date(
       now.getFullYear(),
@@ -241,7 +255,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     ).getDate();
     const perDay = pool / (daysInMonth - now.getDate() + 1);
     return { perDay, spentToday, left: perDay - spentToday };
-  }, [selectedMonth, totalIncome, expenses, left]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, totalIncome, expenses, left, todayKey]);
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -364,7 +379,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {lastWeek.map((day) => {
                 const spent = day.isToday ? today.spentToday : day.spent;
                 const allowance = day.isToday ? today.perDay : day.allowance;
-                const over = spent > allowance;
+                const over = toCents(spent) > toCents(allowance);
                 const logged = day.logged || spent > 0;
                 return (
                   <View
@@ -432,8 +447,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               ? t("home.over_by")
               : t("home.left_to_spend")}
           </Text>
+          {/* Dipping into the saving shows how far into it; a month that is
+              over even without the saving shows that overspend alone (the
+              lost saving is shown on the jar, not added on top here). */}
           <AnimatedAmount
-            value={Math.abs(left)}
+            value={Math.abs(isOver && !intoSavings ? monthLeft : left)}
             format={formatCurrency}
             style={[
               styles.hero,
@@ -446,7 +464,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           />
           <ProgressBar
             ratio={isOver ? 1 : spentRatio}
-            color={isOver ? colors.error : barColor(spentRatio)}
+            color={
+              intoSavings
+                ? colors.warning
+                : isOver
+                ? colors.error
+                : barColor(spentRatio)
+            }
             trackColor={colors.surfaceSecondary}
           />
           <View style={styles.totals}>
@@ -458,7 +482,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </View>
             <View style={{ flex: 1, alignItems: "flex-end" }}>
               <Text style={styles.caption}>{t("budget.spent")}</Text>
-              <Text style={styles.total}>{formatCurrency(totalExpenses)}</Text>
+              {/* Money that has actually gone out: everyday spending and
+                  paid bills, the same figure as on the Expenses tab. Bills
+                  still to pay are in the Bills section. */}
+              <Text style={styles.total}>
+                {formatCurrency(toCents(totalExpenses - unpaidTotal))}
+              </Text>
             </View>
           </View>
           {isThisMonth && (
@@ -598,18 +627,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           {/* The jar is full while the saving is untouched and drains when
               spending eats into it. */}
           <SavingsJar
-            level={
-              goal <= 0 ? 0 : setAside > 0 ? 1 - savingsUsed / setAside : 1
-            }
+            level={setAside > 0 ? 1 - savingsUsed / setAside : 0}
             color={savingsUsed > 0 ? colors.warning : colors.primary}
             outline={goal > 0 ? colors.primary : colors.textTertiary}
             empty={goal <= 0}
           />
           <View style={{ flex: 1 }}>
             <Text style={styles.jarTitle}>
-              {goal > 0
+              {goal <= 0
+                ? t("home.save_invite")
+                : setAside > 0
                 ? t("home.saving_this_month", { amount: formatCurrency(goal) })
-                : t("home.save_invite")}
+                : t("home.save_title")}
             </Text>
             <Text
               style={[
@@ -619,6 +648,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             >
               {goal <= 0
                 ? t("home.save_invite_note")
+                : setAside <= 0
+                ? // A past month, or one with no income yet: nothing is being
+                  // kept back here, so only the amount is shown.
+                  formatCurrency(goal)
                 : savingsUsed > 0
                 ? t("home.saving_used", {
                     amount: formatCurrency(savingsUsed),

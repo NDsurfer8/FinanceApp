@@ -30,20 +30,14 @@ const monthKey = (date: number) => {
 export const useBillPayment = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
-  const { transactions, updateTransactionsOptimistically, refreshTransactions } =
+  const { getTransactions, updateTransactionsOptimistically, refreshTransactions } =
     useData();
 
-  // Always the newest list, including changes made earlier in the same tap
-  // burst that React has not rendered yet.
-  const latest = useRef(transactions);
-  latest.current = transactions;
-  const apply = useCallback(
-    (change: (current: any[]) => any[]) => {
-      latest.current = change(latest.current);
-      updateTransactionsOptimistically(latest.current);
-    },
-    [updateTransactionsOptimistically]
-  );
+  // Every change is applied to the newest list (shared with every other
+  // screen that saves), including changes React has not rendered yet.
+  const apply = updateTransactionsOptimistically as (
+    change: (current: any[]) => any[]
+  ) => void;
 
   // Per bill and month: whether the user wants it paid, and the queue of
   // database work still running for it.
@@ -113,7 +107,7 @@ export const useBillPayment = () => {
           if (wanted.current.get(key) !== true) return;
           // Already saved by an earlier tap (for example a refresh briefly
           // showed it unpaid and it was tapped again): do not save it twice.
-          const saved = latest.current.find(
+          const saved = getTransactions().find(
             (item) =>
               inThisSlot(item) &&
               item.paidByCheck &&
@@ -156,7 +150,7 @@ export const useBillPayment = () => {
       if (bill.paidByCheck) {
         // Remove every tick-made payment for this bill in this month, so a
         // stray duplicate can never keep it looking paid.
-        const doomed = latest.current.filter(
+        const doomed = getTransactions().filter(
           (item) => inThisSlot(item) && item.paidByCheck
         );
         apply((current) => current.filter((item) => !doomed.includes(item)));
@@ -180,7 +174,7 @@ export const useBillPayment = () => {
         await updateTransaction({ ...entry, userId: uid });
       });
     },
-    [user?.uid, t, apply, refreshTransactions]
+    [user?.uid, t, apply, getTransactions, refreshTransactions]
   );
 
   return { isPaid, togglePaid };

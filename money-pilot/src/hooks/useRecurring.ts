@@ -18,7 +18,10 @@ export const useRecurring = () => {
   } = useData();
 
   const apply = useCallback(
-    async (next: any[], write: (uid: string) => Promise<void>) => {
+    async (
+      next: (current: any[]) => any[],
+      write: (uid: string) => Promise<void>
+    ) => {
       if (!user?.uid) return;
       updateRecurringTransactionsOptimistically(next);
       try {
@@ -38,9 +41,8 @@ export const useRecurring = () => {
   const saveTemplate = useCallback(
     (template: any) =>
       apply(
-        recurringTransactions.map((item) =>
-          item.id === template.id ? template : item
-        ),
+        (current) =>
+          current.map((item) => (item.id === template.id ? template : item)),
         (uid) =>
           updateRecurringTransaction({
             ...template,
@@ -56,16 +58,16 @@ export const useRecurring = () => {
             userId: uid,
           })
       ),
-    [apply, recurringTransactions]
+    [apply]
   );
 
   const removeTemplate = useCallback(
     (template: any) =>
       apply(
-        recurringTransactions.filter((item) => item.id !== template.id),
+        (current) => current.filter((item) => item.id !== template.id),
         (uid) => deleteRecurringTransaction(template.id, uid)
       ),
-    [apply, recurringTransactions]
+    [apply]
   );
 
   const findTemplate = useCallback(

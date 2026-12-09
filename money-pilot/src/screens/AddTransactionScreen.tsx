@@ -4,6 +4,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { HeaderButton } from "../components/ui/HeaderButton";
+import { showToast } from "../components/Toast";
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
@@ -72,8 +73,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     useCurrency();
   const symbolAfter = isCurrencySymbolAfter();
   const { transactions, updateDataOptimistically } = useZeroLoading();
-  const { recurringTransactions, refreshRecurringTransactions, refreshTransactions } =
-    useData();
+  const {
+    recurringTransactions,
+    getTransactions,
+    refreshRecurringTransactions,
+    refreshTransactions,
+  } = useData();
+  // Blocks a second save while one is running (a fast double tap would
+  // otherwise save the entry twice).
+  const savingRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const { findTemplate, saveTemplate } = useRecurring();
   const deleteTransaction = useDeleteTransaction();
@@ -271,6 +279,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       Alert.alert("Error", t("add_transaction.error_must_be_logged_in"));
       return;
     }
+    if (savingRef.current) return;
+    savingRef.current = true;
+    let tempId: string | null = null;
 
     try {
       setLoading(true);
@@ -313,9 +324,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               ...caloriesField,
             };
             updateDataOptimistically({
-              transactions: transactions.map((item) =>
-                item.id === transaction.id ? updatedTransaction : item
-              ),
+              transactions: (current) =>
+                current.map((item) =>
+                  item.id === transaction.id ? updatedTransaction : item
+                ),
             });
             await updateTransaction(updatedTransaction);
           }
@@ -346,10 +358,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
           if (result.success) {
             // Remove the original transaction from UI
-            const updatedTransactions = transactions.filter(
-              (t) => t.id !== transaction.id
-            );
-            updateDataOptimistically({ transactions: updatedTransactions });
+            updateDataOptimistically({
+              transactions: (current) =>
+                current.filter((item) => item.id !== transaction.id),
+            });
 
             // Refresh DataContext to update other screens and ensure consistency
             await Promise.all([
@@ -374,12 +386,28 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             updatedAt: Date.now(),
             ...caloriesField,
           };
+          // A payment moved into another month no longer settles the bill
+          // of the month it was made for. Left linked, it would mark the new
+          // month paid while the old month went back to unpaid, counting the
+          // bill twice. It becomes an ordinary entry instead.
+          const before = new Date(transaction.date);
+          const after = new Date(updatedTransaction.date);
+          if (
+            updatedTransaction.recurringTransactionId &&
+            (before.getFullYear() !== after.getFullYear() ||
+              before.getMonth() !== after.getMonth())
+          ) {
+            delete updatedTransaction.recurringTransactionId;
+            delete updatedTransaction.paidByCheck;
+          }
 
           // Optimistic update
-          const updatedTransactions = transactions.map((t) =>
-            t.id === transaction.id ? updatedTransaction : t
-          );
-          updateDataOptimistically({ transactions: updatedTransactions });
+          updateDataOptimistically({
+            transactions: (current) =>
+              current.map((item) =>
+                item.id === transaction.id ? updatedTransaction : item
+              ),
+          });
 
           // Update in database
           await updateTransaction(updatedTransaction);
@@ -423,20 +451,20 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         }
       } else {
         // Create transaction (regular or recurring)
-        // An expense that pays one of this month's bills settles that bill.
+        // An entry that is one of this month's repeating items (a bill being
+        // paid, a paycheck arriving) settles it instead of being counted on
+        // top of it. A description left blank is not used for matching.
         const entryDate = new Date(formData.date).getTime();
-        const bill =
-          formData.type === "expense"
-            ? findBillMatch(
-                recurringTransactions,
-                entriesOfMonth(transactions, entryDate),
-                {
-                  description: formData.description,
-                  amount: parseFloat(removeCommas(formData.amount)),
-                  date: entryDate,
-                }
-              )
-            : undefined;
+        const bill = findBillMatch(
+          recurringTransactions,
+          entriesOfMonth(getTransactions(), entryDate),
+          {
+            description: formState.description.trim(),
+            amount: parseFloat(removeCommas(formData.amount)),
+            date: entryDate,
+            type: formData.type as "income" | "expense",
+          }
+        );
         const newTransaction = {
           id: Date.now().toString(),
           ...(bill ? { recurringTransactionId: bill.id } : {}),
@@ -454,17 +482,33 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
         // Optimistic update - add to UI immediately
         const tempTransaction = { ...newTransaction, id: `temp-${Date.now()}` };
-        const updatedTransactions = [...transactions, tempTransaction];
-        updateDataOptimistically({ transactions: updatedTransactions });
+        tempId = tempTransaction.id;
+        updateDataOptimistically({
+          transactions: (current) => [...current, tempTransaction],
+        });
 
         // Save to database in background
         const savedTransaction = await saveTransaction(newTransaction);
 
-        // Update with real ID from database
-        const finalTransactions = updatedTransactions.map((t) =>
-          t.id === tempTransaction.id ? { ...t, id: savedTransaction } : t
-        );
-        updateDataOptimistically({ transactions: finalTransactions });
+        // Swap the placeholder for the saved entry, on top of whatever else
+        // changed while it was saving.
+        const savedEntry = { ...newTransaction, id: savedTransaction };
+        updateDataOptimistically({
+          transactions: (current) => [
+            ...current.filter(
+              (item) =>
+                item.id !== tempTransaction.id && item.id !== savedTransaction
+            ),
+            savedEntry,
+          ],
+        });
+        if (bill) {
+          showToast({
+            message: t("home.marked_paid", {
+              name: bill.name || formData.description,
+            }),
+          });
+        }
 
         // Refresh bill reminders when a new transaction is added (only if enabled)
         if (user) {
@@ -486,13 +530,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       Alert.alert("Error", t("add_transaction.error_failed_to_save"));
 
       // Revert optimistic update on error
-      if (!editMode && !formData.isRecurring) {
-        const revertedTransactions = transactions.filter(
-          (t) => !t.id.startsWith("temp-")
-        );
-        updateDataOptimistically({ transactions: revertedTransactions });
+      if (tempId) {
+        const failed = tempId;
+        updateDataOptimistically({
+          transactions: (current) =>
+            current.filter((item) => item.id !== failed),
+        });
       }
     } finally {
+      savingRef.current = false;
       setLoading(false);
     }
   };
@@ -576,7 +622,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       <StandardHeader title={title} />
 
       {/* Expense / Income */}
-      <View style={styles.segment}>
+      {/* A repeating item, or a payment of one, keeps its kind: switching a
+          bill to income would turn its earlier months into income too. */}
+      <View
+        style={[
+          styles.segment,
+          (!!template || isPayment) && { display: "none" },
+        ]}
+      >
         {(["expense", "income"] as const).map((type) => {
           const active = formData.type === type;
           return (

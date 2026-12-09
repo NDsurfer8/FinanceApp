@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useData } from "../contexts/DataContext";
+import { useData, type ListUpdate } from "../contexts/DataContext";
 
 export const useZeroLoading = () => {
   const dataContext = useData();
@@ -25,8 +25,8 @@ export const useZeroLoading = () => {
   // Update data optimistically (immediate UI update)
   const updateDataOptimistically = useCallback(
     (updates: {
-      transactions?: any[];
-      recurringTransactions?: any[];
+      transactions?: ListUpdate;
+      recurringTransactions?: ListUpdate;
     }) => {
       if (updates.transactions) {
         dataContext.updateTransactionsOptimistically(updates.transactions);

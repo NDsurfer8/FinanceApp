@@ -72,8 +72,13 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { getCurrencySymbol, selectedCurrency } = useCurrency();
-  const { transactions, recurringTransactions, updateTransactionsOptimistically, refreshTransactions, refreshRecurringTransactions } =
-    useData();
+  const {
+    recurringTransactions,
+    getTransactions,
+    updateTransactionsOptimistically,
+    refreshTransactions,
+    refreshRecurringTransactions,
+  } = useData();
   const { hasPremiumAccess } = useSubscription();
   const { presentPaywall } = usePaywall();
   const { showCalories } = useCaloriesSetting();
@@ -239,7 +244,8 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       const settled: string[] = [];
       let hasRecurring = false;
 
-      for (const item of entries) {
+      for (let index = 0; index < entries.length; index++) {
+        const item = entries[index];
         const date = isoDateToTimestamp(item.date);
         if (item.repeats !== "none") {
           hasRecurring = true;
@@ -260,15 +266,19 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             );
           if (!result.success) throw new Error(result.message);
         } else {
-          // An expense that pays one of this month's bills settles that bill.
-          const bill =
-            item.type === "expense"
-              ? findBillMatch(
-                  recurringTransactions,
-                  entriesOfMonth([...transactions, ...added], date),
-                  { description: item.description, amount: item.amount, date }
-                )
-              : undefined;
+          // An entry that is one of this month's repeating items (a bill
+          // being paid, a paycheck arriving) settles it instead of being
+          // counted on top of it.
+          const bill = findBillMatch(
+            recurringTransactions,
+            entriesOfMonth(getTransactions(), date),
+            {
+              description: item.description,
+              amount: item.amount,
+              date,
+              type: item.type,
+            }
+          );
           if (bill) settled.push(bill.name);
           const transaction = {
             id: `${Date.now()}-${added.length}`,
@@ -286,10 +296,18 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
           };
           const id = await saveTransaction(transaction);
           added.push({ ...transaction, id });
+          // Counted straight away, on top of whatever else has changed.
+          updateTransactionsOptimistically((current) => [
+            ...current,
+            { ...transaction, id },
+          ]);
         }
+        // Saved: take it off the review list, so that if a later item fails
+        // and Save is pressed again, this one is not saved a second time.
+        const done = items[index];
+        setItems((current) => current.filter((entry) => entry !== done));
       }
 
-      updateTransactionsOptimistically([...transactions, ...added]);
       if (hasRecurring) {
         await Promise.all([refreshTransactions(), refreshRecurringTransactions()]);
       }

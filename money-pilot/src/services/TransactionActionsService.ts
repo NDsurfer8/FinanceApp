@@ -174,10 +174,12 @@ export class TransactionActionsService {
       typeof amount === "string" ? parseFloat(amount) || 0 : amount;
 
     switch (frequency) {
+      // A year has 52 weeks, so an average month has 52/12 (about 4.33),
+      // not 4. Using 4 would lose four weeks of the item every year.
       case "weekly":
-        return numAmount * 4; // 4 weeks in a month
+        return Math.round(((numAmount * 52) / 12) * 100) / 100;
       case "biweekly":
-        return numAmount * 2; // 2 bi-weekly periods in a month
+        return Math.round(((numAmount * 26) / 12) * 100) / 100;
       case "monthly":
         return numAmount; // No multiplication needed
       default:
