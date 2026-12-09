@@ -8,7 +8,7 @@ export type RootStackParamList = {
         transaction?: any;
       }
     | undefined;
-  QuickAdd: { selectedMonth?: number } | undefined;
+  QuickAdd: { selectedMonth?: number; start?: "camera" } | undefined;
   CatchUp: undefined;
   SavingsGoal: undefined;
   CategoryLimit: { categoryId?: string; name?: string } | undefined;

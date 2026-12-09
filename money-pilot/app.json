@@ -2,6 +2,7 @@
   "expo": {
     "name": "Hang Loose",
     "slug": "money-pilot",
+    "scheme": "hangloose",
     "version": "1.0.19",
     "orientation": "portrait",
     "icon": "./assets/ios/icon-1024.png",

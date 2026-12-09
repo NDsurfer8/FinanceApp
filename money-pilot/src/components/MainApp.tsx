@@ -3,6 +3,7 @@ import {
   Alert,
   AppState,
   AppStateStatus,
+  Linking,
   Platform,
   StyleSheet,
 } from "react-native";
@@ -11,6 +12,7 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  useNavigation,
 } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeBottomTabNavigator } from "@react-navigation/bottom-tabs/unstable";
@@ -390,6 +392,7 @@ export const MainApp: React.FC = () => {
                   <DataPreloader>
                     <NavigationContainer theme={navigationTheme}>
                       <RootNavigator onLogout={handleSignOut} />
+                      <WidgetLinks />
                     </NavigationContainer>
                   </DataPreloader>
                   <ToastHost />
@@ -435,6 +438,44 @@ const useHeaderOptions = (): NativeStackNavigationOptions => {
     }),
     [colors, backdropImage]
   );
+};
+
+// The link the app was opened with is followed once, not again each time
+// the navigator is rebuilt (after signing out and in, say).
+let openedWithLinkHandled = false;
+
+/**
+ * Follows the shortcuts on the home-screen widget: straight to the camera
+ * for a receipt, to Quick add, or to a new expense.
+ */
+const WidgetLinks: React.FC = () => {
+  const navigation = useNavigation<any>();
+  useEffect(() => {
+    const open = (url?: string | null) => {
+      const prefix = "hangloose://";
+      if (!url || !url.startsWith(prefix)) return;
+      const [path, query = ""] = url.slice(prefix.length).split("?");
+      if (path === "quick-add") {
+        navigation.navigate(
+          "QuickAdd",
+          query.includes("camera=1") ? { start: "camera" } : undefined
+        );
+      } else if (path === "add-expense") {
+        navigation.navigate("AddTransaction", { type: "expense" });
+      }
+    };
+    if (!openedWithLinkHandled) {
+      openedWithLinkHandled = true;
+      Linking.getInitialURL()
+        .then(open)
+        .catch(() => {});
+    }
+    const subscription = Linking.addEventListener("url", (event) =>
+      open(event.url)
+    );
+    return () => subscription.remove();
+  }, [navigation]);
+  return null;
 };
 
 const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {

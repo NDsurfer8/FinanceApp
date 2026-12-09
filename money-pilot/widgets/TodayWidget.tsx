@@ -5,11 +5,15 @@
 // The app fills it in ahead of time, one entry per day (see
 // src/hooks/useTodayWidget.ts), so the number is right each morning even
 // when the app has not been opened.
-import { Spacer, Text, VStack } from "@expo/ui/swift-ui";
+import { HStack, Image, Link, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  background,
   containerBackground,
   font,
   foregroundStyle,
+  frame,
+  shapes,
+  widgetURL,
   lineLimit,
   minimumScaleFactor,
 } from "@expo/ui/swift-ui/modifiers";
@@ -37,13 +41,16 @@ const TodayWidget = (
   environment: WidgetEnvironment
 ) => {
   "widget";
+  // Everything used in here goes by the name it is imported under: the
+  // widget runs apart from the app and looks these up by name, so an
+  // import renamed with "as" is not found.
   // On a Clear or Tinted home screen the card gives up its own colour, so
   // the system's glass shows the wallpaper through it.
   const mode = environment.widgetRenderingMode;
   // In the Glass theme the card is frosted, the closest iOS lets a widget
   // come to see-through on an ordinary home screen, and the text follows
   // light and dark mode.
-  const background =
+  const card =
     mode && mode !== "fullColor"
       ? "#00000000"
       : props.glass
@@ -55,12 +62,26 @@ const TodayWidget = (
   const quiet = props.glass
     ? ({ type: "hierarchical", style: "secondary" } as const)
     : "#ffffff";
+  // The small widget is one tap target: it opens Quick add. The medium one
+  // has room for two buttons of its own: photograph a receipt, add by hand.
+  const medium = environment.widgetFamily === "systemMedium";
+  const chip = props.glass
+    ? ({ type: "hierarchical", style: "quaternary" } as const)
+    : "#ffffff3d";
   return (
-    <VStack
-      alignment="leading"
-      spacing={2}
-      modifiers={[containerBackground(background, "widget")]}
+    <HStack
+      alignment="center"
+      spacing={12}
+      modifiers={
+        !medium && props.amount
+          ? [
+              containerBackground(card, "widget"),
+              widgetURL("hangloose://quick-add"),
+            ]
+          : [containerBackground(card, "widget")]
+      }
     >
+    <VStack alignment="leading" spacing={2}>
       <Text
         modifiers={[
           font({ size: 13, weight: "semibold", design: "rounded" }),
@@ -104,6 +125,34 @@ const TodayWidget = (
         </Text>
       )}
     </VStack>
+    <Spacer />
+    {medium ? (
+      <VStack spacing={10}>
+        <Link destination="hangloose://quick-add?camera=1">
+          <Image
+            systemName="camera.fill"
+            size={20}
+            modifiers={[
+              foregroundStyle(ink),
+              frame({ minWidth: 52, maxWidth: 52, minHeight: 52, maxHeight: 52 }),
+              background(chip, shapes.circle()),
+            ]}
+          />
+        </Link>
+        <Link destination="hangloose://add-expense">
+          <Image
+            systemName="plus"
+            size={22}
+            modifiers={[
+              foregroundStyle(ink),
+              frame({ minWidth: 52, maxWidth: 52, minHeight: 52, maxHeight: 52 }),
+              background(chip, shapes.circle()),
+            ]}
+          />
+        </Link>
+      </VStack>
+    ) : null}
+    </HStack>
   );
 };
 

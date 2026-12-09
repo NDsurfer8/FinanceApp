@@ -1,4 +1,10 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -233,6 +239,17 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       setProblem("failed");
     }
   };
+
+  // Opened from the widget's camera button: go straight to the camera.
+  const startedWith = useRef(false);
+  useEffect(() => {
+    if (startedWith.current || route.params?.start !== "camera" || !user?.uid) {
+      return;
+    }
+    startedWith.current = true;
+    scan("camera");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
 
   const save = async () => {
     if (!user?.uid || saving || items.length === 0) return;
