@@ -1,7 +1,7 @@
 // The one place a month's money is added up. Screens and notifications both
 // use this, so they can never disagree. No React here: it must be usable
 // from background services.
-import { occurrencesForMonth } from "./recurring";
+import { isOccurrence, occurrencesForMonth } from "./recurring";
 
 /** Rounds a money amount to whole cents. */
 export const toCents = (value: number) => Math.round(value * 100) / 100;
@@ -44,5 +44,84 @@ export const summarizeMonth = (
     expenses,
     totalIncome: toCents(sum(income)),
     totalExpenses: toCents(sum(expenses)),
+  };
+};
+
+const sumOf = (items: any[]) =>
+  items.reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/**
+ * What can be spent today in the current month.
+ *
+ * The plan: what the month has left after bills (and the monthly saving),
+ * spread evenly over the days that remain, today included.
+ *
+ * Money that has not arrived yet is not spendable, though. When part of the
+ * month's income has come in and more is expected on a later day (a second
+ * paycheck), today's amount is also held to what is really in hand: income
+ * received so far, less everything spent, less the bills that fall due
+ * before the next payday, spread over the days until that payday. The lower
+ * of the two is used, so the plan is never exceeded and a bill due before
+ * payday is never left short. `waiting` is set when that limit applies.
+ *
+ * Income counts as received once it is saved (ticked or entered), or once
+ * its day has come. Returns null when the month has nothing left to give.
+ */
+export const spendableToday = (
+  income: any[],
+  expenses: any[],
+  left: number,
+  now: Date
+) => {
+  const today = startOfDay(now);
+  const tomorrow = startOfDay(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  );
+  const spentToday = sumOf(
+    expenses.filter(
+      (tx) =>
+        !tx.recurringTransactionId &&
+        !tx.isAdjustment &&
+        startOfDay(new Date(tx.date)) === today
+    )
+  );
+  const pool = toCents(left + spentToday);
+  if (pool <= 0 || left < 0) return null;
+
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const plan = pool / (lastDay - now.getDate() + 1);
+
+  const expected = income
+    .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
+    .sort((a, b) => a.date - b.date);
+  const received = sumOf(income.filter((tx) => !expected.includes(tx)));
+  const next = expected[0];
+  if (!next || received <= 0) {
+    return { perDay: plan, spentToday, left: plan - spentToday, waiting: null };
+  }
+
+  const payday = startOfDay(new Date(next.date));
+  const paid = sumOf(expenses.filter((tx) => !isOccurrence(tx)));
+  const dueFirst = sumOf(
+    expenses.filter((tx) => isOccurrence(tx) && tx.date < payday)
+  );
+  const inHand = toCents(received - paid - dueFirst + spentToday);
+  const days = Math.max(1, Math.round((payday - today) / 86400000));
+  const limit = Math.max(inHand, 0) / days;
+  if (limit >= plan) {
+    return { perDay: plan, spentToday, left: plan - spentToday, waiting: null };
+  }
+  return {
+    perDay: limit,
+    spentToday,
+    left: limit - spentToday,
+    waiting: {
+      name: next.description as string,
+      amount: Number(next.amount) || 0,
+      date: next.date as number,
+    },
   };
 };

@@ -29,13 +29,14 @@ import { removeCommas } from "../utils/formatNumber";
 import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import {
-  continuesAfter,
+  continuesPast,
   editedFrom,
+  periodDays,
+  slotKeyOf,
+  stoppedAfter,
   entriesOfMonth,
   findBillMatch,
-  endedAfter,
   isOccurrence,
-  monthKeyOf,
   withMonthValues,
   atNoon,
   findEarlyBillMatch,
@@ -114,7 +115,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const occurrenceYear = occurrenceDate.getFullYear();
   const occurrenceMonth = occurrenceDate.getMonth();
   const seriesContinues =
-    !!template && continuesAfter(template, occurrenceYear, occurrenceMonth);
+    !!template && !!transaction && continuesPast(template, transaction);
+  // 7 or 14 when the series being edited comes every week or two.
+  const seriesPeriod = template ? periodDays(template) : 0;
 
   // A new entry starts on today's date. When another month is open it
   // starts on the same day of that month (the 31st becomes the last day of
@@ -155,6 +158,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         : new Date(transaction?.date || Date.now()).getTime()
       : new Date(getInitialDate()).getTime(),
     isRecurring: editMode ? seriesContinues : !!repeats,
+    frequency: "monthly" as "weekly" | "biweekly" | "monthly",
   });
 
   const formData = formState;
@@ -306,12 +310,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 occurrenceYear,
                 occurrenceMonth,
                 { ...values, type: formData.type as "income" | "expense" },
-                !seriesContinues
+                !seriesContinues,
+                transaction.occurrenceKey
               )
-            : // Switched off: this month keeps the edit, later months stop.
+            : // Switched off: this one keeps the edit, later ones stop.
               withMonthValues(
-                endedAfter(template, occurrenceYear, occurrenceMonth),
-                monthKeyOf(occurrenceYear, occurrenceMonth),
+                stoppedAfter(template, transaction),
+                slotKeyOf(template, transaction),
                 values
               );
 
@@ -346,7 +351,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               amount: formData.amount,
               category: formData.category,
               type: formData.type,
-              frequency: "monthly", // Default to monthly for simplicity
+              frequency: formData.frequency,
               date: formData.date,
               endDate: undefined, // No end date for simplicity
             },
@@ -401,6 +406,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               before.getMonth() !== after.getMonth())
           ) {
             delete updatedTransaction.recurringTransactionId;
+            delete updatedTransaction.occurrenceKey;
             delete updatedTransaction.paidByCheck;
           }
 
@@ -420,7 +426,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         }
       } else if (formData.isRecurring) {
         // Use business service to create new recurring transaction
-        const finalFrequency = "monthly"; // Default to monthly for simplicity
+        const finalFrequency = formData.frequency;
 
         const template = TransactionActionsService.createRecurringTemplate(
           {
@@ -483,11 +489,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           type: formData.type as "income" | "expense",
         };
         let entryDate = atNoon(formData.date);
-        let bill = findBillMatch(
+        const match = findBillMatch(
           recurringTransactions,
           entriesOfMonth(getTransactions(), entryDate),
           { ...matchInput, date: entryDate }
         );
+        let bill = match?.template;
+        // Which payday or due day it settles, for items every week or two.
+        const occurrenceKey = match?.occurrenceKey;
         // Paid a few days before the month it is for (rent due on the 1st,
         // paid on the 30th): filed under that month, which then shows paid.
         let paidEarlyFor: number | null = null;
@@ -506,6 +515,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         const newTransaction = {
           id: Date.now().toString(),
           ...(bill ? { recurringTransactionId: bill.id } : {}),
+          ...(occurrenceKey ? { occurrenceKey } : {}),
           description: formData.description,
           amount: parseFloat(removeCommas(formData.amount)),
           category: formData.category,
@@ -593,7 +603,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     if (!template) return;
     Alert.alert(
       t("add_transaction.stop_future_confirmation"),
-      t("home.stop_repeating_message"),
+      seriesPeriod
+        ? t("home.stop_repeating_message_one")
+        : t("home.stop_repeating_message"),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -601,9 +613,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           style: "destructive",
           onPress: async () => {
             try {
-              await saveTemplate(
-                endedAfter(template, occurrenceYear, occurrenceMonth)
-              );
+              if (!transaction) return;
+              await saveTemplate(stoppedAfter(template, transaction));
               successFeedback();
               navigation.goBack();
             } catch (error) {
@@ -789,7 +800,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ]}
         >
           <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
-            {t("home.repeats_monthly")}
+            {template
+              ? seriesPeriod === 7
+                ? t("home.repeats_every_week")
+                : seriesPeriod === 14
+                ? t("home.repeats_every_2_weeks")
+                : t("home.repeats_monthly")
+              : t("home.repeats")}
           </Text>
           <Switch
             style={styles.switch}
@@ -801,6 +818,43 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             trackColor={{ false: colors.border, true: colors.primary }}
           />
         </View>
+
+        {/* How often, for something new. An existing series keeps its
+            rhythm: its past paydays are already on the calendar. */}
+        {!template && !isPayment && formData.isRecurring && (
+          <View style={[styles.frequencyRow, styles.divider]}>
+            <View style={styles.frequency}>
+              {(["monthly", "biweekly", "weekly"] as const).map((frequency) => {
+                const active = formData.frequency === frequency;
+                return (
+                  <Pressable
+                    key={frequency}
+                    onPress={() => {
+                      if (active) return;
+                      tapFeedback();
+                      setFormData((prev) => ({ ...prev, frequency }));
+                    }}
+                    style={[
+                      styles.frequencyItem,
+                      active && styles.segmentItemActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.frequencyText,
+                        active && { color: colors.text },
+                      ]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {t(`quick.repeats_${frequency}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         {/* Category: filled in automatically, one tap to change. */}
         <Pressable
@@ -956,6 +1010,25 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 11,
     },
     segmentItemActive: { backgroundColor: colors.surface },
+    frequencyRow: { paddingVertical: 10 },
+    frequency: {
+      flexDirection: "row",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 12,
+      padding: 3,
+    },
+    frequencyItem: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 7,
+      paddingHorizontal: 4,
+      borderRadius: 9,
+    },
+    frequencyText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
     segmentText: {
       fontSize: 15,
       fontWeight: "600",

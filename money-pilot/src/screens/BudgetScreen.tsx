@@ -12,6 +12,7 @@ import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
+import { spendableToday } from "../services/monthSummary";
 import { useToday } from "../hooks/useToday";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { SavingsJar } from "../components/ui/SavingsJar";
@@ -244,28 +245,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       selectedMonth.getMonth() === now.getMonth();
     if (!isCurrentMonth || totalIncome <= 0) return null;
 
-    const spentToday = expenses
-      .filter(
-        (tx) =>
-          !tx.recurringTransactionId &&
-          !tx.isAdjustment &&
-          new Date(tx.date).getDate() === now.getDate()
-      )
-      .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
-    const pool = toCents(left + spentToday);
-    // Once the month itself is in the red there is no daily amount to give:
-    // the card below says by how much instead.
-    if (pool <= 0 || left < 0) return null;
-
-    const daysInMonth = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0
-    ).getDate();
-    const perDay = pool / (daysInMonth - now.getDate() + 1);
-    return { perDay, spentToday, left: perDay - spentToday };
+    // Income that has not arrived yet is held back: see spendableToday.
+    return spendableToday(income, expenses, left, now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, totalIncome, expenses, left, todayKey]);
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -431,13 +414,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           {/* What the month still has once bills (and the monthly saving,
               when there is one) are taken care of. */}
           <View style={styles.monthLine}>
-            <Ionicons name="shield-checkmark" size={16} color="#ffffff" />
+            <Ionicons
+              name={today.waiting ? "time" : "shield-checkmark"}
+              size={16}
+              color="#ffffff"
+            />
             <Text style={[styles.heroNote, styles.onColor, { flex: 1 }]}>
-              {t(
-                setAside > 0
-                  ? "home.bills_savings_covered"
-                  : "home.bills_covered"
-              )}
+              {today.waiting
+                ? // More income is on its way; it is not spendable yet.
+                  t("home.pay_not_counted", {
+                    name: today.waiting.name,
+                    amount: formatCurrency(today.waiting.amount),
+                    date: new Date(today.waiting.date).toLocaleDateString(
+                      i18n.language,
+                      { weekday: "short", month: "short", day: "numeric" }
+                    ),
+                  })
+                : t(
+                    setAside > 0
+                      ? "home.bills_savings_covered"
+                      : "home.bills_covered"
+                  )}
             </Text>
           </View>
           {beenAway && (

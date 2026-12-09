@@ -5,6 +5,13 @@
 // template; nothing is written per month. Removing one month adds it to
 // `skippedMonths`; ending the series sets `endDate`, so earlier months keep
 // their history. A month can carry its own amount in `monthOverrides`.
+//
+// An item can instead repeat every 7 or 14 days (`everyDays`), counted from
+// its start date: a paycheck every other Friday. Such a month has two to
+// five occurrences, each known by its day ("2026-12-18", its
+// `occurrenceKey`). One of them can be removed (its day goes in
+// `skippedMonths`), settled (a saved entry carrying its `occurrenceKey`) or
+// be the last one (`endDay`), without touching the others.
 
 const MAX_FROZEN_MONTHS = 120;
 
@@ -22,6 +29,100 @@ const list = (value: any): string[] =>
 const startOf = (template: any) =>
   new Date(template.startDate || template.createdAt || 0);
 
+const DAY_MS = 86400000;
+
+/** 7 or 14 for an item that repeats by days, 0 for one that repeats by month. */
+export const periodDays = (template: any): number =>
+  template?.everyDays === 7 || template?.everyDays === 14
+    ? template.everyDays
+    : 0;
+
+// Calendar days are counted as whole numbers, so that adding 14 days is
+// exact whatever the time zone or daylight saving does.
+const dayNumber = (date: Date) =>
+  Math.round(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS
+  );
+
+const keyOfDay = (value: number) =>
+  new Date(value * DAY_MS).toISOString().slice(0, 10);
+
+const dayOfKey = (key: string) => {
+  const [year, month, day] = key.split("-").map(Number);
+  return Math.round(Date.UTC(year, month - 1, day) / DAY_MS);
+};
+
+const dateOfKey = (key: string) => {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day, 12);
+};
+
+/** The calendar day of a timestamp, as "YYYY-MM-DD". */
+export const dayKeyOf = (timestamp: number) =>
+  keyOfDay(dayNumber(new Date(timestamp)));
+
+/**
+ * The days in a month on which an item that repeats by days falls, after
+ * removed ones and the end of the series are taken out.
+ */
+const daysInMonth = (template: any, year: number, monthIndex: number) => {
+  const period = periodDays(template);
+  if (!period || !template?.id || !template.isActive) return [];
+  if (
+    template.endDate &&
+    year * 12 + monthIndex > monthNumber(new Date(template.endDate))
+  ) {
+    return [];
+  }
+  const skipped = list(template.skippedMonths);
+  if (skipped.includes(monthKeyOf(year, monthIndex))) return [];
+
+  const start = dayNumber(startOf(template));
+  const first = dayNumber(new Date(year, monthIndex, 1));
+  const last = Math.min(
+    dayNumber(new Date(year, monthIndex + 1, 0)),
+    template.endDay ? dayOfKey(template.endDay) : Infinity
+  );
+  const days: string[] = [];
+  for (
+    let day = start + Math.max(0, Math.ceil((first - start) / period)) * period;
+    day <= last;
+    day += period
+  ) {
+    const key = keyOfDay(day);
+    if (!skipped.includes(key)) days.push(key);
+  }
+  return days;
+};
+
+/**
+ * What identifies one occurrence of a series: its day for an item that
+ * repeats by days, its month otherwise.
+ */
+export const slotKeyOf = (template: any, entry: any) => {
+  if (periodDays(template)) {
+    return entry.occurrenceKey || dayKeyOf(entry.date);
+  }
+  const date = new Date(entry.date);
+  return monthKeyOf(date.getFullYear(), date.getMonth());
+};
+
+/** Whether the series has anything left after the given occurrence. */
+export const continuesPast = (template: any, entry: any) => {
+  const period = periodDays(template);
+  const date = new Date(entry.date);
+  if (!period) {
+    return continuesAfter(template, date.getFullYear(), date.getMonth());
+  }
+  const next = dayOfKey(slotKeyOf(template, entry)) + period;
+  if (template.endDay && next > dayOfKey(template.endDay)) return false;
+  return (
+    !template.endDate ||
+    monthNumber(dateOfKey(keyOfDay(next))) <=
+      monthNumber(new Date(template.endDate))
+  );
+};
+
 /** Whether the series is still running after the given month. */
 export const continuesAfter = (
   template: any,
@@ -37,6 +138,9 @@ export const occursInMonth = (
   monthIndex: number
 ): boolean => {
   if (!template?.id || !template.isActive) return false;
+  if (periodDays(template)) {
+    return daysInMonth(template, year, monthIndex).length > 0;
+  }
   const target = year * 12 + monthIndex;
   const since = target - monthNumber(startOf(template));
   if (since < 0) return false;
@@ -63,30 +167,50 @@ export const occurrencesForMonth = (
 ): any[] => {
   const key = monthKeyOf(year, monthIndex);
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  const row = (template: any, slot: string, date: Date) => {
+    const values = valuesIn(template, slot);
+    return {
+      id: `projected-${template.id}-${slot}`,
+      amount: values.amount,
+      type: template.type,
+      category: values.category,
+      description: values.name,
+      date: date.getTime(),
+      userId: template.userId,
+      recurringTransactionId: template.id,
+      isProjected: true,
+    };
+  };
 
-  return templates
-    .filter(
-      (template) =>
-        occursInMonth(template, year, monthIndex) &&
-        !monthEntries.some(
-          (entry) => entry.recurringTransactionId === template.id
-        )
-    )
-    .map((template) => {
-      const override = template.monthOverrides?.[key];
+  return templates.flatMap((template) => {
+    const linked = monthEntries.filter(
+      (entry) => entry.recurringTransactionId === template.id
+    );
+
+    if (!periodDays(template)) {
+      if (!occursInMonth(template, year, monthIndex) || linked.length > 0) {
+        return [];
+      }
       const day = Math.min(startOf(template).getDate(), lastDay);
-      return {
-        id: `projected-${template.id}-${key}`,
-        amount: override?.amount || template.amount,
-        type: template.type,
-        category: override?.category || template.category,
-        description: override?.name || template.name,
-        date: new Date(year, monthIndex, day, 12).getTime(),
-        userId: template.userId,
-        recurringTransactionId: template.id,
-        isProjected: true,
-      };
-    });
+      return [row(template, key, new Date(year, monthIndex, day, 12))];
+    }
+
+    // Repeats by days. A saved entry settles the day it names; one that
+    // names no day of this month (logged by hand, or its day has since been
+    // removed) settles the earliest day still open, so an entry is never
+    // counted on top of the occurrence it paid.
+    const days = daysInMonth(template, year, monthIndex);
+    const open = days.filter(
+      (day) => !linked.some((entry) => entry.occurrenceKey === day)
+    );
+    const loose = linked.filter(
+      (entry) => !days.includes(entry.occurrenceKey)
+    ).length;
+    return open.slice(loose).map((day) => ({
+      ...row(template, day, dateOfKey(day)),
+      occurrenceKey: day,
+    }));
+  });
 };
 
 /** True for rows worked out from a template, as opposed to saved entries. */
@@ -111,6 +235,45 @@ export const endedAfter = (template: any, year: number, monthIndex: number) => (
   // last second of the month would be next month a few zones to the east).
   endDate: new Date(year, monthIndex, 15, 12).getTime(),
 });
+
+/**
+ * Ends a series at the given day (kept). A series that already ends
+ * earlier keeps its earlier end: stopping must never bring anything back.
+ */
+const endedOnDay = (template: any, day: number) => {
+  const key = keyOfDay(day);
+  if (template.endDay && template.endDay <= key) return { ...template };
+  const date = dateOfKey(key);
+  const month = new Date(date.getFullYear(), date.getMonth(), 15, 12).getTime();
+  return {
+    ...template,
+    endDay: key,
+    endDate: template.endDate ? Math.min(template.endDate, month) : month,
+  };
+};
+
+/** Keeps the given occurrence, stops everything after it. */
+export const stoppedAfter = (template: any, entry: any) => {
+  if (periodDays(template)) {
+    return endedOnDay(template, dayOfKey(slotKeyOf(template, entry)));
+  }
+  const date = new Date(entry.date);
+  return endedAfter(template, date.getFullYear(), date.getMonth());
+};
+
+/**
+ * Stops the series before the given occurrence. Returns null when that
+ * leaves nothing, meaning the template itself should be removed.
+ */
+export const stoppedBefore = (template: any, entry: any) => {
+  if (periodDays(template)) {
+    const day = dayOfKey(slotKeyOf(template, entry));
+    if (day <= dayNumber(startOf(template))) return null;
+    return endedOnDay(template, day - 1);
+  }
+  const date = new Date(entry.date);
+  return endedBefore(template, date.getFullYear(), date.getMonth());
+};
 
 /**
  * The same calendar day at midday. Entries are saved at midday so that an
@@ -154,14 +317,17 @@ export const withMonthValues = (template: any, key: string, values: Values) => (
 });
 
 /** What a month shows: its own values if it has them, else the series'. */
-const valuesIn = (template: any, key: string): Values => {
-  const override = template.monthOverrides?.[key];
+function valuesIn(template: any, key: string): Values {
+  // A day's own values come first, then its month's, then the series'.
+  const override =
+    template.monthOverrides?.[key] ??
+    template.monthOverrides?.[key.slice(0, 7)];
   return {
     name: override?.name ?? template.name,
     amount: Number(override?.amount ?? template.amount) || 0,
     category: override?.category ?? template.category,
   };
-};
+}
 
 /**
  * Changes the series from the given month on. Only the fields the user
@@ -175,11 +341,16 @@ export const editedFrom = (
   year: number,
   monthIndex: number,
   values: Values & { type: "income" | "expense" },
-  resume: boolean
+  resume: boolean,
+  // For an item that repeats by days: the occurrence the change starts at.
+  // Earlier ones of the same month keep what they showed.
+  occurrenceKey?: string
 ) => {
   const target = year * 12 + monthIndex;
   const targetKey = keyOfNumber(target);
-  const shown = valuesIn(template, targetKey);
+  const fromDay = periodDays(template) ? occurrenceKey : undefined;
+  const shown = valuesIn(template, fromDay || targetKey);
+  const resumed = resume ? { endDate: null, endDay: null } : {};
   const changes: Partial<Values> = {};
   if (values.name !== shown.name) changes.name = values.name;
   if (Math.abs(values.amount - shown.amount) >= 0.005) {
@@ -189,16 +360,26 @@ export const editedFrom = (
   const changed = Object.keys(changes).length > 0;
 
   if (!changed) {
-    return resume ? { ...template, endDate: null } : { ...template };
+    return { ...template, ...resumed };
   }
 
   const overrides: Record<string, Values> = {};
   Object.entries(template.monthOverrides || {}).forEach(([key, value]) => {
     // Earlier months are untouched; this month and later ones that have
     // their own values take the changed fields and keep the rest.
-    overrides[key] =
-      key < targetKey ? (value as Values) : { ...(value as Values), ...changes };
+    const earlier =
+      key < targetKey || (!!fromDay && key.length > 7 && key < fromDay);
+    overrides[key] = earlier
+      ? (value as Values)
+      : { ...(value as Values), ...changes };
   });
+  if (fromDay) {
+    daysInMonth(template, year, monthIndex)
+      .filter((day) => day < fromDay && !overrides[day])
+      .forEach((day) => {
+        overrides[day] = valuesIn(template, day);
+      });
+  }
   const first = Math.max(
     monthNumber(startOf(template)),
     target - MAX_FROZEN_MONTHS
@@ -212,7 +393,7 @@ export const editedFrom = (
     ...template,
     ...changes,
     monthOverrides: overrides,
-    ...(resume ? { endDate: null } : {}),
+    ...resumed,
   };
 };
 
@@ -255,44 +436,46 @@ export const findBillMatch = (
     date: number;
     type?: "income" | "expense";
   }
-): any | undefined => {
+): { template: any; occurrenceKey?: string } | undefined => {
   const date = new Date(entry.date);
-  const year = date.getFullYear();
-  const monthIndex = date.getMonth();
-  const key = monthKeyOf(year, monthIndex);
   const type = entry.type || "expense";
+  const kind = templates.filter((template) => template.type === type);
 
-  const unpaid = templates
-    .filter(
-      (template) =>
-        template.type === type &&
-        occursInMonth(template, year, monthIndex) &&
-        !monthEntries.some(
-          (item) => item.recurringTransactionId === template.id
-        )
-    )
-    .map((template) => {
-      const override = template.monthOverrides?.[key];
-      return {
-        template,
-        name: override?.name || template.name,
-        amount: Number(override?.amount || template.amount) || 0,
-      };
-    });
+  // Everything still unsettled this month. An item that repeats by days
+  // can be here more than once; the day nearest the entry is the one meant.
+  const unpaid = occurrencesForMonth(
+    kind,
+    monthEntries,
+    date.getFullYear(),
+    date.getMonth()
+  ).map((row) => ({
+    template: kind.find((item) => item.id === row.recurringTransactionId),
+    occurrenceKey: row.occurrenceKey as string | undefined,
+    name: row.description as string,
+    amount: Number(row.amount) || 0,
+    away: Math.abs(row.date - entry.date),
+  }));
 
   const distance = (bill: { amount: number }) =>
     Math.abs(bill.amount - entry.amount);
   const close = (bill: { amount: number }) =>
     distance(bill) <= bill.amount * AMOUNT_TOLERANCE + 0.005;
+  const found = (bill: (typeof unpaid)[number]) => ({
+    template: bill.template,
+    ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
+  });
 
   const byTitle = unpaid
     .filter((bill) => sameTitle(bill.name, entry.description) && close(bill))
-    .sort((a, b) => distance(a) - distance(b));
-  if (byTitle.length > 0) return byTitle[0].template;
+    .sort((a, b) => distance(a) - distance(b) || a.away - b.away);
+  if (byTitle.length > 0) return found(byTitle[0]);
 
   if (words(entry.description).length > 0) return undefined;
-  const byAmount = unpaid.filter((bill) => distance(bill) < 0.005);
-  return byAmount.length === 1 ? byAmount[0].template : undefined;
+  const byAmount = unpaid
+    .filter((bill) => distance(bill) < 0.005)
+    .sort((a, b) => a.away - b.away);
+  const items = new Set(byAmount.map((bill) => bill.template?.id));
+  return items.size === 1 ? found(byAmount[0]) : undefined;
 };
 
 // How many days before the month ends a payment can count for next month.
@@ -325,11 +508,13 @@ export const findEarlyBillMatch = (
   if (words(entry.description).length === 0) return undefined;
 
   const next = new Date(date.getFullYear(), date.getMonth() + 1, 1, 12);
+  // Only for items that come once a month: one that repeats by days has
+  // its own day in this month, and is never "next month's, paid early".
   const template = findBillMatch(
-    templates,
+    templates.filter((item) => !periodDays(item)),
     entriesOfMonth(entries, next.getTime()),
     { ...entry, date: next.getTime() }
-  );
+  )?.template;
   if (!template) return undefined;
   const due = occurrencesForMonth(
     [template],

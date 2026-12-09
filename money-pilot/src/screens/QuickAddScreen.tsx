@@ -292,11 +292,13 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             type: item.type,
           };
           let entryDate = date;
-          let bill = findBillMatch(
+          const match = findBillMatch(
             recurringTransactions,
             entriesOfMonth(getTransactions(), date),
             { ...matchInput, date }
           );
+          let bill = match?.template;
+          const occurrenceKey = match?.occurrenceKey;
           // Paid a few days before the month it is for: filed under that
           // month, which then shows the bill as paid.
           if (!bill) {
@@ -314,6 +316,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
           const transaction = {
             id: `${Date.now()}-${added.length}`,
             ...(bill ? { recurringTransactionId: bill.id } : {}),
+            ...(occurrenceKey ? { occurrenceKey } : {}),
             description: item.description,
             amount: item.amount,
             category: item.category,

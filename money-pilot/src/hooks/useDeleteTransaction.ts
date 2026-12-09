@@ -6,9 +6,10 @@ import { useRecurring } from "./useRecurring";
 import { useData } from "../contexts/DataContext";
 import { removeTransaction, saveTransaction } from "../services/userData";
 import {
-  endedBefore,
   isOccurrence,
-  monthKeyOf,
+  periodDays,
+  slotKeyOf,
+  stoppedBefore,
   withSkippedMonth,
   withoutSkippedMonth,
 } from "../services/recurring";
@@ -84,10 +85,10 @@ export const useDeleteTransaction = () => {
         return;
       }
 
-      const date = new Date(transaction.date);
-      const year = date.getFullYear();
-      const monthIndex = date.getMonth();
-      const key = monthKeyOf(year, monthIndex);
+      // One occurrence of the series: a month, or for an item that comes
+      // every week or two, a single day.
+      const key = slotKeyOf(template, transaction);
+      const period = periodDays(template);
 
       const thisMonthOnly = async () => {
         try {
@@ -115,7 +116,7 @@ export const useDeleteTransaction = () => {
 
       const thisAndFuture = async () => {
         try {
-          const ended = endedBefore(template, year, monthIndex);
+          const ended = stoppedBefore(template, transaction);
           successFeedback();
           onDone?.();
           await Promise.all([
@@ -129,11 +130,20 @@ export const useDeleteTransaction = () => {
 
       Alert.alert(
         transaction.description || template.name,
-        t("home.delete_repeating_message"),
+        period === 7
+          ? t("home.delete_repeating_weekly")
+          : period === 14
+          ? t("home.delete_repeating_biweekly")
+          : t("home.delete_repeating_message"),
         [
-          { text: t("home.delete_this_month"), onPress: thisMonthOnly },
           {
-            text: t("home.delete_future"),
+            text: period
+              ? t("home.delete_this_one")
+              : t("home.delete_this_month"),
+            onPress: thisMonthOnly,
+          },
+          {
+            text: period ? t("home.delete_later") : t("home.delete_future"),
             style: "destructive",
             onPress: thisAndFuture,
           },

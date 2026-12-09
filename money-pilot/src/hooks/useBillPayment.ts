@@ -54,11 +54,16 @@ export const useBillPayment = () => {
       if (!user?.uid || !bill?.recurringTransactionId) return;
       const uid = user.uid;
       const templateId = bill.recurringTransactionId;
-      const key = `${templateId}-${monthKey(bill.date)}`;
+      // An item that comes every week or two has several occurrences in a
+      // month; each is ticked on its own, known by its day.
+      const day: string | undefined = bill.occurrenceKey;
+      const month = monthKey(bill.date);
+      const key = `${templateId}-${month}${day ? `-${day}` : ""}`;
       const tempId = `temp-paid-${key}`;
       const inThisSlot = (item: any) =>
         item.recurringTransactionId === templateId &&
-        monthKey(item.date) === key.slice(templateId.length + 1);
+        monthKey(item.date) === month &&
+        (!day || item.occurrenceKey === day);
 
       const enqueue = (work: () => Promise<void>) => {
         const run = (queues.current.get(key) ?? Promise.resolve())
@@ -90,6 +95,7 @@ export const useBillPayment = () => {
           date: sameMonth ? atNoon(now.getTime()) : bill.date,
           userId: uid,
           recurringTransactionId: templateId,
+          ...(day ? { occurrenceKey: day } : {}),
           isManual: true,
           paidByCheck: true,
           createdAt: Date.now(),
@@ -166,7 +172,11 @@ export const useBillPayment = () => {
 
       // An expense the user logged: keep it, it just stops counting as this
       // bill's payment.
-      const { recurringTransactionId: _link, ...entry } = bill;
+      const {
+        recurringTransactionId: _link,
+        occurrenceKey: _day,
+        ...entry
+      } = bill;
       apply((current) =>
         current.map((item) => (item.id === bill.id ? entry : item))
       );

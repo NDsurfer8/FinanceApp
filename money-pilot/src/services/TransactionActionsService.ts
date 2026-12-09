@@ -22,6 +22,9 @@ export interface RecurringTransactionTemplate {
   category: string;
   frequency: "weekly" | "biweekly" | "monthly";
   originalFrequency?: "weekly" | "biweekly" | "monthly";
+  // 7 or 14 for an item that really comes every week or two (each one on
+  // its own day, for its own amount). Absent for monthly items.
+  everyDays?: 7 | 14;
   startDate: number;
   endDate?: number;
   isActive: boolean;
@@ -202,19 +205,30 @@ export class TransactionActionsService {
     },
     userId: string
   ): RecurringTransactionTemplate {
-    const monthlyAmount = this.calculateMonthlyAmount(
-      formData.amount,
-      formData.frequency
-    );
+    // A weekly or two-weekly item keeps its real amount and its real days:
+    // nothing is averaged into a monthly figure.
+    const everyDays =
+      formData.frequency === "weekly"
+        ? 7
+        : formData.frequency === "biweekly"
+        ? 14
+        : undefined;
+    const start = new Date(formData.date);
 
     return {
       name: formData.description,
-      amount: monthlyAmount,
+      amount: parseFloat(String(formData.amount).replace(/,/g, "")) || 0,
       type: formData.type,
       category: formData.category,
-      frequency: "monthly", // Always save as monthly in database
-      originalFrequency: formData.frequency, // Store original frequency for display
-      startDate: formData.date,
+      frequency: formData.frequency,
+      ...(everyDays ? { everyDays } : {}),
+      // Midday, so the day stays the same if the phone changes time zone.
+      startDate: new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate(),
+        12
+      ).getTime(),
       endDate: formData.endDate,
       isActive: true,
       userId,

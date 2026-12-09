@@ -97,6 +97,7 @@ export interface Transaction {
   // Transaction matching properties
   isManual?: boolean; // Whether this transaction was manually entered
   paidByCheck?: boolean; // Created by ticking a bill as paid
+  occurrenceKey?: string; // The day ("YYYY-MM-DD") it settles, for items every week or two
   isAdjustment?: boolean; // One-off correction made when catching up
   status?: "paid"; // Status for manual transactions (only "paid" when matched with bank transaction)
   bankTransactionId?: string; // ID of matched bank transaction
