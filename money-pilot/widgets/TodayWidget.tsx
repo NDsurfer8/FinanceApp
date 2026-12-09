@@ -5,7 +5,15 @@
 // The app fills it in ahead of time, one entry per day (see
 // src/hooks/useTodayWidget.ts), so the number is right each morning even
 // when the app has not been opened.
-import { HStack, Image, Link, Spacer, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  HStack,
+  Image,
+  Link,
+  ProgressView,
+  Spacer,
+  Text,
+  VStack,
+} from "@expo/ui/swift-ui";
 import {
   background,
   containerBackground,
@@ -16,6 +24,9 @@ import {
   widgetURL,
   lineLimit,
   minimumScaleFactor,
+  opacity,
+  progressViewStyle,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
@@ -32,6 +43,10 @@ export type TodayWidgetProps = {
   detail?: string;
   /** Amber amount: spending has run past what is in hand. */
   warn?: boolean;
+  /** A deeper shade of the card colour, for the gradient's far corner. */
+  shade?: string;
+  /** How much of today's amount is spent, 0 to 1. Leave out for no bar. */
+  progress?: number;
   /** Glass theme: a frosted card with no colour of its own. */
   glass?: boolean;
 };
@@ -55,7 +70,14 @@ const TodayWidget = (
       ? "#00000000"
       : props.glass
         ? ({ type: "material", material: "ultraThin" } as const)
-        : props.background;
+        : // A gentle diagonal from the theme colour to its deeper shade:
+          // a flat block of colour looked heavy on the home screen.
+          {
+            type: "linearGradient" as const,
+            colors: [props.background, props.shade || props.background],
+            startPoint: { x: 0, y: 0 },
+            endPoint: { x: 1, y: 1 },
+          };
   const ink = props.glass
     ? ({ type: "hierarchical", style: "primary" } as const)
     : "#ffffff";
@@ -81,11 +103,14 @@ const TodayWidget = (
           : [containerBackground(card, "widget")]
       }
     >
-    <VStack alignment="leading" spacing={2}>
+    <VStack alignment="leading" spacing={4}>
       <Text
         modifiers={[
           font({ size: 13, weight: "semibold", design: "rounded" }),
           foregroundStyle(quiet),
+          opacity(0.9),
+          lineLimit(1),
+          minimumScaleFactor(0.8),
         ]}
       >
         {props.caption}
@@ -94,13 +119,23 @@ const TodayWidget = (
       {props.amount ? (
         <Text
           modifiers={[
-            font({ size: 34, weight: "heavy", design: "rounded" }),
+            font({ size: 36, weight: "heavy", design: "rounded" }),
             foregroundStyle(props.warn ? "#fbbf24" : ink),
+            lineLimit(1),
             minimumScaleFactor(0.5),
           ]}
         >
           {props.amount}
         </Text>
+      ) : null}
+      {props.amount && props.progress !== undefined ? (
+        <ProgressView
+          value={props.progress}
+          modifiers={[
+            progressViewStyle("linear"),
+            tint(props.warn ? "#fbbf24" : ink),
+          ]}
+        />
       ) : null}
       {props.amount && props.detail ? (
         <Text

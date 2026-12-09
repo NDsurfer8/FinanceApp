@@ -31,7 +31,7 @@ export const useTodayWidget = (
     if (!requireOptionalNativeModule("ExpoWidgets")) return;
     try {
       const widget = require("../../widgets/TodayWidget").default;
-      const base = { background: colors.hero, glass };
+      const base = { background: colors.hero, shade: colors.primaryDark, glass };
       const now = new Date();
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
       const openApp = {
@@ -91,6 +91,12 @@ export const useTodayWidget = (
               ? second(waiting.inHand, t("home.until_date", { date: payday }))
               : second(Math.max(month.left, 0), t("home.this_month")),
             warn: tight && waiting.short > 0,
+            // Today's amount used so far; full when there is none to use.
+            progress: tight
+              ? 1
+              : reading && reading.perDay > 0
+              ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
+              : 0,
             note: "",
           },
         });
@@ -102,5 +108,5 @@ export const useTodayWidget = (
       console.warn("Widget update skipped:", error);
     }
     // todayKey: recompute when the day changes while the app stays open.
-  }, [month, todayKey, t, formatCurrency, colors.hero, glass, i18n.language]);
+  }, [month, todayKey, t, formatCurrency, colors.hero, colors.primaryDark, glass, i18n.language]);
 };
