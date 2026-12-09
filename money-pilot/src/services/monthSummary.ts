@@ -114,6 +114,24 @@ export const spendableToday = (
   // The lower of the two; either way the screen shows what is in hand
   // rather than a month total that includes money still to come.
   const perDay = Math.min(plan, limit);
+
+  // What will be in hand once that pay arrives. Any income expected later
+  // still (a third payday) is not part of it, and the bills due before that
+  // later payday are already taken out. Never more than the month's plan.
+  const later = expected.find(
+    (tx) => startOfDay(new Date(tx.date)) > payday
+  );
+  const horizon = later ? startOfDay(new Date(later.date)) : Infinity;
+  const arriving = sumOf(
+    expected.filter((tx) => startOfDay(new Date(tx.date)) === payday)
+  );
+  const dueByThen = sumOf(
+    expenses.filter((tx) => isOccurrence(tx) && tx.date < horizon)
+  );
+  const afterPay = Math.max(
+    toCents(Math.min(received + arriving - paid - dueByThen, left)),
+    0
+  );
   return {
     perDay,
     spentToday,
@@ -123,6 +141,7 @@ export const spendableToday = (
       inHand: Math.max(toCents(inHand - spentToday), 0),
       // How far spending has run past what is in hand; 0 when it has not.
       short: Math.max(toCents(spentToday - inHand), 0),
+      afterPay,
       name: next.description as string,
       amount: Number(next.amount) || 0,
       date: next.date as number,

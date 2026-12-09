@@ -386,7 +386,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {/* While more income is still on its way, this is what is in
                   hand until it arrives, not the whole month's plan. */}
               <AnimatedAmount
-                value={today.waiting && !tight ? today.waiting.inHand : left}
+                value={
+                  tight
+                    ? today.waiting!.afterPay
+                    : today.waiting
+                    ? today.waiting.inHand
+                    : left
+                }
                 format={formatCurrency}
                 style={[styles.figureAmount, styles.onColor]}
                 numberOfLines={1}
