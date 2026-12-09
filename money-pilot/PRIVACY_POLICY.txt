@@ -11,7 +11,6 @@ The Application collects information when you download and use it. This informat
 • The time spent on the Application
 • The operating system you use on your mobile device
 • Financial data including transactions, assets, debts, and goals
-• Bank account information (when connected via Plaid)
 • Biometric authentication preferences (Face ID/Touch ID settings)
 • Push notification preferences and interaction data
 
@@ -53,11 +52,8 @@ FINANCIAL DATA SECURITY
 The Application processes sensitive financial information and employs industry-standard security measures to protect your data:
 
 • All data is encrypted in transit and at rest
-• Bank connections are secured through Plaid's bank-level security
 • Financial data is stored in secure, encrypted databases
 • Access to your financial data requires authentication
-
-When you connect your bank accounts through Plaid, your banking credentials are never stored in our systems. Plaid uses bank-level security protocols to ensure your banking information remains secure.
 
 THIRD PARTY ACCESS
 
@@ -69,7 +65,6 @@ Please note that the Application utilizes third-party services that have their o
 • Firebase Crashlytics
 • Expo
 • RevenueCat
-• Plaid
 • OpenAI (for AI financial advice)
 • Apple Authentication (Sign in with Apple)
 • Expo Notifications (push notifications)
@@ -100,7 +95,7 @@ SECURITY
 
 The Service Provider is concerned about safeguarding the confidentiality of your information. The Service Provider provides physical, electronic, and procedural safeguards to protect information the Service Provider processes and maintains.
 
-All financial data is encrypted using industry-standard encryption protocols. Bank connections are secured through Plaid's bank-level security infrastructure. AI processing of financial data is conducted through secure, encrypted channels to ensure your financial information remains protected.
+All financial data is encrypted using industry-standard encryption protocols. AI processing of financial data is conducted through secure, encrypted channels to ensure your financial information remains protected.
 
 CHANGES
 

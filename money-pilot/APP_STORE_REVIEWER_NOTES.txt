@@ -3,7 +3,7 @@ Hang Loose – Reviewer Instructions
 What the app is
 Hang Loose is a simple personal budget. You enter your income and your bills, and it shows how much you can spend today and for the rest of the month. It has two tabs: Budget and Expenses.
 
-The app no longer includes bank connections (Plaid), net worth, assets and debts, goals with timelines, shared finances or an AI chat assistant. Those were removed in this version.
+The app no longer includes bank connections, net worth, assets and debts, goals with timelines or an AI chat assistant. Those were removed in this version.
 
 
 Signing in is optional

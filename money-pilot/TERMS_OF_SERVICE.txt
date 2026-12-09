@@ -24,17 +24,6 @@ The Application provides financial management tools, including AI-powered financ
 
 The Service Provider disclaims all liability for any financial decisions made based on AI-generated advice or analysis provided through the Application.
 
-BANK ACCOUNT CONNECTIONS
-
-The Application allows you to connect your bank accounts through Plaid to automatically import financial data. By connecting your accounts, you:
-
-• Authorize the Application to access your financial data
-• Acknowledge that data accuracy depends on your bank's information
-• Understand that connection may be interrupted by your bank
-• Agree to maintain accurate and up-to-date account information
-
-The Service Provider is not responsible for any errors in financial data provided by your bank or Plaid, or for any consequences of relying on such data.
-
 SUBSCRIPTION AND PAYMENT TERMS
 
 The Application offers both free and premium subscription tiers. Premium features require an active subscription through RevenueCat:
@@ -65,7 +54,6 @@ Please note that the Application utilizes third-party services that have their o
 • Firebase Crashlytics
 • Expo
 • RevenueCat
-• Plaid
 • OpenAI (AI financial advice)
 • Apple Authentication (Sign in with Apple)
 • Expo Notifications (push notifications)
