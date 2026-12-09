@@ -62,6 +62,21 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     >
       <View style={[styles.icon, { backgroundColor: `${visual.color}26` }]}>
         <Ionicons name={visual.icon} size={18} color={visual.color} />
+        {/* Something that comes round every month wears a small loop badge
+            on its icon, the way an app icon wears a notification badge, so
+            repeating items stand out at a glance down the list. */}
+        {repeats && (
+          <View
+            style={[
+              styles.repeatBadge,
+              { backgroundColor: colors.primary, borderColor: colors.surface },
+            ]}
+            accessible
+            accessibilityLabel={t("home.repeats_monthly")}
+          >
+            <Ionicons name="repeat" size={10} color={colors.buttonText} />
+          </View>
+        )}
       </View>
       <View style={styles.text}>
         <Text
@@ -70,11 +85,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         >
           {transaction.description || transaction.category}
         </Text>
-        {(!!subtitle || repeats) && (
+        {!!subtitle && (
           <View style={styles.subtitleRow}>
-            {repeats && (
-              <Ionicons name="repeat" size={13} color={colors.textTertiary} />
-            )}
             {!!subtitle && (
               <Text
                 numberOfLines={1}
@@ -151,6 +163,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
+  },
+  repeatBadge: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   text: { flex: 1, marginRight: 12 },
   title: { fontSize: 16, fontWeight: "600" },
