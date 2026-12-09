@@ -651,7 +651,8 @@
     "reset_blocked": "你正在使用共享预算。请先退出，再重置自己的预算。",
     "ended": "你的伴侣已停止共享预算，你已回到自己的预算。",
     "account_to_join": "请先创建免费账户。",
-    "account_to_join_title": "加入预算"
+    "account_to_join_title": "加入预算",
+    "premium_note": "邀请属于高级版功能，你的伴侣可免费加入。"
   },
   "widget": {
     "app_name": "Hang Loose",

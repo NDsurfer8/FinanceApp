@@ -651,7 +651,8 @@
     "reset_blocked": "Vous êtes sur un budget partagé. Quittez-le d’abord pour réinitialiser le vôtre.",
     "ended": "Votre partenaire a arrêté de partager son budget : vous êtes de retour sur le vôtre.",
     "account_to_join": "Créez d’abord un compte gratuit.",
-    "account_to_join_title": "Rejoindre le budget"
+    "account_to_join_title": "Rejoindre le budget",
+    "premium_note": "L’invitation fait partie de Premium. Votre partenaire rejoint gratuitement."
   },
   "widget": {
     "app_name": "Hang Loose",

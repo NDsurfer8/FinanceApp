@@ -651,7 +651,8 @@
     "reset_blocked": "共有予算を使用中です。自分の予算をリセットするには、先に退出してください。",
     "ended": "パートナーが共有をやめたため、自分の予算に戻りました。",
     "account_to_join": "まず無料アカウントを作成してください。",
-    "account_to_join_title": "予算に参加"
+    "account_to_join_title": "予算に参加",
+    "premium_note": "招待はプレミアムの機能です。パートナーは無料で参加できます。"
   },
   "widget": {
     "app_name": "Hang Loose",

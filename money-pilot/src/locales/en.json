@@ -651,7 +651,8 @@
     "reset_blocked": "You’re on a shared budget. Leave it first to reset your own.",
     "ended": "Your partner stopped sharing their budget, so you’re back on your own.",
     "account_to_join": "Create a free account first.",
-    "account_to_join_title": "Join the budget"
+    "account_to_join_title": "Join the budget",
+    "premium_note": "Inviting is part of Premium. Your partner joins free."
   },
   "widget": {
     "app_name": "Hang Loose",

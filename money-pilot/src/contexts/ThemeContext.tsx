@@ -222,13 +222,20 @@ const ACCENTS: Record<
   },
 };
 
-/** The themes in the order they are offered, each with its swatch colour. */
-export const THEME_ACCENTS: { id: ThemeAccent; swatch: string }[] = [
-  { id: "mint", swatch: "#0e8d6b" },
-  { id: "ocean", swatch: "#2478dc" },
-  { id: "sunset", swatch: "#d24e62" },
-  { id: "grape", swatch: "#7854e0" },
-  { id: "bubblegum", swatch: "#c84495" },
+/**
+ * The themes in the order they are offered, each with its swatch colour.
+ * Two come with the app; the rest are part of Premium.
+ */
+export const THEME_ACCENTS: {
+  id: ThemeAccent;
+  swatch: string;
+  premium: boolean;
+}[] = [
+  { id: "mint", swatch: "#0e8d6b", premium: false },
+  { id: "ocean", swatch: "#2478dc", premium: false },
+  { id: "sunset", swatch: "#d24e62", premium: true },
+  { id: "grape", swatch: "#7854e0", premium: true },
+  { id: "bubblegum", swatch: "#c84495", premium: true },
 ];
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);

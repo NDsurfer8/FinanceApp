@@ -401,12 +401,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <View style={styles.swatches}>
               {THEME_ACCENTS.map((option) => {
                 const active = option.id === accent;
+                // A theme already in use is never taken away.
+                const locked = option.premium && !isPremium && !active;
                 return (
                   <Pressable
                     key={option.id}
                     onPress={() => {
                       if (active) return;
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      if (locked) {
+                        presentPaywall();
+                        return;
+                      }
                       setAccent(option.id);
                     }}
                     hitSlop={6}
@@ -423,7 +429,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                         styles.swatch,
                         { backgroundColor: option.swatch },
                       ]}
-                    />
+                    >
+                      {locked && (
+                        <Ionicons name="lock-closed" size={10} color="#ffffff" />
+                      )}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -617,7 +627,13 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    swatch: { width: 20, height: 20, borderRadius: 10 },
+    swatch: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     rowValue: { fontSize: 15, color: colors.textSecondary, maxWidth: 140 },
     logout: { alignItems: "center", padding: 14, marginTop: 4 },
     logoutText: { fontSize: 16, fontWeight: "600", color: colors.error },

@@ -651,7 +651,8 @@
     "reset_blocked": "Estás en un presupuesto compartido. Sal de él primero para restablecer el tuyo.",
     "ended": "Tu pareja dejó de compartir su presupuesto, así que has vuelto al tuyo.",
     "account_to_join": "Primero crea una cuenta gratis.",
-    "account_to_join_title": "Únete al presupuesto"
+    "account_to_join_title": "Únete al presupuesto",
+    "premium_note": "Invitar es parte de Premium. Tu pareja se une gratis."
   },
   "widget": {
     "app_name": "Hang Loose",

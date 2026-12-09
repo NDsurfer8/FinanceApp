@@ -15,6 +15,8 @@ import { useAuth } from "../hooks/useAuth";
 import { useIsGuest } from "../hooks/useIsGuest";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { successFeedback } from "../utils/feedback";
+import { usePaywall } from "../hooks/usePaywall";
+import { useSubscription } from "../contexts/SubscriptionContext";
 import {
   Partner,
   cleanCode,
@@ -41,6 +43,11 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // Inviting is part of Premium; the partner who joins does not need it,
+  // so one subscription covers both people.
+  const { hasPremiumAccess } = useSubscription();
+  const { presentPaywall } = usePaywall();
+  const isPremium = hasPremiumAccess();
 
   const [joined, setJoined] = useState(joinedBudget());
   const [partners, setPartners] = useState<Partner[]>([]);
@@ -72,6 +79,10 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
 
   const invite = async () => {
     if (busy) return;
+    if (!isPremium) {
+      presentPaywall();
+      return;
+    }
     setBusy(true);
     setProblem("");
     try {
@@ -293,6 +304,9 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
             <Text style={styles.primaryText}>{t("share.invite")}</Text>
           </PressableScale>
         )}
+        {!isPremium && !code && (
+          <Text style={styles.premiumNote}>{t("share.premium_note")}</Text>
+        )}
 
         {/* The other direction: joining a partner's budget. Not offered to
             someone already sharing their own. */}
@@ -404,6 +418,12 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.primary,
+    },
+    premiumNote: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: "center",
+      marginTop: 10,
     },
     problem: {
       fontSize: 14,

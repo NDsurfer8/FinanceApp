@@ -54,8 +54,8 @@ Tap the gear at the top right. Appearance (Auto / Light / Dark), Color (five col
 9) Export
 Settings → Export to spreadsheet. The app makes an Excel file on the device (a summary sheet and a sheet with every entry) and opens the share sheet. Nothing is uploaded by the app.
 
-10) Share with a partner (optional, needs two accounts)
-Settings → Share with a partner. On the first account tap "Invite my partner" to get a code. On a second device signed in to a different account, enter the code on the same screen and tap Join. Both then see and edit the same budget. Either person can end the sharing from that screen. This is not offered without an account.
+10) Share with a partner (optional, needs two accounts; inviting needs Premium)
+Settings → Share with a partner. On the first account (with Premium) tap "Invite my partner" to get a code. On a second device signed in to a different account, enter the code on the same screen and tap Join. Both then see and edit the same budget. Either person can end the sharing from that screen. This is not offered without an account.
 
 11) Home-screen widget
 Long-press the home screen → + → Hang Loose, and add the small or medium widget. It shows the same "left to spend today" figure as the Budget screen. Open the app once first so the widget has a figure to show.
@@ -66,7 +66,8 @@ Quick Add sends the typed note or receipt photo to our server, which uses an AI 
 
 
 Premium
-Free use includes 10 Quick Adds per month. Premium removes that limit.
+Free use includes the full budget, bills, reminders, the widget, export, two colour themes and 10 Quick Adds per month.
+Premium removes the Quick Add limit, unlocks three more colour themes, and lets you invite a partner to share your budget (the partner who joins does not need Premium).
 To see the paywall: Settings → the plan card near the top. It also appears in Quick Add once the free Quick Adds are used up.
 Purchases are handled by Apple in-app purchase. "Restore purchases" is on the paywall.
 
