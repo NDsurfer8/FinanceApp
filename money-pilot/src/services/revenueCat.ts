@@ -79,7 +79,23 @@ class RevenueCatService {
     return RevenueCatService.instance;
   }
 
-  async initialize(): Promise<void> {
+  private initializing: Promise<void> | null = null;
+
+  /**
+   * Sets up the purchases SDK once. Every caller, however early, waits for
+   * the same setup, so nothing can use the SDK before it is configured.
+   */
+  initialize(): Promise<void> {
+    if (this.isInitialized) return Promise.resolve();
+    if (!this.initializing) {
+      this.initializing = this.configure().finally(() => {
+        this.initializing = null;
+      });
+    }
+    return this.initializing;
+  }
+
+  private async configure(): Promise<void> {
     if (this.isInitialized) return;
 
     let lastError: any;
@@ -138,6 +154,9 @@ class RevenueCatService {
   }
 
   async setUser(userId: string): Promise<void> {
+    // Screens ask for this as soon as the user is known, which can be
+    // before setup has finished.
+    await this.initialize();
     if (this.isOfflineMode) {
       return;
     }
@@ -268,6 +287,7 @@ class RevenueCatService {
     forceRefresh: boolean = false
   ): Promise<SubscriptionStatus> {
     try {
+      await this.initialize();
       const customerInfo = forceRefresh
         ? await this.refreshCustomerInfo()
         : await this.getCustomerInfo();
