@@ -649,7 +649,8 @@
     "problem_used": "Ese código ya se usó. Pide uno nuevo.",
     "failed": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo.",
     "reset_blocked": "Estás en un presupuesto compartido. Sal de él primero para restablecer el tuyo.",
-    "ended": "Tu pareja dejó de compartir su presupuesto, así que has vuelto al tuyo."
+    "ended": "Tu pareja dejó de compartir su presupuesto, así que has vuelto al tuyo.",
+    "account_to_join": "Crea una cuenta para unirte al presupuesto compartido."
   },
   "widget": {
     "app_name": "Hang Loose",

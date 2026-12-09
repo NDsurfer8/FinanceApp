@@ -649,7 +649,8 @@
     "problem_used": "Dieser Code wurde schon benutzt. Bitte um einen neuen.",
     "failed": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut.",
     "reset_blocked": "Du bist in einem geteilten Budget. Verlasse es zuerst, um dein eigenes zurückzusetzen.",
-    "ended": "Dein Partner teilt sein Budget nicht mehr, du bist wieder in deinem eigenen."
+    "ended": "Dein Partner teilt sein Budget nicht mehr, du bist wieder in deinem eigenen.",
+    "account_to_join": "Bitte erstelle ein Konto, um dem geteilten Budget beizutreten."
   },
   "widget": {
     "app_name": "Hang Loose",

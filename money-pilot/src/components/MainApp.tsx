@@ -460,9 +460,20 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         screenOptions={{ presentation: "modal", headerShown: false }}
       >
         <Stack.Screen name="CreateAccount">
-          {({ navigation }) => (
+          {({ navigation, route }) => (
             <SignUpScreen
-              onSignUp={() => navigation.popToTop()}
+              // Reached from "Join" on the sharing screen: say why an
+              // account is needed, and return there so the join carries on.
+              note={
+                (route.params as any)?.reason === "join"
+                  ? t("share.account_to_join")
+                  : undefined
+              }
+              onSignUp={() =>
+                (route.params as any)?.reason === "join"
+                  ? navigation.goBack()
+                  : navigation.popToTop()
+              }
               onBackToLogin={() => navigation.goBack()}
               onSignIn={() => navigation.replace("SignIn")}
               closeIcon="close"

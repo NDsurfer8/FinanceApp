@@ -36,6 +36,8 @@ interface AuthFormProps {
   closeIcon?: "close" | "chevron-back";
   /** Lets someone skip signing in and use the app without an account. */
   onGuest?: () => void;
+  /** Why the person is being asked, shown in place of the usual line. */
+  note?: string;
 }
 
 /**
@@ -54,6 +56,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   onClose,
   closeIcon = "close",
   onGuest,
+  note,
 }) => {
   const { colors, isDark } = useTheme();
   const { t } = useTranslation();
@@ -198,7 +201,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             {creating ? t("guest.create_account") : t("auth.welcome_title")}
           </Text>
           <Text style={styles.subtitle}>
-            {creating ? t("guest.create_account_note") : t("auth.app_tagline")}
+            {note ||
+              (creating ? t("guest.create_account_note") : t("auth.app_tagline"))}
           </Text>
 
           {step === "choose" ? (

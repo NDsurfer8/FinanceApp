@@ -93,7 +93,7 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
     if (busy || cleanCode(typed).length < 8) return;
     if (isGuest) {
       setJoinAfterAccount(true);
-      navigation.navigate("CreateAccount");
+      navigation.navigate("CreateAccount", { reason: "join" });
       return;
     }
     // Joining swaps the budget on screen, so say so first.

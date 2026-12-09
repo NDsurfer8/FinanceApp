@@ -19,7 +19,7 @@ export type RootStackParamList = {
   PrivacySecurity: { startDelete?: boolean } | undefined;
   ManageAccount: undefined;
   ShareBudget: undefined;
-  CreateAccount: undefined;
+  CreateAccount: { reason?: "join" } | undefined;
   SignIn: undefined;
   ResetPassword: undefined;
   About: undefined;

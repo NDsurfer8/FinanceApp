@@ -649,7 +649,8 @@
     "problem_used": "Ce code a déjà été utilisé. Demandez-en un nouveau.",
     "failed": "Un problème est survenu. Vérifiez votre connexion et réessayez.",
     "reset_blocked": "Vous êtes sur un budget partagé. Quittez-le d’abord pour réinitialiser le vôtre.",
-    "ended": "Votre partenaire a arrêté de partager son budget : vous êtes de retour sur le vôtre."
+    "ended": "Votre partenaire a arrêté de partager son budget : vous êtes de retour sur le vôtre.",
+    "account_to_join": "Créez un compte pour rejoindre le budget partagé."
   },
   "widget": {
     "app_name": "Hang Loose",
