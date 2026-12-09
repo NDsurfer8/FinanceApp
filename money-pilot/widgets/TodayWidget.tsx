@@ -68,7 +68,7 @@ const TodayWidget = (
   // money you do not have.
   const figure = props.warn ? "#fbbf24" : ink;
   // The small widget is one tap target: it opens Quick add. The medium one
-  // has room for two buttons of its own: photograph a receipt, add by hand.
+  // has room for two buttons of its own: photograph a receipt, or open Quick add.
   const medium = environment.widgetFamily === "systemMedium";
   const chip = { type: "hierarchical", style: "quaternary" } as const;
   return (
@@ -155,9 +155,9 @@ const TodayWidget = (
             ]}
           />
         </Link>
-        <Link destination="hangloose://add-expense">
+        <Link destination="hangloose://quick-add">
           <Image
-            systemName="plus"
+            systemName="sparkles"
             size={22}
             modifiers={[
               foregroundStyle(ink),

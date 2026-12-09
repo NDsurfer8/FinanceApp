@@ -264,6 +264,9 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
+  // One answer for the whole list: how these expenses were paid.
+  const [paidWith, setPaidWith] = useState<"debit" | "credit">("debit");
+
   const save = async () => {
     if (!user?.uid || saving || items.length === 0) return;
 
@@ -356,6 +359,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             createdAt: Date.now(),
             updatedAt: Date.now(),
             isManual: true,
+            ...(item.type === "expense" ? { paymentType: paidWith } : {}),
             ...(item.calories ? { calories: item.calories } : {}),
           };
           const id = await saveTransaction(transaction);
@@ -631,6 +635,47 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             })}
           </View>
 
+          {/* Debit or credit, for the expenses that are saved as entries
+              (a repeating bill is set up without one). */}
+          {items.some(
+            (item) => item.type === "expense" && item.repeats === "none"
+          ) && (
+            <View style={[styles.card, styles.paidWith]}>
+              <Text style={styles.paidWithLabel}>{t("home.paid_with")}</Text>
+              <View style={styles.payment}>
+                {(["debit", "credit"] as const).map((option) => {
+                  const active = paidWith === option;
+                  return (
+                    <Pressable
+                      key={option}
+                      onPress={() => {
+                        if (active) return;
+                        tapFeedback();
+                        setPaidWith(option);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={[
+                        styles.paymentItem,
+                        active && { backgroundColor: colors.surfaceSolid },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.paymentText,
+                          active && { color: colors.text },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {t(`home.${option}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
           {items.some((item) => item.estimated) && (
             <Text style={styles.hint}>{t("quick.estimate_note")}</Text>
           )}
@@ -786,6 +831,30 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 6,
+    },
+    paidWith: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 12,
+      marginTop: 12,
+    },
+    paidWithLabel: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    payment: {
+      flexDirection: "row",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 10,
+      padding: 3,
+    },
+    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 8 },
+    paymentText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
     },
     reading: {
       fontSize: 15,
