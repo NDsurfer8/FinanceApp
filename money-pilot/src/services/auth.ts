@@ -489,8 +489,16 @@ export const signIn = async (
       };
     });
   } catch (error) {
-    console.error("Firebase auth error:", error);
     const authError = error as AuthError;
+    // A wrong password or unknown address is the person's typing, not a
+    // fault: the form shows it under the fields.
+    const expected = [
+      "auth/wrong-password",
+      "auth/invalid-credential",
+      "auth/invalid-login-credentials",
+      "auth/user-not-found",
+    ].includes(authError?.code);
+    if (!expected) console.error("Firebase auth error:", error);
 
     // Handle specific error cases with better messages
     let errorMessage = "An error occurred during sign in";
