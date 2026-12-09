@@ -64,6 +64,13 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
 
   const eraseEverything = async () => {
     if (!user?.uid) return;
+    // On a partner's shared budget there is nothing of one's own on screen
+    // to erase, and the partner's is not this person's to wipe.
+    const { joinedBudget } = await import("../services/sharedBudget");
+    if (joinedBudget()) {
+      Alert.alert(t("share.title"), t("share.reset_blocked"));
+      return;
+    }
     try {
       const { resetUserData } = await import("../services/userData");
       await resetUserData(user.uid);

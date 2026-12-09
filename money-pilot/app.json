@@ -68,7 +68,8 @@
           "iosUrlScheme": "com.googleusercontent.apps.957229887847-o6e4jf89teoiq23mrp26afn3i8e518c9"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-widgets"
     ],
     "extra": {
       "firebase": {

@@ -456,6 +456,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
 
         <View style={styles.group}>
+          {linkRow("people-outline", t("share.title"), () =>
+            navigation?.navigate("ShareBudget")
+          )}
           {linkRow("notifications-outline", t("settings.notifications"), () =>
             navigation?.navigate("NotificationSettings")
           )}

@@ -13,11 +13,22 @@ import {
 } from "../services/userData";
 import revenueCatService from "../services/revenueCat";
 import { AppState } from "react-native";
+import { Alert } from "react-native";
+import i18next from "i18next";
 import {
   budgetUid,
   loadSharedBudget,
   onSharedBudgetChange,
+  takeEndedByOwner,
 } from "../services/sharedBudget";
+
+// Said once when a partner has stopped sharing, so the change of budget on
+// screen does not come as a surprise.
+const tellIfSharingEnded = () => {
+  if (takeEndedByOwner()) {
+    Alert.alert(i18next.t("share.title"), i18next.t("share.ended"));
+  }
+};
 
 interface DataContextType {
   // Data
@@ -90,6 +101,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       // Whose budget this is (the person's own, or a partner's shared one)
       // has to be known before anything is read.
       await loadSharedBudget(user.uid);
+      tellIfSharingEnded();
       const [
         userTransactions,
         userRecurringTransactions,
@@ -140,6 +152,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       // listener above refreshes, otherwise do it here.
       const before = budgetUid();
       loadSharedBudget(uid, true).then(() => {
+        tellIfSharingEnded();
         if (!cancelled && budgetUid() === before) refresh();
       });
     });

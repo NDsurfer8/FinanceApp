@@ -211,7 +211,7 @@ export const joinBudget = async (
   const invite = (await get(ref(db, `invites/${code}`))).val();
   if (!invite?.owner) throw fail("not-found");
   if (invite.owner === me) throw fail("own");
-  if (invite.usedBy && invite.usedBy !== me) throw fail("used");
+  if (invite.usedBy) throw fail("used");
   if (Date.now() - (Number(invite.createdAt) || 0) > INVITE_LIFETIME_MS) {
     throw fail("expired");
   }
