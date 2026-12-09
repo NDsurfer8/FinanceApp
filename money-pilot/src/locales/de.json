@@ -139,7 +139,8 @@
     "manage_account": "Konto verwalten",
     "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
     "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt.",
-    "theme_color": "Farbe"
+    "theme_color": "Farbe",
+    "theme_glass": "Glas"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."

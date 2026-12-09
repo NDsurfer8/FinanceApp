@@ -64,8 +64,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
   const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
-  const { theme, setTheme, isDark, colors, accent, setAccent, glass } =
-    useTheme();
+  const {
+    theme,
+    setTheme,
+    isDark,
+    colors,
+    accent,
+    setAccent,
+    glass,
+    setGlass,
+    glassAvailable,
+  } = useTheme();
   const { showCalories, toggleCalories } = useCaloriesSetting();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
@@ -448,6 +457,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               })}
             </View>
           </View>
+          {/* Glass goes with any colour. Part of Premium; switching it off
+              is always allowed. */}
+          {glassAvailable &&
+            switchRow("layers-outline", t("settings.theme_glass"), glass, () => {
+              if (!glass && !isPremium) {
+                presentPaywall();
+                return;
+              }
+              setGlass(!glass);
+            })}
           {switchRow(
             "flame-outline",
             t("settings.calories_title"),

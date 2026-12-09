@@ -139,7 +139,8 @@
     "manage_account": "アカウント管理",
     "logout_note": "この端末からログアウトします。データはアカウントに残ります。",
     "reset_all_note": "入力した内容をすべて消去してやり直します。アカウントは残ります。",
-    "theme_color": "カラー"
+    "theme_color": "カラー",
+    "theme_glass": "ガラス"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"

@@ -21,8 +21,11 @@ interface ThemeContextType {
   setAccent: (accent: ThemeAccent) => void;
   /** A gradient for the canvas behind each screen, in themes that have one. */
   backdropImage?: string;
-  /** True while the Glass theme is on: cards are real Liquid Glass. */
+  /** True while Glass is on: cards are real Liquid Glass. */
   glass: boolean;
+  setGlass: (on: boolean) => void;
+  /** Whether this phone and build can draw glass at all. */
+  glassAvailable: boolean;
   colors: ThemeColors;
 }
 
@@ -178,8 +181,7 @@ export type ThemeAccent =
   | "ocean"
   | "sunset"
   | "grape"
-  | "bubblegum"
-  | "glass";
+  | "bubblegum";
 
 const accent = (
   primary: string,
@@ -206,86 +208,47 @@ const canvas = (background: string, secondary: string, border: string) => ({
   chartGrid: border,
 });
 
-// Glass: cards are panes of real Liquid Glass (see `Card`) over a wash of
-// colour. The screens themselves are transparent and the navigator paints
-// the wash behind each one (see `backdropImage`). The see-through colours
-// here are for the smaller surfaces that are not glass panes: inputs, chips.
-const glass = (
-  solid: string,
-  surfaceSolid: string,
-  sheet: string,
-  card: string,
-  quiet: string,
-  line: string
-): Partial<ThemeColors> => ({
-  background: "transparent",
-  backdrop: solid,
-  surfaceSolid,
-  surface: card,
-  surfaceSecondary: quiet,
-  card,
-  cardSecondary: quiet,
-  input: card,
-  inputBorder: line,
-  border: line,
-  borderLight: line,
-  buttonSecondary: quiet,
-  tabBar: sheet,
-  modal: sheet,
-  chartGrid: line,
-});
+// Glass: an option on top of any colour theme. Cards become panes of real
+// Liquid Glass (see `Card`) over a quiet wash of the theme's own colour.
+// The screens themselves are transparent and the navigator paints the wash
+// behind each one (see `backdropImage`). The see-through colours here are
+// for the smaller surfaces that are not glass panes: inputs, chips.
+const glassOver = (base: ThemeColors, dark: boolean): Partial<ThemeColors> => {
+  const card = dark ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.6)";
+  const quiet = dark ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.42)";
+  const line = dark ? "rgba(255,255,255,0.13)" : "rgba(42,36,64,0.1)";
+  return {
+    background: "transparent",
+    backdrop: base.background,
+    surfaceSolid: base.surface,
+    surface: card,
+    surfaceSecondary: quiet,
+    card,
+    cardSecondary: quiet,
+    input: card,
+    inputBorder: line,
+    border: line,
+    borderLight: line,
+    buttonSecondary: quiet,
+    tabBar: base.surface,
+    modal: base.surface,
+    chartGrid: line,
+  };
+};
+
+/** The wash behind glass: the theme's background deepening a little. */
+const glassWash = (base: ThemeColors, dark: boolean) =>
+  `linear-gradient(180deg, ${base.background} 0%, ${
+    dark ? base.surface : base.surfaceSecondary
+  } 100%)`;
 
 const ACCENTS: Record<
   ThemeAccent,
   {
     light: Partial<ThemeColors>;
     dark: Partial<ThemeColors>;
-    /** A gradient painted behind every screen, top to bottom. */
-    image?: { light: string; dark: string };
   }
 > = {
-  glass: {
-    light: {
-      ...accent("#6f4bd8", "#b9a5f2", "#5938b8", "#7854e0"),
-      ...glass(
-        "#e6ecff",
-        "#f8f7fe",
-        "#f4f2fd",
-        "rgba(255,255,255,0.6)",
-        "rgba(255,255,255,0.42)",
-        "rgba(42,36,64,0.1)"
-      ),
-    },
-    dark: {
-      ...accent("#8b6cf0", "#b9a5f2", "#7055cf", "#7b5ce2"),
-      ...glass(
-        "#16152e",
-        "#2f2b47",
-        "#1f1d38",
-        "rgba(255,255,255,0.09)",
-        "rgba(255,255,255,0.07)",
-        "rgba(255,255,255,0.13)"
-      ),
-    },
-    image: {
-      // Soft pools of colour over the wash: glass needs something behind
-      // it to blur and bend, and a flat gradient gives it nothing.
-      light: [
-        "radial-gradient(circle at 12% 8%, rgba(143,168,255,0.85) 0%, rgba(143,168,255,0) 42%)",
-        "radial-gradient(circle at 95% 34%, rgba(255,160,200,0.8) 0%, rgba(255,160,200,0) 40%)",
-        "radial-gradient(circle at 20% 78%, rgba(178,148,255,0.75) 0%, rgba(178,148,255,0) 44%)",
-        "radial-gradient(circle at 90% 96%, rgba(140,220,235,0.7) 0%, rgba(140,220,235,0) 38%)",
-        "linear-gradient(180deg, #e6ecff 0%, #efe4fb 50%, #ffe8f0 100%)",
-      ].join(", "),
-      dark: [
-        "radial-gradient(circle at 12% 8%, rgba(74,92,220,0.7) 0%, rgba(74,92,220,0) 42%)",
-        "radial-gradient(circle at 95% 34%, rgba(190,70,150,0.55) 0%, rgba(190,70,150,0) 40%)",
-        "radial-gradient(circle at 20% 78%, rgba(120,80,230,0.6) 0%, rgba(120,80,230,0) 44%)",
-        "radial-gradient(circle at 90% 96%, rgba(40,150,175,0.5) 0%, rgba(40,150,175,0) 38%)",
-        "linear-gradient(180deg, #16152e 0%, #1f1a3a 55%, #2c1b3d 100%)",
-      ].join(", "),
-    },
-  },
   // The original: nothing to change.
   mint: { light: {}, dark: {} },
   ocean: {
@@ -332,13 +295,9 @@ const ALL_ACCENTS: {
   { id: "sunset", swatch: "#d24e62", premium: true },
   { id: "grape", swatch: "#7854e0", premium: true },
   { id: "bubblegum", swatch: "#c84495", premium: true },
-  { id: "glass", swatch: "#b7c3f3", premium: true },
 ];
 
-// Glass is offered only where the phone can draw it.
-export const THEME_ACCENTS = ALL_ACCENTS.filter(
-  (option) => option.id !== "glass" || GLASS_AVAILABLE
-);
+export const THEME_ACCENTS = ALL_ACCENTS;
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
@@ -359,17 +318,34 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // "system" until the user picks a theme explicitly.
   const [theme, setThemeState] = useState<ThemeMode>("system");
 
-  const [savedAccent, setAccentState] = useState<ThemeAccent>("mint");
-  // Glass needs iOS 26; a phone that cannot draw it gets the default look.
-  const accentName: ThemeAccent =
-    savedAccent === "glass" && !GLASS_AVAILABLE ? "mint" : savedAccent;
+  const [accentName, setAccentState] = useState<ThemeAccent>("mint");
+  const [glassOn, setGlassState] = useState(false);
+  // Glass needs iOS 26 and a build with the glass module.
+  const glass = glassOn && GLASS_AVAILABLE;
 
   useEffect(() => {
     AsyncStorage.getItem("themeAccent")
       .then((saved) => {
         if (saved && saved in ACCENTS) setAccentState(saved as ThemeAccent);
+        // Glass was once a colour of its own: now it is a switch.
+        if (saved === "glass") setGlassState(true);
       })
       .catch((error) => console.error("Failed to load theme colour:", error));
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.getItem("themeGlass")
+      .then((saved) => {
+        if (saved === "1") setGlassState(true);
+      })
+      .catch((error) => console.error("Failed to load glass setting:", error));
+  }, []);
+
+  const setGlass = useCallback((next: boolean) => {
+    setGlassState(next);
+    AsyncStorage.setItem("themeGlass", next ? "1" : "0").catch((error) =>
+      console.error("Failed to save glass setting:", error)
+    );
   }, []);
 
   const setAccent = useCallback((next: ThemeAccent) => {
@@ -405,22 +381,24 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     setTheme(isDark ? "light" : "dark");
   }, [isDark, setTheme]);
 
-  const value = useMemo<ThemeContextType>(
-    () => ({
+  const value = useMemo<ThemeContextType>(() => {
+    const base: ThemeColors = isDark
+      ? { ...darkColors, ...ACCENTS[accentName].dark }
+      : { ...lightColors, ...ACCENTS[accentName].light };
+    return {
       theme,
       isDark,
       toggleTheme,
       setTheme,
       accent: accentName,
       setAccent,
-      backdropImage: ACCENTS[accentName].image?.[isDark ? "dark" : "light"],
-      glass: accentName === "glass",
-      colors: isDark
-        ? { ...darkColors, ...ACCENTS[accentName].dark }
-        : { ...lightColors, ...ACCENTS[accentName].light },
-    }),
-    [theme, isDark, toggleTheme, setTheme, accentName, setAccent]
-  );
+      glass,
+      setGlass,
+      glassAvailable: GLASS_AVAILABLE,
+      backdropImage: glass ? glassWash(base, isDark) : undefined,
+      colors: glass ? { ...base, ...glassOver(base, isDark) } : base,
+    };
+  }, [theme, isDark, toggleTheme, setTheme, accentName, setAccent, glass, setGlass]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
