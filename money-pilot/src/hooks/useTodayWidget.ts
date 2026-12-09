@@ -24,14 +24,14 @@ export const useTodayWidget = (
 ) => {
   const { t } = useTranslation();
   const { formatCurrency } = useCurrency();
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
 
   useEffect(() => {
     if (!month || Platform.OS !== "ios") return;
     if (!requireOptionalNativeModule("ExpoWidgets")) return;
     try {
       const widget = require("../../widgets/TodayWidget").default;
-      const base = { background: colors.hero };
+      const base = { background: colors.hero, glass };
       const now = new Date();
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
       const openApp = {
@@ -77,5 +77,5 @@ export const useTodayWidget = (
       console.warn("Widget update skipped:", error);
     }
     // todayKey: recompute when the day changes while the app stays open.
-  }, [month, todayKey, t, formatCurrency, colors.hero]);
+  }, [month, todayKey, t, formatCurrency, colors.hero, glass]);
 };

@@ -23,23 +23,43 @@ export type TodayWidgetProps = {
   note: string;
   /** The card colour, following the app's colour theme. */
   background: string;
+  /** Glass theme: a frosted card with no colour of its own. */
+  glass?: boolean;
 };
 
 const TodayWidget = (
   props: TodayWidgetProps,
-  _environment: WidgetEnvironment
+  environment: WidgetEnvironment
 ) => {
   "widget";
+  // On a Clear or Tinted home screen the card gives up its own colour, so
+  // the system's glass shows the wallpaper through it.
+  const mode = environment.widgetRenderingMode;
+  // In the Glass theme the card is frosted, the closest iOS lets a widget
+  // come to see-through on an ordinary home screen, and the text follows
+  // light and dark mode.
+  const background =
+    mode && mode !== "fullColor"
+      ? "#00000000"
+      : props.glass
+        ? ({ type: "material", material: "ultraThin" } as const)
+        : props.background;
+  const ink = props.glass
+    ? ({ type: "hierarchical", style: "primary" } as const)
+    : "#ffffff";
+  const quiet = props.glass
+    ? ({ type: "hierarchical", style: "secondary" } as const)
+    : "#ffffff";
   return (
     <VStack
       alignment="leading"
       spacing={2}
-      modifiers={[containerBackground(props.background, "widget")]}
+      modifiers={[containerBackground(background, "widget")]}
     >
       <Text
         modifiers={[
           font({ size: 13, weight: "semibold", design: "rounded" }),
-          foregroundStyle("#ffffff"),
+          foregroundStyle(quiet),
         ]}
       >
         {props.caption}
@@ -49,7 +69,7 @@ const TodayWidget = (
         <Text
           modifiers={[
             font({ size: 34, weight: "heavy", design: "rounded" }),
-            foregroundStyle("#ffffff"),
+            foregroundStyle(ink),
             minimumScaleFactor(0.5),
           ]}
         >
@@ -59,7 +79,7 @@ const TodayWidget = (
         <Text
           modifiers={[
             font({ size: 15, weight: "medium", design: "rounded" }),
-            foregroundStyle("#ffffff"),
+            foregroundStyle(ink),
           ]}
         >
           {props.note}

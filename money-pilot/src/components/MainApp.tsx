@@ -418,6 +418,10 @@ const useHeaderOptions = (): NativeStackNavigationOptions => {
   return useMemo(
     () => ({
       headerShadowVisible: false,
+      // No title in the bar of a pushed screen: the back button and the
+      // screen itself are enough. Each screen keeps its `title`, which is
+      // what VoiceOver and the back menu use.
+      headerTitle: () => null,
       headerTintColor: colors.text,
       headerBackButtonDisplayMode: "minimal",
       headerStyle: { backgroundColor: colors.backdrop },
@@ -449,6 +453,8 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       <Stack.Group
         screenOptions={({ navigation }) => ({
           presentation: "modal",
+          // A sheet keeps its title: it is what says "expense" or "income".
+          headerTitle: undefined,
           headerLeft: IS_IOS
             ? () => (
                 <HeaderButton
