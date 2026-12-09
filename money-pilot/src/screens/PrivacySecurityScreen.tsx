@@ -449,6 +449,12 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
   };
 
   const handleDeleteAccount = () => {
+    // A guest has no password or Apple ID to confirm with; their way to
+    // erase everything is on the Manage account screen.
+    if (user?.isAnonymous) {
+      navigation?.navigate("ManageAccount");
+      return;
+    }
     Alert.alert(
       t("privacy_security.permanent_account_deletion"),
       t("privacy_security.permanent_account_deletion_message"),

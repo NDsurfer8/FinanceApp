@@ -108,11 +108,16 @@ const matchCategory = (name, list) => {
 const isIsoDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || "");
 
 /** Counts today's requests for this user; throws once over the limit. */
-const enforceDailyLimit = async (uid) => {
+// Someone using the app without an account gets a smaller daily allowance:
+// a guest user costs nothing to create, so it must not be a way around the
+// limit.
+const GUEST_DAILY_LIMIT = 10;
+
+const enforceDailyLimit = async (uid, isGuest) => {
   const day = new Date().toISOString().slice(0, 10);
   const ref = getDatabase().ref(`aiUsage/${uid}/${day}`);
   const result = await ref.transaction((count) => (count || 0) + 1);
-  if ((result.snapshot.val() || 0) > DAILY_LIMIT) {
+  if ((result.snapshot.val() || 0) > (isGuest ? GUEST_DAILY_LIMIT : DAILY_LIMIT)) {
     throw new HttpsError(
       "resource-exhausted",
       "Daily limit reached. Try again tomorrow."
@@ -154,7 +159,10 @@ exports.parseEntry = onCall(
 
     const wantsCalories = data.includeCalories === true;
 
-    await enforceDailyLimit(request.auth.uid);
+    await enforceDailyLimit(
+      request.auth.uid,
+      request.auth.token?.firebase?.sign_in_provider === "anonymous"
+    );
 
     const context = JSON.stringify({
       today,

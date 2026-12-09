@@ -7,6 +7,7 @@ import {
   Switch,
   View,
 } from "react-native";
+import { useIsGuest } from "../hooks/useIsGuest";
 import { Image } from "expo-image";
 import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -154,6 +155,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isPremium = !!subscriptionStatus?.isPremium;
   const { firstName, lastName } = formatDisplayName(currentUser?.displayName);
+  const isGuest = useIsGuest();
   const displayName = [firstName, lastName].filter(Boolean).join(" ");
   const languageName =
     availableLanguages.find((lang) => lang.code === currentLanguage)
@@ -212,7 +214,37 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile */}
+        {/* Profile, or for a guest the way to an account. */}
+        {isGuest ? (
+          <Pressable
+            onPress={() => navigation?.navigate("CreateAccount")}
+            style={({ pressed }) => [
+              styles.profile,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <View style={styles.avatar}>
+              <Ionicons
+                name="cloud-upload-outline"
+                size={26}
+                color={colors.primary}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {t("guest.create_account")}
+              </Text>
+              <Text style={styles.email} numberOfLines={2}>
+                {t("guest.create_account_note")}
+              </Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.textTertiary}
+            />
+          </Pressable>
+        ) : (
         <Pressable
           onPress={() => navigation?.navigate("EditProfile")}
           style={({ pressed }) => [styles.profile, pressed && { opacity: 0.7 }]}
@@ -248,6 +280,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             color={colors.textTertiary}
           />
         </Pressable>
+        )}
 
         {!!currentUser?.email && !currentUser.emailVerified && (
           <Pressable

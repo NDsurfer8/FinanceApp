@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, AppStateStatus, Platform, StyleSheet } from "react-native";
+import {
+  Alert,
+  AppState,
+  AppStateStatus,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   DarkTheme,
@@ -26,6 +32,7 @@ import { notificationService } from "../services/notifications";
 import { billReminderService } from "../services/billReminders";
 import { budgetReminderService } from "../services/budgetReminders";
 import { signOutUser } from "../services/auth";
+import { continueAsGuest } from "../services/guest";
 import { UserProvider } from "../context/UserContext";
 import { DataProvider } from "../contexts/DataContext";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
@@ -258,12 +265,41 @@ export const MainApp: React.FC = () => {
     setBiometricAuthenticated,
   ]);
 
-  const handleIntroComplete = useCallback(() => {
+  const { t } = useTranslation();
+
+  // No account is needed to start: the app opens straight into a budget,
+  // as a guest. If that cannot be set up (no connection on the very first
+  // launch), the sign-in screen is shown, where it can be tried again.
+  const startingGuest = useRef(false);
+  const startAsGuest = useCallback(async () => {
+    if (startingGuest.current) return;
+    startingGuest.current = true;
+    try {
+      await continueAsGuest();
+    } catch (error) {
+      console.error("Error starting as guest:", error);
+      setAuthScreen("login");
+      Alert.alert(t("common.error"), t("guest.start_failed"));
+    } finally {
+      startingGuest.current = false;
+    }
+  }, [t]);
+
+  const markIntroSeen = useCallback(() => {
     AsyncStorage.setItem("hasSeenIntro", "true").catch((error) =>
       console.error("Error saving intro state:", error)
     );
-    setAuthScreen("login");
   }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    markIntroSeen();
+    startAsGuest();
+  }, [markIntroSeen, startAsGuest]);
+
+  const handleIntroSignIn = useCallback(() => {
+    markIntroSeen();
+    setAuthScreen("login");
+  }, [markIntroSeen]);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -311,7 +347,10 @@ export const MainApp: React.FC = () => {
       <>
         {statusBar}
         {authScreen === "intro" ? (
-          <IntroSliderScreen onDone={handleIntroComplete} />
+          <IntroSliderScreen
+            onDone={handleIntroComplete}
+            onSignIn={handleIntroSignIn}
+          />
         ) : authScreen === "signup" ? (
           <SignUpScreen
             onSignUp={() => {}}
@@ -324,6 +363,7 @@ export const MainApp: React.FC = () => {
             onLogin={() => {}}
             onSignUp={() => setAuthScreen("signup")}
             onForgotPassword={() => setAuthScreen("forgot-password")}
+            onGuest={startAsGuest}
           />
         )}
       </>
@@ -411,6 +451,36 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
         <Stack.Screen name="CatchUp" component={CatchUpScreen} />
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
+      </Stack.Group>
+
+      {/* For a guest: creating an account, or signing in to one they
+          already have, without leaving the app. */}
+      <Stack.Group
+        screenOptions={{ presentation: "modal", headerShown: false }}
+      >
+        <Stack.Screen name="CreateAccount">
+          {({ navigation }) => (
+            <SignUpScreen
+              onSignUp={() => navigation.popToTop()}
+              onBackToLogin={() => navigation.goBack()}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="SignIn">
+          {({ navigation }) => (
+            <LoginScreen
+              onLogin={() => navigation.popToTop()}
+              onSignUp={() => navigation.replace("CreateAccount")}
+              onForgotPassword={() => navigation.navigate("ResetPassword")}
+              onClose={() => navigation.goBack()}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="ResetPassword">
+          {({ navigation }) => (
+            <ForgotPasswordScreen onBack={() => navigation.goBack()} />
+          )}
+        </Stack.Screen>
       </Stack.Group>
 
       <Stack.Screen name="Year" component={YearScreen} />

@@ -557,5 +557,22 @@
     "estimated": "Estimated price",
     "estimate_note": "Estimated prices are a best guess. Tap an amount to correct it.",
     "free_left": "Free quick adds left this month: {{count}}"
+  },
+  "guest": {
+    "continue_without": "Continue without an account",
+    "have_account": "I already have an account",
+    "start_failed": "Couldn’t get started. Check your connection and try again.",
+    "switch_title": "Switch to your account?",
+    "switch_message": "The budget you started on this phone without an account will be left behind. It can’t be combined with your account.",
+    "switch_confirm": "Switch",
+    "create_account": "Create an account",
+    "create_account_note": "Keep your budget if you lose or change your phone.",
+    "sign_in_note": "Open the budget from your existing account.",
+    "delete_data": "Delete my data",
+    "delete_data_note": "Erase everything and start over.",
+    "delete_data_message": "Everything you’ve entered will be erased for good. This can’t be undone.",
+    "nudge_title": "Keep your budget safe",
+    "nudge_text": "Right now it only lives on this phone. Create a free account so you don’t lose it.",
+    "not_now": "Not now"
   }
 }

@@ -18,6 +18,9 @@ export type RootStackParamList = {
   NotificationSettings: undefined;
   PrivacySecurity: { startDelete?: boolean } | undefined;
   ManageAccount: undefined;
+  CreateAccount: undefined;
+  SignIn: undefined;
+  ResetPassword: undefined;
   About: undefined;
   HelpSupport: undefined;
   PrivacyPolicy: undefined;

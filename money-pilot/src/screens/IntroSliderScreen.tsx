@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { View, StyleSheet } from "react-native";
+import { Pressable, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppIntroSlider from "react-native-app-intro-slider";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,10 +17,13 @@ interface IntroSlide {
 
 interface IntroSliderScreenProps {
   onDone: () => void;
+  /** For someone who already has an account. */
+  onSignIn?: () => void;
 }
 
 export const IntroSliderScreen: React.FC<IntroSliderScreenProps> = ({
   onDone,
+  onSignIn,
 }) => {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -98,6 +101,20 @@ export const IntroSliderScreen: React.FC<IntroSliderScreenProps> = ({
         dotStyle={styles.dot}
         activeDotStyle={styles.activeDot}
       />
+      {!!onSignIn && (
+        <Pressable
+          onPress={onSignIn}
+          hitSlop={10}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.signIn,
+            { top: insets.top + 12 },
+            pressed && { opacity: 0.5 },
+          ]}
+        >
+          <Text style={styles.signInText}>{t("guest.have_account")}</Text>
+        </Pressable>
+      )}
     </View>
   );
 };
@@ -108,6 +125,8 @@ const makeStyles = (colors: ThemeColors) =>
       flex: 1,
       backgroundColor: colors.background,
     },
+    signIn: { position: "absolute", right: 20 },
+    signInText: { fontSize: 15, fontWeight: "600", color: colors.primary },
     slide: {
       flex: 1,
       alignItems: "center",

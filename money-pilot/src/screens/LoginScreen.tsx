@@ -15,6 +15,7 @@ import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { fontFamily } from "../config/fonts";
 import { signIn, validateEmail, signInWithApple } from "../services/auth";
+import { confirmLeaveGuest, GUEST_KEPT, isGuest } from "../services/guest";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
 import { useTranslation } from "../hooks/useTranslation";
@@ -26,12 +27,18 @@ interface LoginScreenProps {
   onLogin: () => void;
   onSignUp: () => void;
   onForgotPassword: () => void;
+  /** Shown as a way out when the screen is opened from inside the app. */
+  onClose?: () => void;
+  /** Lets someone skip signing in and use the app as a guest. */
+  onGuest?: () => void;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onLogin,
   onSignUp,
   onForgotPassword,
+  onClose,
+  onGuest,
 }) => {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -71,6 +78,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       return;
     }
 
+    // Signing in to another account leaves the guest budget behind.
+    if (isGuest() && !(await confirmLeaveGuest())) return;
+
     setIsLoading(true);
 
     try {
@@ -91,6 +101,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       await signInWithApple();
       onLogin();
     } catch (error: any) {
+      if (error?.code === GUEST_KEPT) return;
       console.error("Apple login error:", error);
       const errorMessage = error.message || t("auth.apple_signin_error");
       Alert.alert(t("auth.apple_signin_failed"), errorMessage);
@@ -128,6 +139,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         >
           {/* Header */}
           <View style={styles.header}>
+            {!!onClose && (
+              <TouchableOpacity
+                onPress={onClose}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.cancel")}
+                style={{ alignSelf: "flex-start", marginBottom: 12 }}
+              >
+                <Ionicons name="close" size={26} color={colors.textTertiary} />
+              </TouchableOpacity>
+            )}
             <View style={styles.logoContainer}>
               <Image
                 source={require("../../assets/ios/icon-1024.png")}
@@ -290,6 +312,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <Text style={styles.signUpLink}>{t("auth.sign_up")}</Text>
               </TouchableOpacity>
             </View>
+
+            {/* No account needed to start. */}
+            {!!onGuest && (
+              <TouchableOpacity
+                onPress={onGuest}
+                disabled={isLoading}
+                accessibilityRole="button"
+                style={{ alignSelf: "center", padding: 12, marginTop: 4 }}
+              >
+                <Text style={styles.signUpLink}>
+                  {t("guest.continue_without")}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

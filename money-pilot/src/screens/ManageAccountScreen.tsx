@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
+import { useIsGuest } from "../hooks/useIsGuest";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
@@ -26,6 +27,7 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
   onLogout,
 }) => {
   const { user } = useAuth();
+  const isGuest = useIsGuest();
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -112,6 +114,37 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
   const deleteAccount = () =>
     navigation.navigate("PrivacySecurity", { startDelete: true });
 
+  // A guest has no account to confirm: their data and the silent guest
+  // user are simply removed, and the app goes back to its first screen.
+  const deleteGuestData = () =>
+    Alert.alert(t("guest.delete_data"), t("guest.delete_data_message"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: async () => {
+          if (!user?.uid) return;
+          try {
+            const { deleteUserAccount } = await import("../services/userData");
+            const { deleteUser } = await import("firebase/auth");
+            const { signOutUser } = await import("../services/auth");
+            await deleteUserAccount(user.uid);
+            const Notifications = await import("expo-notifications");
+            await Notifications.cancelAllScheduledNotificationsAsync().catch(
+              () => {}
+            );
+            // Removing the guest user signs out; if it cannot be removed,
+            // sign out anyway (its data is already gone).
+            await deleteUser(user).catch(() => signOutUser());
+            onLogout?.();
+          } catch (error) {
+            console.error("Error deleting guest data:", error);
+            Alert.alert(t("common.error"), t("errors.server_error"));
+          }
+        },
+      },
+    ]);
+
   const action = (
     icon: keyof typeof Ionicons.glyphMap,
     label: string,
@@ -152,11 +185,29 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.content}
     >
-      {action(
-        "log-out-outline",
-        t("settings.logout"),
-        t("settings.logout_note"),
-        logout
+      {isGuest ? (
+        <>
+          {action(
+            "person-add-outline",
+            t("guest.create_account"),
+            t("guest.create_account_note"),
+            () => navigation.navigate("CreateAccount")
+          )}
+          {action(
+            "log-in-outline",
+            t("guest.have_account"),
+            t("guest.sign_in_note"),
+            () => navigation.navigate("SignIn")
+          )}
+        </>
+      ) : (
+        // Logging out would lose a guest's budget, so only an account has it.
+        action(
+          "log-out-outline",
+          t("settings.logout"),
+          t("settings.logout_note"),
+          logout
+        )
       )}
       {action(
         "refresh-outline",
@@ -165,13 +216,21 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
         resetAll,
         true
       )}
-      {action(
-        "trash-outline",
-        t("privacy_security.delete_account"),
-        t("privacy_security.delete_account_description"),
-        deleteAccount,
-        true
-      )}
+      {isGuest
+        ? action(
+            "trash-outline",
+            t("guest.delete_data"),
+            t("guest.delete_data_note"),
+            deleteGuestData,
+            true
+          )
+        : action(
+            "trash-outline",
+            t("privacy_security.delete_account"),
+            t("privacy_security.delete_account_description"),
+            deleteAccount,
+            true
+          )}
     </ScrollView>
   );
 };

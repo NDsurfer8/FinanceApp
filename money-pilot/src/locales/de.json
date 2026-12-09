@@ -557,5 +557,22 @@
     "estimated": "Geschätzter Preis",
     "estimate_note": "Geschätzte Preise sind nur eine Annäherung. Tippe auf einen Betrag, um ihn zu korrigieren.",
     "free_left": "Kostenlose Schnelleinträge in diesem Monat übrig: {{count}}"
+  },
+  "guest": {
+    "continue_without": "Ohne Konto fortfahren",
+    "have_account": "Ich habe bereits ein Konto",
+    "start_failed": "Start nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
+    "switch_title": "Zu deinem Konto wechseln?",
+    "switch_message": "Das Budget, das du auf diesem Telefon ohne Konto begonnen hast, bleibt zurück. Es kann nicht mit deinem Konto zusammengeführt werden.",
+    "switch_confirm": "Wechseln",
+    "create_account": "Konto erstellen",
+    "create_account_note": "Behalte dein Budget, wenn du dein Telefon verlierst oder wechselst.",
+    "sign_in_note": "Öffne das Budget deines bestehenden Kontos.",
+    "delete_data": "Meine Daten löschen",
+    "delete_data_note": "Alles löschen und neu beginnen.",
+    "delete_data_message": "Alles, was du eingegeben hast, wird endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
+    "nudge_title": "Sichere dein Budget",
+    "nudge_text": "Im Moment existiert es nur auf diesem Telefon. Erstelle ein kostenloses Konto, damit du es nicht verlierst.",
+    "not_now": "Nicht jetzt"
   }
 }

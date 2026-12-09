@@ -334,6 +334,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                       await signInWithApple();
                       onSignUp();
                     } catch (error: any) {
+                      // The guest chose to stay a guest.
+                      if (error?.code === "auth/guest-kept") return;
                       console.error("Apple sign up error:", error);
                       const errorMessage =
                         error.message || t("auth.apple_signin_error");

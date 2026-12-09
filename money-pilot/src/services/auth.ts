@@ -11,8 +11,11 @@ import {
   OAuthProvider,
   signInWithCredential,
   fetchSignInMethodsForEmail,
+  EmailAuthProvider,
+  linkWithCredential,
 } from "firebase/auth";
 import { auth } from "./firebase";
+import { confirmLeaveGuest, GUEST_KEPT } from "./guest";
 import { saveUserProfile, UserProfile } from "./userData";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
@@ -126,8 +129,30 @@ export const signInWithApple = async (): Promise<UserData> => {
     // Sign in to Firebase
     let userCredential;
     try {
-      userCredential = await signInWithCredential(auth, firebaseCredential);
+      const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
+      if (guest) {
+        // A guest creating an account: the Apple ID is attached to the user
+        // they already are, so their budget stays where it is.
+        try {
+          userCredential = await linkWithCredential(guest, firebaseCredential);
+          await guest.getIdToken(true);
+        } catch (linkError: any) {
+          if (linkError?.code !== "auth/credential-already-in-use") {
+            throw linkError;
+          }
+          // This Apple ID already has an account. Open it only if the
+          // person agrees to leave the guest budget behind.
+          const existing = OAuthProvider.credentialFromError(linkError);
+          if (!existing || !(await confirmLeaveGuest())) {
+            throw { code: GUEST_KEPT, message: "" };
+          }
+          userCredential = await signInWithCredential(auth, existing);
+        }
+      } else {
+        userCredential = await signInWithCredential(auth, firebaseCredential);
+      }
     } catch (firebaseError: any) {
+      if (firebaseError?.code === GUEST_KEPT) throw firebaseError;
       console.error("Firebase sign-in error:", firebaseError);
       console.log("Firebase error code:", firebaseError.code);
 
@@ -210,6 +235,8 @@ export const signInWithApple = async (): Promise<UserData> => {
       displayName: user.displayName || undefined,
     };
   } catch (error) {
+    // The guest chose to stay a guest: not an error to report.
+    if ((error as any)?.code === GUEST_KEPT) throw error;
     console.error("Apple authentication error:", error);
 
     // Handle specific Apple authentication errors
@@ -313,11 +340,16 @@ export const signUp = async (
       } as AuthErrorType;
     }
 
-    const userCredential = await createUserWithEmailAndPassword(
-      auth,
-      normalizedEmail,
-      password
-    );
+    // A guest creating an account keeps the user they already are (and so
+    // their budget): the email and password are attached to it.
+    const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
+    const userCredential = guest
+      ? await linkWithCredential(
+          guest,
+          EmailAuthProvider.credential(normalizedEmail, password)
+        )
+      : await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+    if (guest) await guest.getIdToken(true);
 
     const user = userCredential.user;
 

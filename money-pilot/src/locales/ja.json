@@ -557,5 +557,22 @@
     "estimated": "推定価格",
     "estimate_note": "推定価格は目安です。金額をタップして修正できます。",
     "free_left": "今月の無料クイック追加の残り：{{count}}"
+  },
+  "guest": {
+    "continue_without": "アカウントなしで続ける",
+    "have_account": "すでにアカウントを持っています",
+    "start_failed": "開始できませんでした。接続を確認して、もう一度お試しください。",
+    "switch_title": "アカウントに切り替えますか？",
+    "switch_message": "この端末でアカウントなしで始めた予算は残されます。アカウントと統合することはできません。",
+    "switch_confirm": "切り替える",
+    "create_account": "アカウントを作成",
+    "create_account_note": "端末を紛失・変更しても予算を残せます。",
+    "sign_in_note": "既存のアカウントの予算を開きます。",
+    "delete_data": "データを削除",
+    "delete_data_note": "すべて消去して最初からやり直します。",
+    "delete_data_message": "入力した内容はすべて完全に消去されます。元に戻すことはできません。",
+    "nudge_title": "予算を守りましょう",
+    "nudge_text": "現在はこの端末にしか保存されていません。無料のアカウントを作成して、失わないようにしましょう。",
+    "not_now": "今はしない"
   }
 }

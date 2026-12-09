@@ -557,5 +557,22 @@
     "estimated": "Precio estimado",
     "estimate_note": "Los precios estimados son aproximados. Toca un importe para corregirlo.",
     "free_left": "Entradas rápidas gratis restantes este mes: {{count}}"
+  },
+  "guest": {
+    "continue_without": "Continuar sin cuenta",
+    "have_account": "Ya tengo una cuenta",
+    "start_failed": "No se pudo empezar. Revisa tu conexión e inténtalo de nuevo.",
+    "switch_title": "¿Cambiar a tu cuenta?",
+    "switch_message": "El presupuesto que empezaste en este teléfono sin cuenta se quedará atrás. No se puede combinar con tu cuenta.",
+    "switch_confirm": "Cambiar",
+    "create_account": "Crear una cuenta",
+    "create_account_note": "Conserva tu presupuesto si pierdes o cambias de teléfono.",
+    "sign_in_note": "Abre el presupuesto de tu cuenta existente.",
+    "delete_data": "Eliminar mis datos",
+    "delete_data_note": "Borra todo y empieza de nuevo.",
+    "delete_data_message": "Todo lo que has introducido se borrará para siempre. No se puede deshacer.",
+    "nudge_title": "Protege tu presupuesto",
+    "nudge_text": "Ahora mismo solo está en este teléfono. Crea una cuenta gratis para no perderlo.",
+    "not_now": "Ahora no"
   }
 }
