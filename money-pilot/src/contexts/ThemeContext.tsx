@@ -19,128 +19,136 @@ interface ThemeContextType {
   colors: ThemeColors;
 }
 
+// The palette: neutral graphite and paper, with one restrained green.
+// Surfaces carry no colour tint, so the only colour on a screen is the
+// accent and the status colours, the way banking apps do it. Text and
+// accent shades are chosen to stay readable on both the background and
+// the cards (body text 7:1 or better, secondary text 5:1 or better).
 const lightColors = {
   // Background colors
-  background: "#f6f7f9",
+  background: "#f4f5f7",
   surface: "#ffffff",
-  surfaceSecondary: "#eef1f4",
+  surfaceSecondary: "#eceef1",
 
   // Text colors
-  text: "#0f172a",
-  textSecondary: "#5b6472",
-  textTertiary: "#94a0b0",
+  text: "#111318",
+  textSecondary: "#5c6370",
+  textTertiary: "#727987",
 
-  // Primary colors (one brand green in both themes)
-  primary: "#059669",
-  primaryLight: "#34d399",
-  primaryDark: "#047857",
+  // Primary colors (one brand green, deeper in light, calmer in dark)
+  primary: "#0a7d5a",
+  primaryLight: "#3fb58f",
+  primaryDark: "#06624a",
+  // The filled card behind white text (today's number).
+  hero: "#0a7d5a",
 
   // Status colors
-  success: "#16a34a",
-  successLight: "#dcfce7",
-  warning: "#d97706",
-  warningLight: "#fef3c7",
-  error: "#dc2626",
-  errorLight: "#fee2e2",
-  info: "#0284c7",
-  infoLight: "#e0f2fe",
+  success: "#15803d",
+  successLight: "#e3f3e8",
+  warning: "#b45309",
+  warningLight: "#fbf0dc",
+  error: "#d92d20",
+  errorLight: "#fde8e6",
+  info: "#0b6bcb",
+  infoLight: "#e3effb",
 
   // Border colors
-  border: "#e3e7ec",
-  borderLight: "#eef1f4",
+  border: "#e2e5e9",
+  borderLight: "#eceef1",
 
   // Shadow colors
-  shadow: "#0f172a",
+  shadow: "#111318",
 
   // Card colors
   card: "#ffffff",
-  cardSecondary: "#f6f7f9",
+  cardSecondary: "#f4f5f7",
 
   // Input colors
   input: "#ffffff",
-  inputBorder: "#d5dbe2",
-  inputPlaceholder: "#94a0b0",
+  inputBorder: "#d3d7dd",
+  inputPlaceholder: "#727987",
 
   // Button colors
-  buttonPrimary: "#059669",
-  buttonSecondary: "#eef1f4",
+  buttonPrimary: "#0a7d5a",
+  buttonSecondary: "#eceef1",
   buttonText: "#ffffff",
-  buttonTextSecondary: "#334155",
+  buttonTextSecondary: "#2b303a",
 
   // Navigation colors
   tabBar: "#ffffff",
-  tabBarInactive: "#94a0b0",
-  tabBarActive: "#059669",
+  tabBarInactive: "#868d99",
+  tabBarActive: "#0a7d5a",
 
   // Modal colors
   modal: "#ffffff",
-  modalOverlay: "rgba(15, 23, 42, 0.45)",
+  modalOverlay: "rgba(17, 19, 24, 0.45)",
 
   // Chart colors
-  chartGrid: "#e3e7ec",
-  chartText: "#5b6472",
+  chartGrid: "#e2e5e9",
+  chartText: "#5c6370",
 };
 
 const darkColors: typeof lightColors = {
   // Background colors
-  background: "#0b0f14",
-  surface: "#141a21",
-  surfaceSecondary: "#1d252e",
+  background: "#0c0d0f",
+  surface: "#17181b",
+  surfaceSecondary: "#222428",
 
   // Text colors
-  text: "#f4f6f8",
-  textSecondary: "#b3bcc8",
-  textTertiary: "#7d8896",
+  text: "#f5f5f7",
+  textSecondary: "#a3a7b0",
+  textTertiary: "#80858f",
 
   // Primary colors
-  primary: "#10b981",
-  primaryLight: "#34d399",
-  primaryDark: "#059669",
+  primary: "#1f9c72",
+  primaryLight: "#4cc39a",
+  primaryDark: "#167a59",
+  hero: "#167a59",
 
   // Status colors
-  success: "#22c55e",
-  successLight: "#11301f",
-  warning: "#fbbf24",
-  warningLight: "#3a2a08",
-  error: "#f87171",
-  errorLight: "#3b1414",
-  info: "#38bdf8",
-  infoLight: "#0c3550",
+  success: "#34c98a",
+  successLight: "#12291f",
+  warning: "#f5b544",
+  warningLight: "#33270e",
+  error: "#f2726a",
+  errorLight: "#361816",
+  info: "#5aa9f0",
+  infoLight: "#12283d",
 
   // Border colors
-  border: "#26303b",
-  borderLight: "#1d252e",
+  border: "#2a2d32",
+  borderLight: "#222428",
 
   // Shadow colors
   shadow: "#000000",
 
   // Card colors
-  card: "#141a21",
-  cardSecondary: "#1d252e",
+  card: "#17181b",
+  cardSecondary: "#222428",
 
   // Input colors
-  input: "#141a21",
-  inputBorder: "#2c3743",
-  inputPlaceholder: "#7d8896",
+  input: "#17181b",
+  inputBorder: "#33363c",
+  inputPlaceholder: "#80858f",
 
   // Button colors
-  buttonPrimary: "#10b981",
-  buttonSecondary: "#1d252e",
+  buttonPrimary: "#1f9c72",
+  buttonSecondary: "#222428",
   buttonText: "#ffffff",
-  buttonTextSecondary: "#e2e8f0",
+  buttonTextSecondary: "#e4e5e9",
 
   // Navigation colors
-  tabBar: "#0f141a",
-  tabBarInactive: "#7d8896",
-  tabBarActive: "#10b981",
+  tabBar: "#111214",
+  tabBarInactive: "#80858f",
+  tabBarActive: "#1f9c72",
 
   // Modal colors
-  modal: "#141a21",
+  modal: "#17181b",
   modalOverlay: "rgba(0, 0, 0, 0.7)",
 
   // Chart colors
-  chartGrid: "#26303b",
-  chartText: "#b3bcc8",
+  chartGrid: "#2a2d32",
+  chartText: "#a3a7b0",
 };
 
 export type ThemeColors = typeof lightColors;

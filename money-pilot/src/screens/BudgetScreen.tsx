@@ -959,7 +959,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     // Brand green in both themes, dark enough for white text.
     todayCard: {
-      backgroundColor: "#047857",
+      backgroundColor: colors.hero,
       paddingVertical: 22,
       paddingHorizontal: 22,
     },
