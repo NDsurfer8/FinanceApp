@@ -19,137 +19,137 @@ interface ThemeContextType {
   colors: ThemeColors;
 }
 
-// The palette: soft and warm rather than stark, so it is easy to look at
-// for a long time. Light mode is cream paper with soft-ink text (no pure
-// white, no pure black); dark mode is a warm plum-charcoal, not black. One
-// friendly mint green is the accent, and the status colours are gentle
-// corals and ambers rather than alarm red. Text shades are still chosen to
-// stay readable on both the background and the cards.
+// The palette: soft lavender and fresh mint, with coral and sunny amber for
+// the moments that need attention. The canvas has a hint of colour so the
+// white cards float on it, the text is a deep plum ink rather than black,
+// and dark mode is a midnight violet rather than grey. It is meant to feel
+// friendly and a little sweet while staying calm: one accent, gentle status
+// colours, and text shades that remain readable on canvas and cards alike.
 const lightColors = {
   // Background colors
-  background: "#f7f4ee",
-  surface: "#fffdf8",
-  surfaceSecondary: "#f0ece4",
+  background: "#f5f1fb",
+  surface: "#ffffff",
+  surfaceSecondary: "#ede7f7",
 
   // Text colors
-  text: "#2b2933",
-  textSecondary: "#676472",
-  textTertiary: "#7c7987",
+  text: "#2a2440",
+  textSecondary: "#655f7c",
+  textTertiary: "#7b7592",
 
   // Primary colors (one mint green, deeper in light, brighter in dark)
-  primary: "#0e8562",
-  primaryLight: "#5cc7a4",
-  primaryDark: "#0a6a4e",
+  primary: "#0b8361",
+  primaryLight: "#62d1ac",
+  primaryDark: "#08694d",
   // The filled card behind white text (today's number).
-  hero: "#11916b",
+  hero: "#0e8d6b",
 
   // Status colors
-  success: "#157f52",
-  successLight: "#e2f4ea",
-  warning: "#a85a0c",
-  warningLight: "#fbefd9",
-  error: "#cf4037",
-  errorLight: "#fde9e5",
-  info: "#2f73c9",
-  infoLight: "#e6effb",
+  success: "#0f8558",
+  successLight: "#def6ec",
+  warning: "#a9600a",
+  warningLight: "#fdf0d5",
+  error: "#cf3f57",
+  errorLight: "#fde6ea",
+  info: "#5b5bd6",
+  infoLight: "#e9e9fc",
 
   // Border colors
-  border: "#e7e2d8",
-  borderLight: "#f0ece4",
+  border: "#e4ddf1",
+  borderLight: "#ede7f7",
 
   // Shadow colors
-  shadow: "#2b2933",
+  shadow: "#2a2440",
 
   // Card colors
-  card: "#fffdf8",
-  cardSecondary: "#f7f4ee",
+  card: "#ffffff",
+  cardSecondary: "#f5f1fb",
 
   // Input colors
-  input: "#fffdf8",
-  inputBorder: "#dcd6ca",
-  inputPlaceholder: "#7c7987",
+  input: "#ffffff",
+  inputBorder: "#d8cfe9",
+  inputPlaceholder: "#7b7592",
 
   // Button colors
-  buttonPrimary: "#0e8562",
-  buttonSecondary: "#f0ece4",
+  buttonPrimary: "#0b8361",
+  buttonSecondary: "#ede7f7",
   buttonText: "#ffffff",
-  buttonTextSecondary: "#3d3a47",
+  buttonTextSecondary: "#3b3555",
 
   // Navigation colors
-  tabBar: "#fffdf8",
-  tabBarInactive: "#8f8c99",
-  tabBarActive: "#0e8562",
+  tabBar: "#ffffff",
+  tabBarInactive: "#8d87a3",
+  tabBarActive: "#0b8361",
 
   // Modal colors
-  modal: "#fffdf8",
-  modalOverlay: "rgba(43, 41, 51, 0.4)",
+  modal: "#ffffff",
+  modalOverlay: "rgba(42, 36, 64, 0.4)",
 
   // Chart colors
-  chartGrid: "#e7e2d8",
-  chartText: "#676472",
+  chartGrid: "#e4ddf1",
+  chartText: "#655f7c",
 };
 
 const darkColors: typeof lightColors = {
   // Background colors
-  background: "#18171d",
-  surface: "#22212a",
-  surfaceSecondary: "#2d2b37",
+  background: "#15131f",
+  surface: "#201d2d",
+  surfaceSecondary: "#2b273b",
 
   // Text colors
-  text: "#f3f0f7",
-  textSecondary: "#b6b2c2",
-  textTertiary: "#8f8b9d",
+  text: "#f4f1fb",
+  textSecondary: "#b8b2cc",
+  textTertiary: "#918ba8",
 
   // Primary colors
-  primary: "#22a37e",
-  primaryLight: "#5fd0ab",
-  primaryDark: "#1a8466",
-  hero: "#1d8f6f",
+  primary: "#22a27e",
+  primaryLight: "#66d8b3",
+  primaryDark: "#198365",
+  hero: "#1e9374",
 
   // Status colors
-  success: "#4fd3a1",
-  successLight: "#17302a",
-  warning: "#f2bd5c",
-  warningLight: "#362b17",
-  error: "#f58a80",
-  errorLight: "#3b2023",
-  info: "#7db7f5",
-  infoLight: "#1c2b40",
+  success: "#55dba9",
+  successLight: "#16302b",
+  warning: "#f7c35f",
+  warningLight: "#372c18",
+  error: "#ff8fa0",
+  errorLight: "#3d1f2a",
+  info: "#a5a5ff",
+  infoLight: "#25254a",
 
   // Border colors
-  border: "#383543",
-  borderLight: "#2d2b37",
+  border: "#363149",
+  borderLight: "#2b273b",
 
   // Shadow colors
   shadow: "#000000",
 
   // Card colors
-  card: "#22212a",
-  cardSecondary: "#2d2b37",
+  card: "#201d2d",
+  cardSecondary: "#2b273b",
 
   // Input colors
-  input: "#22212a",
-  inputBorder: "#423f4f",
-  inputPlaceholder: "#8f8b9d",
+  input: "#201d2d",
+  inputBorder: "#413b57",
+  inputPlaceholder: "#918ba8",
 
   // Button colors
-  buttonPrimary: "#22a37e",
-  buttonSecondary: "#2d2b37",
+  buttonPrimary: "#22a27e",
+  buttonSecondary: "#2b273b",
   buttonText: "#ffffff",
-  buttonTextSecondary: "#e8e5ee",
+  buttonTextSecondary: "#e9e5f3",
 
   // Navigation colors
-  tabBar: "#1d1c23",
-  tabBarInactive: "#8f8b9d",
-  tabBarActive: "#22a37e",
+  tabBar: "#1a1826",
+  tabBarInactive: "#918ba8",
+  tabBarActive: "#22a27e",
 
   // Modal colors
-  modal: "#22212a",
+  modal: "#201d2d",
   modalOverlay: "rgba(0, 0, 0, 0.65)",
 
   // Chart colors
-  chartGrid: "#383543",
-  chartText: "#b6b2c2",
+  chartGrid: "#363149",
+  chartText: "#b8b2cc",
 };
 
 export type ThemeColors = typeof lightColors;

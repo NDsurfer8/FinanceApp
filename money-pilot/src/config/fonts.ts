@@ -1,46 +1,50 @@
 import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from "@expo-google-fonts/plus-jakarta-sans";
+  Nunito_400Regular,
+  Nunito_500Medium,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+} from "@expo-google-fonts/nunito";
 import {
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_700Bold,
-  BricolageGrotesque_800ExtraBold,
-} from "@expo-google-fonts/bricolage-grotesque";
+  Fredoka_500Medium,
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
+} from "@expo-google-fonts/fredoka";
 
-// Body text: Plus Jakarta Sans. The lighter keys map to Regular so existing
-// call sites keep working without loading weights the app never shows.
+// Body text: Nunito, a rounded sans that stays easy to read in lists and
+// small labels. The lighter keys map to Regular so existing call sites keep
+// working without loading weights the app never shows.
 export const fontFamily = {
-  thin: "PlusJakartaSans_400Regular",
-  extraLight: "PlusJakartaSans_400Regular",
-  light: "PlusJakartaSans_400Regular",
-  regular: "PlusJakartaSans_400Regular",
-  medium: "PlusJakartaSans_500Medium",
-  semiBold: "PlusJakartaSans_600SemiBold",
-  bold: "PlusJakartaSans_700Bold",
-  extraBold: "PlusJakartaSans_800ExtraBold",
-  black: "PlusJakartaSans_800ExtraBold",
+  thin: "Nunito_400Regular",
+  extraLight: "Nunito_400Regular",
+  light: "Nunito_400Regular",
+  regular: "Nunito_400Regular",
+  medium: "Nunito_500Medium",
+  semiBold: "Nunito_600SemiBold",
+  bold: "Nunito_700Bold",
+  extraBold: "Nunito_800ExtraBold",
+  black: "Nunito_800ExtraBold",
 };
 
-// Display text (screen titles, large amounts): Bricolage Grotesque.
+// Display text (screen titles, large amounts): Fredoka, soft and bubbly.
+// It is heavy by nature, so each step uses one weight lighter than asked.
+// Scripts it does not cover (Cyrillic, Chinese, Japanese, Hindi, Arabic)
+// fall back to the system typeface automatically.
 export const displayFontFamily = {
-  semiBold: "BricolageGrotesque_600SemiBold",
-  bold: "BricolageGrotesque_700Bold",
-  extraBold: "BricolageGrotesque_800ExtraBold",
+  semiBold: "Fredoka_500Medium",
+  bold: "Fredoka_600SemiBold",
+  extraBold: "Fredoka_700Bold",
 };
 
 export const fontsToLoad = {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_700Bold,
-  BricolageGrotesque_800ExtraBold,
+  Nunito_400Regular,
+  Nunito_500Medium,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  Fredoka_500Medium,
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
 };
 
 // Text at or above this size is treated as display text when it is bold.
