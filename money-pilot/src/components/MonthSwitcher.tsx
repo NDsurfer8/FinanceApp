@@ -9,6 +9,25 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { tapFeedback } from "../utils/feedback";
 
+// The band on the little calendar page, one colour per month, moving
+// through the year like the seasons: icy blues in winter, greens in
+// spring, warm tones in summer and autumn. Moving between months is then
+// visible at a glance.
+const MONTH_COLORS = [
+  "#3b82f6", // January
+  "#ec4899", // February
+  "#14b8a6", // March
+  "#22c55e", // April
+  "#84cc16", // May
+  "#eab308", // June
+  "#f97316", // July
+  "#ef4444", // August
+  "#d97706", // September
+  "#b45309", // October
+  "#8b5cf6", // November
+  "#0ea5e9", // December
+];
+
 /**
  * The top of both tabs, in place of a navigation bar: the month as the
  * title, previous / next, and the settings gear. Both tabs share the same
@@ -78,7 +97,10 @@ export const MonthSwitcher: React.FC = () => {
             view. */}
         <View style={[styles.page, { backgroundColor: colors.surface }]}>
           <View
-            style={[styles.pageTop, { backgroundColor: colors.primary }]}
+            style={[
+              styles.pageTop,
+              { backgroundColor: MONTH_COLORS[selectedMonth.getMonth()] },
+            ]}
           />
           <Text style={[styles.pageYear, { color: colors.text }]}>
             {selectedMonth.getFullYear()}
