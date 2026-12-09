@@ -93,7 +93,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       {!!onTogglePaid && (
         <Pressable
           onPress={onTogglePaid}
-          hitSlop={10}
+          hitSlop={8}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: !!paid }}
           accessibilityLabel={t("home.paid")}
@@ -162,7 +162,15 @@ const styles = StyleSheet.create({
   },
   subtitle: { fontSize: 13, flexShrink: 1 },
   amount: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  check: { marginLeft: 10 },
+  // A full-size touch target, so a tap on the tick never lands on the row.
+  check: {
+    width: 44,
+    height: 44,
+    marginLeft: 4,
+    marginRight: -8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   delete: {
     width: 92,
     alignItems: "center",
