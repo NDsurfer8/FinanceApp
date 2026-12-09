@@ -41,6 +41,7 @@ import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { CurrencyProvider } from "../contexts/CurrencyContext";
 import { DataPreloader } from "./DataPreloader";
+import { LoadingBills } from "./LoadingBills";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
@@ -70,8 +71,8 @@ import {
   TermsOfServiceScreen,
 } from "../screens";
 
-// Keep the native splash up until fonts and the auth state are ready, so the
-// first thing the user sees is real UI rather than a loading screen.
+// Keep the native launch screen up only until the fonts are ready; the
+// falling-money screen takes over from there.
 NativeSplash.preventAutoHideAsync().catch(() => {});
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -139,11 +140,13 @@ export const MainApp: React.FC = () => {
 
   const appIsVisible = isReady && !authLoading;
 
+  // The native launch screen is a still picture, so it is taken down the
+  // moment the fonts are in and the money-falling screen can be drawn.
   useEffect(() => {
-    if (appIsVisible) {
+    if (isReady) {
       NativeSplash.hideAsync().catch(() => {});
     }
-  }, [appIsVisible]);
+  }, [isReady]);
 
   // Paint the native window behind the app in the theme colour so screen
   // transitions and the keyboard never flash white.
@@ -336,9 +339,14 @@ export const MainApp: React.FC = () => {
     };
   }, [isDark, colors]);
 
-  // The native splash screen is still covering the app at this point.
-  if (!appIsVisible) {
+  // Until the fonts are in, the native launch screen is still up.
+  if (!isReady) {
     return null;
+  }
+  // Still finding out whether someone is signed in: the same falling-money
+  // screen that data loading uses, so the wait looks like one screen.
+  if (!appIsVisible) {
+    return <LoadingBills />;
   }
 
   const statusBar = <StatusBar style={isDark ? "light" : "dark"} />;
