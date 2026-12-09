@@ -25,6 +25,8 @@ export interface RecurringTransactionTemplate {
   // 7 or 14 for an item that really comes every week or two (each one on
   // its own day, for its own amount). Absent for monthly items.
   everyDays?: 7 | 14;
+  paymentType?: "debit" | "credit";
+  autoPay?: boolean; // Paid by the bank itself: counts as paid on its day
   startDate: number;
   endDate?: number;
   isActive: boolean;
@@ -202,6 +204,8 @@ export class TransactionActionsService {
       frequency: "weekly" | "biweekly" | "monthly";
       date: number;
       endDate?: number;
+      paymentType?: "debit" | "credit";
+      autoPay?: boolean;
     },
     userId: string
   ): RecurringTransactionTemplate {
@@ -222,6 +226,8 @@ export class TransactionActionsService {
       category: formData.category,
       frequency: formData.frequency,
       ...(everyDays ? { everyDays } : {}),
+      ...(formData.paymentType ? { paymentType: formData.paymentType } : {}),
+      ...(formData.autoPay ? { autoPay: true } : {}),
       // Midday, so the day stays the same if the phone changes time zone.
       startDate: new Date(
         start.getFullYear(),

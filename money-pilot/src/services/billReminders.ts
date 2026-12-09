@@ -83,7 +83,7 @@ export class BillReminderService {
           entries,
           month.getFullYear(),
           month.getMonth()
-        ).filter((bill: any) => bill.type === "expense");
+        ).filter((bill: any) => bill.type === "expense" && !bill.autoPay);
         for (const bill of due) {
           const dueDate = new Date(bill.date);
           if (dueDate <= today) continue;
@@ -281,7 +281,7 @@ export class BillReminderService {
           month.getFullYear(),
           month.getMonth()
         )
-          .filter((bill: any) => bill.type === "expense")
+          .filter((bill: any) => bill.type === "expense" && !bill.autoPay)
           .forEach((bill: any) => {
             const dueDate = new Date(bill.date);
             if (dueDate < today || dueDate > cutoffDate) return;

@@ -13,7 +13,7 @@ import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
 import { spendableToday } from "../services/monthSummary";
-import { isOccurrence } from "../services/recurring";
+import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { SavingsJar } from "../components/ui/SavingsJar";
@@ -644,8 +644,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               transaction={transaction}
               subtitle={
                 isPaid(transaction)
-                  ? t("home.paid")
-                  : t("home.due", {
+                  ? isAutoPaid(transaction)
+                    ? t("home.paid_auto")
+                    : t("home.paid")
+                  : t(transaction.autoPay ? "home.autopay_on" : "home.due", {
                       date: new Date(transaction.date).toLocaleDateString(
                         i18n.language,
                         { month: "short", day: "numeric" }

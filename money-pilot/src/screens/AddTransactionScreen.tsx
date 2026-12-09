@@ -160,6 +160,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       : new Date(getInitialDate()).getTime(),
     isRecurring: editMode ? seriesContinues : !!repeats,
     frequency: "monthly" as "weekly" | "biweekly" | "monthly",
+    // A bill the bank pays by itself: it counts as paid once its day comes.
+    autoPay: !!(editMode && template?.autoPay),
+    // How an expense is paid. A label only: it does not change the sums.
+    paymentType: ((editMode && transaction?.paymentType) || "debit") as
+      | "debit"
+      | "credit",
   });
 
   const formData = formState;
@@ -277,6 +283,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       category,
       description: formState.description.trim() || category,
     };
+    const paymentField =
+      formData.type === "expense"
+        ? { paymentType: formData.paymentType }
+        : {};
+    const autoPayField =
+      formData.type === "expense" ? { autoPay: !!formData.autoPay } : {};
     const caloriesNumber = parseInt(calories, 10);
     const caloriesField =
       showCalories && formData.type === "expense"
@@ -331,6 +343,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               type: formData.type as "income" | "expense",
               updatedAt: Date.now(),
               ...caloriesField,
+              ...paymentField,
             };
             updateDataOptimistically({
               transactions: (current) =>
@@ -340,7 +353,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             });
             await updateTransaction(updatedTransaction);
           }
-          await saveTemplate(next);
+          await saveTemplate({ ...next, ...paymentField, ...autoPayField });
 
           successFeedback();
           navigation.goBack();
@@ -354,6 +367,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               type: formData.type,
               frequency: formData.frequency,
               date: formData.date,
+              ...paymentField,
+              ...autoPayField,
               endDate: undefined, // No end date for simplicity
             },
             user.uid
@@ -394,6 +409,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             date: atNoon(formData.date),
             updatedAt: Date.now(),
             ...caloriesField,
+            ...paymentField,
           };
           // A payment moved into another month no longer settles the bill
           // of the month it was made for. Left linked, it would mark the new
@@ -497,6 +513,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             type: formData.type,
             frequency: finalFrequency,
             date: formData.date,
+            ...paymentField,
+            ...autoPayField,
             endDate: undefined, // No end date for simplicity
           },
           user.uid
@@ -587,6 +605,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           updatedAt: Date.now(),
           isManual: true, // Mark as manual transaction for matching
           ...caloriesField,
+          ...paymentField,
         };
 
         // Optimistic update - add to UI immediately
@@ -917,6 +936,65 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
+        {/* Autopay, for a repeating bill. */}
+        {!isIncome && !isPayment && formData.isRecurring && (
+          <View style={[styles.row, styles.divider]}>
+            <Text
+              style={[styles.rowLabel, styles.switchLabel]}
+              numberOfLines={2}
+            >
+              {t("home.autopay")}
+            </Text>
+            <Switch
+              style={styles.switch}
+              value={!!formData.autoPay}
+              onValueChange={(value) => {
+                tapFeedback();
+                setFormData((prev) => ({ ...prev, autoPay: value }));
+              }}
+              trackColor={{ false: colors.border, true: colors.primary }}
+            />
+          </View>
+        )}
+
+        {/* Paid with a debit or a credit card. */}
+        {!isIncome && (
+          <View style={[styles.row, styles.divider]}>
+            <Text style={[styles.rowLabel, { flex: 1 }]}>
+              {t("home.paid_with")}
+            </Text>
+            <View style={styles.payment}>
+              {(["debit", "credit"] as const).map((paymentType) => {
+                const active = formData.paymentType === paymentType;
+                return (
+                  <Pressable
+                    key={paymentType}
+                    onPress={() => {
+                      if (active) return;
+                      tapFeedback();
+                      setFormData((prev) => ({ ...prev, paymentType }));
+                    }}
+                    style={[
+                      styles.paymentItem,
+                      active && styles.segmentItemActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.frequencyText,
+                        active && { color: colors.text },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {t(`home.${paymentType}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         {/* Category: filled in automatically, one tap to change. */}
         <Pressable
           onPress={() => {
@@ -1072,6 +1150,17 @@ const makeStyles = (colors: ThemeColors) =>
     },
     segmentItemActive: { backgroundColor: colors.surface },
     frequencyRow: { paddingVertical: 10 },
+    payment: {
+      flexDirection: "row",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 10,
+      padding: 3,
+    },
+    paymentItem: {
+      paddingVertical: 6,
+      paddingHorizontal: 14,
+      borderRadius: 8,
+    },
     frequency: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,

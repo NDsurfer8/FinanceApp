@@ -45,6 +45,13 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     ? { icon: "cash" as const, color: colors.success }
     : categoryVisual(transaction.category, t);
 
+  // Credit is the exception worth seeing in a list; debit is the default
+  // and stays unmarked.
+  const note =
+    transaction.paymentType === "credit" && !isIncome
+      ? [subtitle, t("home.credit")].filter(Boolean).join(" · ")
+      : subtitle;
+
   const row = (
     <Pressable
       onPress={onPress}
@@ -85,14 +92,14 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         >
           {transaction.description || transaction.category}
         </Text>
-        {!!subtitle && (
+        {!!note && (
           <View style={styles.subtitleRow}>
-            {!!subtitle && (
+            {!!note && (
               <Text
                 numberOfLines={1}
                 style={[styles.subtitle, { color: colors.textSecondary }]}
               >
-                {subtitle}
+                {note}
               </Text>
             )}
           </View>

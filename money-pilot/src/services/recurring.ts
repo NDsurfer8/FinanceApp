@@ -179,6 +179,8 @@ export const occurrencesForMonth = (
       userId: template.userId,
       recurringTransactionId: template.id,
       isProjected: true,
+      ...(template.paymentType ? { paymentType: template.paymentType } : {}),
+      ...(template.autoPay ? { autoPay: true } : {}),
     };
   };
 
@@ -216,6 +218,22 @@ export const occurrencesForMonth = (
 /** True for rows worked out from a template, as opposed to saved entries. */
 export const isOccurrence = (entry: any) =>
   String(entry?.id || "").startsWith("projected-");
+
+/**
+ * A bill on autopay whose day has come: the bank has paid it, so it counts
+ * as paid without anyone ticking it. Nothing is saved for this; turning
+ * autopay off simply makes it an ordinary unpaid bill again.
+ */
+export const isAutoPaid = (entry: any, now: number = Date.now()) => {
+  if (!entry?.autoPay || !isOccurrence(entry)) return false;
+  const today = new Date(now);
+  const tomorrow = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + 1
+  ).getTime();
+  return entry.date < tomorrow;
+};
 
 export const withSkippedMonth = (template: any, key: string) => ({
   ...template,

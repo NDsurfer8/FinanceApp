@@ -8,7 +8,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
-import { isOccurrence } from "../services/recurring";
+import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -36,7 +36,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   // paid, so "Spent" here is the same figure as on the Budget card. Bills
   // still to pay live on Budget.
   const expenses = useMemo(
-    () => month.expenses.filter((tx) => !isOccurrence(tx)),
+    () => month.expenses.filter((tx) => !isOccurrence(tx) || isAutoPaid(tx)),
     [month.expenses]
   );
   const totalExpenses = expenses.reduce(

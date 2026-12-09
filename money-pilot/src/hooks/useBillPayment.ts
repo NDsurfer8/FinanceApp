@@ -8,7 +8,7 @@ import {
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
-import { atNoon, isOccurrence } from "../services/recurring";
+import { atNoon, isAutoPaid, isOccurrence } from "../services/recurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 const monthKey = (date: number) => {
@@ -45,13 +45,21 @@ export const useBillPayment = () => {
   const queues = useRef(new Map<string, Promise<void>>());
 
   const isPaid = useCallback(
-    (bill: any) => !!bill?.recurringTransactionId && !isOccurrence(bill),
+    (bill: any) =>
+      !!bill?.recurringTransactionId &&
+      (!isOccurrence(bill) || isAutoPaid(bill)),
     []
   );
 
   const togglePaid = useCallback(
     (bill: any) => {
       if (!user?.uid || !bill?.recurringTransactionId) return;
+      // Paid by autopay: there is nothing to tick or untick. If the
+      // payment did not go through, autopay is switched off on the bill.
+      if (isAutoPaid(bill)) {
+        tapFeedback();
+        return;
+      }
       const uid = user.uid;
       const templateId = bill.recurringTransactionId;
       // An item that comes every week or two has several occurrences in a
@@ -96,6 +104,7 @@ export const useBillPayment = () => {
           userId: uid,
           recurringTransactionId: templateId,
           ...(day ? { occurrenceKey: day } : {}),
+          ...(bill.paymentType ? { paymentType: bill.paymentType } : {}),
           isManual: true,
           paidByCheck: true,
           createdAt: Date.now(),
