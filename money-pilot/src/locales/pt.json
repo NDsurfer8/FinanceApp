@@ -549,7 +549,8 @@
     "search_none": "Nada encontrado",
     "short_until": "Falta até {{date}}",
     "after_date": "Depois de {{date}}",
-    "expected_total": "A receber"
+    "expected_total": "A receber",
+    "none_left": "Nada disponível para gastar"
   },
   "quick": {
     "title": "Adição rápida",

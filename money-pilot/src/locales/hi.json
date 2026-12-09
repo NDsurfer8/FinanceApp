@@ -549,7 +549,8 @@
     "search_none": "कुछ नहीं मिला",
     "short_until": "{{date}} तक कमी",
     "after_date": "{{date}} के बाद",
-    "expected_total": "अभी आना बाकी"
+    "expected_total": "अभी आना बाकी",
+    "none_left": "खर्च के लिए कुछ नहीं बचा"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

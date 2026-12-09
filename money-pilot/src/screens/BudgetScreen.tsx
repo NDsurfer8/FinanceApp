@@ -342,7 +342,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         >
           <View style={styles.cardTop}>
             <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
-              {t("home.left_to_spend")}
+              {t(tight ? "home.none_left" : "home.left_to_spend")}
             </Text>
             <Ionicons name="pencil" size={16} color="rgba(255,255,255,0.8)" />
           </View>

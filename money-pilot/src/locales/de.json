@@ -549,7 +549,8 @@
     "search_none": "Nichts gefunden",
     "short_until": "Fehlt bis {{date}}",
     "after_date": "Ab {{date}}",
-    "expected_total": "Noch erwartet"
+    "expected_total": "Noch erwartet",
+    "none_left": "Nichts mehr zum Ausgeben"
   },
   "quick": {
     "title": "Schnell hinzufügen",

@@ -549,7 +549,8 @@
     "search_none": "لم يتم العثور على شيء",
     "short_until": "عجز حتى {{date}}",
     "after_date": "بعد {{date}}",
-    "expected_total": "لم يصل بعد"
+    "expected_total": "لم يصل بعد",
+    "none_left": "لم يبقَ شيء للإنفاق"
   },
   "quick": {
     "title": "إضافة سريعة",

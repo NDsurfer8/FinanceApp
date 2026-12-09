@@ -549,7 +549,8 @@
     "search_none": "Aucun résultat",
     "short_until": "Manque jusqu’au {{date}}",
     "after_date": "Après le {{date}}",
-    "expected_total": "À venir"
+    "expected_total": "À venir",
+    "none_left": "Plus rien à dépenser"
   },
   "quick": {
     "title": "Ajout rapide",

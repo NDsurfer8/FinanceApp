@@ -549,7 +549,8 @@
     "search_none": "見つかりません",
     "short_until": "{{date}} まで不足",
     "after_date": "{{date}} 以降",
-    "expected_total": "これから入る分"
+    "expected_total": "これから入る分",
+    "none_left": "使えるお金はありません"
   },
   "quick": {
     "title": "クイック追加",
