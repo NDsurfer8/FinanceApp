@@ -84,7 +84,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         },
       ]
     );
-  const { transactions, recurringTransactions } = useData();
+  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
 
   const isThisMonth = useMemo(() => {
     const now = new Date();
@@ -108,6 +108,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   }, [transactions]);
 
   const catchUp = () => navigation.navigate("CatchUp");
+
+  // Nothing has ever been entered: show a single first step, nothing else.
+  // (Only once loading has finished, so someone with data never sees it.)
+  const isNew =
+    hasLoadedOnce &&
+    transactions.length === 0 &&
+    recurringTransactions.length === 0;
 
   // The last seven days for the strip on the headline card: what was spent
   // each day against what that day's amount was at the time (what the month
@@ -508,6 +515,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </View>
       )}
 
+      {/* A brand-new account sees only the one first step above. The
+          sections appear once there is something to put in them. */}
+      {!isNew && (
+        <>
       {/* Money in */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
@@ -698,9 +709,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         )}
       </View>
 
+        </>
+      )}
     </ScrollView>
 
       {/* Logging what you spend is the one thing done every day. */}
+      {!isNew && (
       <SafeAreaView
         edges={["bottom", "right"]}
         pointerEvents="box-none"
@@ -721,6 +735,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Ionicons name="add" size={32} color={colors.buttonText} />
         </PressableScale>
       </SafeAreaView>
+      )}
     </View>
   );
 };
