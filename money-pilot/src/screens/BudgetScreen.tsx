@@ -35,22 +35,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
-  // Short amounts for tight spaces: "$12", "$1.2k", "$15k", "$2.4M". Never
-  // more than four characters besides the currency symbol.
-  const wholeAmount = (value: number) => {
-    const short = (scaled: number, unit: string) =>
-      `${scaled >= 10 ? Math.round(scaled) : Math.round(scaled * 10) / 10}${unit}`;
-    const rounded = Math.round(value);
-    const number =
-      rounded >= 999500
-        ? short(rounded / 1000000, "M")
-        : rounded >= 1000
-        ? short(rounded / 1000, "k")
-        : String(rounded);
-    return isCurrencySymbolAfter()
-      ? `${number}${getCurrencySymbol()}`
-      : `${getCurrencySymbol()}${number}`;
-  };
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
   const { income, expenses, totalExpenses } = month;
@@ -394,85 +378,58 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               </Text>
             </View>
           </View>
-          {/* Today, in words and as a plain bar: spent so far out of the
-              day's amount. */}
-          <ProgressBar
-            ratio={today.perDay > 0 ? today.spentToday / today.perDay : 0}
-            color={today.left < 0 ? "#fbbf24" : "#ffffff"}
-            trackColor="rgba(255,255,255,0.25)"
-          />
-          <View style={styles.todayLine}>
-            <Text style={[styles.heroNote, styles.onColor]}>
-              {t("home.spent_today_of", {
-                spent: formatCurrency(today.spentToday),
-                perDay: formatCurrency(today.perDay),
-              })}
-            </Text>
-          </View>
-
-          {/* The last seven days as plain amounts: what was spent each day.
-              A day over its amount is amber with a marker; a day with no
-              entries shows a dash. */}
-          <View style={styles.weekBox}>
-            <Text style={[styles.weekTitle, styles.onColor]}>
-              {t("home.last_7_days")}
-            </Text>
-            <View style={styles.week}>
-              {lastWeek.map((day) => {
-                const spent = day.isToday ? today.spentToday : day.spent;
-                const allowance = day.isToday ? today.perDay : day.allowance;
-                const over = toCents(spent) > toCents(allowance);
-                const logged = day.logged || spent > 0;
-                return (
+          {/* The last seven days as a row of small glasses, each filling
+              with what was spent out of that day's amount. Today's is the
+              bright one, so it doubles as today's progress; a day that went
+              over is amber. */}
+          <View style={styles.week}>
+            {lastWeek.map((day) => {
+              const spent = day.isToday ? today.spentToday : day.spent;
+              const allowance = day.isToday ? today.perDay : day.allowance;
+              const over = toCents(spent) > toCents(allowance);
+              const fill =
+                allowance > 0 ? Math.min(spent / allowance, 1) : spent > 0 ? 1 : 0;
+              return (
+                <View
+                  key={day.key}
+                  style={styles.weekDay}
+                  accessible
+                  accessibilityLabel={`${day.label}: ${formatCurrency(spent)}`}
+                >
                   <View
-                    key={day.key}
-                    style={[styles.weekDay, day.isToday && styles.weekDayToday]}
-                    accessible
-                    accessibilityLabel={`${day.label}: ${formatCurrency(spent)}`}
+                    style={[styles.glass, day.isToday && styles.glassToday]}
                   >
-                    <Text
-                      style={[
-                        styles.weekLetter,
-                        styles.onColor,
-                        { opacity: day.isToday ? 1 : 0.7 },
-                      ]}
-                    >
-                      {day.letter}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.6}
-                      style={[
-                        styles.weekAmount,
-                        { color: over ? "#fbbf24" : "#ffffff" },
-                        !logged && { opacity: 0.5 },
-                      ]}
-                    >
-                      {logged ? wholeAmount(spent) : "–"}
-                    </Text>
-                    <View style={styles.weekCap}>
-                      {over && (
-                        <Ionicons name="caret-up" size={10} color="#fbbf24" />
-                      )}
-                    </View>
+                    <View
+                      style={{
+                        height: `${Math.max(fill * 100, spent > 0 ? 12 : 0)}%`,
+                        backgroundColor: over ? "#fbbf24" : "#ffffff",
+                        opacity: day.isToday || over ? 1 : 0.7,
+                      }}
+                    />
                   </View>
-                );
-              })}
-            </View>
+                  <Text
+                    style={[
+                      styles.weekLetter,
+                      styles.onColor,
+                      { opacity: day.isToday ? 1 : 0.65 },
+                    ]}
+                  >
+                    {day.letter}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
-          {/* What the month still has once bills (and the monthly saving,
-              when there is one) are taken care of. */}
+          {/* One line of words under it: more income on its way when there
+              is some, otherwise today's spending so far. */}
           <View style={styles.monthLine}>
-            <Ionicons
-              name={today.waiting ? "time" : "shield-checkmark"}
-              size={16}
-              color="#ffffff"
-            />
-            <Text style={[styles.heroNote, styles.onColor, { flex: 1 }]}>
+            {today.waiting && <Ionicons name="time" size={15} color="#ffffff" />}
+            <Text
+              style={[styles.heroNote, styles.onColor, { flex: 1 }]}
+              numberOfLines={2}
+            >
               {today.waiting
-                ? // More income is on its way; it is not spendable yet.
-                  t("home.pay_not_counted", {
+                ? t("home.pay_not_counted", {
                     name: today.waiting.name,
                     amount: formatCurrency(today.waiting.amount),
                     date: new Date(today.waiting.date).toLocaleDateString(
@@ -480,11 +437,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                       { weekday: "short", month: "short", day: "numeric" }
                     ),
                   })
-                : t(
-                    setAside > 0
-                      ? "home.bills_savings_covered"
-                      : "home.bills_covered"
-                  )}
+                : t("home.spent_today_of", {
+                    spent: formatCurrency(today.spentToday),
+                    perDay: formatCurrency(today.perDay),
+                  })}
             </Text>
           </View>
           {beenAway && (
@@ -976,15 +932,14 @@ const makeStyles = (colors: ThemeColors) =>
     // Brand green in both themes, dark enough for white text.
     todayCard: {
       backgroundColor: colors.hero,
-      paddingVertical: 22,
-      paddingHorizontal: 22,
+      paddingVertical: 18,
+      paddingHorizontal: 20,
     },
-    todayLine: { marginTop: 8 },
     figures: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 8,
-      marginBottom: 16,
+      marginTop: 6,
+      marginBottom: 14,
     },
     figure: { flex: 1 },
     figureDivider: {
@@ -994,7 +949,7 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: "rgba(255,255,255,0.45)",
     },
     figureAmount: {
-      fontSize: 34,
+      fontSize: 30,
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
@@ -1002,32 +957,26 @@ const makeStyles = (colors: ThemeColors) =>
     monthLine: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      marginTop: 14,
+      gap: 6,
+      marginTop: 10,
     },
-    weekBox: {
-      marginTop: 18,
-      padding: 12,
-      borderRadius: 16,
-      backgroundColor: "rgba(0,0,0,0.16)",
+    week: { flexDirection: "row", gap: 6 },
+    weekDay: { flex: 1, alignItems: "center" },
+    // A small glass: the fill rises from the bottom.
+    glass: {
+      alignSelf: "stretch",
+      height: 34,
+      borderRadius: 9,
+      overflow: "hidden",
+      justifyContent: "flex-end",
+      backgroundColor: "rgba(255,255,255,0.2)",
     },
-    weekTitle: { fontSize: 12, fontWeight: "600", opacity: 0.75 },
-    week: { flexDirection: "row", marginTop: 8, gap: 2 },
-    weekDay: {
-      flex: 1,
-      alignItems: "center",
-      paddingVertical: 6,
-      borderRadius: 10,
+    glassToday: {
+      backgroundColor: "rgba(255,255,255,0.32)",
+      borderWidth: 1.5,
+      borderColor: "#ffffff",
     },
-    weekDayToday: { backgroundColor: "rgba(255,255,255,0.18)" },
-    weekLetter: { fontSize: 12, fontWeight: "600" },
-    weekAmount: {
-      fontSize: 14,
-      fontWeight: "700",
-      marginTop: 4,
-      fontVariant: ["tabular-nums"],
-    },
-    weekCap: { height: 10, justifyContent: "center" },
+    weekLetter: { fontSize: 11, fontWeight: "700", marginTop: 4 },
     todayHero: { fontSize: 56, marginBottom: 14 },
     onColor: { color: "#ffffff" },
     breakdown: {
