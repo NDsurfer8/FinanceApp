@@ -55,31 +55,58 @@ export const useCarryOverSetting = () => {
     }
   }, [userId]);
 
-  return { carryOver: start !== null, carryStart: start, toggleCarryOver };
+  /** Moves the month carry-over counts from, dropping everything before. */
+  const setCarryStart = useCallback(
+    (value: number) => {
+      setStart(value);
+      if (userId) {
+        AsyncStorage.setItem(storageKey(userId), String(value)).catch(() => {});
+      }
+    },
+    [userId]
+  );
+
+  return {
+    carryOver: start !== null,
+    carryStart: start,
+    toggleCarryOver,
+    setCarryStart,
+  };
 };
 
 /**
  * What earlier months left over (or overspent, as a negative amount) that
- * rolls into the given month. Zero when carry-over is off.
+ * rolls into the month numbered `target` (year * 12 + month). Zero when
+ * carry-over is off.
  */
+export const carryInto = (
+  transactions: any[],
+  recurringTransactions: any[],
+  carryStart: number | null,
+  target: number
+): number => {
+  if (carryStart === null || target <= carryStart) return 0;
+  let total = 0;
+  const first = Math.max(carryStart, target - MAX_MONTHS);
+  for (let value = first; value < target; value++) {
+    const { totalIncome, totalExpenses } = summarizeMonth(
+      transactions,
+      recurringTransactions,
+      Math.floor(value / 12),
+      value % 12
+    );
+    total += totalIncome - totalExpenses;
+  }
+  return total;
+};
+
 export const useCarryInto = (month: Date): number => {
   const { carryStart } = useCarryOverSetting();
   const { transactions, recurringTransactions } = useData();
   const target = month.getFullYear() * 12 + month.getMonth();
 
-  return useMemo(() => {
-    if (carryStart === null || target <= carryStart) return 0;
-    let total = 0;
-    const first = Math.max(carryStart, target - MAX_MONTHS);
-    for (let value = first; value < target; value++) {
-      const { totalIncome, totalExpenses } = summarizeMonth(
-        transactions,
-        recurringTransactions,
-        Math.floor(value / 12),
-        value % 12
-      );
-      total += totalIncome - totalExpenses;
-    }
-    return total;
-  }, [carryStart, target, transactions, recurringTransactions]);
+  return useMemo(
+    () => carryInto(transactions, recurringTransactions, carryStart, target),
+    [carryStart, target, transactions, recurringTransactions]
+  );
 };

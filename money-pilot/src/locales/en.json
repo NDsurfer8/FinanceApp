@@ -201,7 +201,7 @@
     "renews": "Renews:",
     "premium_active_description": "Premium: unlimited quick adds, transactions and income sources.",
     "calories_title": "Estimate calories for food",
-    "carry_over_title": "Carry leftover into next month"
+    "carry_over_title": "Put leftover into savings"
   },
   "categories": {
     "rent": "Rent",
@@ -478,7 +478,17 @@
     "all_paid_short": "All paid",
     "left_over": "Left over",
     "money_out": "Money out",
-    "carried_from": "Left over from {{month}}"
+    "savings": "Savings",
+    "savings_note": "Left over from earlier months",
+    "savings_reset_message": "Savings is what earlier months left over. If those months weren't kept up to date, it can be off. Resetting starts counting again from this month.",
+    "savings_reset": "Reset savings",
+    "catch_up_title": "Update what's left",
+    "catch_up_question": "How much do you have left to spend this month?",
+    "catch_up_note": "The app shows {{left}}. Saving adds one entry for the difference, so everything is right from today.",
+    "catch_up_expense": "Spending not tracked",
+    "catch_up_income": "Balance adjustment",
+    "catch_up_done": "Updated",
+    "catch_up_nudge": "Been away? Update what you have left"
   },
   "quick": {
     "title": "Quick add",

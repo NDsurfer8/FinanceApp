@@ -116,7 +116,7 @@
     "currency_change_failed": "Währungswechsel fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "premium_active_description": "Premium: unbegrenzte Schnelleinträge, Transaktionen und Einnahmequellen.",
     "calories_title": "Kalorien für Essen schätzen",
-    "carry_over_title": "Rest in den nächsten Monat übernehmen"
+    "carry_over_title": "Rest zum Ersparten legen"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."
@@ -478,7 +478,17 @@
     "all_paid_short": "Alles bezahlt",
     "left_over": "Übrig",
     "money_out": "Ausgaben",
-    "carried_from": "Übrig aus {{month}}"
+    "savings": "Erspartes",
+    "savings_note": "Übrig aus früheren Monaten",
+    "savings_reset_message": "Das Ersparte ist, was frühere Monate übrig gelassen haben. Wurden diese Monate nicht aktuell gehalten, kann es falsch sein. Beim Zurücksetzen wird ab diesem Monat neu gezählt.",
+    "savings_reset": "Erspartes zurücksetzen",
+    "catch_up_title": "Restbetrag aktualisieren",
+    "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
+    "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",
+    "catch_up_expense": "Nicht erfasste Ausgaben",
+    "catch_up_income": "Saldoanpassung",
+    "catch_up_done": "Aktualisiert",
+    "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren"
   },
   "quick": {
     "title": "Schnell hinzufügen",

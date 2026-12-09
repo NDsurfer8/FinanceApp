@@ -116,7 +116,7 @@
     "currency_change_failed": "通貨の変更に失敗しました。もう一度お試しください。",
     "premium_active_description": "プレミアム：クイック追加・取引・収入源が無制限。",
     "calories_title": "食べ物のカロリーを推定",
-    "carry_over_title": "残りを翌月に繰り越す"
+    "carry_over_title": "残りを貯金に回す"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"
@@ -478,7 +478,17 @@
     "all_paid_short": "すべて支払い済み",
     "left_over": "残り",
     "money_out": "支出",
-    "carried_from": "{{month}}の残り"
+    "savings": "貯金",
+    "savings_note": "これまでの月の残り",
+    "savings_reset_message": "貯金は、これまでの月に残ったお金です。それらの月をきちんと記録していなかった場合、正しくないことがあります。リセットすると今月から数え直します。",
+    "savings_reset": "貯金をリセット",
+    "catch_up_title": "残りを更新",
+    "catch_up_question": "今月あといくら使えますか？",
+    "catch_up_note": "アプリの表示は {{left}} です。保存すると差額が1件として追加され、今日から正しい数字になります。",
+    "catch_up_expense": "未記録の支出",
+    "catch_up_income": "残高の調整",
+    "catch_up_done": "更新しました",
+    "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう"
   },
   "quick": {
     "title": "クイック追加",

@@ -96,6 +96,8 @@ export interface Transaction {
   isAutoImported?: boolean; // Flag to distinguish manual vs auto-imported transactions
   // Transaction matching properties
   isManual?: boolean; // Whether this transaction was manually entered
+  paidByCheck?: boolean; // Created by ticking a bill as paid
+  isAdjustment?: boolean; // One-off correction made when catching up
   status?: "paid"; // Status for manual transactions (only "paid" when matched with bank transaction)
   bankTransactionId?: string; // ID of matched bank transaction
   expectedDate?: number; // Expected date for manual transactions

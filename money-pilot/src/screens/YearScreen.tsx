@@ -40,6 +40,8 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const gainColor = colors.primary;
   const lossColor = isDark ? "#dc2626" : "#b91c1c";
 
+  // Each month stands on its own: what a month leaves over is savings, not
+  // income for the next one.
   const months = useMemo(
     () =>
       Array.from({ length: 12 }, (_, monthIndex) => {

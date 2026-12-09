@@ -116,7 +116,7 @@
     "currency_change_failed": "Error al cambiar la moneda. Inténtalo de nuevo.",
     "premium_active_description": "Premium: añadidos rápidos, transacciones y fuentes de ingresos ilimitados.",
     "calories_title": "Estimar calorías de la comida",
-    "carry_over_title": "Pasar el sobrante al mes siguiente"
+    "carry_over_title": "Pasar el sobrante a ahorros"
   },
   "errors": {
     "server_error": "Error del servidor. Por favor intenta de nuevo más tarde."
@@ -478,7 +478,17 @@
     "all_paid_short": "Todo pagado",
     "left_over": "Sobrante",
     "money_out": "Gastos",
-    "carried_from": "Sobrante de {{month}}"
+    "savings": "Ahorros",
+    "savings_note": "Sobrante de meses anteriores",
+    "savings_reset_message": "Los ahorros son lo que sobró en meses anteriores. Si esos meses no se mantuvieron al día, puede ser incorrecto. Al restablecer se vuelve a contar desde este mes.",
+    "savings_reset": "Restablecer ahorros",
+    "catch_up_title": "Actualizar lo que queda",
+    "catch_up_question": "¿Cuánto te queda para gastar este mes?",
+    "catch_up_note": "La app muestra {{left}}. Al guardar se añade un movimiento por la diferencia, para que todo sea correcto desde hoy.",
+    "catch_up_expense": "Gasto no registrado",
+    "catch_up_income": "Ajuste de saldo",
+    "catch_up_done": "Actualizado",
+    "catch_up_nudge": "¿Has estado fuera? Actualiza lo que te queda"
   },
   "quick": {
     "title": "Añadir rápido",

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -10,8 +10,9 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
-import { useCarryInto } from "../hooks/useCarryOver";
+import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { useMonthData } from "../hooks/useMonthData";
+import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -29,8 +30,52 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const month = useMonthData(selectedMonth);
   const { income, expenses, totalExpenses } = month;
   // Leftover (or overspend) rolled in from earlier months counts as money in.
-  const carry = useCarryInto(selectedMonth);
-  const totalIncome = month.totalIncome + carry;
+  const totalIncome = month.totalIncome;
+  // What earlier months left over is savings. It is shown on its own and is
+  // never counted as this month's income, so old months cannot change what
+  // there is to spend now.
+  const savings = useCarryInto(selectedMonth);
+  const { setCarryStart } = useCarryOverSetting();
+
+  const resetSavings = () =>
+    Alert.alert(
+      `${t("home.savings")}: ${formatCurrency(savings)}`,
+      t("home.savings_reset_message"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("home.savings_reset"),
+          style: "destructive",
+          onPress: () =>
+            setCarryStart(
+              selectedMonth.getFullYear() * 12 + selectedMonth.getMonth()
+            ),
+        },
+      ]
+    );
+  const { transactions } = useData();
+
+  const isThisMonth = useMemo(() => {
+    const now = new Date();
+    return (
+      selectedMonth.getFullYear() === now.getFullYear() &&
+      selectedMonth.getMonth() === now.getMonth()
+    );
+  }, [selectedMonth]);
+
+  // Nothing entered for over a week: the numbers have probably drifted, so
+  // the way to put them right is offered in words, not just the pencil.
+  const beenAway = useMemo(() => {
+    if (transactions.length === 0) return false;
+    const latest = Math.max(
+      ...transactions.map(
+        (tx: any) => tx.updatedAt || tx.createdAt || tx.date || 0
+      )
+    );
+    return Date.now() - latest > 7 * 24 * 60 * 60 * 1000;
+  }, [transactions]);
+
+  const catchUp = () => navigation.navigate("CatchUp");
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -58,11 +103,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   );
 
   const left = totalIncome - totalExpenses;
-  const previousMonthName = new Date(
-    selectedMonth.getFullYear(),
-    selectedMonth.getMonth() - 1,
-    1
-  ).toLocaleDateString(i18n.language, { month: "long" });
 
   const isOver = left < 0;
   const spentRatio =
@@ -82,6 +122,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       .filter(
         (tx) =>
           !tx.recurringTransactionId &&
+          !tx.isAdjustment &&
           new Date(tx.date).getDate() === now.getDate()
       )
       .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
@@ -147,10 +188,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           </View>
         </PressableScale>
       ) : today ? (
-        <View style={[styles.card, styles.todayCard]}>
-          <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
-            {today.left < 0 ? t("home.today_over") : t("home.today_left")}
-          </Text>
+        <PressableScale
+          onPress={catchUp}
+          scaleTo={0.985}
+          accessibilityHint={t("home.catch_up_title")}
+          style={[styles.card, styles.todayCard]}
+        >
+          <View style={styles.cardTop}>
+            <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
+              {today.left < 0 ? t("home.today_over") : t("home.today_left")}
+            </Text>
+            <Ionicons name="pencil" size={16} color="rgba(255,255,255,0.8)" />
+          </View>
           <AnimatedAmount
             value={Math.abs(today.left)}
             format={formatCurrency}
@@ -169,7 +218,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               perDay: formatCurrency(today.perDay),
             })}
           </Text>
-        </View>
+          {beenAway && (
+            <View style={styles.nudge}>
+              <Text style={styles.nudgeText}>{t("home.catch_up_nudge")}</Text>
+              <Ionicons name="chevron-forward" size={14} color="#ffffff" />
+            </View>
+          )}
+        </PressableScale>
       ) : (
         <View style={styles.card}>
           <Text style={[styles.caption, { marginTop: 10 }]}>
@@ -199,6 +254,19 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               <Text style={styles.total}>{formatCurrency(totalExpenses)}</Text>
             </View>
           </View>
+          {isThisMonth && (
+            <Pressable
+              onPress={catchUp}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.fixLink,
+                pressed && { opacity: 0.5 },
+              ]}
+            >
+              <Ionicons name="pencil" size={14} color={colors.primary} />
+              <Text style={styles.linkText}>{t("home.catch_up_title")}</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -223,28 +291,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </Pressable>
       </View>
       <View style={styles.card}>
-        {carry !== 0 && (
-          <View style={[styles.carryRow, income.length > 0 && styles.divider]}>
-            <Ionicons
-              name="arrow-redo"
-              size={18}
-              color={colors.textSecondary}
-            />
-            <Text style={styles.carryLabel} numberOfLines={1}>
-              {t("home.carried_from", { month: previousMonthName })}
-            </Text>
-            <Text
-              style={[
-                styles.carryAmount,
-                { color: carry < 0 ? colors.error : colors.success },
-              ]}
-            >
-              {carry > 0 ? "+" : "−"}
-              {formatCurrency(Math.abs(carry))}
-            </Text>
-          </View>
-        )}
-        {income.length === 0 && carry !== 0 ? null : income.length === 0 ? (
+        {income.length === 0 ? (
           <Pressable
             onPress={() => addTransaction("income")}
             style={styles.empty}
@@ -327,6 +374,32 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         )}
       </View>
 
+      {/* Savings: what earlier months left over, kept apart from income. */}
+      {savings > 0 && (
+        <>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
+          </View>
+          <Pressable
+            onPress={resetSavings}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.card,
+              styles.carryRow,
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <Ionicons name="leaf" size={18} color={colors.primary} />
+            <Text style={styles.carryLabel} numberOfLines={2}>
+              {t("home.savings_note")}
+            </Text>
+            <Text style={[styles.carryAmount, { color: colors.success }]}>
+              {formatCurrency(savings)}
+            </Text>
+          </Pressable>
+        </>
+      )}
+
     </ScrollView>
 
       {/* Logging what you spend is the one thing done every day. */}
@@ -365,6 +438,30 @@ const makeStyles = (colors: ThemeColors) =>
       bottom: 0,
       justifyContent: "flex-end",
       alignItems: "flex-end",
+    },
+    cardTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    nudge: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 14,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      backgroundColor: "rgba(255,255,255,0.2)",
+    },
+    nudgeText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
+    fixLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 14,
+      paddingBottom: 4,
     },
     carryRow: {
       flexDirection: "row",

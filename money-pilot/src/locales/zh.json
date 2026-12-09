@@ -116,7 +116,7 @@
     "currency_change_failed": "货币更改失败。请重试。",
     "premium_active_description": "高级版：无限快速添加、交易和收入来源。",
     "calories_title": "估算食物热量",
-    "carry_over_title": "将结余带入下个月"
+    "carry_over_title": "将结余存入储蓄"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"
@@ -478,7 +478,17 @@
     "all_paid_short": "全部已付",
     "left_over": "结余",
     "money_out": "支出",
-    "carried_from": "{{month}}结余"
+    "savings": "储蓄",
+    "savings_note": "之前月份的结余",
+    "savings_reset_message": "储蓄是之前月份剩下的钱。如果那些月份没有及时记录，金额可能不准确。重置后将从本月重新计算。",
+    "savings_reset": "重置储蓄",
+    "catch_up_title": "更新剩余金额",
+    "catch_up_question": "这个月你还剩多少可以花？",
+    "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
+    "catch_up_expense": "未记录的支出",
+    "catch_up_income": "余额调整",
+    "catch_up_done": "已更新",
+    "catch_up_nudge": "有段时间没用了？更新一下剩余金额"
   },
   "quick": {
     "title": "快速添加",
