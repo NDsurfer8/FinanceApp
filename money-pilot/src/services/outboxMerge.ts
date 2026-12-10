@@ -24,7 +24,7 @@ const sameEntry = (a: any, b: any) =>
  */
 export const mergePending = (pending: Pending[], fromServer: any[]) => {
   const arrived = pending.filter((item) =>
-    fromServer.some((tx) => sameEntry(tx, item.tx))
+    fromServer.some((tx) => !isPendingId(tx.id) && sameEntry(tx, item.tx))
   );
   const waiting = pending.filter((item) => !arrived.includes(item));
   return {
