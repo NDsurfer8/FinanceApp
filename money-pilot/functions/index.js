@@ -6,7 +6,7 @@
  * The app shows them for confirmation; nothing is saved here.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { defineSecret } = require("firebase-functions/params");
+const { defineSecret, defineString } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
 const logger = require("firebase-functions/logger");
@@ -15,14 +15,25 @@ const OpenAI = require("openai");
 initializeApp();
 
 const openaiApiKey = defineSecret("OPENAI_API_KEY");
-// RevenueCat's secret API key (never the public one the app ships with):
-// lets the server see for itself who has Premium. See entitlement.js.
+// RevenueCat's secret API key (version 2; never the public one the app
+// ships with) and the id of the RevenueCat project ("proj..."): they let
+// the server see for itself who has Premium. See entitlement.js.
 const revenueCatKey = defineSecret("REVENUECAT_SECRET_KEY");
+const revenueCatProject = defineString("REVENUECAT_PROJECT_ID", {
+  description: "The RevenueCat project id (starts with proj)",
+});
 const { createEntitlements } = require("./entitlement");
 const entitlements = createEntitlements({
   secret: () => {
     try {
       return revenueCatKey.value() || "";
+    } catch {
+      return "";
+    }
+  },
+  project: () => {
+    try {
+      return revenueCatProject.value() || "";
     } catch {
       return "";
     }

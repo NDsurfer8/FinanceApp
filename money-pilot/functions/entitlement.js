@@ -4,7 +4,10 @@
  * The app's own idea of whether someone has Premium cannot be trusted for
  * anything that costs money: it runs on the person's phone. Before a paid
  * request, the subscription is looked up with RevenueCat (which holds the
- * purchases) using a secret key only the server has.
+ * purchases) using a secret key only the server has. This uses RevenueCat's
+ * REST API version 2: the key is a version 2 secret key that needs one
+ * permission only, reading customer information
+ * (customer_information:customers:read), and the project's id.
  *
  * A partner on a shared budget is covered by the owner's subscription. That
  * is worked out here too, from two things the partner cannot forge: the
@@ -15,7 +18,6 @@
  * refunded or is revoked stops counting within that time, and a new one
  * counts within a minute.
  */
-const ENTITLEMENTS = ["premium", "premium_monthly"];
 const YES_FOR_MS = 5 * 60 * 1000;
 const NO_FOR_MS = 60 * 1000;
 // When RevenueCat cannot be reached, what was last known is used for up to
@@ -27,21 +29,24 @@ const MAX_REMEMBERED = 5000;
 const isId = (value) =>
   typeof value === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(value);
 
-/** Whether a RevenueCat subscriber record has Premium at `now`. */
-const activeIn = (subscriber, now) =>
-  ENTITLEMENTS.some((id) => {
-    const entitlement = subscriber?.entitlements?.[id];
-    if (!entitlement) return false;
-    // No end date: bought once, for good.
-    if (entitlement.expires_date == null) return true;
-    const until = Date.parse(
-      entitlement.grace_period_expires_date || entitlement.expires_date
-    );
-    return Number.isFinite(until) && until > now;
-  });
+/**
+ * Whether RevenueCat's list of a customer's active entitlements gives
+ * Premium at `now`. The app has no entitlement other than Premium, so any
+ * active one counts. `expires_at` is in milliseconds; none means it was
+ * bought once, for good.
+ */
+const activeIn = (list, now) =>
+  Array.isArray(list?.items) &&
+  list.items.some(
+    (item) =>
+      !!item?.entitlement_id &&
+      (item.expires_at == null ||
+        (Number.isFinite(item.expires_at) && item.expires_at > now))
+  );
 
 const createEntitlements = ({
   secret,
+  project,
   database,
   fetchImpl = (...args) => fetch(...args),
   now = () => Date.now(),
@@ -50,16 +55,21 @@ const createEntitlements = ({
 
   const lookUp = async (id) => {
     const key = secret();
-    if (!key) throw new Error("no key");
+    const projectId = project();
+    if (!key || !isId(projectId)) throw new Error("not configured");
     const response = await fetchImpl(
-      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(id)}`,
+      `https://api.revenuecat.com/v2/projects/${encodeURIComponent(
+        projectId
+      )}/customers/${encodeURIComponent(id)}/active_entitlements`,
       {
         headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
         signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
       }
     );
+    // Someone RevenueCat has never seen has bought nothing.
+    if (response.status === 404) return false;
     if (!response.ok) throw new Error(`RevenueCat ${response.status}`);
-    return activeIn((await response.json())?.subscriber, now());
+    return activeIn(await response.json(), now());
   };
 
   /** true or false when known; null when it could not be found out. */

@@ -65,18 +65,29 @@ const subscribers = new Map();
 let revenueCatDown = false;
 let revenueCatCalls = 0;
 const premiumUntil = (uid, expires) =>
-  subscribers.set(uid, { entitlements: { premium: { expires_date: expires } } });
+  subscribers.set(uid, {
+    object: "list",
+    items: [
+      {
+        object: "customer.active_entitlement",
+        entitlement_id: "entl1",
+        expires_at: expires === null ? null : Date.parse(expires),
+      },
+    ],
+  });
 globalThis.fetch = async (url, options) => {
   revenueCatCalls++;
   events.push("entitlement");
   if (revenueCatDown) throw new Error("network");
   if (options.headers.Authorization !== "Bearer key") return { ok: false, status: 401 };
-  const id = decodeURIComponent(String(url).split("/subscribers/")[1]);
-  return {
-    ok: true,
-    status: 200,
-    json: async () => ({ subscriber: subscribers.get(id) || { entitlements: {} } }),
-  };
+  const match = String(url).match(
+    /^https:\/\/api\.revenuecat\.com\/v2\/projects\/proj1\/customers\/([^/]+)\/active_entitlements$/
+  );
+  if (!match) return { ok: false, status: 400 };
+  const id = decodeURIComponent(match[1]);
+  // Someone RevenueCat has never seen.
+  if (!subscribers.has(id)) return { ok: false, status: 404 };
+  return { ok: true, status: 200, json: async () => subscribers.get(id) };
 };
 // The parts of the database the function reads: who is on whose budget.
 const stored = new Map();
@@ -84,7 +95,10 @@ const stored = new Map();
 const logs = [];
 const stubs = {
   openai: FakeOpenAI,
-  "firebase-functions/params": { defineSecret: () => ({ value: () => "key" }) },
+  "firebase-functions/params": {
+    defineSecret: () => ({ value: () => "key" }),
+    defineString: () => ({ value: () => "proj1" }),
+  },
   "firebase-functions/logger": {
     info: (name, fields) => logs.push({ name, fields }),
     warn: (name, fields) => logs.push({ name, fields }),
@@ -237,6 +251,7 @@ test("a partner is covered by the owner's Premium only while on the owner's budg
   stored.set(`users/${owner}/sharedWith/${partner}`, { name: "P" });
   const check = createEntitlements({
     secret: () => "key",
+    project: () => "proj1",
     database: () => stubs["firebase-admin/database"].getDatabase(),
   });
   assert.deepEqual(await check.premiumFor(partner), { premium: true, through: "owner", verified: true });
@@ -261,6 +276,7 @@ test("Premium that has ended, been refunded or revoked stops counting", async ()
   const uid = fresh("sub");
   const check = createEntitlements({
     secret: () => "key",
+    project: () => "proj1",
     database: () => stubs["firebase-admin/database"].getDatabase(),
     now: () => clock,
   });
@@ -279,9 +295,11 @@ test("Premium that has ended, been refunded or revoked stops counting", async ()
   assert.equal((await check.premiumFor(uid)).premium, true);
 
   const at = Date.parse("2026-12-10T12:00:00Z");
-  assert.equal(activeIn({ entitlements: { premium: { expires_date: "2026-12-09T00:00:00Z" } } }, at), false);
-  assert.equal(activeIn({ entitlements: { premium: { expires_date: "2026-12-09T00:00:00Z", grace_period_expires_date: "2026-12-12T00:00:00Z" } } }, at), true);
-  assert.equal(activeIn({ entitlements: { other: { expires_date: null } } }, at), false);
+  const item = (expires_at) => ({ items: [{ entitlement_id: "entl1", expires_at }] });
+  assert.equal(activeIn(item(at - 1000), at), false);
+  assert.equal(activeIn(item(at + 1000), at), true);
+  assert.equal(activeIn(item(null), at), true);
+  assert.equal(activeIn({ items: [] }, at), false);
   assert.equal(activeIn(undefined, at), false);
 });
 
@@ -289,6 +307,7 @@ test("when the subscription cannot be checked, nobody is given Premium unchecked
   let clock = Date.parse("2026-12-10T12:00:00Z");
   const check = createEntitlements({
     secret: () => "key",
+    project: () => "proj1",
     database: () => stubs["firebase-admin/database"].getDatabase(),
     now: () => clock,
   });
@@ -302,9 +321,12 @@ test("when the subscription cannot be checked, nobody is given Premium unchecked
   // Someone never verified is treated as not having it, and it is said so.
   assert.deepEqual(await check.premiumFor(fresh("unknown")), { premium: false, through: null, verified: false });
   // With no key configured, nothing can be verified.
-  const keyless = createEntitlements({ secret: () => "", database: () => stubs["firebase-admin/database"].getDatabase() });
+  const keyless = createEntitlements({ secret: () => "", project: () => "proj1", database: () => stubs["firebase-admin/database"].getDatabase() });
   premiumUntil("keyless1", FAR);
   assert.equal((await keyless.premiumFor("keyless1")).premium, false);
+  // Nor without the project's id.
+  const noProject = createEntitlements({ secret: () => "key", project: () => "", database: () => stubs["firebase-admin/database"].getDatabase() });
+  assert.deepEqual(await noProject.premiumFor("keyless1"), { premium: false, through: null, verified: false });
 });
 
 test("warming up costs nothing: not counted, not read", async () => {
