@@ -305,7 +305,13 @@
     "permissions_required_description": "財務リマインダーとアップデートを受け取るために通知を有効にする",
     "permissions_required_message": "財務リマインダーを受け取るために、デバイス設定で通知を有効にしてください。",
     "enable_notifications": "通知を有効にする",
-    "failed_to_schedule_notification": "通知のスケジュールに失敗"
+    "failed_to_schedule_notification": "通知のスケジュールに失敗",
+    "daily_checkin": "朝のチェックイン",
+    "daily_checkin_description": "毎朝、今日使える金額を通知します",
+    "payday": "給料日",
+    "payday_description": "定期収入が計上されたときに通知します",
+    "checkin_time": "時刻",
+    "checkin_time_description": "どこにいても、スマートフォンの時計に合わせます"
   },
   "privacy_security": {
     "title": "プライバシーとセキュリティ",
@@ -706,5 +712,16 @@
     "caption": "今日使える金額",
     "open_app": "アプリを開いて今日の金額を確認",
     "add_income": "収入を追加して始めましょう"
+  },
+  "checkin": {
+    "title": "今日の予算",
+    "payday_title": "給料日",
+    "today": "今日は {{amount}} 使えます。",
+    "carried": "うち {{amount}} は前日までの繰り越しです。",
+    "until_payday": "{{date}} まで {{amount}} あります。",
+    "over": "今月は {{amount}} オーバーしています。",
+    "into_savings": "今月は貯蓄から {{amount}} 使っています。",
+    "payday_counted": "{{name}}を計上しました：{{amount}}。",
+    "payday_counted_plain": "収入を計上しました：{{amount}}。"
   }
 }

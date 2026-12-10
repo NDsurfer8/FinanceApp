@@ -305,7 +305,13 @@
     "permissions_required_description": "वित्तीय अनुस्मारक और अपडेट प्राप्त करने के लिए अधिसूचनाएं सक्षम करें",
     "permissions_required_message": "वित्तीय अनुस्मारक प्राप्त करने के लिए कृपया अपनी डिवाइस सेटिंग्स में अधिसूचनाएं सक्षम करें।",
     "enable_notifications": "अधिसूचनाएं सक्षम करें",
-    "failed_to_schedule_notification": "अधिसूचना निर्धारित करने में विफल"
+    "failed_to_schedule_notification": "अधिसूचना निर्धारित करने में विफल",
+    "daily_checkin": "सुबह का चेक-इन",
+    "daily_checkin_description": "हर सुबह एक सूचना कि आज आप कितना खर्च कर सकते हैं",
+    "payday": "वेतन का दिन",
+    "payday_description": "नियमित आय गिने जाने पर जानें",
+    "checkin_time": "समय",
+    "checkin_time_description": "आपके फ़ोन की घड़ी के अनुसार, आप जहाँ भी हों"
   },
   "privacy_security": {
     "title": "गोपनीयता और सुरक्षा",
@@ -706,5 +712,16 @@
     "caption": "आज खर्च के लिए बचा",
     "open_app": "आज की राशि देखने के लिए ऐप खोलें",
     "add_income": "शुरू करने के लिए अपनी आय जोड़ें"
+  },
+  "checkin": {
+    "title": "आज का बजट",
+    "payday_title": "वेतन का दिन",
+    "today": "आज आप {{amount}} खर्च कर सकते हैं।",
+    "carried": "इसमें पिछले दिनों से बचे {{amount}} शामिल हैं।",
+    "until_payday": "{{date}} तक आपके पास {{amount}} हैं।",
+    "over": "इस महीने आप {{amount}} ज़्यादा खर्च कर चुके हैं।",
+    "into_savings": "इस महीने आपकी बचत से {{amount}} लग चुके हैं।",
+    "payday_counted": "{{name}} गिना गया: {{amount}}।",
+    "payday_counted_plain": "आय गिनी गई: {{amount}}।"
   }
 }

@@ -550,6 +550,7 @@ export class BudgetReminderService {
         remainingBudget: 0,
         budgetLimit: 0,
         daysLeft: 0,
+        rolledOver: 0,
         todayAmount: 0,
         shortfall: null,
         untilPayday: null,

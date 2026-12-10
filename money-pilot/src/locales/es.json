@@ -305,7 +305,13 @@
     "permissions_required_description": "Habilita las notificaciones para recibir recordatorios financieros y actualizaciones",
     "permissions_required_message": "Por favor habilita las notificaciones en la configuración de tu dispositivo para recibir recordatorios financieros.",
     "enable_notifications": "Habilitar Notificaciones",
-    "failed_to_schedule_notification": "Error al programar notificación"
+    "failed_to_schedule_notification": "Error al programar notificación",
+    "daily_checkin": "Resumen de la mañana",
+    "daily_checkin_description": "Una notificación cada mañana con lo que puedes gastar hoy",
+    "payday": "Día de cobro",
+    "payday_description": "Entérate cuando se cuente un ingreso periódico",
+    "checkin_time": "Hora",
+    "checkin_time_description": "Según el reloj de tu teléfono, estés donde estés"
   },
   "privacy_security": {
     "title": "Privacidad y Seguridad",
@@ -706,5 +712,16 @@
     "caption": "Para gastar hoy",
     "open_app": "Abre la app para ver la cifra de hoy",
     "add_income": "Añade tus ingresos para empezar"
+  },
+  "checkin": {
+    "title": "Presupuesto de hoy",
+    "payday_title": "Día de cobro",
+    "today": "Hoy puedes gastar {{amount}}.",
+    "carried": "Incluye {{amount}} acumulados de días anteriores.",
+    "until_payday": "Tienes {{amount}} hasta el {{date}}.",
+    "over": "Te has pasado {{amount}} este mes.",
+    "into_savings": "Este mes llevas {{amount}} tomados de tus ahorros.",
+    "payday_counted": "{{name}} contabilizado: {{amount}}.",
+    "payday_counted_plain": "Ingreso contabilizado: {{amount}}."
   }
 }

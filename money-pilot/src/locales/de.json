@@ -305,7 +305,13 @@
     "permissions_required_description": "Aktivieren Sie Benachrichtigungen für finanzielle Erinnerungen und Updates",
     "permissions_required_message": "Bitte aktivieren Sie Benachrichtigungen in Ihren Geräteeinstellungen für finanzielle Erinnerungen.",
     "enable_notifications": "Benachrichtigungen Aktivieren",
-    "failed_to_schedule_notification": "Benachrichtigung konnte nicht geplant werden"
+    "failed_to_schedule_notification": "Benachrichtigung konnte nicht geplant werden",
+    "daily_checkin": "Morgen-Check-in",
+    "daily_checkin_description": "Jeden Morgen eine Mitteilung, was du heute ausgeben kannst",
+    "payday": "Zahltag",
+    "payday_description": "Erfahre, wenn ein wiederkehrendes Gehalt gezählt wurde",
+    "checkin_time": "Uhrzeit",
+    "checkin_time_description": "Nach der Uhr deines Telefons, egal wo du bist"
   },
   "privacy_security": {
     "title": "Datenschutz und Sicherheit",
@@ -706,5 +712,16 @@
     "caption": "Heute noch verfügbar",
     "open_app": "Öffne die App für den heutigen Betrag",
     "add_income": "Füge deine Einnahmen hinzu, um zu starten"
+  },
+  "checkin": {
+    "title": "Budget für heute",
+    "payday_title": "Zahltag",
+    "today": "Heute kannst du {{amount}} ausgeben.",
+    "carried": "Darin sind {{amount}} Übertrag enthalten.",
+    "until_payday": "Du hast {{amount}} bis zum {{date}}.",
+    "over": "Du liegst diesen Monat {{amount}} drüber.",
+    "into_savings": "Dieser Monat greift mit {{amount}} auf dein Erspartes zu.",
+    "payday_counted": "{{name}} gezählt: {{amount}}.",
+    "payday_counted_plain": "Einkommen gezählt: {{amount}}."
   }
 }

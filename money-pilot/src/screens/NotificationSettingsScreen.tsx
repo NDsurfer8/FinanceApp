@@ -6,7 +6,17 @@ import {
   Switch,
   Alert,
   StyleSheet,
+  Platform,
 } from "react-native";
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from "@react-native-community/datetimepicker";
+import {
+  DEFAULT_CHECK_IN_TIME,
+  checkInSettingsChanged,
+  readCheckInSettings,
+  saveCheckInTime,
+} from "../services/checkInSchedule";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -43,6 +53,21 @@ export const NotificationSettingsScreen: React.FC<
   const [isLoading, setIsLoading] = useState(true);
 
   const [permissionGranted, setPermissionGranted] = useState(false);
+  // When the morning notification arrives, on the phone's own clock.
+  const [checkInTime, setCheckInTime] = useState(DEFAULT_CHECK_IN_TIME);
+  useEffect(() => {
+    readCheckInSettings()
+      .then(({ hour, minute }) => setCheckInTime({ hour, minute }))
+      .catch(() => {});
+  }, []);
+  const checkInDate = new Date();
+  checkInDate.setHours(checkInTime.hour, checkInTime.minute, 0, 0);
+  const pickCheckInTime = (date?: Date) => {
+    if (!date) return;
+    const next = { hour: date.getHours(), minute: date.getMinutes() };
+    setCheckInTime(next);
+    saveCheckInTime(next.hour, next.minute).catch(() => {});
+  };
   useEffect(() => {
     checkPermissions();
     loadSavedSettings();
@@ -113,6 +138,22 @@ export const NotificationSettingsScreen: React.FC<
           icon: "calendar",
           enabled: false,
           type: "bills",
+        },
+        {
+          id: "daily-checkin",
+          title: t("notification_settings.daily_checkin"),
+          description: t("notification_settings.daily_checkin_description"),
+          icon: "sunny",
+          enabled: false,
+          type: "checkin",
+        },
+        {
+          id: "payday",
+          title: t("notification_settings.payday"),
+          description: t("notification_settings.payday_description"),
+          icon: "cash",
+          enabled: false,
+          type: "checkin",
         },
       ];
 
@@ -249,6 +290,13 @@ export const NotificationSettingsScreen: React.FC<
     const storageValue = setting?.enabled ? "true" : "false";
     await AsyncStorage.setItem(storageKey, storageValue);
     // Saved to AsyncStorage
+
+    // The morning notifications are written by the app itself whenever a
+    // setting or the budget changes (see useCheckInSchedule).
+    if (setting?.type === "checkin" || settingId === "notifications_enabled") {
+      checkInSettingsChanged();
+      if (setting?.type === "checkin") return;
+    }
 
     // Special handling for global notifications toggle
     if (settingId === "notifications_enabled") {
@@ -483,6 +531,73 @@ export const NotificationSettingsScreen: React.FC<
               </View>
             </View>
           ))}
+
+          {settings.some(
+            (setting) => setting.type === "checkin" && setting.enabled
+          ) && (
+            <View
+              style={[
+                styles.settingItem,
+                { backgroundColor: colors.surface, shadowColor: colors.shadow },
+              ]}
+            >
+              <View style={styles.settingInfo}>
+                <View
+                  style={[
+                    styles.settingIcon,
+                    { backgroundColor: colors.surfaceSecondary },
+                  ]}
+                >
+                  <Ionicons name="time" size={20} color={colors.primary} />
+                </View>
+                <View style={styles.settingText}>
+                  <Text style={[styles.settingTitle, { color: colors.text }]}>
+                    {t("notification_settings.checkin_time")}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.settingDescription,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    {t("notification_settings.checkin_time_description")}
+                  </Text>
+                </View>
+                {Platform.OS === "ios" ? (
+                  <DateTimePicker
+                    value={checkInDate}
+                    mode="time"
+                    display="compact"
+                    minuteInterval={5}
+                    accentColor={colors.primary}
+                    onChange={(_, date) => pickCheckInTime(date)}
+                  />
+                ) : (
+                  <TouchableOpacity
+                    hitSlop={8}
+                    onPress={() =>
+                      DateTimePickerAndroid.open({
+                        value: checkInDate,
+                        mode: "time",
+                        onChange: (event, date) => {
+                          if (event.type === "set") pickCheckInTime(date);
+                        },
+                      })
+                    }
+                  >
+                    <Text
+                      style={[styles.settingTitle, { color: colors.primary }]}
+                    >
+                      {checkInDate.toLocaleTimeString([], {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          )}
         </View>
 
       </ScrollView>

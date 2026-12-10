@@ -305,7 +305,13 @@
     "permissions_required_description": "Activez les notifications pour recevoir des rappels financiers et des mises à jour",
     "permissions_required_message": "Veuillez activer les notifications dans les paramètres de votre appareil pour recevoir des rappels financiers.",
     "enable_notifications": "Activer les Notifications",
-    "failed_to_schedule_notification": "Échec de la programmation de la notification"
+    "failed_to_schedule_notification": "Échec de la programmation de la notification",
+    "daily_checkin": "Point du matin",
+    "daily_checkin_description": "Une notification chaque matin avec ce que vous pouvez dépenser aujourd’hui",
+    "payday": "Jour de paie",
+    "payday_description": "Soyez averti quand un revenu récurrent est comptabilisé",
+    "checkin_time": "Heure",
+    "checkin_time_description": "À l’heure de votre téléphone, où que vous soyez"
   },
   "privacy_security": {
     "title": "Confidentialité et Sécurité",
@@ -706,5 +712,16 @@
     "caption": "À dépenser aujourd’hui",
     "open_app": "Ouvrez l’app pour voir le montant du jour",
     "add_income": "Ajoutez vos revenus pour commencer"
+  },
+  "checkin": {
+    "title": "Budget du jour",
+    "payday_title": "Jour de paie",
+    "today": "Aujourd’hui, vous pouvez dépenser {{amount}}.",
+    "carried": "Dont {{amount}} reportés des jours précédents.",
+    "until_payday": "Vous avez {{amount}} jusqu’au {{date}}.",
+    "over": "Vous avez dépassé de {{amount}} ce mois-ci.",
+    "into_savings": "Ce mois-ci, vous avez puisé {{amount}} dans votre épargne.",
+    "payday_counted": "{{name}} comptabilisé : {{amount}}.",
+    "payday_counted_plain": "Revenu comptabilisé : {{amount}}."
   }
 }

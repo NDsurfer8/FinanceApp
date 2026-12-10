@@ -262,7 +262,13 @@
     "permissions_required_description": "Enable notifications to get financial reminders and updates",
     "permissions_required_message": "Please enable notifications in your device settings to receive financial reminders.",
     "enable_notifications": "Enable Notifications",
-    "failed_to_schedule_notification": "Failed to schedule notification"
+    "failed_to_schedule_notification": "Failed to schedule notification",
+    "daily_checkin": "Morning check-in",
+    "daily_checkin_description": "One notification each morning with what you can spend today",
+    "payday": "Payday",
+    "payday_description": "Know when a repeating paycheck has been counted",
+    "checkin_time": "Time",
+    "checkin_time_description": "On your phone’s clock, wherever you are"
   },
   "privacy_security": {
     "title": "Privacy & Security",
@@ -706,5 +712,16 @@
     "caption": "Left to spend today",
     "open_app": "Open the app to see today’s number",
     "add_income": "Add your income to get started"
+  },
+  "checkin": {
+    "title": "Today’s budget",
+    "payday_title": "Payday",
+    "today": "Today you can spend {{amount}}.",
+    "carried": "That includes {{amount}} carried over.",
+    "until_payday": "You have {{amount}} until {{date}}.",
+    "over": "You’re {{amount}} over this month.",
+    "into_savings": "This month is {{amount}} into your savings.",
+    "payday_counted": "{{name}} counted: {{amount}}.",
+    "payday_counted_plain": "Pay counted: {{amount}}."
   }
 }

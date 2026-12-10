@@ -305,7 +305,13 @@
     "permissions_required_description": "فعّل الإشعارات للحصول على تذكيرات مالية وتحديثات",
     "permissions_required_message": "يرجى تفعيل الإشعارات في إعدادات جهازك لتلقي التذكيرات المالية.",
     "enable_notifications": "تفعيل الإشعارات",
-    "failed_to_schedule_notification": "فشل في جدولة الإشعار"
+    "failed_to_schedule_notification": "فشل في جدولة الإشعار",
+    "daily_checkin": "تذكير الصباح",
+    "daily_checkin_description": "إشعار واحد كل صباح بما يمكنك إنفاقه اليوم",
+    "payday": "يوم الراتب",
+    "payday_description": "اعرف متى يُحتسب دخل متكرر",
+    "checkin_time": "الوقت",
+    "checkin_time_description": "حسب ساعة هاتفك أينما كنت"
   },
   "privacy_security": {
     "title": "الخصوصية والأمان",
@@ -706,5 +712,16 @@
     "caption": "المتاح للإنفاق اليوم",
     "open_app": "افتح التطبيق لرؤية مبلغ اليوم",
     "add_income": "أضف دخلك للبدء"
+  },
+  "checkin": {
+    "title": "ميزانية اليوم",
+    "payday_title": "يوم الراتب",
+    "today": "يمكنك اليوم إنفاق {{amount}}.",
+    "carried": "يشمل ذلك {{amount}} مُرحّلة من الأيام السابقة.",
+    "until_payday": "لديك {{amount}} حتى {{date}}.",
+    "over": "تجاوزت الميزانية هذا الشهر بمقدار {{amount}}.",
+    "into_savings": "هذا الشهر سحب {{amount}} من مدخراتك.",
+    "payday_counted": "تم احتساب {{name}}: {{amount}}.",
+    "payday_counted_plain": "تم احتساب الدخل: {{amount}}."
   }
 }

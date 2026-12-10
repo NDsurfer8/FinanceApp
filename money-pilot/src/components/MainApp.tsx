@@ -37,6 +37,7 @@ import { signOutUser } from "../services/auth";
 import { continueAsGuest } from "../services/guest";
 import { UserProvider } from "../context/UserContext";
 import { DataProvider } from "../contexts/DataContext";
+import { useCheckInSchedule } from "../hooks/useCheckInSchedule";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
@@ -397,6 +398,7 @@ export const MainApp: React.FC = () => {
                     </NavigationContainer>
                   </DataPreloader>
                   <ToastHost />
+                  <CheckIns />
 
                   <BiometricAuthOverlay
                     visible={showBiometricOverlay && !isBiometricAuthenticated}
@@ -449,6 +451,12 @@ let openedWithLinkHandled = false;
  * Follows the shortcuts on the home-screen widget: straight to the camera
  * for a receipt, to Quick add, or to a new expense.
  */
+/** Keeps the morning notifications in step with the budget. */
+const CheckIns: React.FC = () => {
+  useCheckInSchedule();
+  return null;
+};
+
 const WidgetLinks: React.FC = () => {
   const navigation = useNavigation<any>();
   useEffect(() => {

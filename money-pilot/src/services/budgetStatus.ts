@@ -19,6 +19,8 @@ export type BudgetStatus = {
   shortfall: { intoSavings: boolean; amount: number } | null;
   /** Set while pay is still to come: what is in hand until that day. */
   untilPayday: { amount: number; date: number } | null;
+  /** The part of today's amount carried over from earlier days, if any. */
+  rolledOver: number;
 };
 
 export const budgetStatusOf = (
@@ -45,6 +47,9 @@ export const budgetStatusOf = (
     untilPayday: today?.waiting
       ? { amount: today.waiting.inHand, date: today.waiting.date }
       : null,
+    rolledOver: today?.roll
+      ? Math.max(Math.round(today.roll.rolledOver * 100) / 100, 0)
+      : 0,
   };
 };
 

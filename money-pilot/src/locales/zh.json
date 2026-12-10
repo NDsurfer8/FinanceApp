@@ -305,7 +305,13 @@
     "permissions_required_description": "启用通知以接收财务提醒和更新",
     "permissions_required_message": "请在设备设置中启用通知以接收财务提醒。",
     "enable_notifications": "启用通知",
-    "failed_to_schedule_notification": "安排通知失败"
+    "failed_to_schedule_notification": "安排通知失败",
+    "daily_checkin": "早间提醒",
+    "daily_checkin_description": "每天早上一条通知，告诉你今天可以花多少",
+    "payday": "发薪日",
+    "payday_description": "定期收入计入时通知你",
+    "checkin_time": "时间",
+    "checkin_time_description": "以手机上的时间为准，无论你在哪里"
   },
   "privacy_security": {
     "title": "隐私和安全",
@@ -706,5 +712,16 @@
     "caption": "今日可花",
     "open_app": "打开应用查看今天的金额",
     "add_income": "添加收入即可开始"
+  },
+  "checkin": {
+    "title": "今日预算",
+    "payday_title": "发薪日",
+    "today": "今天可以花 {{amount}}。",
+    "carried": "其中 {{amount}} 是前几天结转的。",
+    "until_payday": "到 {{date}} 之前你有 {{amount}}。",
+    "over": "本月已超支 {{amount}}。",
+    "into_savings": "本月已动用储蓄 {{amount}}。",
+    "payday_counted": "{{name}}已计入：{{amount}}。",
+    "payday_counted_plain": "收入已计入：{{amount}}。"
   }
 }

@@ -305,7 +305,13 @@
     "permissions_required_description": "Habilite notificações para receber lembretes financeiros e atualizações",
     "permissions_required_message": "Por favor, habilite notificações nas configurações do seu dispositivo para receber lembretes financeiros.",
     "enable_notifications": "Habilitar Notificações",
-    "failed_to_schedule_notification": "Falha ao agendar notificação"
+    "failed_to_schedule_notification": "Falha ao agendar notificação",
+    "daily_checkin": "Resumo da manhã",
+    "daily_checkin_description": "Uma notificação por manhã com o que você pode gastar hoje",
+    "payday": "Dia de pagamento",
+    "payday_description": "Saiba quando uma renda recorrente foi contabilizada",
+    "checkin_time": "Horário",
+    "checkin_time_description": "Pelo relógio do seu telefone, onde você estiver"
   },
   "privacy_security": {
     "title": "Privacidade e Segurança",
@@ -706,5 +712,16 @@
     "caption": "Para gastar hoje",
     "open_app": "Abra o app para ver o valor de hoje",
     "add_income": "Adicione sua renda para começar"
+  },
+  "checkin": {
+    "title": "Orçamento de hoje",
+    "payday_title": "Dia de pagamento",
+    "today": "Hoje você pode gastar {{amount}}.",
+    "carried": "Isso inclui {{amount}} acumulados dos dias anteriores.",
+    "until_payday": "Você tem {{amount}} até {{date}}.",
+    "over": "Você passou {{amount}} do orçamento este mês.",
+    "into_savings": "Este mês já usou {{amount}} das suas economias.",
+    "payday_counted": "{{name}} contabilizado: {{amount}}.",
+    "payday_counted_plain": "Renda contabilizada: {{amount}}."
   }
 }
