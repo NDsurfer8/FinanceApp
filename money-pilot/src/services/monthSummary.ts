@@ -137,10 +137,8 @@ export const spendableToday = (
   const dueByThen = sumOf(
     expenses.filter((tx) => isOccurrence(tx) && tx.date < horizon)
   );
-  const afterPay = Math.max(
-    toCents(Math.min(received + arriving - paid - dueByThen, left)),
-    0
-  );
+  const afterPayInHand = toCents(received + arriving - paid - dueByThen);
+  const afterPay = Math.max(toCents(Math.min(afterPayInHand, left)), 0);
   return {
     perDay,
     spentToday,
@@ -163,6 +161,16 @@ export const spendableToday = (
       // How far spending has run past what is in hand; 0 when it has not.
       short: Math.max(toCents(spentToday - inHand), 0),
       afterPay,
+      // The parts those figures are made of.
+      received: toCents(received),
+      paid: toCents(paid),
+      dueFirst: toCents(dueFirst),
+      arriving: toCents(arriving),
+      dueByThen: toCents(dueByThen),
+      // The month's plan is the lower limit on what is left after that pay.
+      afterPayCapped: afterPayInHand > left,
+      // The payday after that one, when there is one.
+      laterDate: later ? (later.date as number) : null,
       name: next.description as string,
       amount: Number(next.amount) || 0,
       date: next.date as number,

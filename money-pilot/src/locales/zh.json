@@ -566,7 +566,10 @@
     "spent_and_paid": "今天之前已花和已付",
     "bills_before": "{{date}}前到期的账单",
     "left_until": "{{date}}前剩余",
-    "days_until": "距{{date}}的天数"
+    "days_until": "距{{date}}的天数",
+    "arriving_on": "{{date}}到账",
+    "spent_paid": "已花和已付",
+    "bills_to_pay": "待付账单"
   },
   "quick": {
     "title": "快速添加",

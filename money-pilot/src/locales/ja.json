@@ -566,7 +566,10 @@
     "spent_and_paid": "昨日までの支出と支払い",
     "bills_before": "{{date}}までの請求",
     "left_until": "{{date}}までの残り",
-    "days_until": "{{date}}までの日数"
+    "days_until": "{{date}}までの日数",
+    "arriving_on": "{{date}}に入金",
+    "spent_paid": "支出と支払い",
+    "bills_to_pay": "未払いの請求"
   },
   "quick": {
     "title": "クイック追加",

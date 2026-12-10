@@ -566,7 +566,10 @@
     "spent_and_paid": "Vor heute ausgegeben und bezahlt",
     "bills_before": "Rechnungen fällig vor dem {{date}}",
     "left_until": "Übrig bis {{date}}",
-    "days_until": "Tage bis {{date}}"
+    "days_until": "Tage bis {{date}}",
+    "arriving_on": "Kommt am {{date}}",
+    "spent_paid": "Ausgegeben und bezahlt",
+    "bills_to_pay": "Noch offene Rechnungen"
   },
   "quick": {
     "title": "Schnell hinzufügen",

@@ -566,7 +566,10 @@
     "spent_and_paid": "أُنفق ودُفع قبل اليوم",
     "bills_before": "فواتير مستحقة قبل {{date}}",
     "left_until": "المتبقي حتى {{date}}",
-    "days_until": "الأيام حتى {{date}}"
+    "days_until": "الأيام حتى {{date}}",
+    "arriving_on": "يصل في {{date}}",
+    "spent_paid": "أُنفق ودُفع",
+    "bills_to_pay": "فواتير لم تُدفع بعد"
   },
   "quick": {
     "title": "إضافة سريعة",

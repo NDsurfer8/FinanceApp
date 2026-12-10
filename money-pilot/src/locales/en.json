@@ -566,7 +566,10 @@
     "spent_and_paid": "Spent and paid before today",
     "bills_before": "Bills due before {{date}}",
     "left_until": "Left until {{date}}",
-    "days_until": "Days until {{date}}"
+    "days_until": "Days until {{date}}",
+    "arriving_on": "Arriving {{date}}",
+    "spent_paid": "Spent and paid",
+    "bills_to_pay": "Bills still to pay"
   },
   "quick": {
     "title": "Quick add",

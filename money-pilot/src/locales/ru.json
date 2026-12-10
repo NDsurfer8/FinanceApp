@@ -566,7 +566,10 @@
     "spent_and_paid": "Потрачено и оплачено до сегодня",
     "bills_before": "Счета со сроком до {{date}}",
     "left_until": "Осталось до {{date}}",
-    "days_until": "Дней до {{date}}"
+    "days_until": "Дней до {{date}}",
+    "arriving_on": "Поступит {{date}}",
+    "spent_paid": "Потрачено и оплачено",
+    "bills_to_pay": "Счета к оплате"
   },
   "quick": {
     "title": "Быстрое добавление",

@@ -50,7 +50,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { setCarryStart } = useCarryOverSetting();
   const { goal } = useSavingsGoal();
   // How the number was reached, folded away until the card is tapped.
-  const [why, setWhy] = useState(false);
+  const [why, setWhy] = useState<null | "today" | "other">(null);
   // A day of the week strip that was tapped, to read its figures.
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   // Paid bills are folded into one row, so the list shrinks as they are paid.
@@ -321,49 +321,103 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // the next payday.
   const minus = (value: number) =>
     toCents(value) > 0 ? `−${formatCurrency(value)}` : formatCurrency(0);
-  const whyRows: { label: string; value: string; strong?: boolean }[] = [];
-  if (today) {
+  // Each of the two figures has its own sum, and each sum ends in exactly
+  // the number and the label that are on the card.
+  type WhyRow = { label: string; value: string; strong?: boolean };
+  const whyRows: WhyRow[] = [];
+  if (today && why) {
+    const waiting = today.waiting;
     const basis = today.basis;
-    if (basis.kind === "hand") {
-      whyRows.push(
-        { label: t("home.money_in_so_far"), value: formatCurrency(basis.received) },
-        { label: t("home.spent_and_paid"), value: minus(basis.paidBefore) },
-        {
-          label: t("home.bills_before", { date: payday }),
-          value: minus(basis.dueFirst),
-        },
-        {
-          label: t("home.left_until", { date: payday }),
-          value: formatCurrency(basis.pool),
-          strong: true,
-        },
-        { label: t("home.days_until", { date: payday }), value: String(basis.days) }
+    const row = (label: string, value: string, strong?: boolean) =>
+      whyRows.push({ label, value, strong });
+    const monthRows = () => {
+      row(t("home.money_in"), formatCurrency(totalIncome));
+      row(t("home.bills"), minus(billsTotal));
+      if (setAside > 0) row(t("home.savings"), minus(setAside));
+    };
+    const laterDate = waiting?.laterDate
+      ? new Date(waiting.laterDate).toLocaleDateString(i18n.language, {
+          month: "short",
+          day: "numeric",
+        })
+      : "";
+
+    if (why === "today" && tight && waiting && basis.kind === "hand") {
+      // Short, or nothing in hand, until the next pay.
+      row(t("home.money_in_so_far"), formatCurrency(basis.received));
+      row(t("home.spent_and_paid"), minus(basis.paidBefore));
+      row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
+      row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
+      row(t("home.spent_today"), minus(today.spentToday));
+      row(
+        t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
+          date: payday,
+        }),
+        formatCurrency(waiting.short),
+        true
+      );
+    } else if (why === "today") {
+      if (basis.kind === "hand") {
+        row(t("home.money_in_so_far"), formatCurrency(basis.received));
+        row(t("home.spent_and_paid"), minus(basis.paidBefore));
+        row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
+        row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
+        row(t("home.days_until", { date: payday }), String(basis.days));
+      } else {
+        monthRows();
+        row(
+          t("home.spent_before_today"),
+          minus(totalExpenses - billsTotal - today.spentToday)
+        );
+        row(t("home.left_rest"), formatCurrency(basis.pool), true);
+        row(t("home.days_left"), String(basis.days));
+      }
+      row(t("home.a_day"), formatCurrency(today.perDay), true);
+      row(t("home.spent_today"), minus(today.spentToday));
+      row(
+        t(today.left < 0 ? "home.today_over" : "home.today"),
+        formatCurrency(Math.abs(today.left)),
+        true
+      );
+    } else if (tight && waiting && !waiting.afterPayCapped) {
+      // What there will be once the pay arrives.
+      row(t("home.money_in_so_far"), formatCurrency(waiting.received));
+      row(
+        t("home.arriving_on", { date: payday }),
+        `+${formatCurrency(waiting.arriving)}`
+      );
+      row(t("home.spent_paid"), minus(waiting.paid));
+      row(
+        laterDate
+          ? t("home.bills_before", { date: laterDate })
+          : t("home.bills_to_pay"),
+        minus(waiting.dueByThen)
+      );
+      row(
+        t("home.after_date", { date: payday }),
+        formatCurrency(waiting.afterPay),
+        true
+      );
+    } else if (waiting && !tight) {
+      // What is in hand until the next pay.
+      row(t("home.money_in_so_far"), formatCurrency(waiting.received));
+      row(t("home.spent_paid"), minus(waiting.paid));
+      row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
+      row(
+        t("home.until_date", { date: payday }),
+        formatCurrency(waiting.inHand),
+        true
       );
     } else {
-      whyRows.push(
-        { label: t("home.money_in"), value: formatCurrency(totalIncome) },
-        { label: t("home.bills"), value: minus(billsTotal) }
-      );
-      if (setAside > 0) {
-        whyRows.push({ label: t("home.savings"), value: minus(setAside) });
-      }
-      whyRows.push(
-        {
-          label: t("home.spent_before_today"),
-          value: minus(totalExpenses - billsTotal - today.spentToday),
-        },
-        {
-          label: t("home.left_rest"),
-          value: formatCurrency(basis.pool),
-          strong: true,
-        },
-        { label: t("home.days_left"), value: String(basis.days) }
+      // The whole month.
+      monthRows();
+      row(t("budget.spent"), minus(totalExpenses - billsTotal));
+      row(
+        tight ? t("home.after_date", { date: payday }) : t("home.this_month"),
+        formatCurrency(tight && waiting ? waiting.afterPay : left),
+        true
       );
     }
-    whyRows.push(
-      { label: t("home.a_day"), value: formatCurrency(today.perDay), strong: true },
-      { label: t("home.spent_today"), value: minus(today.spentToday) }
-    );
   }
   const picked = lastWeek.find((day) => day.key === pickedDay && !day.isToday);
 
@@ -480,10 +534,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         <PressableScale
           onPress={() => {
             tapFeedback();
-            setWhy((open) => !open);
+            setWhy((open) => (open ? null : "today"));
           }}
           scaleTo={0.985}
-          accessibilityState={{ expanded: why }}
+          accessibilityState={{ expanded: !!why }}
           style={[styles.card, styles.todayCard]}
         >
           <View style={styles.cardTop}>
@@ -511,7 +565,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           {/* The two answers side by side: what is left for today, and what
               is left for the whole month. */}
           <View style={styles.figures}>
-            <View style={styles.figureMain}>
+            <Pressable
+              style={styles.figureMain}
+              onPress={() => {
+                tapFeedback();
+                setWhy((open) => (open === "today" ? null : "today"));
+              }}
+            >
               {/* Nothing in hand until payday (a big purchase, say): two
                   zeros would explain nothing, so show how far short it is
                   and, beside it, what the month has once the pay arrives. */}
@@ -542,9 +602,15 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   ? t("home.today_over")
                   : t("home.today")}
               </Text>
-            </View>
+            </Pressable>
             <View style={styles.figureDivider} />
-            <View style={styles.figure}>
+            <Pressable
+              style={styles.figure}
+              onPress={() => {
+                tapFeedback();
+                setWhy((open) => (open === "other" ? null : "other"));
+              }}
+            >
               {/* While more income is still on its way, this is what is in
                   hand until it arrives, not the whole month's plan. */}
               <AnimatedAmount
@@ -567,7 +633,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   ? t("home.until_date", { date: payday })
                   : t("home.this_month")}
               </Text>
-            </View>
+            </Pressable>
           </View>
           {/* The last seven days as a row of small glasses, each filling
               with what was spent out of that day's amount. Today's is the
@@ -654,10 +720,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Text>
           </View>
           {why && (
-            <Animated.View entering={FadeIn.duration(180)} style={styles.why}>
-              {whyRows.map((row) => (
+            <Animated.View
+              key={why}
+              entering={FadeIn.duration(180)}
+              style={styles.why}
+            >
+              {whyRows.map((row, index) => (
                 <View
-                  key={row.label}
+                  key={`${index}-${row.label}`}
                   style={[styles.whyRow, row.strong && styles.whyStrong]}
                 >
                   <Text

@@ -566,7 +566,10 @@
     "spent_and_paid": "आज से पहले खर्च और भुगतान",
     "bills_before": "{{date}} से पहले देय बिल",
     "left_until": "{{date}} तक बचा",
-    "days_until": "{{date}} तक दिन"
+    "days_until": "{{date}} तक दिन",
+    "arriving_on": "{{date}} को आएगा",
+    "spent_paid": "खर्च और भुगतान",
+    "bills_to_pay": "अभी चुकाने वाले बिल"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

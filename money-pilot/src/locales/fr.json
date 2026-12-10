@@ -566,7 +566,10 @@
     "spent_and_paid": "Dépensé et payé avant aujourd'hui",
     "bills_before": "Factures dues avant le {{date}}",
     "left_until": "Reste jusqu'au {{date}}",
-    "days_until": "Jours jusqu'au {{date}}"
+    "days_until": "Jours jusqu'au {{date}}",
+    "arriving_on": "Arrive le {{date}}",
+    "spent_paid": "Dépensé et payé",
+    "bills_to_pay": "Factures restant à payer"
   },
   "quick": {
     "title": "Ajout rapide",
