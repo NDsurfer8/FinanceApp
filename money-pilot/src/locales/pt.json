@@ -552,7 +552,21 @@
     "expected_total": "A receber",
     "none_left": "Nada disponível para gastar",
     "show_month": "Ver o mês inteiro",
-    "show_less": "Ver menos"
+    "show_less": "Ver menos",
+    "overdue": "Atrasado · vencia em {{date}}",
+    "due_today": "Vence hoje",
+    "due_tomorrow": "Vence amanhã",
+    "spent_day_of": "{{day}}: {{spent}} de {{perDay}}",
+    "spent_before_today": "Gasto antes de hoje",
+    "left_rest": "Sobra para o resto do mês",
+    "days_left": "Dias restantes, contando hoje",
+    "a_day": "Por dia",
+    "spent_today": "Gasto hoje",
+    "money_in_so_far": "Entradas até agora",
+    "spent_and_paid": "Gasto e pago antes de hoje",
+    "bills_before": "Contas a vencer antes de {{date}}",
+    "left_until": "Sobra até {{date}}",
+    "days_until": "Dias até {{date}}"
   },
   "quick": {
     "title": "Adição rápida",

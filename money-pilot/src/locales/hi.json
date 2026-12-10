@@ -552,7 +552,21 @@
     "expected_total": "अभी आना बाकी",
     "none_left": "खर्च के लिए कुछ नहीं बचा",
     "show_month": "पूरा महीना दिखाएँ",
-    "show_less": "कम दिखाएँ"
+    "show_less": "कम दिखाएँ",
+    "overdue": "बकाया · {{date}} को देय था",
+    "due_today": "आज देय",
+    "due_tomorrow": "कल देय",
+    "spent_day_of": "{{day}}: {{perDay}} में से {{spent}}",
+    "spent_before_today": "आज से पहले खर्च",
+    "left_rest": "महीने के बाकी दिनों के लिए बचा",
+    "days_left": "बचे दिन, आज सहित",
+    "a_day": "प्रति दिन",
+    "spent_today": "आज खर्च",
+    "money_in_so_far": "अब तक आई रकम",
+    "spent_and_paid": "आज से पहले खर्च और भुगतान",
+    "bills_before": "{{date}} से पहले देय बिल",
+    "left_until": "{{date}} तक बचा",
+    "days_until": "{{date}} तक दिन"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

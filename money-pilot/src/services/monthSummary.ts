@@ -92,7 +92,10 @@ export const spendableToday = (
   if (pool <= 0 || left < 0) return null;
 
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const plan = pool / (lastDay - now.getDate() + 1);
+  const daysLeft = lastDay - now.getDate() + 1;
+  const plan = pool / daysLeft;
+  // How the day's amount is reached, for the screen to spell out.
+  const fromMonth = { kind: "month" as const, pool, days: daysLeft };
 
   const expected = income
     .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
@@ -100,7 +103,13 @@ export const spendableToday = (
   const received = sumOf(income.filter((tx) => !expected.includes(tx)));
   const next = expected[0];
   if (!next || received <= 0) {
-    return { perDay: plan, spentToday, left: plan - spentToday, waiting: null };
+    return {
+      perDay: plan,
+      spentToday,
+      left: plan - spentToday,
+      waiting: null,
+      basis: fromMonth,
+    };
   }
 
   const payday = startOfDay(new Date(next.date));
@@ -136,6 +145,18 @@ export const spendableToday = (
     perDay,
     spentToday,
     left: perDay - spentToday,
+    // Held to what is in hand when that is the lower of the two.
+    basis:
+      limit < plan
+        ? {
+            kind: "hand" as const,
+            pool: inHand,
+            days,
+            received: toCents(received),
+            paidBefore: toCents(paid - spentToday),
+            dueFirst: toCents(dueFirst),
+          }
+        : fromMonth,
     waiting: {
       // What is in hand until that payday, after bills due before it.
       inHand: Math.max(toCents(inHand - spentToday), 0),

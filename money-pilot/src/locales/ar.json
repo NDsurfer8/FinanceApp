@@ -552,7 +552,21 @@
     "expected_total": "لم يصل بعد",
     "none_left": "لم يبقَ شيء للإنفاق",
     "show_month": "عرض الشهر كاملًا",
-    "show_less": "عرض أقل"
+    "show_less": "عرض أقل",
+    "overdue": "متأخر · كان مستحقًا في {{date}}",
+    "due_today": "مستحق اليوم",
+    "due_tomorrow": "مستحق غدًا",
+    "spent_day_of": "{{day}}: {{spent}} من {{perDay}}",
+    "spent_before_today": "أُنفق قبل اليوم",
+    "left_rest": "المتبقي لباقي الشهر",
+    "days_left": "الأيام المتبقية، مع اليوم",
+    "a_day": "في اليوم",
+    "spent_today": "أُنفق اليوم",
+    "money_in_so_far": "الدخل حتى الآن",
+    "spent_and_paid": "أُنفق ودُفع قبل اليوم",
+    "bills_before": "فواتير مستحقة قبل {{date}}",
+    "left_until": "المتبقي حتى {{date}}",
+    "days_until": "الأيام حتى {{date}}"
   },
   "quick": {
     "title": "إضافة سريعة",

@@ -552,7 +552,21 @@
     "expected_total": "待到账",
     "none_left": "没有可花的钱了",
     "show_month": "显示整个月",
-    "show_less": "收起"
+    "show_less": "收起",
+    "overdue": "已逾期 · 应于{{date}}支付",
+    "due_today": "今天到期",
+    "due_tomorrow": "明天到期",
+    "spent_day_of": "{{day}}：{{spent}} / {{perDay}}",
+    "spent_before_today": "今天之前已花",
+    "left_rest": "本月剩余可用",
+    "days_left": "剩余天数（含今天）",
+    "a_day": "每天",
+    "spent_today": "今天已花",
+    "money_in_so_far": "目前已到账收入",
+    "spent_and_paid": "今天之前已花和已付",
+    "bills_before": "{{date}}前到期的账单",
+    "left_until": "{{date}}前剩余",
+    "days_until": "距{{date}}的天数"
   },
   "quick": {
     "title": "快速添加",

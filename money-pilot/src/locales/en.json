@@ -552,7 +552,21 @@
     "expected_total": "Still to come",
     "none_left": "Nothing left to spend",
     "show_month": "Show the whole month",
-    "show_less": "Show less"
+    "show_less": "Show less",
+    "overdue": "Overdue · was due {{date}}",
+    "due_today": "Due today",
+    "due_tomorrow": "Due tomorrow",
+    "spent_day_of": "{{day}}: {{spent}} of {{perDay}}",
+    "spent_before_today": "Spent before today",
+    "left_rest": "Left for the rest of the month",
+    "days_left": "Days left, counting today",
+    "a_day": "A day",
+    "spent_today": "Spent today",
+    "money_in_so_far": "Money in so far",
+    "spent_and_paid": "Spent and paid before today",
+    "bills_before": "Bills due before {{date}}",
+    "left_until": "Left until {{date}}",
+    "days_until": "Days until {{date}}"
   },
   "quick": {
     "title": "Quick add",

@@ -552,7 +552,21 @@
     "expected_total": "Noch erwartet",
     "none_left": "Nichts mehr zum Ausgeben",
     "show_month": "Ganzen Monat zeigen",
-    "show_less": "Weniger zeigen"
+    "show_less": "Weniger zeigen",
+    "overdue": "Überfällig · war fällig am {{date}}",
+    "due_today": "Heute fällig",
+    "due_tomorrow": "Morgen fällig",
+    "spent_day_of": "{{day}}: {{spent}} von {{perDay}}",
+    "spent_before_today": "Vor heute ausgegeben",
+    "left_rest": "Übrig für den Rest des Monats",
+    "days_left": "Verbleibende Tage, heute mitgezählt",
+    "a_day": "Pro Tag",
+    "spent_today": "Heute ausgegeben",
+    "money_in_so_far": "Bisher eingegangen",
+    "spent_and_paid": "Vor heute ausgegeben und bezahlt",
+    "bills_before": "Rechnungen fällig vor dem {{date}}",
+    "left_until": "Übrig bis {{date}}",
+    "days_until": "Tage bis {{date}}"
   },
   "quick": {
     "title": "Schnell hinzufügen",

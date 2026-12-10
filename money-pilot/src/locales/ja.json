@@ -552,7 +552,21 @@
     "expected_total": "これから入る分",
     "none_left": "使えるお金はありません",
     "show_month": "今月をすべて表示",
-    "show_less": "たたむ"
+    "show_less": "たたむ",
+    "overdue": "期限切れ · {{date}}が期限",
+    "due_today": "今日が期限",
+    "due_tomorrow": "明日が期限",
+    "spent_day_of": "{{day}}：{{spent}} / {{perDay}}",
+    "spent_before_today": "昨日までの支出",
+    "left_rest": "月末までの残り",
+    "days_left": "残り日数（今日を含む）",
+    "a_day": "1日あたり",
+    "spent_today": "今日の支出",
+    "money_in_so_far": "これまでの収入",
+    "spent_and_paid": "昨日までの支出と支払い",
+    "bills_before": "{{date}}までの請求",
+    "left_until": "{{date}}までの残り",
+    "days_until": "{{date}}までの日数"
   },
   "quick": {
     "title": "クイック追加",

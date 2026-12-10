@@ -552,7 +552,21 @@
     "expected_total": "À venir",
     "none_left": "Plus rien à dépenser",
     "show_month": "Voir tout le mois",
-    "show_less": "Voir moins"
+    "show_less": "Voir moins",
+    "overdue": "En retard · dû le {{date}}",
+    "due_today": "À payer aujourd'hui",
+    "due_tomorrow": "À payer demain",
+    "spent_day_of": "{{day}} : {{spent}} sur {{perDay}}",
+    "spent_before_today": "Dépensé avant aujourd'hui",
+    "left_rest": "Reste pour la fin du mois",
+    "days_left": "Jours restants, aujourd'hui compris",
+    "a_day": "Par jour",
+    "spent_today": "Dépensé aujourd'hui",
+    "money_in_so_far": "Revenus reçus jusqu'ici",
+    "spent_and_paid": "Dépensé et payé avant aujourd'hui",
+    "bills_before": "Factures dues avant le {{date}}",
+    "left_until": "Reste jusqu'au {{date}}",
+    "days_until": "Jours jusqu'au {{date}}"
   },
   "quick": {
     "title": "Ajout rapide",

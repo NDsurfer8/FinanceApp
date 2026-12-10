@@ -17,6 +17,8 @@ import { categoryVisual } from "../utils/categories";
 interface TransactionRowProps {
   transaction: any;
   subtitle?: string;
+  /** For a subtitle that needs attention, such as an overdue bill. */
+  subtitleColor?: string;
   onPress?: () => void;
   /** When set, the row can be swiped left to reveal Delete. */
   onDelete?: () => void;
@@ -29,6 +31,7 @@ interface TransactionRowProps {
 export const TransactionRow: React.FC<TransactionRowProps> = ({
   transaction,
   subtitle,
+  subtitleColor,
   onPress,
   onDelete,
   isLast,
@@ -102,7 +105,11 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
             {!!note && (
               <Text
                 numberOfLines={1}
-                style={[styles.subtitle, { color: colors.textSecondary }]}
+                style={[
+                  styles.subtitle,
+                  { color: subtitleColor || colors.textSecondary },
+                  !!subtitleColor && { fontWeight: "600" },
+                ]}
               >
                 {note}
               </Text>

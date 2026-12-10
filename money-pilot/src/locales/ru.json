@@ -552,7 +552,21 @@
     "expected_total": "Ещё ожидается",
     "none_left": "Тратить больше нечего",
     "show_month": "Показать весь месяц",
-    "show_less": "Свернуть"
+    "show_less": "Свернуть",
+    "overdue": "Просрочено · срок был {{date}}",
+    "due_today": "Срок сегодня",
+    "due_tomorrow": "Срок завтра",
+    "spent_day_of": "{{day}}: {{spent}} из {{perDay}}",
+    "spent_before_today": "Потрачено до сегодня",
+    "left_rest": "Осталось до конца месяца",
+    "days_left": "Осталось дней, включая сегодня",
+    "a_day": "В день",
+    "spent_today": "Потрачено сегодня",
+    "money_in_so_far": "Получено на сегодня",
+    "spent_and_paid": "Потрачено и оплачено до сегодня",
+    "bills_before": "Счета со сроком до {{date}}",
+    "left_until": "Осталось до {{date}}",
+    "days_until": "Дней до {{date}}"
   },
   "quick": {
     "title": "Быстрое добавление",

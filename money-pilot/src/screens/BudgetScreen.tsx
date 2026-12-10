@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,6 +26,7 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { Card, GlassFill, glassClear } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
+import { tapFeedback } from "../utils/feedback";
 
 interface BudgetScreenProps {
   navigation: any;
@@ -47,6 +49,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const savings = useCarryInto(selectedMonth);
   const { setCarryStart } = useCarryOverSetting();
   const { goal } = useSavingsGoal();
+  // How the number was reached, folded away until the card is tapped.
+  const [why, setWhy] = useState(false);
+  // A day of the week strip that was tapped, to read its figures.
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
+  // Paid bills are folded into one row, so the list shrinks as they are paid.
+  const [showPaid, setShowPaid] = useState(false);
 
   const resetSavings = () =>
     Alert.alert(
@@ -181,22 +189,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Repeating expenses are the month's bills: set aside before anything else.
-  // Unpaid ones come first; within each group the largest is on top.
+  // Unpaid ones come first, the next one due on top.
   const bills = expenses
     .filter((tx) => tx.recurringTransactionId)
     .sort(
       (a, b) =>
         Number(isPaid(a)) - Number(isPaid(b)) ||
-        (Number(b.amount) || 0) - (Number(a.amount) || 0) ||
-        (a.date || 0) - (b.date || 0)
+        (a.date || 0) - (b.date || 0) ||
+        (Number(b.amount) || 0) - (Number(a.amount) || 0)
     );
-  const paidCount = bills.filter(isPaid).length;
+  const unpaidBills = bills.filter((tx) => !isPaid(tx));
+  const paidBills = bills.filter(isPaid);
+  const paidCount = paidBills.length;
+  const paidTotal = paidBills.reduce(
+    (total, tx) => total + (Number(tx.amount) || 0),
+    0
+  );
   const allPaid = bills.length > 0 && paidCount === bills.length;
   // Once paid, a bill counts as spent; until then it is money set aside.
   const unpaidTotal = bills
     .filter((tx) => !isPaid(tx))
     .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
-  const shownBills = bills;
   const billsTotal = bills.reduce(
     (total, tx) => total + (Number(tx.amount) || 0),
     0
@@ -283,6 +296,100 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
 
+  // When an unpaid bill is due, in the words that matter: today, tomorrow,
+  // or already past. Further off, the date is enough.
+  const billDue = (tx: any): { text: string; color?: string } => {
+    const date = new Date(tx.date).toLocaleDateString(i18n.language, {
+      month: "short",
+      day: "numeric",
+    });
+    if (tx.autoPay) return { text: t("home.autopay_on", { date }) };
+    if (!isThisMonth) return { text: t("home.due", { date }) };
+    const startOf = (value: Date) =>
+      new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    const days = Math.round(
+      (startOf(new Date(tx.date)) - startOf(new Date())) / 86400000
+    );
+    if (days < 0) return { text: t("home.overdue", { date }), color: colors.warning };
+    if (days === 0) return { text: t("home.due_today"), color: colors.warning };
+    if (days === 1) return { text: t("home.due_tomorrow") };
+    return { text: t("home.due", { date }) };
+  };
+
+  // The sum behind today's number, line by line. It follows whichever of
+  // the two limits is in force: the month's plan, or what is in hand until
+  // the next payday.
+  const minus = (value: number) =>
+    toCents(value) > 0 ? `−${formatCurrency(value)}` : formatCurrency(0);
+  const whyRows: { label: string; value: string; strong?: boolean }[] = [];
+  if (today) {
+    const basis = today.basis;
+    if (basis.kind === "hand") {
+      whyRows.push(
+        { label: t("home.money_in_so_far"), value: formatCurrency(basis.received) },
+        { label: t("home.spent_and_paid"), value: minus(basis.paidBefore) },
+        {
+          label: t("home.bills_before", { date: payday }),
+          value: minus(basis.dueFirst),
+        },
+        {
+          label: t("home.left_until", { date: payday }),
+          value: formatCurrency(basis.pool),
+          strong: true,
+        },
+        { label: t("home.days_until", { date: payday }), value: String(basis.days) }
+      );
+    } else {
+      whyRows.push(
+        { label: t("home.money_in"), value: formatCurrency(totalIncome) },
+        { label: t("home.bills"), value: minus(billsTotal) }
+      );
+      if (setAside > 0) {
+        whyRows.push({ label: t("home.savings"), value: minus(setAside) });
+      }
+      whyRows.push(
+        {
+          label: t("home.spent_before_today"),
+          value: minus(totalExpenses - billsTotal - today.spentToday),
+        },
+        {
+          label: t("home.left_rest"),
+          value: formatCurrency(basis.pool),
+          strong: true,
+        },
+        { label: t("home.days_left"), value: String(basis.days) }
+      );
+    }
+    whyRows.push(
+      { label: t("home.a_day"), value: formatCurrency(today.perDay), strong: true },
+      { label: t("home.spent_today"), value: minus(today.spentToday) }
+    );
+  }
+  const picked = lastWeek.find((day) => day.key === pickedDay && !day.isToday);
+
+  const billRow = (transaction: any, index: number, isLast: boolean) => {
+    const due = isPaid(transaction) ? null : billDue(transaction);
+    return (
+      <TransactionRow
+        key={transaction.id || index}
+        transaction={transaction}
+        subtitle={
+          due
+            ? due.text
+            : isAutoPaid(transaction)
+            ? t("home.paid_auto")
+            : t("home.paid")
+        }
+        subtitleColor={due?.color}
+        paid={isPaid(transaction)}
+        onTogglePaid={() => togglePaid(transaction)}
+        isLast={isLast}
+        onDelete={() => deleteTransaction(transaction)}
+        onPress={() => editTransaction(transaction)}
+      />
+    );
+  };
+
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
       type,
@@ -332,24 +439,79 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <View style={styles.button}>
             <Text style={styles.buttonText}>{t("home.add_income")}</Text>
           </View>
+          {/* What setting up takes, so the first step is not the only one
+              in sight: money in, then bills, then what gets spent. */}
+          {isNew && (
+            <View style={styles.steps}>
+              {[t("home.money_in"), t("home.bills"), t("budget.spent")].map(
+                (label, index) => (
+                  <View key={label} style={styles.step}>
+                    <View
+                      style={[
+                        styles.stepDot,
+                        index === 0 && { backgroundColor: colors.primary },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.stepNumber,
+                          index === 0 && { color: colors.buttonText },
+                        ]}
+                      >
+                        {index + 1}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        styles.stepLabel,
+                        index === 0 && { color: colors.text },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                )
+              )}
+            </View>
+          )}
         </PressableScale>
       ) : today ? (
         <PressableScale
-          onPress={catchUp}
+          onPress={() => {
+            tapFeedback();
+            setWhy((open) => !open);
+          }}
           scaleTo={0.985}
-          accessibilityHint={t("home.catch_up_title")}
+          accessibilityState={{ expanded: why }}
           style={[styles.card, styles.todayCard]}
         >
           <View style={styles.cardTop}>
-            <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
-              {t(tight ? "home.none_left" : "home.left_to_spend")}
-            </Text>
-            <Ionicons name="pencil" size={16} color="rgba(255,255,255,0.8)" />
+            <View style={styles.captionRow}>
+              <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
+                {t(tight ? "home.none_left" : "home.left_to_spend")}
+              </Text>
+              <Ionicons
+                name={why ? "chevron-up" : "chevron-down"}
+                size={14}
+                color="rgba(255,255,255,0.8)"
+              />
+            </View>
+            {/* Tapping the card explains the number; the pencil corrects it. */}
+            <Pressable
+              onPress={catchUp}
+              hitSlop={14}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.catch_up_title")}
+              style={({ pressed }) => pressed && { opacity: 0.5 }}
+            >
+              <Ionicons name="pencil" size={16} color="rgba(255,255,255,0.8)" />
+            </Pressable>
           </View>
           {/* The two answers side by side: what is left for today, and what
               is left for the whole month. */}
           <View style={styles.figures}>
-            <View style={styles.figure}>
+            <View style={styles.figureMain}>
               {/* Nothing in hand until payday (a big purchase, say): two
                   zeros would explain nothing, so show how far short it is
                   and, beside it, what the month has once the pay arrives. */}
@@ -394,7 +556,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                     : left
                 }
                 format={formatCurrency}
-                style={[styles.figureAmount, styles.onColor]}
+                style={[styles.figureSmall, styles.onColor]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
@@ -419,14 +581,25 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               const fill =
                 allowance > 0 ? Math.min(spent / allowance, 1) : spent > 0 ? 1 : 0;
               return (
-                <View
+                <Pressable
                   key={day.key}
                   style={styles.weekDay}
-                  accessible
+                  hitSlop={{ top: 8, bottom: 8 }}
+                  onPress={() => {
+                    tapFeedback();
+                    setPickedDay(
+                      day.isToday || day.key === pickedDay ? null : day.key
+                    );
+                  }}
+                  accessibilityRole="button"
                   accessibilityLabel={`${day.label}: ${formatCurrency(spent)}`}
                 >
                   <View
-                    style={[styles.glass, day.isToday && styles.glassToday]}
+                    style={[
+                      styles.glass,
+                      (picked ? day.key === picked.key : day.isToday) &&
+                        styles.glassToday,
+                    ]}
                   >
                     <View
                       style={{
@@ -445,19 +618,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   >
                     {day.letter}
                   </Text>
-                </View>
+                </Pressable>
               );
             })}
           </View>
           {/* One line of words under it: more income on its way when there
               is some, otherwise today's spending so far. */}
           <View style={styles.monthLine}>
-            {today.waiting && <Ionicons name="time" size={15} color="#ffffff" />}
+            {today.waiting && !picked && (
+              <Ionicons name="time" size={15} color="#ffffff" />
+            )}
             <Text
               style={[styles.heroNote, styles.onColor, { flex: 1 }]}
               numberOfLines={2}
             >
-              {today.waiting
+              {picked
+                ? t("home.spent_day_of", {
+                    day: picked.label,
+                    spent: formatCurrency(picked.spent),
+                    perDay: formatCurrency(picked.allowance),
+                  })
+                : today.waiting
                 ? t("home.pay_not_counted", {
                     name: today.waiting.name,
                     amount: formatCurrency(today.waiting.amount),
@@ -472,11 +653,44 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   })}
             </Text>
           </View>
+          {why && (
+            <Animated.View entering={FadeIn.duration(180)} style={styles.why}>
+              {whyRows.map((row) => (
+                <View
+                  key={row.label}
+                  style={[styles.whyRow, row.strong && styles.whyStrong]}
+                >
+                  <Text
+                    style={[
+                      styles.whyLabel,
+                      styles.onColor,
+                      row.strong && styles.whyBold,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.whyValue,
+                      styles.onColor,
+                      row.strong && styles.whyBold,
+                    ]}
+                  >
+                    {row.value}
+                  </Text>
+                </View>
+              ))}
+            </Animated.View>
+          )}
           {beenAway && (
-            <View style={styles.nudge}>
+            <Pressable
+              onPress={catchUp}
+              style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.6 }]}
+            >
               <Text style={styles.nudgeText}>{t("home.catch_up_nudge")}</Text>
               <Ionicons name="chevron-forward" size={14} color="#ffffff" />
-            </View>
+            </Pressable>
           )}
         </PressableScale>
       ) : (
@@ -554,79 +768,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           sections appear once there is something to put in them. */}
       {!isNew && (
         <>
-      {/* Money in */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {t("home.money_in")}
-          {totalIncome > 0 && (
-            <Text style={styles.sectionTotal}>
-              {"  "}
-              {formatCurrency(receivedIncome)}
-            </Text>
-          )}
-        </Text>
-        <Pressable
-          onPress={() => addTransaction("income")}
-          hitSlop={10}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
-        >
-          <Ionicons name="add" size={18} color={colors.primary} />
-          <Text style={styles.linkText}>{t("common.add")}</Text>
-        </Pressable>
-      </View>
-      <Card style={styles.card}>
-        {income.length === 0 ? (
-          <Pressable
-            onPress={() => addTransaction("income")}
-            style={styles.empty}
-          >
-            <Text style={[styles.emptyText, { color: colors.primary }]}>
-              {t("home.add_income")}
-            </Text>
-          </Pressable>
-        ) : (
-          income.map((transaction, index) => (
-            <TransactionRow
-              key={transaction.id || index}
-              transaction={transaction}
-              subtitle={
-                expectedIncome.includes(transaction)
-                  ? t("home.expected_on", {
-                      date: new Date(transaction.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
-                  : transaction.description
-                  ? transaction.category
-                  : undefined
-              }
-              isLast={
-                index === income.length - 1 && expectedIncome.length === 0
-              }
-              onDelete={() => deleteTransaction(transaction)}
-              onPress={() => editTransaction(transaction)}
-            />
-          ))
-        )}
-        {/* The header counts only what has arrived; this is the rest. */}
-        {expectedIncome.length > 0 && (
-          <View style={styles.expected}>
-            <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
-            <Text style={styles.expectedLabel}>{t("home.expected_total")}</Text>
-            <Text style={styles.expectedAmount}>
-              +
-              {formatCurrency(
-                expectedIncome.reduce(
-                  (total, tx) => total + (Number(tx.amount) || 0),
-                  0
-                )
-              )}
-            </Text>
-          </View>
-        )}
-      </Card>
-
       {/* Bills: repeating expenses */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
@@ -661,29 +802,51 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
           </Pressable>
         ) : (
-          shownBills.map((transaction, index) => (
-            <TransactionRow
-              key={transaction.id || index}
-              transaction={transaction}
-              subtitle={
-                isPaid(transaction)
-                  ? isAutoPaid(transaction)
-                    ? t("home.paid_auto")
-                    : t("home.paid")
-                  : t(transaction.autoPay ? "home.autopay_on" : "home.due", {
-                      date: new Date(transaction.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
-              }
-              paid={isPaid(transaction)}
-              onTogglePaid={() => togglePaid(transaction)}
-              isLast={index === shownBills.length - 1}
-              onDelete={() => deleteTransaction(transaction)}
-              onPress={() => editTransaction(transaction)}
-            />
-          ))
+          <>
+            {unpaidBills.map((transaction, index) =>
+              billRow(
+                transaction,
+                index,
+                index === unpaidBills.length - 1 && paidCount === 0
+              )
+            )}
+            {paidCount > 0 && (
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setShowPaid((open) => !open);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showPaid }}
+                style={({ pressed }) => [
+                  styles.paidFold,
+                  showPaid && styles.divider,
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={colors.success}
+                />
+                <Text style={styles.expectedLabel}>
+                  {t("home.paid")} · {paidCount}
+                </Text>
+                <Text style={styles.expectedAmount}>
+                  {formatCurrency(paidTotal)}
+                </Text>
+                <Ionicons
+                  name={showPaid ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+            )}
+            {showPaid &&
+              paidBills.map((transaction, index) =>
+                billRow(transaction, index, index === paidBills.length - 1)
+              )}
+          </>
         )}
       </Card>
 
@@ -770,6 +933,79 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {formatCurrency(Math.abs(savings))}
             </Text>
           </Pressable>
+        )}
+      </Card>
+
+      {/* Money in: set once and seldom touched, so it comes last. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {t("home.money_in")}
+          {totalIncome > 0 && (
+            <Text style={styles.sectionTotal}>
+              {"  "}
+              {formatCurrency(receivedIncome)}
+            </Text>
+          )}
+        </Text>
+        <Pressable
+          onPress={() => addTransaction("income")}
+          hitSlop={10}
+          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <Text style={styles.linkText}>{t("common.add")}</Text>
+        </Pressable>
+      </View>
+      <Card style={styles.card}>
+        {income.length === 0 ? (
+          <Pressable
+            onPress={() => addTransaction("income")}
+            style={styles.empty}
+          >
+            <Text style={[styles.emptyText, { color: colors.primary }]}>
+              {t("home.add_income")}
+            </Text>
+          </Pressable>
+        ) : (
+          income.map((transaction, index) => (
+            <TransactionRow
+              key={transaction.id || index}
+              transaction={transaction}
+              subtitle={
+                expectedIncome.includes(transaction)
+                  ? t("home.expected_on", {
+                      date: new Date(transaction.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
+                  : transaction.description
+                  ? transaction.category
+                  : undefined
+              }
+              isLast={
+                index === income.length - 1 && expectedIncome.length === 0
+              }
+              onDelete={() => deleteTransaction(transaction)}
+              onPress={() => editTransaction(transaction)}
+            />
+          ))
+        )}
+        {/* The header counts only what has arrived; this is the rest. */}
+        {expectedIncome.length > 0 && (
+          <View style={styles.expected}>
+            <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+            <Text style={styles.expectedLabel}>{t("home.expected_total")}</Text>
+            <Text style={styles.expectedAmount}>
+              +
+              {formatCurrency(
+                expectedIncome.reduce(
+                  (total, tx) => total + (Number(tx.amount) || 0),
+                  0
+                )
+              )}
+            </Text>
+          </View>
         )}
       </Card>
 
@@ -1002,11 +1238,59 @@ const makeStyles = (colors: ThemeColors) =>
     },
     figures: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-end",
       marginTop: 6,
       marginBottom: 14,
     },
     figure: { flex: 1 },
+    // Today's amount is the answer; the other figure supports it.
+    figureMain: { flex: 1.5 },
+    figureSmall: {
+      fontSize: 22,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    why: {
+      marginTop: 14,
+      paddingTop: 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: "rgba(255,255,255,0.35)",
+    },
+    whyRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      paddingVertical: 5,
+    },
+    whyStrong: {
+      marginTop: 4,
+      paddingTop: 9,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: "rgba(255,255,255,0.25)",
+    },
+    whyLabel: { flex: 1, fontSize: 14, opacity: 0.9 },
+    whyValue: { fontSize: 14, fontVariant: ["tabular-nums"], opacity: 0.9 },
+    whyBold: { fontWeight: "700", opacity: 1 },
+    paidFold: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      minHeight: 52,
+    },
+    steps: { flexDirection: "row", gap: 10, marginTop: 22 },
+    step: { flex: 1, alignItems: "center", gap: 6 },
+    stepDot: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    stepNumber: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
+    stepLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
     figureDivider: {
       width: StyleSheet.hairlineWidth,
       alignSelf: "stretch",
@@ -1014,7 +1298,7 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: "rgba(255,255,255,0.45)",
     },
     figureAmount: {
-      fontSize: 30,
+      fontSize: 36,
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
