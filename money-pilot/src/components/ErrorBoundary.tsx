@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
     // For now, we'll just show an alert
     Alert.alert(
       "Report Error",
-      "Error reporting feature coming soon. For now, please contact support at support@vectorfi.ai",
+      "Error reporting feature coming soon. For now, please contact support at support@budgetgeek.ai",
       [{ text: "OK" }]
     );
   };
@@ -114,7 +114,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </View>
 
             <Text style={styles.contactText}>
-              Need help? Contact us at support@vectorfi.ai
+              Need help? Contact us at support@budgetgeek.ai
             </Text>
           </View>
         </View>

@@ -72,7 +72,7 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({ navigation }) => {
         : "";
 
       const emailContent = {
-        recipients: ["support@vectorfi.ai"],
+        recipients: ["support@budgetgeek.ai"],
         subject: t("about.email_subject"),
         body: `${t("about.email_greeting")}
 
@@ -111,7 +111,7 @@ ${user?.displayName || t("about.email_user")}`,
   };
 
   const openWebsite = () => {
-    Linking.openURL("https://vectorfi.ai/");
+    Linking.openURL("https://budgetgeek.ai/");
   };
 
   // const openGitHub = () => {
@@ -139,10 +139,10 @@ ${user?.displayName || t("about.email_user")}`,
         message: `${t("about.share_message")}
 
 ${t("about.share_download")}:
-https://vectorfi.ai/
+https://budgetgeek.ai/
 
 #BudgetGeek #Finance #Budgeting #Investing`,
-        url: "https://vectorfi.ai/",
+        url: "https://budgetgeek.ai/",
       };
 
       // Share the app using React Native's Share API
@@ -163,7 +163,7 @@ https://vectorfi.ai/
       // Fallback to a simpler share if the main one fails
       try {
         const simpleShare = {
-          message: `${t("about.share_simple")} https://vectorfi.ai/`,
+          message: `${t("about.share_simple")} https://budgetgeek.ai/`,
         };
         await Share.share(simpleShare);
       } catch (fallbackError) {

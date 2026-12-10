@@ -223,7 +223,7 @@
     "request_feature": "请求功能",
     "contact_information": "联系信息",
     "business_hours": "周一至周五 上午9点-下午6点 EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "需要紧急帮助？",
     "emergency_description": "如有紧急问题或账户问题，请立即联系我们。",
     "contact_support_now": "立即联系支持"
@@ -434,7 +434,7 @@
     "email_user": "Budget Geek用户",
     "share_error": "无法分享应用。请稍后重试。",
     "sharing_unavailable": "分享不可用",
-    "sharing_unavailable_message": "此设备上分享不可用。您可以手动复制链接：https://vectorfi.ai/",
+    "sharing_unavailable_message": "此设备上分享不可用。您可以手动复制链接：https://budgetgeek.ai/",
     "share_title": "Budget Geek - 掌控您的财务",
     "share_message": "试试 Budget Geek——记录支出、控制预算的简单应用！",
     "share_download": "立即下载，开始您的财务之旅",

@@ -147,7 +147,7 @@
     "request_feature": "Request a Feature",
     "contact_information": "Contact Information",
     "business_hours": "Mon-Fri 9 AM - 6 PM EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "Need Immediate Help?",
     "emergency_description": "For urgent issues or account problems, contact us immediately.",
     "contact_support_now": "Contact Support Now"
@@ -452,7 +452,7 @@
     "email_user": "Budget Geek User",
     "share_error": "Unable to share the app. Please try again later.",
     "sharing_unavailable": "Sharing Unavailable",
-    "sharing_unavailable_message": "Sharing is not available on this device. You can copy the link manually: https://vectorfi.ai/",
+    "sharing_unavailable_message": "Sharing is not available on this device. You can copy the link manually: https://budgetgeek.ai/",
     "share_title": "Budget Geek - Take Control of Your Finances",
     "share_message": "Check out Budget Geek - the simple app for tracking expenses and staying on budget!",
     "share_download": "Download now and start your financial journey",

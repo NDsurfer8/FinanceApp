@@ -223,7 +223,7 @@
     "request_feature": "機能をリクエスト",
     "contact_information": "連絡先情報",
     "business_hours": "月-金 9:00-18:00 EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "緊急のサポートが必要ですか？",
     "emergency_description": "緊急の問題やアカウントの問題については、すぐにお問い合わせください。",
     "contact_support_now": "今すぐサポートに連絡"
@@ -434,7 +434,7 @@
     "email_user": "Budget Geekユーザー",
     "share_error": "アプリを共有できません。後でもう一度お試しください。",
     "sharing_unavailable": "共有が利用できません",
-    "sharing_unavailable_message": "このデバイスでは共有が利用できません。手動でリンクをコピーできます：https://vectorfi.ai/",
+    "sharing_unavailable_message": "このデバイスでは共有が利用できません。手動でリンクをコピーできます：https://budgetgeek.ai/",
     "share_title": "Budget Geek - あなたの金融をコントロール",
     "share_message": "Budget Geek を試してみて。支出を記録して予算を守るシンプルなアプリです！",
     "share_download": "今すぐダウンロードして金融の旅を始めましょう",

@@ -109,7 +109,7 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
         : "";
 
       const emailContent = {
-        recipients: ["support@vectorfi.ai"],
+        recipients: ["support@budgetgeek.ai"],
         subject: "Budget Geek Support Request",
         body: `Hello Budget Geek Support Team,
 
@@ -171,11 +171,11 @@ ${user?.displayName || "Budget Geek User"}`,
   };
 
   const openUserGuide = () => {
-    Linking.openURL("https://vectorfi.ai/");
+    Linking.openURL("https://budgetgeek.ai/");
   };
 
   const openVideoTutorials = () => {
-    Linking.openURL("https://vectorfi.ai/");
+    Linking.openURL("https://budgetgeek.ai/");
   };
 
   const reportBug = async () => {
@@ -198,7 +198,7 @@ ${user?.displayName || "Budget Geek User"}`,
         : "";
 
       const emailContent = {
-        recipients: ["support@vectorfi.ai"],
+        recipients: ["support@budgetgeek.ai"],
         subject: "Budget Geek Bug Report",
         body: `Hello Budget Geek Team,
 
@@ -269,7 +269,7 @@ ${user?.displayName || "Budget Geek User"}`,
         : "";
 
       const emailContent = {
-        recipients: ["support@vectorfi.ai"],
+        recipients: ["support@budgetgeek.ai"],
         subject: "Budget Geek Feature Request",
         body: `Hello Budget Geek Team,
 
@@ -632,7 +632,7 @@ ${user?.displayName || "Budget Geek User"}`,
               <Text
                 style={[styles.contactText, { color: colors.textSecondary }]}
               >
-                support@vectorfi.ai
+                support@budgetgeek.ai
               </Text>
             </View>
             <View style={styles.contactItem}>
