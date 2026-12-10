@@ -50,7 +50,7 @@
     "app_tagline": "財務をコントロールしましょう",
     "by_continuing": "続行することで、以下に同意したことになります",
     "creating_account": "アカウント作成中...",
-    "join_vectorfi": "Betr Budgetに参加して財務の追跡を開始しましょう"
+    "join_vectorfi": "Budget Geekに参加して財務の追跡を開始しましょう"
   },
   "navigation": {
     "budget": "予算",
@@ -389,11 +389,11 @@
   },
   "about": {
     "title": "について",
-    "subtitle": "Betr Budgetについて詳しく学ぶ",
+    "subtitle": "Budget Geekについて詳しく学ぶ",
     "app_tagline": "あなたの金融の未来をコントロール",
     "version": "バージョン",
-    "about_vectorfi": "Betr Budgetについて",
-    "description_1": "Betr Budget はシンプルな予算アプリです。収入を追加し、支出を記録して、あといくら使えるかをいつでも確認できます。",
+    "about_vectorfi": "Budget Geekについて",
+    "description_1": "Budget Geek はシンプルな予算アプリです。収入を追加し、支出を記録して、あといくら使えるかをいつでも確認できます。",
     "description_2": "現代の技術とセキュリティを念頭に構築され、強力なツールを提供しながら金融データのプライバシーを優先し、金融の夢を実現します。",
     "key_features": "主要機能",
     "feature_expense_tracking": "支出・収入追跡",
@@ -409,19 +409,19 @@
     "privacy_policy": "プライバシーポリシー",
     "terms_of_service": "利用規約",
     "developer": "開発者",
-    "developer_name": "Betr Budgetチーム",
+    "developer_name": "Budget Geekチーム",
     "developer_description": "React NativeとExpoを使用して❤️で構築",
     "developer_tech": "React Native • Expo • TypeScript • Firebase",
-    "copyright": "© {{year}} Betr Budget 全著作権所有。",
+    "copyright": "© {{year}} Budget Geek 全著作権所有。",
     "copyright_message": "金融エンパワーメントへの情熱で作られました。",
     "email_not_available": "メールが利用できません",
     "email_not_available_message": "このデバイスにメールアプリが設定されていません。デバイス設定でメールアカウントを設定してください。",
     "email_sent": "メール送信済み",
     "email_sent_message": "お問い合わせいただき、ありがとうございます。できるだけ早くお返事いたします。",
     "email_composer_error": "メールコンポーザーを開けません。もう一度お試しいただくか、他の方法でお問い合わせください。",
-    "email_subject": "Betr Budgetサポートリクエスト",
-    "email_greeting": "Betr Budgetサポートチームの皆様、",
-    "email_body": "Betr Budgetアプリでヘルプが必要です。私の問題についてサポートをお願いします。",
+    "email_subject": "Budget Geekサポートリクエスト",
+    "email_greeting": "Budget Geekサポートチームの皆様、",
+    "email_body": "Budget Geekアプリでヘルプが必要です。私の問題についてサポートをお願いします。",
     "email_issue_description": "問題の説明",
     "email_issue_placeholder": "ここに問題を説明してください",
     "email_device_info": "デバイス情報",
@@ -430,23 +430,23 @@
     "email_device": "デバイス",
     "email_thanks": "ご協力ありがとうございます！",
     "email_best_regards": "よろしくお願いします",
-    "email_user": "Betr Budgetユーザー",
+    "email_user": "Budget Geekユーザー",
     "share_error": "アプリを共有できません。後でもう一度お試しください。",
     "sharing_unavailable": "共有が利用できません",
     "sharing_unavailable_message": "このデバイスでは共有が利用できません。手動でリンクをコピーできます：https://vectorfi.ai/",
-    "share_title": "Betr Budget - あなたの金融をコントロール",
-    "share_message": "Betr Budget を試してみて。支出を記録して予算を守るシンプルなアプリです！",
+    "share_title": "Budget Geek - あなたの金融をコントロール",
+    "share_message": "Budget Geek を試してみて。支出を記録して予算を守るシンプルなアプリです！",
     "share_download": "今すぐダウンロードして金融の旅を始めましょう",
-    "share_simple": "Betr Budgetをチェックしてください - スマート金融アプリ！",
+    "share_simple": "Budget Geekをチェックしてください - スマート金融アプリ！",
     "rating_not_available": "評価が利用できません",
     "rating_not_available_message": "アプリの評価は現在利用できません。後でもう一度お試しください。",
     "thank_you": "ありがとうございます！",
-    "thank_you_message": "Betr Budgetを評価していただき、ありがとうございます！あなたのフィードバックがアプリの改善に役立ちます。",
+    "thank_you_message": "Budget Geekを評価していただき、ありがとうございます！あなたのフィードバックがアプリの改善に役立ちます。",
     "rating_error": "アプリの評価を開けません。後でもう一度お試しください。"
   },
   "intro": {
     "slide1": {
-      "title": "Betr Budgetへようこそ",
+      "title": "Budget Geekへようこそ",
       "text": "お金の流れを確認するいちばん簡単な方法。収入を追加し、支出を記録して、残りを把握しましょう。"
     },
     "slide4": {
@@ -455,7 +455,7 @@
     },
     "slide5": {
       "title": "言うだけでOK",
-      "text": "「コーヒー 450」と入力するか、レシートを撮るだけ。あとは Betr Budget におまかせ。"
+      "text": "「コーヒー 450」と入力するか、レシートを撮るだけ。あとは Budget Geek におまかせ。"
     },
     "slide6": {
       "title": "あなたのセキュリティが最優先",
@@ -652,7 +652,7 @@
     "code_caption": "あなたの招待コード",
     "code_note": "24時間有効、1人まで。",
     "send_code": "コードを送る",
-    "invite_message": "Betr Budget で私の予算に参加してね。設定 → パートナーと共有 を開いて、このコードを入力：{{code}}",
+    "invite_message": "Budget Geek で私の予算に参加してね。設定 → パートナーと共有 を開いて、このコードを入力：{{code}}",
     "have_code": "パートナーからコードをもらいましたか？",
     "join": "参加",
     "join_title": "この予算に参加しますか？",
@@ -679,7 +679,7 @@
     "premium_note": "招待はプレミアムの機能です。パートナーは無料で参加できます。"
   },
   "widget": {
-    "app_name": "Betr Budget",
+    "app_name": "Budget Geek",
     "caption": "今日使える金額",
     "open_app": "アプリを開いて今日の金額を確認",
     "add_income": "収入を追加して始めましょう"

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Betr Budget",
+    "name": "Budget Geek",
     "slug": "money-pilot",
     "scheme": "hangloose",
     "version": "1.0.19",
@@ -14,7 +14,7 @@
       "icon": "./assets/ios/icon-1024.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSFaceIDUsageDescription": "Betr Budget uses Face ID to securely log you into your account and protect your financial information.",
+        "NSFaceIDUsageDescription": "Budget Geek uses Face ID to securely log you into your account and protect your financial information.",
         "UIDeviceFamily": [
           1
         ]
@@ -34,12 +34,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-betr-budget.png",
+          "image": "./assets/splash-budget-geek.png",
           "imageWidth": 209,
           "resizeMode": "contain",
           "backgroundColor": "#f5f1fb",
           "dark": {
-            "image": "./assets/splash-betr-budget-dark.png",
+            "image": "./assets/splash-budget-geek-dark.png",
             "backgroundColor": "#15131f"
           }
         }
@@ -48,8 +48,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Betr Budget uses your photos so you can add a receipt or choose a profile picture.",
-          "cameraPermission": "Betr Budget uses your camera so you can scan a receipt or take a profile picture."
+          "photosPermission": "Budget Geek uses your photos so you can add a receipt or choose a profile picture.",
+          "cameraPermission": "Budget Geek uses your camera so you can scan a receipt or take a profile picture."
         }
       ],
       [

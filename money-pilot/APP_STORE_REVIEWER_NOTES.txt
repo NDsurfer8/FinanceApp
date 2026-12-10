@@ -1,7 +1,7 @@
-Betr Budget – Reviewer Instructions
+Budget Geek – Reviewer Instructions
 
 What the app is
-Betr Budget is a simple personal budget. You enter your income and your bills, and it shows how much you can spend today and for the rest of the month. It has two tabs: Budget and Expenses.
+Budget Geek is a simple personal budget. You enter your income and your bills, and it shows how much you can spend today and for the rest of the month. It has two tabs: Budget and Expenses.
 
 The app no longer includes bank connections, net worth, assets and debts, goals with timelines or an AI chat assistant. Those were removed in this version.
 
@@ -58,7 +58,7 @@ Settings → Export to spreadsheet. The app makes an Excel file on the device (a
 Settings → Share with a partner. On the first account (with Premium) tap "Invite my partner" to get a code. On a second device signed in to a different account, enter the code on the same screen and tap Join. Both then see and edit the same budget. Either person can end the sharing from that screen. This is not offered without an account.
 
 11) Home-screen widget
-Long-press the home screen → + → Betr Budget, and add the small or medium widget. It shows the same "left to spend today" figure as the Budget screen. Tapping the small widget opens Quick Add. The medium widget also has two buttons: the camera button opens Quick Add on the camera to photograph a receipt, and the sparkle button opens Quick Add to type or speak an entry. Open the app once first so the widget has a figure to show.
+Long-press the home screen → + → Budget Geek, and add the small or medium widget. It shows the same "left to spend today" figure as the Budget screen. Tapping the small widget opens Quick Add. The medium widget also has two buttons: the camera button opens Quick Add on the camera to photograph a receipt, and the sparkle button opens Quick Add to type or speak an entry. Open the app once first so the widget has a figure to show.
 
 
 Quick Add and AI
@@ -98,4 +98,4 @@ Notes
 • The app is available in 10 languages and follows the device's light or dark setting by default.
 • If the test account already contains entries from earlier reviews, they can be removed with Reset all data.
 
-Thank you for reviewing Betr Budget!
+Thank you for reviewing Budget Geek!

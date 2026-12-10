@@ -145,7 +145,7 @@ export const LoadingBills: React.FC = () => {
     <View
       style={[styles.container, { backgroundColor: colors.backdrop }]}
       accessibilityRole="progressbar"
-      accessibilityLabel="Betr Budget"
+      accessibilityLabel="Budget Geek"
     >
       {DRIFTERS.map((bill, index) => (
         <Bill
@@ -164,7 +164,7 @@ export const LoadingBills: React.FC = () => {
         />
       ))}
       <View style={[styles.badge, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.name, { color: colors.text }]}>Betr Budget</Text>
+        <Text style={[styles.name, { color: colors.text }]}>Budget Geek</Text>
       </View>
     </View>
   );

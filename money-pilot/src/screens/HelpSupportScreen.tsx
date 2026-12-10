@@ -110,10 +110,10 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "Betr Budget Support Request",
-        body: `Hello Betr Budget Support Team,
+        subject: "Budget Geek Support Request",
+        body: `Hello Budget Geek Support Team,
 
-I need help with the Betr Budget app. Please provide assistance with my issue.
+I need help with the Budget Geek app. Please provide assistance with my issue.
 
 ${userInfo}
 
@@ -128,7 +128,7 @@ Device Information:
 Thank you for your help!
 
 Best regards,
-${user?.displayName || "Betr Budget User"}`,
+${user?.displayName || "Budget Geek User"}`,
         isHtml: false,
       };
 
@@ -199,10 +199,10 @@ ${user?.displayName || "Betr Budget User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "Betr Budget Bug Report",
-        body: `Hello Betr Budget Team,
+        subject: "Budget Geek Bug Report",
+        body: `Hello Budget Geek Team,
 
-I found a bug in the Betr Budget app. Here are the details:
+I found a bug in the Budget Geek app. Here are the details:
 
 ${userInfo}
 
@@ -228,7 +228,7 @@ Device Information:
 Thank you for your attention to this issue!
 
 Best regards,
-${user?.displayName || "Betr Budget User"}`,
+${user?.displayName || "Budget Geek User"}`,
         isHtml: false,
       };
 
@@ -270,10 +270,10 @@ ${user?.displayName || "Betr Budget User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "Betr Budget Feature Request",
-        body: `Hello Betr Budget Team,
+        subject: "Budget Geek Feature Request",
+        body: `Hello Budget Geek Team,
 
-I have a feature request for the Betr Budget app. Here are the details:
+I have a feature request for the Budget Geek app. Here are the details:
 
 ${userInfo}
 
@@ -297,7 +297,7 @@ Device Information:
 Thank you for considering this feature request!
 
 Best regards,
-${user?.displayName || "Betr Budget User"}`,
+${user?.displayName || "Budget Geek User"}`,
         isHtml: false,
       };
 

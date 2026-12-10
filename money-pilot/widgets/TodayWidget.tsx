@@ -35,7 +35,7 @@ export type TodayWidgetProps = {
   amount: string;
   /** The small line above it ("Left to spend today"). */
   caption: string;
-  /** A line shown instead of an amount ("Open Betr Budget to update"). */
+  /** A line shown instead of an amount ("Open Budget Geek to update"). */
   note: string;
   /** A small second line under the amount ("$1,240 · This month"). */
   detail?: string;
@@ -174,6 +174,6 @@ const TodayWidget = (
 
 export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidget, {
   amount: "",
-  caption: "Betr Budget",
+  caption: "Budget Geek",
   note: "Open the app to see today’s number",
 });

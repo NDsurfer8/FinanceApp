@@ -1,6 +1,6 @@
 {
   "name": "functions",
-  "description": "Betr Budget cloud functions",
+  "description": "Budget Geek cloud functions",
   "private": true,
   "main": "index.js",
   "engines": {

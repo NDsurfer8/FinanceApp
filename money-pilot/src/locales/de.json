@@ -50,7 +50,7 @@
     "app_tagline": "Übernehmen Sie die Kontrolle über Ihre Finanzen",
     "by_continuing": "Durch Fortfahren stimmen Sie unseren",
     "creating_account": "Konto wird erstellt...",
-    "join_vectorfi": "Treten Sie Betr Budget bei, um Ihre Finanzen zu verfolgen"
+    "join_vectorfi": "Treten Sie Budget Geek bei, um Ihre Finanzen zu verfolgen"
   },
   "navigation": {
     "budget": "Budget",
@@ -389,11 +389,11 @@
   },
   "about": {
     "title": "Über",
-    "subtitle": "Erfahren Sie mehr über Betr Budget",
+    "subtitle": "Erfahren Sie mehr über Budget Geek",
     "app_tagline": "Übernehmen Sie die Kontrolle über Ihre finanzielle Zukunft",
     "version": "Version",
-    "about_vectorfi": "Über Betr Budget",
-    "description_1": "Betr Budget ist eine einfache Budget-App: Einnahmen hinzufügen, Ausgaben erfassen und immer wissen, wie viel du noch ausgeben kannst.",
+    "about_vectorfi": "Über Budget Geek",
+    "description_1": "Budget Geek ist eine einfache Budget-App: Einnahmen hinzufügen, Ausgaben erfassen und immer wissen, wie viel du noch ausgeben kannst.",
     "description_2": "Mit moderner Technologie und Sicherheit im Blick priorisieren wir die Privatsphäre Ihrer Finanzdaten und bieten gleichzeitig leistungsstarke Tools zur Verwirklichung Ihrer finanziellen Träume.",
     "key_features": "Hauptfunktionen",
     "feature_expense_tracking": "Ausgaben- und Einkommensverfolgung",
@@ -409,19 +409,19 @@
     "privacy_policy": "Datenschutzrichtlinie",
     "terms_of_service": "Nutzungsbedingungen",
     "developer": "Entwickler",
-    "developer_name": "Betr Budget Team",
+    "developer_name": "Budget Geek Team",
     "developer_description": "Mit ❤️ mit React Native und Expo erstellt",
     "developer_tech": "React Native • Expo • TypeScript • Firebase",
-    "copyright": "© {{year}} Betr Budget Alle Rechte vorbehalten.",
+    "copyright": "© {{year}} Budget Geek Alle Rechte vorbehalten.",
     "copyright_message": "Mit Leidenschaft für finanzielle Stärkung gemacht.",
     "email_not_available": "E-Mail nicht verfügbar",
     "email_not_available_message": "Keine E-Mail-App ist auf diesem Gerät konfiguriert. Bitte richten Sie ein E-Mail-Konto in Ihren Geräteeinstellungen ein.",
     "email_sent": "E-Mail gesendet",
     "email_sent_message": "Vielen Dank für Ihre Kontaktaufnahme. Wir werden uns so schnell wie möglich bei Ihnen melden.",
     "email_composer_error": "E-Mail-Editor kann nicht geöffnet werden. Bitte versuchen Sie es erneut oder kontaktieren Sie uns auf andere Weise.",
-    "email_subject": "Betr Budget Support-Anfrage",
-    "email_greeting": "Hallo Betr Budget Support-Team,",
-    "email_body": "Ich brauche Hilfe mit der Betr Budget-App. Bitte unterstützen Sie mich bei meinem Problem.",
+    "email_subject": "Budget Geek Support-Anfrage",
+    "email_greeting": "Hallo Budget Geek Support-Team,",
+    "email_body": "Ich brauche Hilfe mit der Budget Geek-App. Bitte unterstützen Sie mich bei meinem Problem.",
     "email_issue_description": "Problembeschreibung",
     "email_issue_placeholder": "Bitte beschreiben Sie Ihr Problem hier",
     "email_device_info": "Geräteinformationen",
@@ -430,23 +430,23 @@
     "email_device": "Gerät",
     "email_thanks": "Vielen Dank für Ihre Hilfe!",
     "email_best_regards": "Mit freundlichen Grüßen",
-    "email_user": "Betr Budget Benutzer",
+    "email_user": "Budget Geek Benutzer",
     "share_error": "App kann nicht geteilt werden. Bitte versuchen Sie es später erneut.",
     "sharing_unavailable": "Teilen nicht verfügbar",
     "sharing_unavailable_message": "Teilen ist auf diesem Gerät nicht verfügbar. Sie können den Link manuell kopieren: https://vectorfi.ai/",
-    "share_title": "Betr Budget - Übernehmen Sie die Kontrolle über Ihre Finanzen",
-    "share_message": "Probier Betr Budget aus – die einfache App, um Ausgaben zu erfassen und im Budget zu bleiben!",
+    "share_title": "Budget Geek - Übernehmen Sie die Kontrolle über Ihre Finanzen",
+    "share_message": "Probier Budget Geek aus – die einfache App, um Ausgaben zu erfassen und im Budget zu bleiben!",
     "share_download": "Jetzt herunterladen und Ihre finanzielle Reise beginnen",
-    "share_simple": "Schauen Sie sich Betr Budget an - die intelligente Finanz-App!",
+    "share_simple": "Schauen Sie sich Budget Geek an - die intelligente Finanz-App!",
     "rating_not_available": "Bewertung nicht verfügbar",
     "rating_not_available_message": "App-Bewertung ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.",
     "thank_you": "Vielen Dank!",
-    "thank_you_message": "Vielen Dank, dass Sie sich die Zeit genommen haben, Betr Budget zu bewerten! Ihr Feedback hilft uns, die App zu verbessern.",
+    "thank_you_message": "Vielen Dank, dass Sie sich die Zeit genommen haben, Budget Geek zu bewerten! Ihr Feedback hilft uns, die App zu verbessern.",
     "rating_error": "App-Bewertung kann nicht geöffnet werden. Bitte versuchen Sie es später erneut."
   },
   "intro": {
     "slide1": {
-      "title": "Willkommen bei Betr Budget",
+      "title": "Willkommen bei Budget Geek",
       "text": "Der einfachste Weg zu sehen, wohin dein Geld fließt. Einnahmen hinzufügen, Ausgaben erfassen und wissen, was übrig bleibt."
     },
     "slide4": {
@@ -455,7 +455,7 @@
     },
     "slide5": {
       "title": "Sag es einfach",
-      "text": "Tippe „Kaffee 4,50“ oder fotografiere einen Beleg. Betr Budget erledigt den Rest."
+      "text": "Tippe „Kaffee 4,50“ oder fotografiere einen Beleg. Budget Geek erledigt den Rest."
     },
     "slide6": {
       "title": "Ihre Sicherheit Kommt Zuerst",
@@ -652,7 +652,7 @@
     "code_caption": "Dein Einladungscode",
     "code_note": "24 Stunden gültig, für eine Person.",
     "send_code": "Code senden",
-    "invite_message": "Mach bei meinem Budget in Betr Budget mit. Öffne Einstellungen → Mit Partner teilen und gib diesen Code ein: {{code}}",
+    "invite_message": "Mach bei meinem Budget in Budget Geek mit. Öffne Einstellungen → Mit Partner teilen und gib diesen Code ein: {{code}}",
     "have_code": "Hast du einen Code von deinem Partner?",
     "join": "Beitreten",
     "join_title": "Diesem Budget beitreten?",
@@ -679,7 +679,7 @@
     "premium_note": "Einladen gehört zu Premium. Dein Partner tritt kostenlos bei."
   },
   "widget": {
-    "app_name": "Betr Budget",
+    "app_name": "Budget Geek",
     "caption": "Heute noch verfügbar",
     "open_app": "Öffne die App für den heutigen Betrag",
     "add_income": "Füge deine Einnahmen hinzu, um zu starten"

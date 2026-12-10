@@ -80,7 +80,7 @@ export const PrivacyPolicyContent: React.FC = () => {
 
     <View style={styles.section}>
       <Text style={styles.paragraph}>
-        This privacy policy applies to the Betr Budget app (hereby referred to
+        This privacy policy applies to the Budget Geek app (hereby referred to
         as "Application") for mobile devices that was created by VectorFi
         (hereby referred to as "Service Provider") as a Freemium service.
         This service is intended for use "AS IS".
@@ -361,7 +361,7 @@ export const TermsOfServiceContent: React.FC = () => {
 
     <View style={styles.section}>
       <Text style={styles.paragraph}>
-        These terms and conditions apply to the Betr Budget app (hereby
+        These terms and conditions apply to the Budget Geek app (hereby
         referred to as "Application") for mobile devices that was created by
         VectorFi (hereby referred to as "Service Provider") as a Freemium
         service.

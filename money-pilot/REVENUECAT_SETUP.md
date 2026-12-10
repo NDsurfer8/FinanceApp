@@ -1,6 +1,6 @@
 # RevenueCat Setup Guide
 
-This guide will help you set up RevenueCat for subscription management in your Betr Budget app.
+This guide will help you set up RevenueCat for subscription management in your Budget Geek app.
 
 ## 1. RevenueCat Dashboard Setup
 
@@ -8,7 +8,7 @@ This guide will help you set up RevenueCat for subscription management in your B
 
 1. Go to [RevenueCat Dashboard](https://app.revenuecat.com/)
 2. Sign up for a free account
-3. Create a new project for Betr Budget
+3. Create a new project for Budget Geek
 
 ### Get API Keys
 
