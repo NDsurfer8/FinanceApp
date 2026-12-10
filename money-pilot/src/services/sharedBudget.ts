@@ -9,6 +9,10 @@
 //   invites/{code}                    made by the owner, good for a day
 //   users/{owner}/sharedWith/{partner}  who may use the owner's budget
 //   users/{partner}/joined              which budget the partner is on
+//
+// One subscription covers the budget: a partner on a shared budget has
+// Premium while the owner does. The owner's app notes it on the partner's
+// entry (`ownerPremium`), which the partner already reads.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { get, ref, remove, serverTimestamp, set, update } from "firebase/database";
@@ -20,6 +24,9 @@ export interface JoinedBudget {
   /** Whose budget it is. */
   owner: string;
   ownerName: string;
+  /** Whether the owner's Premium covers this partner. Taken as yes until
+   * the owner's app says otherwise: inviting is itself part of Premium. */
+  ownerPremium: boolean;
 }
 
 export interface Partner {
@@ -89,7 +96,14 @@ const readLocal = async (uid: string): Promise<JoinedBudget | null> => {
   try {
     const stored = await AsyncStorage.getItem(localKey(uid));
     const value = stored ? JSON.parse(stored) : null;
-    return value?.owner ? { me: uid, owner: value.owner, ownerName: value.ownerName || "" } : null;
+    return value?.owner
+      ? {
+          me: uid,
+          owner: value.owner,
+          ownerName: value.ownerName || "",
+          ownerPremium: value.ownerPremium !== false,
+        }
+      : null;
   } catch {
     return null;
   }
@@ -107,7 +121,14 @@ const load = async (uid: string): Promise<void> => {
     const value = snapshot.val();
     // The account's record wins: joining on one phone applies on all.
     candidate = value?.owner
-      ? { me: uid, owner: value.owner, ownerName: value.ownerName || "" }
+      ? {
+          me: uid,
+          owner: value.owner,
+          ownerName: value.ownerName || "",
+          // What this phone last knew, until the owner's entry is read.
+          ownerPremium:
+            candidate?.owner === value.owner ? candidate!.ownerPremium : true,
+        }
       : null;
   } catch {
     // Offline or slow: go by what this phone remembers.
@@ -123,6 +144,8 @@ const load = async (uid: string): Promise<void> => {
         await forget(uid);
         candidate = null;
         endedByOwner = true;
+      } else {
+        candidate.ownerPremium = access.val()?.ownerPremium !== false;
       }
     } catch (error) {
       if (isDenied(error)) {
@@ -137,7 +160,11 @@ const load = async (uid: string): Promise<void> => {
   if (candidate) {
     await AsyncStorage.setItem(
       localKey(uid),
-      JSON.stringify({ owner: candidate.owner, ownerName: candidate.ownerName })
+      JSON.stringify({
+        owner: candidate.owner,
+        ownerName: candidate.ownerName,
+        ownerPremium: candidate.ownerPremium,
+      })
     ).catch(() => {});
   } else {
     await AsyncStorage.removeItem(localKey(uid)).catch(() => {});
@@ -154,12 +181,14 @@ const load = async (uid: string): Promise<void> => {
 export const loadSharedBudget = (uid: string, force = false): Promise<void> => {
   if (!force && loadedFor === uid) return Promise.resolve();
   if (loading?.uid === uid) return loading.promise;
-  const before = joined?.owner || null;
+  const stateOf = () =>
+    joined ? `${joined.owner}:${joined.ownerPremium}` : null;
+  const before = stateOf();
   const promise = load(uid)
     .catch(() => {})
     .finally(() => {
       if (loading?.promise === promise) loading = null;
-      if ((joined?.owner || null) !== before) notify();
+      if (stateOf() !== before) notify();
     });
   loading = { uid, promise };
   return promise;
@@ -220,6 +249,7 @@ export const joinBudget = async (
     me,
     owner: invite.owner,
     ownerName: String(invite.name || ""),
+    ownerPremium: true,
   };
   await update(ref(db), {
     [`users/${invite.owner}/sharedWith/${me}`]: {
@@ -273,4 +303,28 @@ export const removePartner = async (partnerUid: string): Promise<void> => {
   const me = auth.currentUser?.uid;
   if (!me) return;
   await remove(ref(db, `users/${me}/sharedWith/${partnerUid}`));
+};
+
+/**
+ * For the owner: notes on each partner's entry whether this person's
+ * Premium is active, so the partner's app knows it is covered (or no longer
+ * is). Quietly does nothing when there are no partners or it cannot be
+ * written; the partner then keeps what they last knew.
+ */
+export const publishPremium = async (isPremium: boolean): Promise<void> => {
+  const me = auth.currentUser?.uid;
+  if (!me || auth.currentUser?.isAnonymous) return;
+  try {
+    const value =
+      (await withTimeout(get(ref(db, `users/${me}/sharedWith`)))).val() || {};
+    const changes: Record<string, boolean> = {};
+    Object.keys(value).forEach((partner) => {
+      if (value[partner]?.ownerPremium !== isPremium) {
+        changes[`users/${me}/sharedWith/${partner}/ownerPremium`] = isPremium;
+      }
+    });
+    if (Object.keys(changes).length > 0) await update(ref(db), changes);
+  } catch {
+    // Offline or slow: said again next time.
+  }
 };

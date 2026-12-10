@@ -1,3 +1,4 @@
+import { joinedBudget } from "../services/sharedBudget";
 import React, { useMemo, useState, useEffect } from "react";
 import {
   Alert,
@@ -63,7 +64,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       setLoading(false);
     }
   };
-  const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
+  const { subscriptionStatus, isEligibleForIntroOffer, hasPremiumAccess } =
+    useSubscription();
   const {
     theme,
     setTheme,
@@ -171,7 +173,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
 
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const isPremium = !!subscriptionStatus?.isPremium;
+  // Their own subscription, or their partner's on a shared budget.
+  const isPremium = hasPremiumAccess();
+  const sharedBy = !subscriptionStatus?.isPremium ? joinedBudget() : null;
   const { firstName, lastName } = formatDisplayName(currentUser?.displayName);
   const isGuest = useIsGuest();
   const displayName = [firstName, lastName].filter(Boolean).join(" ");
@@ -340,7 +344,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <Text style={styles.planText}>
             {t("settings.premium_active_description")}
           </Text>
-          {isPremium ? (
+          {isPremium && sharedBy ? (
+            <Text style={styles.planMeta}>
+              {t("settings.premium_shared", {
+                name: sharedBy.ownerName || t("share.partner"),
+              })}
+            </Text>
+          ) : isPremium ? (
             subscriptionStatus?.expirationDate && (
               <Text style={styles.planMeta}>
                 {t("settings.renews")}{" "}

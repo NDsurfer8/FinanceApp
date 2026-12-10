@@ -140,7 +140,8 @@
     "logout_note": "在此设备上退出登录。数据仍保留在你的账户中。",
     "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。",
     "theme_color": "颜色",
-    "theme_glass": "玻璃"
+    "theme_glass": "玻璃",
+    "premium_shared": "共享预算期间，包含在 {{name}} 的 Premium 中。"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"
@@ -692,7 +693,7 @@
     "ended": "你的伴侣已停止共享预算，你已回到自己的预算。",
     "account_to_join": "请先创建免费账户。",
     "account_to_join_title": "加入预算",
-    "premium_note": "邀请属于高级版功能，你的伴侣可免费加入。"
+    "premium_note": "邀请属于 Premium 功能。伴侣可免费加入，并同样享有 Premium。"
   },
   "widget": {
     "app_name": "Budget Geek",

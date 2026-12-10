@@ -225,7 +225,8 @@
     "logout_note": "Sign out on this device. Your data stays in your account.",
     "reset_all_note": "Erase everything you've entered and start over. Your account stays.",
     "theme_color": "Color",
-    "theme_glass": "Glass"
+    "theme_glass": "Glass",
+    "premium_shared": "Included with {{name}}'s Premium while you share a budget."
   },
   "categories": {
     "rent": "Rent",
@@ -692,7 +693,7 @@
     "ended": "Your partner stopped sharing their budget, so you’re back on your own.",
     "account_to_join": "Create a free account first.",
     "account_to_join_title": "Join the budget",
-    "premium_note": "Inviting is part of Premium. Your partner joins free."
+    "premium_note": "Inviting is part of Premium. Your partner joins free and gets Premium too."
   },
   "widget": {
     "app_name": "Budget Geek",

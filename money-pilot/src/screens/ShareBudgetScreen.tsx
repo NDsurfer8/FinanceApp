@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -135,13 +136,22 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
     ]);
   };
 
+  // The join carries on once the account exists AND this screen is back in
+  // front. Not sooner: the account appears while the sign-up sheet is still
+  // up, and a question put on top of a sheet that is about to close stops
+  // iOS from closing it (the sheet stayed, the question vanished, and the
+  // join never happened).
+  const inFront = useIsFocused();
   useEffect(() => {
-    if (!isGuest && joinAfterAccount) {
+    if (isGuest || !joinAfterAccount || !inFront) return;
+    // A moment more, so the sheet has finished going away.
+    const timer = setTimeout(() => {
       setJoinAfterAccount(false);
       join();
-    }
+    }, 450);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGuest, joinAfterAccount]);
+  }, [isGuest, joinAfterAccount, inFront]);
 
   const leave = () =>
     Alert.alert(t("share.leave_title"), t("share.leave_message"), [

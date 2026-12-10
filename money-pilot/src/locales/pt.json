@@ -140,7 +140,8 @@
     "logout_note": "Sair neste dispositivo. Seus dados ficam na sua conta.",
     "reset_all_note": "Apague tudo o que você inseriu e comece de novo. Sua conta permanece.",
     "theme_color": "Cor",
-    "theme_glass": "Vidro"
+    "theme_glass": "Vidro",
+    "premium_shared": "Incluído no Premium de {{name}} enquanto vocês compartilham um orçamento."
   },
   "errors": {
     "server_error": "Erro do servidor. Tente novamente mais tarde."
@@ -692,7 +693,7 @@
     "ended": "Seu parceiro(a) parou de compartilhar o orçamento, então você voltou ao seu.",
     "account_to_join": "Primeiro crie uma conta grátis.",
     "account_to_join_title": "Entrar no orçamento",
-    "premium_note": "Convidar faz parte do Premium. Seu parceiro(a) entra grátis."
+    "premium_note": "Convidar faz parte do Premium. Seu parceiro entra grátis e também tem Premium."
   },
   "widget": {
     "app_name": "Budget Geek",

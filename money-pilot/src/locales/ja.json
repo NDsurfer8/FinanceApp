@@ -140,7 +140,8 @@
     "logout_note": "この端末からログアウトします。データはアカウントに残ります。",
     "reset_all_note": "入力した内容をすべて消去してやり直します。アカウントは残ります。",
     "theme_color": "カラー",
-    "theme_glass": "ガラス"
+    "theme_glass": "ガラス",
+    "premium_shared": "予算を共有している間は、{{name}} さんの Premium に含まれます。"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"
@@ -692,7 +693,7 @@
     "ended": "パートナーが共有をやめたため、自分の予算に戻りました。",
     "account_to_join": "まず無料アカウントを作成してください。",
     "account_to_join_title": "予算に参加",
-    "premium_note": "招待はプレミアムの機能です。パートナーは無料で参加できます。"
+    "premium_note": "招待は Premium の機能です。パートナーは無料で参加でき、Premium も使えます。"
   },
   "widget": {
     "app_name": "Budget Geek",

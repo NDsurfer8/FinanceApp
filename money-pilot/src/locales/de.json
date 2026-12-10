@@ -140,7 +140,8 @@
     "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
     "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt.",
     "theme_color": "Farbe",
-    "theme_glass": "Glas"
+    "theme_glass": "Glas",
+    "premium_shared": "In {{name}}s Premium enthalten, solange ihr ein Budget teilt."
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."
@@ -692,7 +693,7 @@
     "ended": "Dein Partner teilt sein Budget nicht mehr, du bist wieder in deinem eigenen.",
     "account_to_join": "Erstelle zuerst ein kostenloses Konto.",
     "account_to_join_title": "Budget beitreten",
-    "premium_note": "Einladen gehört zu Premium. Dein Partner tritt kostenlos bei."
+    "premium_note": "Einladen gehört zu Premium. Dein Partner tritt kostenlos bei und hat ebenfalls Premium."
   },
   "widget": {
     "app_name": "Budget Geek",
