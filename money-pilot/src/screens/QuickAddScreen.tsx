@@ -504,7 +504,8 @@ const QuickAddForm: React.FC<
           monthNow.expenses,
           left,
           now,
-          monthNow.usedBefore
+          monthNow.usedBefore,
+          setAside
         )
       : null;
     const values = {

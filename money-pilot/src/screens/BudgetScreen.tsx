@@ -125,7 +125,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     const thisMonth = now.getFullYear() * 12 + now.getMonth();
     const months = new Map<
       number,
-      { income: any[]; expenses: any[]; left: number; usedBefore: boolean }
+      {
+        income: any[];
+        expenses: any[];
+        left: number;
+        keptBack: number;
+        usedBefore: boolean;
+      }
     >();
     const monthOf = (year: number, monthIndex: number) => {
       const key = year * 12 + monthIndex;
@@ -143,6 +149,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           income: summary.income,
           expenses: summary.expenses,
           usedBefore: summary.usedBefore,
+          keptBack,
           left: toCents(
             summary.totalIncome - summary.totalExpenses - keptBack
           ),
@@ -164,7 +171,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         info.expenses,
         info.left,
         day,
-        info.usedBefore
+        info.usedBefore,
+        info.keptBack
       );
       return {
         key: day.getTime(),
@@ -243,9 +251,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     if (!isCurrentMonth || totalIncome <= 0) return null;
 
     // Income that has not arrived yet is held back: see spendableToday.
-    return spendableToday(income, expenses, left, now, month.usedBefore);
+    return spendableToday(income, expenses, left, now, month.usedBefore, setAside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore]);
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore, setAside]);
 
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
@@ -361,6 +369,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       row(t("home.spent_and_paid"), minus(basis.paidBefore));
       row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
       correction(basis.correction);
+      if (basis.saving > 0) row(t("home.savings"), minus(basis.saving));
       row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
       row(t("home.spent_today"), minus(today.spentToday));
       row(
@@ -390,6 +399,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         row(t("home.spent_and_paid"), minus(basis.paidBefore));
         row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
         correction(basis.correction);
+        if (basis.saving > 0) row(t("home.savings"), minus(basis.saving));
         row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
         row(t("home.days_until", { date: payday }), String(basis.days));
       } else {
@@ -424,6 +434,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         minus(waiting.dueByThen)
       );
       correction(waiting.correction);
+      if (waiting.savingAfter > 0) {
+        row(t("home.savings"), minus(waiting.savingAfter));
+      }
       row(
         t("home.after_date", { date: payday }),
         formatCurrency(waiting.afterPay),
@@ -435,6 +448,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       row(t("home.spent_paid"), minus(waiting.paid));
       row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
       correction(waiting.correction);
+      if (waiting.saving > 0) row(t("home.savings"), minus(waiting.saving));
       row(
         t("home.until_date", { date: payday }),
         formatCurrency(waiting.inHand),

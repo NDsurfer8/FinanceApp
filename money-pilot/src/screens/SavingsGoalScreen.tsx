@@ -9,7 +9,7 @@ import { SavingsJar } from "../components/ui/SavingsJar";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { summarizeMonth } from "../hooks/useMonthData";
-import { spentTodayOf } from "../services/monthSummary";
+import { monthFigures } from "../services/monthSummary";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -36,33 +36,32 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
-  const { income, left, spentToday, daysLeft } = useMemo(() => {
+  const { income, left } = useMemo(() => {
     const now = new Date();
-    const { totalIncome, totalExpenses, income, expenses } = summarizeMonth(
+    const { totalIncome, totalExpenses } = summarizeMonth(
       transactions,
       recurringTransactions,
       now.getFullYear(),
       now.getMonth()
     );
-    const daysInMonth = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0
-    ).getDate();
-    // Today's everyday spending is part of today's amount on the Budget
-    // card, so it is added back for the preview to show the same figure.
-    const spentToday = spentTodayOf(income, expenses, now);
-    return {
-      income: totalIncome,
-      left: totalIncome - totalExpenses,
-      spentToday,
-      daysLeft: daysInMonth - now.getDate() + 1,
-    };
+    return { income: totalIncome, left: totalIncome - totalExpenses };
   }, [transactions, recurringTransactions]);
 
   const value = parseFloat(amount) || 0;
   const canSave = value !== goal;
   const afterSaving = left - value;
+  // Today's amount with this saving, worked out exactly as the Budget card
+  // does, so the preview and the card show the same figure.
+  const perDay = useMemo(() => {
+    if (value <= 0 || afterSaving < 0) return 0;
+    const { today } = monthFigures(
+      transactions,
+      recurringTransactions,
+      value,
+      new Date()
+    );
+    return today ? today.perDay : 0;
+  }, [transactions, recurringTransactions, value, afterSaving]);
 
   const save = (next: number) => {
     setGoal(next);
@@ -179,7 +178,7 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
           {afterSaving < 0
             ? t("home.save_too_much", { left: formatCurrency(Math.max(left, 0)) })
             : t("home.save_preview", {
-                perDay: formatCurrency((afterSaving + spentToday) / daysLeft),
+                perDay: formatCurrency(perDay),
               })}
         </Text>
       )}

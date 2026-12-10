@@ -323,6 +323,12 @@ const rolling = (options: {
  * of the two is used, so the plan is never exceeded and a bill due before
  * payday is never left short. `waiting` describes that next payday.
  *
+ * The monthly saving (`saving`, already taken off `left`) is shared out
+ * between the month's paychecks by size: pay received so far keeps back its
+ * part of the saving from what is in hand, and the rest is planned from the
+ * pay still to come. So setting a saving lowers today's amount at once,
+ * whether the month is paid once or every two weeks.
+ *
  * Income counts as received once it is saved (ticked or entered), or once
  * its day has come. Returns null when the month has nothing left to give.
  */
@@ -332,7 +338,9 @@ export const spendableToday = (
   left: number,
   now: Date,
   /** The budget was already in use before this month (see summarizeMonth). */
-  usedBefore = false
+  usedBefore = false,
+  /** The monthly saving included in `left`. */
+  saving = 0
 ) => {
   const today = startOfDay(now);
   const tomorrow = startOfDay(
@@ -372,8 +380,21 @@ export const spendableToday = (
   }
 
   const { next, received, paid, dueFirst, arriving, dueByThen, days } = cash;
+  // The part of the saving each paycheck keeps back, by its share of the
+  // month's pay: what has come in so far, and what will have once the next
+  // pay arrives. All of it, when no pay is known yet.
+  const toCome = sumOf(
+    income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
+  );
+  const monthPay = received + toCome;
+  const savingShare = (paidIn: number) =>
+    saving > 0 && monthPay > 0
+      ? toCents(saving * Math.min(paidIn / monthPay, 1))
+      : 0;
+  const savingNow = savingShare(Math.max(received, 0));
+  const savingAfter = savingShare(Math.max(received + arriving, 0));
   // As it stood this morning: today's spending is taken off further down.
-  const inHand = toCents(cash.untilPayday + spentToday);
+  const inHand = toCents(cash.untilPayday + spentToday - savingNow);
   // The money in hand is counted over the same days as the month's, up
   // to the day before payday. (It used to restart whenever any income
   // came in, so a small refund wiped out what had been carried over.)
@@ -391,7 +412,7 @@ export const spendableToday = (
 
   // What will be in hand once that pay arrives. Never more than the
   // month's plan.
-  const afterPayInHand = cash.afterPayday;
+  const afterPayInHand = toCents(cash.afterPayday - savingAfter);
   const afterPay = Math.max(toCents(Math.min(afterPayInHand, left)), 0);
   return {
     perDay,
@@ -410,6 +431,7 @@ export const spendableToday = (
             paidBefore: toCents(paid - spentToday),
             dueFirst: toCents(dueFirst),
             correction: cash.correction,
+            saving: savingNow,
           }
         : fromMonth,
     waiting: {
@@ -425,6 +447,9 @@ export const spendableToday = (
       arriving: toCents(arriving),
       dueByThen: toCents(dueByThen),
       correction: cash.correction,
+      // The saving kept back from pay so far, and once the next pay is in.
+      saving: savingNow,
+      savingAfter,
       // The month's plan is the lower limit on what is left after that pay.
       afterPayCapped: afterPayInHand > left,
       // The payday after that one, when there is one.
@@ -481,7 +506,8 @@ export const monthFigures = (
       month.expenses,
       left,
       now,
-      month.usedBefore
+      month.usedBefore,
+      saving
     ),
   };
 };
@@ -498,7 +524,9 @@ export const readingOn = (
   expenses: any[],
   left: number,
   day: Date,
-  usedBefore = false
+  usedBefore = false,
+  /** The monthly saving included in `left`. */
+  saving = 0
 ) => {
   const dayStart = startOfDay(day);
   const next = startOfDay(
@@ -520,7 +548,8 @@ export const readingOn = (
     expenses.filter((tx) => !laterCorrection(tx) && !laterSpending(tx)),
     leftThen,
     new Date(next - 1),
-    usedBefore
+    usedBefore,
+    saving
   );
   const spentThatDay = sumOf(
     expenses.filter((tx) => everyday(tx) && dayOf(tx) === dayStart)

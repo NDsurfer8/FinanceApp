@@ -533,7 +533,7 @@ test("past days: each shows the amount it really had, rollover included", () => 
   // Looking back from the 21st, every day reads as it did then.
   const now = monthFigures(txs, rec, 300, clock(21));
   seen.forEach(({ day, perDay, spent, rolled }) => {
-    const then = readingOn(now.month.income, now.month.expenses, now.left, new Date(2026, DEC, day));
+    const then = readingOn(now.month.income, now.month.expenses, now.left, new Date(2026, DEC, day), false, now.saving);
     near(then.allowance, perDay, `allowance on the ${day}th`);
     near(then.spent, spent, `spent on the ${day}th`);
     near(then.rolledOver, rolled, `carried into the ${day}th`);
@@ -555,13 +555,13 @@ test("the widget's coming days: never more than is left, all of it by the last d
   const { txs: start, rec } = busyMonth();
   const txs = [...start, spend(40, 4), spend(15, 5), spend(90, 6)];
   const now = clock(7);
-  const { month, left, today } = monthFigures(txs, rec, 300, now);
+  const { month, left, saving, today } = monthFigures(txs, rec, 300, now);
   // Today's entry is the card's own figure.
-  assert.deepEqual(spendableToday(month.income, month.expenses, left, now), today);
+  assert.deepEqual(spendableToday(month.income, month.expenses, left, now, false, saving), today);
   let previous = 0;
   for (let day = 7; day <= 31; day++) {
     const at = day === 7 ? now : new Date(2026, DEC, day);
-    const reading = spendableToday(month.income, month.expenses, left, at)!;
+    const reading = spendableToday(month.income, month.expenses, left, at, false, saving)!;
     assert.ok(reading.perDay <= left + 0.005, `day ${day}`);
     if (reading.waiting) assert.ok(reading.perDay <= reading.waiting.inHand + 0.005, `day ${day}`);
     // With nothing more spent, each day is at least the one before.
@@ -813,5 +813,45 @@ test("the sample budget is a sound month on any day it is opened", () => {
     // Last month is finished, so its leftover is real savings.
     const thisMonth = year * 12 + month;
     assert.ok(carryInto(transactions, recurringTransactions, thisMonth - 1, thisMonth, now) > 0, label);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// The monthly saving
+// ---------------------------------------------------------------------------
+
+test("a monthly saving lowers today's amount, paid monthly or every two weeks", () => {
+  const every2Weeks = repeating("income", 3000, noon(10), { frequency: undefined, everyDays: 14 });
+  const monthly = repeating("income", 3000, noon(1));
+  const rent = repeating("expense", 1200, noon(10));
+  const now = clock(10, 12);
+  for (const pay of [every2Weeks, monthly]) {
+    const without = monthFigures([], [pay, rent], 0, now).today!;
+    const withSaving = monthFigures([], [pay, rent], 200, now).today!;
+    assert.ok(withSaving.perDay < without.perDay - 0.005, `${pay.everyDays ? "every 2 weeks" : "monthly"}`);
+  }
+  // Every two weeks, two paydays this month: the pay in hand keeps back
+  // its half of the saving, the next one the other half.
+  const held = monthFigures([], [every2Weeks, rent], 200, now).today!;
+  assert.equal(held.basis.kind, "hand");
+  assert.equal(held.waiting!.saving, 100);
+  assert.equal(held.waiting!.savingAfter, 200);
+  near(held.perDay, (3000 - 1200 - 100) / 14);
+  // The breakdown on the card adds up to its figure.
+  const b = held.basis as any;
+  near(b.received - b.paidBefore - b.dueFirst + b.correction - b.saving, b.pool);
+});
+
+test("the saving is never kept back twice, nor more than once in full", () => {
+  const pay = repeating("income", 1000, noon(1), { frequency: undefined, everyDays: 7 });
+  const rec = [pay];
+  for (let day = 1; day <= 31; day++) {
+    const without = monthFigures([], rec, 0, clock(day, 12)).today;
+    const withSaving = monthFigures([], rec, 300, clock(day, 12)).today;
+    if (!without || !withSaving || !withSaving.waiting) continue;
+    const kept = withSaving.waiting.saving;
+    assert.ok(kept >= 0 && kept <= 300 + 0.005, `day ${day}`);
+    assert.ok(withSaving.waiting.savingAfter >= kept - 0.005, `day ${day}`);
+    near(without.waiting!.inHand - withSaving.waiting.inHand, kept, `day ${day}`);
   }
 });
