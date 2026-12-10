@@ -75,13 +75,20 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       })
     : "";
 
-  // The ids of this month's saved corrections, taken when a button is
-  // pressed; the list on screen is updated before the database is.
-  const savedCorrections = () =>
-    replaced
+  // The ids of saved corrections among `list`; the list on screen is
+  // updated before the database is.
+  const savedIds = (list: any[]) =>
+    list
       .map((tx: any) => String(tx.id))
       .filter((id: string) => !id.startsWith("temp-"));
-  const isCorrection = (tx: any) => replaced.includes(tx);
+  // Removing one that is already gone (deleted from the Expenses list in
+  // the meantime) is not a failure: gone is what was wanted.
+  const removeIfThere = (uid: string, id: string) =>
+    removeTransaction(uid, id).catch((error) => {
+      if (!/not found|no transactions/i.test(String(error?.message))) {
+        throw error;
+      }
+    });
 
   const fail = (error: unknown) => {
     console.error("Error saving catch-up:", error);
@@ -97,7 +104,10 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     busy.current = true;
     const uid = user.uid;
     const now = new Date();
-    const { entry } = planCorrection({
+    // One reading of the clock for all of it: which corrections are
+    // replaced and the month the new one belongs to cannot disagree, even
+    // if the screen was left open over midnight at the end of a month.
+    const { entry, replaced: old } = planCorrection({
       transactions,
       recurringTransactions,
       goal,
@@ -113,9 +123,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
 
     // Show the result at once; the writes follow, one catch-up at a time.
     const tempId = `temp-catchup-${Date.now()}`;
-    const toRemove = savedCorrections();
+    const toRemove = savedIds(old);
     updateTransactionsOptimistically((current) => [
-      ...current.filter((tx) => !isCorrection(tx)),
+      ...current.filter((tx) => !old.includes(tx)),
       ...(entry ? [{ ...entry, id: tempId }] : []),
     ]);
     successFeedback();
@@ -127,14 +137,16 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         // Corrections saved by a catch-up that was still running when this
         // one was pressed are removed too, so only one is ever left.
         const ids = [...new Set([...toRemove, ...live])];
+        // The new one is saved before the old ones are removed, so a save
+        // that fails leaves the earlier correction in place, not none.
+        const id = entry ? await saveTransaction(entry) : null;
         live.clear();
-        await Promise.all(ids.map((id) => removeTransaction(uid, id)));
+        if (id) live.add(id);
+        await Promise.all(ids.map((old) => removeIfThere(uid, old)));
         updateTransactionsOptimistically((current) =>
           current.filter((tx) => !ids.includes(String(tx.id)))
         );
-        if (!entry) return;
-        const id = await saveTransaction(entry);
-        live.add(id);
+        if (!id) return;
         // Swap the placeholder for the saved entry. If a newer catch-up has
         // already replaced the placeholder, leave the list alone: that one
         // removes this entry when its turn comes.
@@ -153,9 +165,15 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     if (!user?.uid || busy.current) return;
     busy.current = true;
     const uid = user.uid;
-    const toRemove = savedCorrections();
+    const old = planCorrection({
+      transactions,
+      recurringTransactions,
+      goal,
+      now: new Date(),
+    }).replaced;
+    const toRemove = savedIds(old);
     updateTransactionsOptimistically((current) =>
-      current.filter((tx) => !isCorrection(tx))
+      current.filter((tx) => !old.includes(tx))
     );
     successFeedback();
     showToast({ message: t("home.catch_up_done") });
@@ -164,7 +182,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       .then(async () => {
         const ids = [...new Set([...toRemove, ...live])];
         live.clear();
-        await Promise.all(ids.map((id) => removeTransaction(uid, id)));
+        await Promise.all(ids.map((id) => removeIfThere(uid, id)));
       })
       .catch(fail);
   };
@@ -263,7 +281,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               {plan.result < 0
                 ? until
                   ? t("home.short_until", { date: until })
-                  : t("home.over_by")
+                  : t(plan.intoSavings ? "home.into_savings" : "home.over_by")
                 : until
                 ? t("home.until_date", { date: until })
                 : t("home.this_month")}

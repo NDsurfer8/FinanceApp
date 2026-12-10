@@ -145,12 +145,11 @@ export const billsStillDue = (expenses: any[], now: Date, before = Infinity) =>
 /**
  * The money actually in hand while more income is still on its way this
  * month, or null when that is not the situation (no pay still to come, or
- * none received yet).
+ * nothing known to be in hand: none received and no balance given).
  *
  * Income that has not arrived is never part of it. A correction is: it
- * says the real balance is higher or lower than the entries add up to. It
- * is not income, though, so a correction alone never counts as pay having
- * arrived.
+ * says what the real balance is, so from then on what is in hand is known
+ * even if no pay has come in this month.
  */
 export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   const today = startOfDay(now);
@@ -164,7 +163,11 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
     income.filter((tx) => !expected.includes(tx) && !isCorrection(tx))
   );
   const next = expected[0];
-  if (!next || received <= 0) return null;
+  // With nothing received and no balance given, the app cannot know what
+  // is in hand (people live on last month's pay), so the month's plan is
+  // all there is to go by. Once a balance has been given, it is known.
+  const corrected = [...income, ...expenses].some(isCorrection);
+  if (!next || (received <= 0 && !corrected)) return null;
 
   const payday = startOfDay(new Date(next.date));
   const paid = sumOf(
@@ -215,10 +218,12 @@ const countStart = (income: any[], expenses: any[], now: Date) => {
   const today = startOfDay(now);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
-  const saved = [...income, ...expenses].filter(
-    (tx) => !isOccurrence(tx) && startOfDay(new Date(tx.date)) <= today
+  // Entries dated ahead count too: they show the app was in use the day
+  // they were made, and the start must not jump back when their day comes.
+  const saved = [...income, ...expenses].filter((tx) => !isOccurrence(tx));
+  const corrections = saved.filter(
+    (tx) => isCorrection(tx) && startOfDay(new Date(tx.date)) <= today
   );
-  const corrections = saved.filter(isCorrection);
   if (corrections.length > 0) {
     const last = corrections.reduce((a, b) => (madeAt(b) > madeAt(a) ? b : a));
     return { day: startOfDay(new Date(last.date)), after: madeAt(last) };
@@ -347,19 +352,10 @@ export const spendableToday = (
   const { next, received, paid, dueFirst, arriving, dueByThen, days } = cash;
   // As it stood this morning: today's spending is taken off further down.
   const inHand = toCents(cash.untilPayday + spentToday);
-  // The money in hand has its own count, from the day the last pay came in
-  // (or from a correction made since), running to the day before payday.
-  const arrivedOn = Math.max(
-    0,
-    ...income
-      .filter(
-        (tx) =>
-          !isCorrection(tx) && startOfDay(new Date(tx.date)) <= today
-      )
-      .map((tx) => startOfDay(new Date(tx.date)))
-  );
-  const handStart =
-    arrivedOn > start.day ? { day: arrivedOn, after: 0 } : start;
+  // The money in hand is counted over the same days as the month's, up
+  // to the day before payday. (It used to restart whenever any income
+  // came in, so a small refund wiped out what had been carried over.)
+  const handStart = start;
   const hand = rolling({
     money: Math.max(inHand + spentSince(expenses, handStart, today), 0),
     days: daysBetween(handStart.day, cash.payday),
@@ -380,9 +376,10 @@ export const spendableToday = (
     spentToday,
     left: perDay - spentToday,
     roll: limit < plan ? hand.roll : month.roll,
-    // Held to what is in hand when that is the lower of the two.
+    // Held to what is in hand when that is the lower of the two, and
+    // whenever nothing is in hand (the card then shows how far short).
     basis:
-      limit < plan
+      limit < plan || toCents(inHand - spentToday) <= 0
         ? {
             kind: "hand" as const,
             pool: inHand,
@@ -415,6 +412,22 @@ export const spendableToday = (
       date: next.date as number,
     },
   };
+};
+
+/**
+ * How a month with less than nothing left is described, or null when it has
+ * something left. Spending that has only eaten into the monthly saving is
+ * "into your savings by" that much. A month that is over even without the
+ * saving is "over by" the overspend alone: the saving that could not be
+ * made is not added on top. The card, the widget, reminders and the balance
+ * screen all say it this way.
+ */
+export const shortfallOf = (left: number, saving: number) => {
+  if (left >= 0) return null;
+  const withoutSaving = toCents(left + Math.max(saving, 0));
+  return saving > 0 && withoutSaving >= 0
+    ? { intoSavings: true, amount: toCents(-left) }
+    : { intoSavings: false, amount: toCents(-withoutSaving) };
 };
 
 /**

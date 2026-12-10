@@ -120,7 +120,11 @@ export const buildSampleBudget = (now: Date, uid: string) => {
     if (today >= from) tick(item, 0, day);
   });
   for (let day = 1; day < today; day++) spend(0, day);
+  // Today's coffee, dated no later than now so it is never "to come".
   add({ description: "Coffee", amount: 4.75, category: "Food", type: "expense" }, 0, today);
+  const coffee = transactions[transactions.length - 1];
+  coffee.date = Math.min(coffee.date, now.getTime());
+  coffee.createdAt = Math.min(coffee.createdAt, now.getTime());
 
   return { transactions, recurringTransactions };
 };

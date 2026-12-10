@@ -38,8 +38,9 @@ export const sample = {
   },
   updateTransaction: (transaction: any) => {
     const data = open(transaction.userId);
+    // Replaced whole, as the real service does: a field left out is gone.
     data.transactions = data.transactions.map((tx) =>
-      tx.id === transaction.id ? { ...tx, ...transaction } : tx
+      tx.id === transaction.id ? { ...transaction } : tx
     );
   },
   removeTransaction: (uid: string, id: string) => {
@@ -108,7 +109,15 @@ export const guardedWrite = <T extends (...args: any[]) => any>(
   return ((...args: any[]) => {
     const path = String(args[0]?.toString?.() ?? "");
     const writes = name !== "push" || args.length > 1;
-    if (writes && /\/(transactions|recurringTransactions)(\/|$)/.test(path)) {
+    // The budget itself, anything above it (a whole user, the root), or a
+    // write from above that names it in its keys.
+    const budget = /(^|\/)(transactions|recurringTransactions)(\/|$)/;
+    const above = /^[a-z]+:\/\/[^/]+\/?(users(\/[^/]+)?\/?)?$/.test(path);
+    const named =
+      args[1] && typeof args[1] === "object"
+        ? Object.keys(args[1]).some((key) => budget.test(key))
+        : false;
+    if (writes && (budget.test(path) || above || named)) {
       throw new Error(`Sample budget is on: ${name} to the real budget refused`);
     }
     return write(...args);

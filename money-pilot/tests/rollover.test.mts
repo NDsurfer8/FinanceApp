@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   monthFigures,
   readingOn,
+  shortfallOf,
   spendableToday,
   toCents,
 } from "../src/services/monthSummary";
@@ -581,8 +582,11 @@ test("reminders say the same numbers as the Budget card", () => {
   assert.equal(status.totalIncome, 3000);
   assert.equal(status.totalExpenses, card.month.spent);
   assert.equal(status.daysLeft, 24);
-  const words = budgetMessage("monthly", status.remainingBudget, status.daysLeft, status.totalIncome, status.todayAmount);
-  assert.ok(words.body.includes(`$${card.left.toFixed(2)}`));
+  const words = budgetMessage("monthly", status);
+  // Pay is still to come here, so the reminder speaks of what is in hand.
+  assert.equal(status.untilPayday!.amount, card.today!.waiting!.inHand);
+  assert.ok(words.body.includes(`$${card.today!.waiting!.inHand.toFixed(2)} until Dec 16`));
+  assert.ok(!words.body.includes("left this month"));
   assert.ok(words.body.includes(`$${status.todayAmount.toFixed(2)}`));
   // Over today's amount: the reminder says 0, never a negative allowance.
   const over = budgetStatusOf([...txs, spend(500, 7)], rec, 300, now);
@@ -592,6 +596,141 @@ test("reminders say the same numbers as the Budget card", () => {
   const after = budgetStatusOf(corrected, rec, 300, now);
   assert.equal(after.totalIncome, 3000);
   assert.equal(after.totalExpenses, status.totalExpenses);
+});
+
+test("a month that is over is said the same way everywhere", () => {
+  // Over even without the saving: the overspend alone, not plus the saving.
+  assert.deepEqual(shortfallOf(-350, 300), { intoSavings: false, amount: 50 });
+  // Only part of the saving used: into the saving by that much.
+  assert.deepEqual(shortfallOf(-50, 300), { intoSavings: true, amount: 50 });
+  assert.deepEqual(shortfallOf(-80, 0), { intoSavings: false, amount: 80 });
+  assert.equal(shortfallOf(0, 300), null);
+
+  const txs = [entry("income", 2000, noon(1)), spend(2050, 5)];
+  const now = clock(9);
+  // Reminder: never "left", and never the saving added on top.
+  const over = budgetStatusOf(txs, [], 300, now);
+  assert.equal(over.remainingBudget, -350);
+  assert.deepEqual(over.shortfall, { intoSavings: false, amount: 50 });
+  for (const kind of ["urgent", "weekly", "monthly"] as const) {
+    const said = budgetMessage(kind, over).body;
+    assert.ok(said.includes("$50.00 over"), said);
+    assert.ok(!said.includes("left"), said);
+  }
+  const into = budgetStatusOf([entry("income", 2000, noon(1)), spend(1750, 5)], [], 300, now);
+  assert.ok(budgetMessage("monthly", into).body.includes("$50.00 into your savings"));
+  // The balance screen's preview: the same figure and wording as the card.
+  const bill = repeating("expense", 1500, noon(20, 10));
+  const plan = planCorrection({
+    transactions: [],
+    recurringTransactions: [bill],
+    goal: 200,
+    now,
+    balance: 1200,
+    uid: "u",
+  });
+  assert.equal(plan.result, -300);
+  assert.equal(plan.intoSavings, false);
+  assert.equal(plan.saving, 0);
+  // Its rows still add up to the result shown.
+  assert.equal(1200 + plan.toCome - plan.bills - plan.saving, plan.result);
+});
+
+test("the balance preview shows the month when the month is over, even before payday", () => {
+  const now = clock(7);
+  const txs = [entry("income", 2000, noon(6)), spend(240, 6)];
+  const rec = [
+    repeating("income", 600, noon(16, 10)),
+    repeating("expense", 1500, noon(20, 10), { autoPay: true }),
+    repeating("expense", 1400, noon(18, 10), { autoPay: true }),
+  ];
+  const plan = planCorrection({
+    transactions: txs,
+    recurringTransactions: rec,
+    goal: 200,
+    now,
+    balance: 100,
+    uid: "u",
+  });
+  const card = monthFigures([...txs, { ...plan.entry, id: "c" }], rec, 200, now);
+  assert.ok(card.left < 0);
+  assert.equal(card.today, null);
+  assert.equal(plan.until, null);
+  assert.equal(plan.result, -shortfallOf(card.left, card.saving)!.amount);
+});
+
+test("waiting for pay: a refund or a late tick does not wipe what was carried over", () => {
+  const rec = [repeating("income", 1000, noon(15, 10))];
+  const txs = [entry("income", 1000, noon(1))];
+  const quiet = monthFigures(txs, rec, 0, clock(10)).today!;
+  const refunded = monthFigures([...txs, entry("income", 20, noon(10))], rec, 0, clock(10)).today!;
+  assert.ok(refunded.perDay >= quiet.perDay, `${refunded.perDay} < ${quiet.perDay}`);
+  assert.ok(refunded.perDay <= refunded.waiting!.inHand + 0.005);
+
+  // A pay whose day has passed counts as received; ticking it today
+  // changes nothing about the money, so nothing about today.
+  const first = repeating("income", 1000, noon(1, 10));
+  const spentEarly = [spend(10, 1)];
+  const unticked = monthFigures(spentEarly, [first, ...rec], 0, clock(10)).today!;
+  const ticked = monthFigures(
+    [...spentEarly, entry("income", 1000, noon(10), { recurringTransactionId: first.id, paidByCheck: true })],
+    [first, ...rec],
+    0,
+    clock(10)
+  ).today!;
+  near(ticked.perDay, unticked.perDay);
+});
+
+test("rollover while waiting for pay, with real spending and a bill due first", () => {
+  const rec = [
+    repeating("income", 2000, noon(16, 10)),
+    repeating("expense", 300, noon(10, 10)),
+  ];
+  // 1,500 received, 300 due before payday: 1,200 over 15 days, 80 a day.
+  const txs = [entry("income", 1500, noon(1)), spend(50, 1), spend(20, 2), spend(140, 3)];
+  const day4 = monthFigures(txs, rec, 0, clock(4)).today!;
+  assert.equal(day4.basis.kind, "hand");
+  near(day4.perDay, 80 * 4 - 210);
+  near(day4.roll!.rolledOver, 30);
+  assert.equal(day4.waiting!.inHand, 990);
+  // A day well over: no rollover, what is in hand is spread to payday.
+  const over = monthFigures([...txs, spend(400, 4)], rec, 0, clock(5)).today!;
+  near(over.perDay, (1200 - 610) / 11);
+  assert.equal(over.roll, null);
+});
+
+test("an entry made ahead for a later day does not move the start of the count", () => {
+  const pay = repeating("income", 3100, noon(1, 10));
+  const ahead = spend(100, 20, DEC, 2026, { createdAt: clock(3, 9).getTime() });
+  const txs = [ahead, spend(10, 10)];
+  const before = monthFigures(txs, [pay], 0, clock(19)).today!;
+  const onTheDay = monthFigures(txs, [pay], 0, clock(20, 8)).today!;
+  // Its day arriving is no windfall: after the planned 100 itself, today
+  // has at most one more day's share than yesterday had.
+  near(onTheDay.spentToday, 100);
+  assert.ok(onTheDay.left <= before.perDay + onTheDay.roll!.each + 0.005);
+  assert.ok(onTheDay.perDay <= monthFigures(txs, [pay], 0, clock(20, 8)).left + 100 + 0.005);
+});
+
+test("pay every two weeks: never spendable before it arrives", () => {
+  // Fridays: 4 and 18 December 2026.
+  const pay = repeating("income", 1200, noon(4), { everyDays: 14 });
+  const txs = [entry("income", 1200, noon(4), { recurringTransactionId: pay.id, occurrenceKey: "2026-12-04" })];
+  for (let day = 4; day <= 31; day++) {
+    const { today, left, month } = monthFigures(txs, [pay], 0, clock(day));
+    assert.equal(month.earned, 2400);
+    assert.equal(left, 2400);
+    assert.equal(!!today!.waiting, day < 18, `day ${day}`);
+    if (today!.waiting) assert.ok(today!.perDay <= 1200 + 0.005, `day ${day}`);
+    assert.ok(today!.perDay <= left + 0.005);
+  }
+});
+
+test("the same month in another year is another month", () => {
+  const txs = [entry("income", 3100, noon(1)), spend(500, 5, DEC, 2025), entry("income", 900, noon(1, DEC, 2025))];
+  const { left, month } = monthFigures(txs, [], 0, clock(9));
+  assert.equal(left, 3100);
+  assert.equal(month.spent, 0);
 });
 
 // ---------------------------------------------------------------------------

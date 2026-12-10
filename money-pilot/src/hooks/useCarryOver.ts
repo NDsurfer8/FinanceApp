@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "./useAuth";
 import { useData } from "../contexts/DataContext";
+import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 
 // Carry-over (rollover) is on unless switched off in Settings. When on, the
 // value is the first month whose leftover counts, as year * 12 + month: the
@@ -43,6 +44,12 @@ export const useCarryOverSetting = () => {
   useEffect(() => {
     if (!userId || loadedFor === userId) return;
     loadedFor = userId;
+    // The development sample budget keeps its own setting, in memory: the
+    // real one saved on this device is neither read nor changed.
+    if (SAMPLE_BUDGET) {
+      setStart(lastMonth());
+      return;
+    }
     AsyncStorage.getItem(storageKey(userId))
       .then((stored) => {
         if (stored === OFF) {
@@ -66,7 +73,7 @@ export const useCarryOverSetting = () => {
   const toggleCarryOver = useCallback(() => {
     const next = startMonth === null ? lastMonth() : null;
     setStart(next);
-    if (userId) {
+    if (userId && !SAMPLE_BUDGET) {
       AsyncStorage.setItem(
         storageKey(userId),
         next === null ? OFF : String(next)
@@ -78,7 +85,7 @@ export const useCarryOverSetting = () => {
   const setCarryStart = useCallback(
     (value: number) => {
       setStart(value);
-      if (userId) {
+      if (userId && !SAMPLE_BUDGET) {
         AsyncStorage.setItem(storageKey(userId), String(value)).catch(() => {});
       }
     },
@@ -100,9 +107,14 @@ export const useCarryInto = (month: Date): number => {
   const { carryStart } = useCarryOverSetting();
   const { transactions, recurringTransactions } = useData();
   const target = month.getFullYear() * 12 + month.getMonth();
+  // A month becomes savings when it ends, so the figure is worked out
+  // again when the calendar month changes while the app stays open.
+  const now = new Date();
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
   return useMemo(
     () => carryInto(transactions, recurringTransactions, carryStart, target),
-    [carryStart, target, transactions, recurringTransactions]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [carryStart, target, transactions, recurringTransactions, thisMonth]
   );
 };

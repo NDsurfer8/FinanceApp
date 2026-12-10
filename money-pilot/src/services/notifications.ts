@@ -402,10 +402,7 @@ export class NotificationService {
       // Use shared utility to create notification content
       const { title, body } = createBudgetNotificationContent(
         reminderType,
-        remainingBudget,
-        daysLeft,
-        totalIncome,
-        budgetStatus.todayAmount
+        budgetStatus
       );
 
       // Send the actual notification with current values

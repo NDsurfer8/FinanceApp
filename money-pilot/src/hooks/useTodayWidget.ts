@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
-import { spendableToday } from "../services/monthSummary";
+import { shortfallOf, spendableToday } from "../services/monthSummary";
 
 /**
  * Keeps the home-screen widget in step with the Budget tab.
@@ -18,7 +18,14 @@ import { spendableToday } from "../services/monthSummary";
  */
 export const useTodayWidget = (
   /** The current month's figures, or null while another month is shown. */
-  month: { income: any[]; expenses: any[]; left: number; hasIncome: boolean } | null,
+  month: {
+    income: any[];
+    expenses: any[];
+    left: number;
+    /** The monthly saving kept back in `left`. */
+    saving: number;
+    hasIncome: boolean;
+  } | null,
   todayKey: string
 ) => {
   const { t, i18n } = useTranslation();
@@ -70,7 +77,10 @@ export const useTodayWidget = (
         const second = (amount: number, label: string) =>
           `${formatCurrency(amount)} · ${label}`;
         // Over for the whole month, or over today's amount: say by how much.
-        const overMonth = !reading && month.left < 0;
+        // Said the same way as the card: into the saving, or over by the
+        // overspend alone.
+        const shortfall = shortfallOf(month.left, month.saving);
+        const overMonth = !reading && !!shortfall;
         const overToday = !!reading && !tight && reading.left < 0;
         entries.push({
           date: at,
@@ -78,8 +88,8 @@ export const useTodayWidget = (
             amount: formatCurrency(
               tight
                 ? waiting.short
-                : overMonth
-                ? -month.left
+                : shortfall && overMonth
+                ? shortfall.amount
                 : Math.abs(reading?.left ?? 0)
             ),
             caption: tight
@@ -87,7 +97,7 @@ export const useTodayWidget = (
                   date: payday,
                 })
               : overMonth
-              ? t("home.over_by")
+              ? t(shortfall?.intoSavings ? "home.into_savings" : "home.over_by")
               : overToday
               ? t("home.today_over")
               : t("widget.caption"),

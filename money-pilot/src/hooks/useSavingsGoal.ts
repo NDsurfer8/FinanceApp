@@ -32,17 +32,15 @@ export const useSavingsGoal = () => {
   useEffect(() => {
     if (!userId || loadedFor === userId) return;
     loadedFor = userId;
+    // The development sample budget comes with its own monthly saving,
+    // kept in memory: the real one saved on this device is neither read
+    // nor changed.
+    if (SAMPLE_BUDGET) {
+      setAmount(SAMPLE_GOAL);
+      return;
+    }
     AsyncStorage.getItem(storageKey(userId))
-      .then((stored) =>
-        setAmount(
-          stored
-            ? parseFloat(stored) || 0
-            : // The development sample budget comes with a monthly saving.
-            SAMPLE_BUDGET
-            ? SAMPLE_GOAL
-            : 0
-        )
-      )
+      .then((stored) => setAmount(stored ? parseFloat(stored) || 0 : 0))
       .catch(() => setAmount(0));
   }, [userId]);
 
@@ -50,7 +48,7 @@ export const useSavingsGoal = () => {
     (value: number) => {
       const next = value > 0 ? value : 0;
       setAmount(next);
-      if (userId) {
+      if (userId && !SAMPLE_BUDGET) {
         const write =
           next === 0
             ? AsyncStorage.removeItem(storageKey(userId))

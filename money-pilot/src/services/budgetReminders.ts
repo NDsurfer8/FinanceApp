@@ -5,7 +5,7 @@ import {
   getUserRecurringTransactions,
 } from "./userData";
 import * as Notifications from "expo-notifications";
-import { budgetMessage, budgetStatusOf } from "./budgetStatus";
+import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
 import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -298,54 +298,49 @@ export class BudgetReminderService {
 
       if (daysLeft <= 0) return; // End of month
 
-      // Determine the most appropriate reminder type based on current status
+      // A month that has gone over is said the next morning; near the end
+      // of the month there is a check the next day; otherwise in a week.
       const isOverBudget = remainingBudget < 0;
       const isNearEndOfMonth = daysLeft <= 7;
-      const isLowBudget = remainingBudget < totalIncome * 0.1; // Less than 10% of income left
 
       let reminderType: "urgent" | "weekly" | "monthly" = "monthly";
-      let triggerTime: Date;
-
-      if (isOverBudget || isLowBudget) {
-        // Urgent reminder - send tomorrow morning
+      const triggerTime = new Date();
+      if (isOverBudget) {
         reminderType = "urgent";
-        triggerTime = new Date();
         triggerTime.setDate(triggerTime.getDate() + 1);
         triggerTime.setHours(8, 0, 0, 0);
       } else if (isNearEndOfMonth) {
-        // Weekly reminder for end of month
         reminderType = "weekly";
-        triggerTime = new Date();
         triggerTime.setDate(triggerTime.getDate() + 1);
         triggerTime.setHours(9, 0, 0, 0);
       } else {
-        // Monthly reminder - send in a week
         reminderType = "monthly";
-        triggerTime = new Date();
         triggerTime.setDate(triggerTime.getDate() + 7);
         triggerTime.setHours(10, 0, 0, 0);
       }
+      // A reminder that would land in the next month has nothing true to
+      // say about this one.
+      if (triggerTime.getMonth() !== new Date().getMonth()) return;
 
-      // Use shared utility to create notification content
+      // The words are written now, for the day the reminder fires: the
+      // figures as they will stand that morning if nothing more is entered
+      // (what is not spent until then has rolled over). Anything entered in
+      // the meantime schedules it again with new figures.
+      const statusThen = await this.getCurrentBudgetStatus(userId, triggerTime);
       const { title, body } = createBudgetNotificationContent(
         reminderType,
-        remainingBudget,
-        daysLeft,
-        totalIncome,
-        budgetStatus.todayAmount
+        statusThen
       );
 
-      // Schedule the single, smart reminder with dynamic calculation flag
       await notificationService.scheduleNotification(
         {
           id: `budget-reminder-${reminderType}-${userId}-${Date.now()}`,
-          title: "💰 Budget Update", // Placeholder title - will be calculated at notification time
-          body: "Calculating your current budget status...", // Placeholder body - will be calculated at notification time
+          title,
+          body,
           data: {
-            type: "dynamic-budget-reminder",
+            type: "budget-reminder",
             userId,
             reminderType,
-            needsCalculation: true,
             scheduledAt: Date.now(),
           },
           trigger: {
@@ -421,54 +416,9 @@ export class BudgetReminderService {
         return;
       }
 
-      // Get current budget status to see if reminder type should change
-      const budgetStatus = await this.getCurrentBudgetStatus(userId);
-      const { remainingBudget, daysLeft, totalIncome } = budgetStatus;
-
-      if (daysLeft <= 0) return; // End of month
-
-      // Determine if we need to reschedule based on new budget status
-      const isOverBudget = remainingBudget < 0;
-      const isNearEndOfMonth = daysLeft <= 7;
-      const isLowBudget = remainingBudget < totalIncome * 0.1;
-
-      // Check if current scheduled reminder type matches new status
-      const scheduledNotifications =
-        await notificationService.getScheduledNotifications();
-      const existingBudgetReminder = scheduledNotifications.find(
-        (n) =>
-          n.content.data?.type === "dynamic-budget-reminder" &&
-          n.content.data?.userId === userId
-      );
-
-      if (existingBudgetReminder) {
-        const currentReminderType =
-          existingBudgetReminder.content.data?.reminderType;
-        let shouldReschedule = false;
-
-        // Determine if we need to reschedule based on urgency changes
-        if (isOverBudget || isLowBudget) {
-          shouldReschedule = currentReminderType !== "urgent";
-        } else if (isNearEndOfMonth) {
-          shouldReschedule = currentReminderType !== "weekly";
-        } else {
-          shouldReschedule = currentReminderType !== "monthly";
-        }
-
-        if (shouldReschedule) {
-          console.log(
-            `📊 Budget status changed, rescheduling reminder from ${currentReminderType} to new type`
-          );
-          await this.scheduleDynamicBudgetReminders(userId);
-        } else {
-          console.log(
-            `📊 Budget status updated, keeping current ${currentReminderType} reminder`
-          );
-        }
-      } else {
-        // No existing reminder, schedule one
-        await this.scheduleDynamicBudgetReminders(userId);
-      }
+      // The reminder's words are written when it is scheduled, so any
+      // change to the budget writes it again with the new figures.
+      await this.scheduleDynamicBudgetReminders(userId);
     } catch (error) {
       console.error(
         "Error updating budget reminders on transaction change:",
@@ -571,14 +521,11 @@ export class BudgetReminderService {
   }
 
   // Get current budget status
-  async getCurrentBudgetStatus(userId: string): Promise<{
-    totalIncome: number;
-    totalExpenses: number;
-    remainingBudget: number;
-    budgetLimit: number;
-    daysLeft: number;
-    todayAmount: number;
-  }> {
+  async getCurrentBudgetStatus(
+    userId: string,
+    /** The moment the figures are for: now, or when a reminder will fire. */
+    at: Date = new Date()
+  ): Promise<BudgetStatus> {
     try {
       const [transactions, recurringTransactions, storedGoal] =
         await Promise.all([
@@ -593,7 +540,7 @@ export class BudgetReminderService {
         transactions,
         recurringTransactions,
         storedGoal ? parseFloat(storedGoal) || 0 : 0,
-        new Date()
+        at
       );
     } catch (error) {
       console.error("Error getting budget status:", error);
@@ -604,6 +551,8 @@ export class BudgetReminderService {
         budgetLimit: 0,
         daysLeft: 0,
         todayAmount: 0,
+        shortfall: null,
+        untilPayday: null,
       };
     }
   }

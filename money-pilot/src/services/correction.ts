@@ -18,6 +18,7 @@ import {
   billsStillDue,
   cashInHand,
   isCorrection,
+  shortfallOf,
   summarizeMonth,
   toCents,
 } from "./monthSummary";
@@ -132,12 +133,18 @@ export const planCorrection = (options: {
           goal,
           now
         );
-  const until = after.cash ? (after.cash.next.date as number) : null;
+  // A month with nothing left is shown as that on the card, whatever is
+  // in hand until payday, and in the card's words: into the saving, or
+  // over by the overspend alone (the saving is then left out of the sum).
+  const shortfall = shortfallOf(after.left, after.saving);
+  const cash = shortfall ? null : after.cash;
+  const until = cash ? (cash.next.date as number) : null;
   const bills = billsStillDue(
     after.month.expenses,
     now,
-    after.cash ? after.cash.payday : Infinity
+    cash ? cash.payday : Infinity
   );
+  const cleanShort = shortfallOf(clean.left, clean.saving);
   return {
     replaced,
     entry,
@@ -148,11 +155,22 @@ export const planCorrection = (options: {
     /** Pay still to come, counted only in the month's figure. */
     toCome: until ? 0 : after.toCome,
     /** The monthly saving kept back, only in the month's figure. */
-    saving: until ? 0 : after.saving,
-    /** What is left to spend: until payday (may be below zero), or the month. */
-    result: after.cash ? after.cash.untilPayday : after.left,
+    saving: until || (shortfall && !shortfall.intoSavings) ? 0 : after.saving,
+    /** True when the month is short only by part of the monthly saving. */
+    intoSavings: !!shortfall?.intoSavings,
+    /** What is left to spend: until payday (may be below zero), or the
+     * month (below zero when it is over or into the saving). */
+    result: shortfall
+      ? -shortfall.amount
+      : cash
+      ? cash.untilPayday
+      : after.left,
     /** The same figure with no correction at all. */
-    calculated: clean.cash ? clean.cash.untilPayday : clean.left,
+    calculated: cleanShort
+      ? -cleanShort.amount
+      : clean.cash
+      ? clean.cash.untilPayday
+      : clean.left,
   };
 };
 

@@ -137,8 +137,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           year,
           monthIndex
         );
-        const keptBack =
-          key === thisMonth && summary.totalIncome > 0 ? goal : 0;
+        // The saving was kept back on those days too, last month's included.
+        const keptBack = goal > 0 && summary.totalIncome > 0 ? goal : 0;
         info = {
           income: summary.income,
           expenses: summary.expenses,
@@ -264,6 +264,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       income: current.income,
       expenses: current.expenses,
       left: toCents(current.totalIncome - current.totalExpenses - kept),
+      saving: kept,
       hasIncome: current.totalIncome > 0,
     };
   }, [current, goal]);
@@ -363,8 +364,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       );
     } else if (why === "today" && today.roll) {
       // Keeping under the daily amount: the unspent part came with you.
-      row(t("home.each_day"), formatCurrency(today.roll.each));
-      row(t("home.rolled_over"), signed(today.roll.rolledOver));
+      // In whole cents, so the rows add up to the figure on the card.
+      row(t("home.each_day"), formatCurrency(toCents(today.roll.each)));
+      row(
+        t("home.rolled_over"),
+        signed(toCents(today.perDay) - toCents(today.roll.each))
+      );
       row(t("home.spent_today"), minus(today.spentToday));
       row(
         t(today.left < 0 ? "home.today_over" : "home.today"),
@@ -992,7 +997,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 ? t("home.saving_used", {
                     amount: formatCurrency(savingsUsed),
                   })
-                : today?.waiting || !isThisMonth
+                : expectedIncome.length > 0 || !isThisMonth
                 ? // Part of it is in pay that has not arrived yet: planned
                   // for, but not something to call safe.
                   t("home.saving_on_track")
@@ -1073,7 +1078,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               transaction={transaction}
               subtitle={
                 expectedIncome.includes(transaction)
-                  ? t("home.expected_on", {
+                  ? // "Not counted yet" only while today's amount really is
+                    // held to what is in hand.
+                    t(today?.waiting ? "home.expected_on" : "home.expected_plain", {
                       date: new Date(transaction.date).toLocaleDateString(
                         i18n.language,
                         { month: "short", day: "numeric" }

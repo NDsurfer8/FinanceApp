@@ -265,22 +265,26 @@ test("a balance too small for the bills due before payday shows as short", () =>
   assert.equal(after.cash!.untilPayday, -300);
 });
 
-test("early in the month, before any pay: the month is the balance plus the pay to come", () => {
+test("a balance given before any pay: only that is spendable until payday", () => {
   const now = clock(5);
   const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 18))];
   const txs = [entry("expense", 100, at(DEC, 2))];
+  // Nothing received and no balance given: the app cannot know what is in
+  // hand, so there is only the month's plan.
   const before = reading(txs, rec, 0, now);
   assert.equal(before.cash, null);
   const done = setBalance(txs, rec, 0, now, 400);
-  assert.equal(done.plan.until, null);
-  assert.equal(done.plan.toCome, 3000);
-  assert.equal(done.plan.bills, 700);
-  assert.equal(done.plan.result, 2700);
+  // Once the balance is known, the pay still to come is not spendable.
+  assert.equal(done.plan.until, at(DEC, 15));
+  assert.equal(done.plan.result, 400);
   const after = reading(done.txs, rec, 0, now);
+  // The month is the balance plus the pay to come, less the bill.
   assert.equal(after.left, 2700);
-  // The correction does not pass for pay having arrived.
-  assert.equal(after.cash, null);
-  assert.equal(after.today!.waiting, null);
+  assert.equal(after.today!.waiting!.inHand, 400);
+  assert.ok(after.today!.perDay <= 400);
+  assert.equal(after.today!.perDay, 40);
+  // The correction is still not income earned.
+  assert.equal(after.month.earned, 3000);
 });
 
 test("late in the month, after the pay has come: nothing is added for pay to come", () => {

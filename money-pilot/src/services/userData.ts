@@ -452,6 +452,9 @@ export const resetUserData = async (userId: string): Promise<void> => {
 };
 
 export const deleteUserAccount = async (userId: string): Promise<void> => {
+  if (SAMPLE_BUDGET) {
+    throw new Error("Sample budget is on: the real account is not deleted");
+  }
   try {
     // Step off a partner's shared budget first; theirs is left as it is.
     const { leaveBudget } = await import("./sharedBudget");

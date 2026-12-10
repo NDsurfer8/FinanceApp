@@ -48,12 +48,24 @@ export class BillReminderService {
 
       // Schedule reminders for regular transactions with due dates
       for (const transaction of transactions) {
-        if (transaction.type === "expense" && transaction.date) {
+        // Only one-off expenses entered for a later day. Something logged
+        // or ticked today is dated noon today, and is not a bill to come;
+        // neither is a payment of a repeating bill, nor a correction.
+        if (
+          transaction.type === "expense" &&
+          transaction.date &&
+          !transaction.recurringTransactionId &&
+          !transaction.isAdjustment
+        ) {
           const dueDate = new Date(transaction.date);
           const now = new Date();
+          const tomorrow = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() + 1
+          );
 
-          // Only schedule if due date is in the future
-          if (dueDate > now) {
+          if (dueDate >= tomorrow) {
             await this.scheduleBillReminder(
               transaction.description,
               dueDate,
@@ -109,41 +121,48 @@ export class BillReminderService {
     reminderDays: number = 3
   ): Promise<void> {
     try {
-      const reminderDate = new Date(dueDate);
-      reminderDate.setDate(reminderDate.getDate() - reminderDays);
-
-      // Check if bill is due today or overdue
-      const isDueToday = dueDate.toDateString() === new Date().toDateString();
-      const isOverdue = dueDate < new Date();
-      const isDueSoon =
-        dueDate.getTime() - new Date().getTime() <= 7 * 24 * 60 * 60 * 1000; // Within 7 days
-
-      if (
-        reminderDate <= new Date() &&
-        !isDueToday &&
-        !isOverdue &&
-        !isDueSoon
-      ) {
-        return;
-      }
-
-      // Calculate seconds until reminder with minimum delay
-      const secondsUntilReminder = Math.max(
-        300, // Minimum 5 minute delay to prevent immediate firing
-        Math.floor((reminderDate.getTime() - Date.now()) / 1000)
-      );
-
-      if (isDueToday || isOverdue) {
-        // Send notification for bills due today or overdue with minimum delay
+      // Two reminders at most, each at 9 in the morning and only if that
+      // moment is still to come: a few days before, and on the day. A bill
+      // whose reminders have passed gets none: the Budget screen shows it
+      // as due or overdue, and a reminder minutes after every save would
+      // only be noise.
+      const at = (daysBefore: number) =>
+        new Date(
+          dueDate.getFullYear(),
+          dueDate.getMonth(),
+          dueDate.getDate() - daysBefore,
+          9
+        );
+      // The time in the id keeps a fresh schedule from being mistaken for
+      // a repeat of the one it replaces.
+      const stamp = Date.now();
+      const plan = [
+        {
+          id: `bill-reminder-${billName}-${dueDate.getTime()}-${stamp}`,
+          type: "bill-reminder",
+          when: at(reminderDays),
+          title: "📅 Bill Due Soon",
+          body: `${billName} is due in ${reminderDays} day${
+            reminderDays > 1 ? "s" : ""
+          }. Amount: $${amount.toFixed(2)}`,
+        },
+        {
+          id: `bill-due-today-${billName}-${dueDate.getTime()}-${stamp}`,
+          type: "bill-due-today",
+          when: at(0),
+          title: "🚨 Bill Due Today",
+          body: `${billName} is due today! Amount: $${amount.toFixed(2)}`,
+        },
+      ];
+      for (const reminder of plan) {
+        if (reminder.when.getTime() <= Date.now()) continue;
         await notificationService.scheduleNotification(
           {
-            id: `bill-reminder-${billName}-${dueDate.getTime()}`,
-            title: isOverdue ? "🚨 Overdue Bill!" : "🚨 Bill Due Today!",
-            body: `${billName} ${
-              isOverdue ? "was due" : "is due today"
-            }! Amount: $${amount.toFixed(2)}`,
+            id: reminder.id,
+            title: reminder.title,
+            body: reminder.body,
             data: {
-              type: "bill-reminder",
+              type: reminder.type,
               billName,
               amount,
               dueDate: dueDate.toISOString(),
@@ -151,60 +170,8 @@ export class BillReminderService {
               isRecurring,
             },
             trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-              seconds: secondsUntilReminder,
-            },
-          },
-          "bill-reminders"
-        );
-      } else {
-        // For future bills, schedule with delay
-        await notificationService.scheduleNotification(
-          {
-            id: `bill-reminder-${billName}-${dueDate.getTime()}`,
-            title: "📅 Bill Due Soon",
-            body: `${billName} is due in ${reminderDays} day${
-              reminderDays > 1 ? "s" : ""
-            }. Amount: $${amount.toFixed(2)}`,
-            data: {
-              type: "bill-reminder",
-              billName,
-              amount,
-              dueDate: dueDate.toISOString(),
-              reminderDays,
-              isRecurring,
-            },
-            trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-              seconds: secondsUntilReminder,
-            },
-          },
-          "bill-reminders"
-        );
-      }
-
-      // Also schedule a day-of reminder with minimum delay
-      if (isDueToday || isOverdue) {
-        const secondsUntilDue = Math.max(
-          300, // Minimum 5 minute delay
-          Math.floor((dueDate.getTime() - Date.now()) / 1000)
-        );
-
-        await notificationService.scheduleNotification(
-          {
-            id: `bill-due-today-${billName}-${dueDate.getTime()}`,
-            title: "🚨 Bill Due Today",
-            body: `${billName} is due today! Amount: $${amount.toFixed(2)}`,
-            data: {
-              type: "bill-due-today",
-              billName,
-              amount,
-              dueDate: dueDate.toISOString(),
-              isRecurring,
-            },
-            trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-              seconds: secondsUntilDue,
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: reminder.when,
             },
           },
           "bill-reminders"

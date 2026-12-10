@@ -181,6 +181,12 @@ export const buildExport = (
     if (entry.type === "income") month.income += amountOf(entry);
     else {
       month.expenses += amountOf(entry);
+      // A correction keeps the month's net right, but it is not spending
+      // in any category.
+      if (entry.isAdjustment) {
+        months.set(key, month);
+        return;
+      }
       const name = labels.categoryName(entry.category || "") || "—";
       categories.set(name, (categories.get(name) || 0) + amountOf(entry));
     }
