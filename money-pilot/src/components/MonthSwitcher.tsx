@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text } from "./ui/Text";
@@ -30,9 +31,10 @@ const MONTH_COLORS = [
 
 /**
  * The top of both tabs, in place of a navigation bar: the month as the
- * title, previous / next, and the settings gear. Both tabs share the same
- * month, so switching here switches everywhere. Tapping the title opens the
- * year, where any month (including the current one) can be picked.
+ * title and the settings gear. Both tabs share the same month, so switching
+ * here switches everywhere. Swiping across the bar moves a month at a time;
+ * tapping the title opens the year, where any month can be picked. Away
+ * from the current month, one button comes back to it.
  */
 export const MonthSwitcher: React.FC = () => {
   const { colors } = useTheme();
@@ -52,6 +54,18 @@ export const MonthSwitcher: React.FC = () => {
       new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() + delta, 1)
     );
   };
+
+  // Swipe left for the next month, right for the one before, like turning
+  // the pages of a calendar.
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-20, 20])
+    .failOffsetY([-14, 14])
+    .onEnd((event) => {
+      if (Math.abs(event.translationX) > 36) {
+        move(event.translationX < 0 ? 1 : -1);
+      }
+    });
 
   // The year is shown on the calendar page beside the title.
   const label = selectedMonth.toLocaleDateString(i18n.language, {
@@ -78,6 +92,7 @@ export const MonthSwitcher: React.FC = () => {
   );
 
   return (
+    <GestureDetector gesture={swipe}>
     <View
       style={[
         styles.bar,
@@ -113,10 +128,28 @@ export const MonthSwitcher: React.FC = () => {
         >
           {label}
         </Text>
+        {/* Says the title can be tapped to pick a month. */}
+        <Ionicons name="chevron-down" size={18} color={colors.textTertiary} />
       </Pressable>
 
-      {button("chevron-back", () => move(-1))}
-      {button("chevron-forward", () => move(1))}
+      {!isCurrent && (
+        <Pressable
+          onPress={() => {
+            tapFeedback();
+            setSelectedMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+          }}
+          hitSlop={6}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.today,
+            { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 },
+          ]}
+        >
+          <Text style={[styles.todayText, { color: colors.primary }]}>
+            {t("home.today")}
+          </Text>
+        </Pressable>
+      )}
       {button(
         "settings-outline",
         () => {
@@ -126,6 +159,7 @@ export const MonthSwitcher: React.FC = () => {
         t("navigation.settings")
       )}
     </View>
+    </GestureDetector>
   );
 };
 
@@ -158,6 +192,14 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textTransform: "capitalize",
   },
+  today: {
+    height: 40,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  todayText: { fontSize: 15, fontWeight: "700" },
   button: {
     width: 40,
     height: 40,
