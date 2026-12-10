@@ -533,6 +533,7 @@
     "save_invite_note": "设定金额，每日可花金额会为它留出空间",
     "saving_this_month": "本月存 {{amount}}",
     "saving_safe": "全部完好",
+    "saving_on_track": "进展顺利，还有收入未到账",
     "saving_used": "其中 {{amount}} 已被花掉",
     "into_savings": "动用了储蓄",
     "last_7_days": "最近 7 天",

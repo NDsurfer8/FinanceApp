@@ -992,6 +992,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 ? t("home.saving_used", {
                     amount: formatCurrency(savingsUsed),
                   })
+                : today?.waiting || !isThisMonth
+                ? // Part of it is in pay that has not arrived yet: planned
+                  // for, but not something to call safe.
+                  t("home.saving_on_track")
                 : t("home.saving_safe")}
             </Text>
           </View>

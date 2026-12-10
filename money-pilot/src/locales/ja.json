@@ -533,6 +533,7 @@
     "save_invite_note": "金額を決めると、1日の金額がその分を空けます",
     "saving_this_month": "今月は {{amount}} を貯金",
     "saving_safe": "すべて無事です",
+    "saving_on_track": "順調です（まだ入金予定があります）",
     "saving_used": "そのうち {{amount}} を使いました",
     "into_savings": "貯金に食い込んだ額",
     "last_7_days": "過去7日間",

@@ -615,7 +615,8 @@ test("the sample budget is a sound month on any day it is opened", () => {
     assert.equal(card.month.earned, 4200, label);
     near(card.left, 4200 - card.month.spent - SAMPLE_GOAL, label);
     assert.ok(card.today, label);
-    assert.ok(card.today!.perDay <= card.left + 0.005, label);
+    // Today's amount is never more than the month still had this morning.
+    assert.ok(card.today!.perDay <= card.left + card.today!.spentToday + 0.005, label);
     assert.equal(!!card.today!.waiting, day < 16, label);
     near(card.today!.spentToday, 4.75, label);
     // Last month is finished, so its leftover is real savings.
