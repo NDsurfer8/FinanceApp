@@ -422,7 +422,6 @@ export class NotificationService {
         trigger: null, // Send immediately
       });
 
-      console.log(`📱 Dynamic budget reminder sent: ${title} - ${body}`);
     } catch (error) {
       console.error("Error calculating dynamic budget reminder:", error);
     }

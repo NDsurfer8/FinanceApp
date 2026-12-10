@@ -474,7 +474,8 @@ export const deleteUserAccount = async (userId: string): Promise<void> => {
   }
   try {
     // Step off a partner's shared budget first; theirs is left as it is.
-    const { leaveBudget } = await import("./sharedBudget");
+    const { joinedBudget, leaveBudget } = await import("./sharedBudget");
+    const sharedOwner = joinedBudget()?.owner ?? null;
     await leaveBudget().catch(() => {});
 
     // 1. Delete user's transactions
@@ -495,9 +496,12 @@ export const deleteUserAccount = async (userId: string): Promise<void> => {
     // 10. Delete the entire user node (the monthly saving included)
     const userRef = ref(db, `users/${userId}`);
     await remove(userRef);
-    // And this phone's copies of the monthly saving.
+    // And everything of this person's on the phone (other accounts used
+    // on it are left alone), with the reminders written from it.
     const { forgetBudgetPlan } = await import("./savingsPlanSync");
     await forgetBudgetPlan(userId);
+    const { clearAfterDeletion } = await import("./localData");
+    await clearAfterDeletion(userId, sharedOwner);
   } catch (error) {
     console.error("Error deleting user account:", error);
     throw new Error("Failed to delete user account and associated data");

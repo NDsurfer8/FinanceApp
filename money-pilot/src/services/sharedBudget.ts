@@ -17,7 +17,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { get, ref, remove, serverTimestamp, set, update } from "firebase/database";
 import { auth, db } from "./firebase";
-import { planCacheKey } from "./savingsPlanStore";
 
 export interface JoinedBudget {
   /** The partner (this person). */
@@ -102,7 +101,7 @@ const readLocal = async (uid: string): Promise<JoinedBudget | null> => {
           me: uid,
           owner: value.owner,
           ownerName: value.ownerName || "",
-          ownerPremium: value.ownerPremium !== false,
+          ownerPremium: value.ownerPremium === true,
         }
       : null;
   } catch {
@@ -112,9 +111,11 @@ const readLocal = async (uid: string): Promise<JoinedBudget | null> => {
 
 const forget = async (uid: string, owner?: string) => {
   await AsyncStorage.removeItem(localKey(uid)).catch(() => {});
-  // No longer on that budget: its monthly saving is not kept on this phone.
+  // No longer on that budget: its keys, its plan, entries still waiting to
+  // be sent to it and reminders written from it do not stay on this phone.
   if (owner && owner !== uid) {
-    await AsyncStorage.removeItem(planCacheKey(owner)).catch(() => {});
+    const { clearAfterLeaving } = await import("./localData");
+    await clearAfterLeaving(uid, owner).catch(() => {});
   }
   await remove(ref(db, `users/${uid}/joined`)).catch(() => {});
 };
@@ -132,7 +133,7 @@ const load = async (uid: string): Promise<void> => {
           ownerName: value.ownerName || "",
           // What this phone last knew, until the owner's entry is read.
           ownerPremium:
-            candidate?.owner === value.owner ? candidate!.ownerPremium : true,
+            candidate?.owner === value.owner ? candidate!.ownerPremium : false,
         }
       : null;
   } catch {
@@ -151,7 +152,8 @@ const load = async (uid: string): Promise<void> => {
         candidate = null;
         endedByOwner = true;
       } else {
-        candidate.ownerPremium = access.val()?.ownerPremium !== false;
+        // Premium through the owner only when the owner's entry says so.
+        candidate.ownerPremium = access.val()?.ownerPremium === true;
       }
     } catch (error) {
       if (isDenied(error)) {
@@ -288,6 +290,9 @@ export const leaveBudget = async (): Promise<void> => {
   notify();
 };
 
+/** What the store last confirmed about this person's Premium, if anything. */
+let lastPublished: boolean | null = null;
+
 /** The people this person shares their own budget with. */
 export const listPartners = async (): Promise<Partner[]> => {
   const me = auth.currentUser?.uid;
@@ -301,6 +306,14 @@ export const listPartners = async (): Promise<Partner[]> => {
   Object.values(value).forEach((entry: any) => {
     if (entry?.code) remove(ref(db, `invites/${entry.code}`)).catch(() => {});
   });
+  // Someone who has just joined has not been told yet whether this
+  // person's Premium covers them.
+  if (
+    lastPublished !== null &&
+    Object.values(value).some((entry: any) => entry?.ownerPremium !== lastPublished)
+  ) {
+    publishPremium(lastPublished).catch(() => {});
+  }
   return partners;
 };
 
@@ -320,6 +333,7 @@ export const removePartner = async (partnerUid: string): Promise<void> => {
 export const publishPremium = async (isPremium: boolean): Promise<void> => {
   const me = auth.currentUser?.uid;
   if (!me || auth.currentUser?.isAnonymous) return;
+  lastPublished = isPremium;
   try {
     const value =
       (await withTimeout(get(ref(db, `users/${me}/sharedWith`)))).val() || {};

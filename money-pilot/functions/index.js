@@ -354,10 +354,13 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
         throw new HttpsError("resource-exhausted", "Busy right now. Try again.");
       }
       if (error instanceof OpenAI.APIError) {
-        console.error("OpenAI API error", error.status, error.message);
+        // The status only: a message can quote what was sent.
+        console.error("OpenAI API error", error.status);
         throw new HttpsError("unavailable", "Could not read that right now.");
       }
-      console.error("parseEntry failed", error);
+      // The kind of error only: its message can quote the reply, which is
+      // made from what the person typed or photographed.
+      console.error("parseEntry failed", error?.name || "Error");
       throw new HttpsError("internal", "Could not read that right now.");
     }
 

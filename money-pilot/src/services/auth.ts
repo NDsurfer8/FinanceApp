@@ -606,6 +606,15 @@ export const sendEmailVerificationLink = async (): Promise<void> => {
 // Sign out
 export const signOutUser = async (): Promise<void> => {
   try {
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      // While it is still known who this is and whose budget they are on.
+      try {
+        const { joinedBudget } = await import("./sharedBudget");
+        const { clearForSignOut } = await import("./localData");
+        await clearForSignOut(uid, joinedBudget()?.owner ?? null);
+      } catch {}
+    }
     await signOut(auth);
   } catch (error) {
     console.error("Firebase auth error:", error);

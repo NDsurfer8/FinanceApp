@@ -158,6 +158,15 @@ const getKeyring = async (): Promise<Keyring> => {
   return pending;
 };
 
+/**
+ * Drops the keys held in memory for a budget (or for whichever budget, with
+ * null), when the person leaves it or signs out.
+ */
+export const forgetKeysOf = (uid: string | null) => {
+  if (uid === null || keyring?.uid === uid) keyring = null;
+  if (uid === null || loadingRing?.uid === uid) loadingRing = null;
+};
+
 /** The key new data is encrypted with. */
 export const getEncryptionKey = async (): Promise<string> => {
   try {

@@ -175,6 +175,17 @@ class RevenueCatService {
     }
   }
 
+  /** Signing out: the next person must not be given this one's purchases. */
+  async clearUser(): Promise<void> {
+    if (!this.isInitialized || this.isOfflineMode) return;
+    try {
+      if (await Purchases.isAnonymous()) return;
+      await Purchases.logOut();
+    } catch {
+      // Already signed out of purchases.
+    }
+  }
+
   // Get diagnostic information
   getDiagnosticInfo(): any {
     return {
@@ -252,10 +263,6 @@ class RevenueCatService {
       // Check subscription status with the fresh data
       const subscriptionStatus = await this.checkSubscriptionStatus(true);
 
-      console.log(
-        "RevenueCat: Purchase completion handled, subscription status:",
-        subscriptionStatus
-      );
 
       return subscriptionStatus;
     } catch (error) {

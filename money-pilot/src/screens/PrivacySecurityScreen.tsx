@@ -397,29 +397,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
     );
   };
 
-  const clearAllAsyncStorage = async () => {
-    try {
-      // Preserve important user preferences when clearing data
-      const hasSeenIntro = await AsyncStorage.getItem("hasSeenIntro");
-      const setupProgress = await AsyncStorage.getItem("user_setup_progress");
-
-      // Clear all AsyncStorage data
-      await AsyncStorage.clear();
-
-      // Restore important preferences so user doesn't see intro/setup again
-      if (hasSeenIntro) {
-        await AsyncStorage.setItem("hasSeenIntro", hasSeenIntro);
-      }
-
-      if (setupProgress) {
-        await AsyncStorage.setItem("user_setup_progress", setupProgress);
-      }
-    } catch (error) {
-      console.error("Error clearing AsyncStorage:", error);
-      // Don't throw here - continue with account deletion even if AsyncStorage fails
-    }
-  };
-
   const handleDeleteAccount = () => {
     // A guest has no password or Apple ID to confirm with; their way to
     // erase everything is on the Manage account screen.
@@ -538,9 +515,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         // Delete all user data from Firebase Realtime Database
         await deleteUserAccount(user.uid);
 
-        // Clear all AsyncStorage data
-        await clearAllAsyncStorage();
-
         // Finally, delete the Firebase Auth account
         await deleteUser(user);
 
@@ -592,9 +566,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
 
                   // Delete all user data from Firebase Realtime Database
                   await deleteUserAccount(user.uid);
-
-                  // Clear all AsyncStorage data
-                  await clearAllAsyncStorage();
 
                   // Finally, delete the Firebase Auth account
                   await deleteUser(user);

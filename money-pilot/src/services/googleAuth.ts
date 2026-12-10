@@ -117,3 +117,18 @@ export const signInWithGoogle = async (): Promise<void> => {
     );
   }
 };
+
+/** Signing out of the app also lets go of the Google account on the phone. */
+export const signOutOfGoogle = async (): Promise<void> => {
+  if (!isGoogleAvailable()) return;
+  const { GoogleSignin } =
+    require("@react-native-google-signin/google-signin") as typeof import("@react-native-google-signin/google-signin");
+  if (!configured) {
+    GoogleSignin.configure({
+      iosClientId: config.iosClientId,
+      webClientId: config.webClientId,
+    });
+    configured = true;
+  }
+  await GoogleSignin.signOut();
+};
