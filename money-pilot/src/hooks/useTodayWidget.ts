@@ -1,0 +1,138 @@
+import { useEffect } from "react";
+import { Platform } from "react-native";
+import { requireOptionalNativeModule } from "expo";
+import { useTranslation } from "react-i18next";
+import { useCurrency } from "../contexts/CurrencyContext";
+import { shortfallOf, spendableToday } from "../services/monthSummary";
+
+/**
+ * Keeps the home-screen widget in step with the Budget tab.
+ *
+ * The widget cannot work anything out for itself, so it is handed one
+ * entry per day from today to the end of the month: today's is the number
+ * on screen, the following days are what the same plan gives if nothing
+ * more is spent. Opening the app corrects them. After the month ends the
+ * widget asks to be opened, since a new month needs fresh figures.
+ *
+ * Does nothing on Android, or in a build made before the widget was added.
+ */
+export const useTodayWidget = (
+  /** The current month's figures, or null while another month is shown. */
+  month: {
+    income: any[];
+    expenses: any[];
+    left: number;
+    /** The monthly saving kept back in `left`. */
+    saving: number;
+    /** The budget was in use before this month: see summarizeMonth. */
+    usedBefore: boolean;
+    hasIncome: boolean;
+  } | null,
+  todayKey: string
+) => {
+  const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrency();
+
+  useEffect(() => {
+    if (!month || Platform.OS !== "ios") return;
+    if (!requireOptionalNativeModule("ExpoWidgets")) return;
+    try {
+      const widget = require("../../widgets/TodayWidget").default;
+      const now = new Date();
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const openApp = {
+        detail: "",
+        warn: false,
+        amount: "",
+        caption: t("widget.app_name"),
+        note: t("widget.open_app"),
+      };
+
+      if (!month.hasIncome) {
+        widget.updateSnapshot({ ...openApp, note: t("widget.add_income") });
+        return;
+      }
+
+      const lastDay = new Date(
+        now.getFullYear(),
+        now.getMonth() + 1,
+        0
+      ).getDate();
+      const entries = [];
+      for (let day = now.getDate(); day <= lastDay; day++) {
+        const isToday = day === now.getDate();
+        const at = isToday
+          ? now
+          : new Date(now.getFullYear(), now.getMonth(), day);
+        // The same reading as the card in the app: today's amount and the
+        // month beside it, or, when nothing is in hand until payday, how
+        // far short and what the month has once the pay arrives.
+        const reading = spendableToday(
+          month.income,
+          month.expenses,
+          month.left,
+          at,
+          month.usedBefore
+        );
+        const waiting = reading?.waiting;
+        const payday = waiting
+          ? new Date(waiting.date).toLocaleDateString(i18n.language, {
+              month: "short",
+              day: "numeric",
+            })
+          : "";
+        const tight = !!waiting && waiting.inHand <= 0;
+        const second = (amount: number, label: string) =>
+          `${formatCurrency(amount)} · ${label}`;
+        // Over for the whole month, or over today's amount: say by how much.
+        // Said the same way as the card: into the saving, or over by the
+        // overspend alone.
+        const shortfall = shortfallOf(month.left, month.saving);
+        const overMonth = !reading && !!shortfall;
+        const overToday = !!reading && !tight && reading.left < 0;
+        entries.push({
+          date: at,
+          props: {
+            amount: formatCurrency(
+              tight
+                ? waiting.short
+                : shortfall && overMonth
+                ? shortfall.amount
+                : Math.abs(reading?.left ?? 0)
+            ),
+            caption: tight
+              ? t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
+                  date: payday,
+                })
+              : overMonth
+              ? t(shortfall?.intoSavings ? "home.into_savings" : "home.over_by")
+              : overToday
+              ? t("home.today_over")
+              : t("widget.caption"),
+            // Amber whenever the number is money you do not have.
+            warn: overMonth || overToday || (tight && waiting.short > 0),
+            // Short until payday: the caption and the amount say it all.
+            detail: tight || overMonth
+              ? ""
+              : waiting
+              ? second(waiting.inHand, t("home.until_date", { date: payday }))
+              : second(Math.max(month.left, 0), t("home.this_month")),
+            // Today's amount used so far; full when there is none to use.
+            progress: tight || overMonth
+              ? 1
+              : reading && reading.perDay > 0
+              ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
+              : 0,
+            note: "",
+          },
+        });
+      }
+      entries.push({ date: nextMonth, props: openApp });
+      widget.updateTimeline(entries);
+    } catch (error) {
+      // The widget is a nicety: never let it disturb the app.
+      console.warn("Widget update skipped:", error);
+    }
+    // todayKey: recompute when the day changes while the app stays open.
+  }, [month, todayKey, t, formatCurrency, i18n.language]);
+};

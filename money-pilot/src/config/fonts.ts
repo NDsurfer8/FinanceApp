@@ -1,48 +1,79 @@
 import {
-  Inter_100Thin,
-  Inter_200ExtraLight,
-  Inter_300Light,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-  Inter_900Black,
-} from "@expo-google-fonts/inter";
+  Nunito_400Regular,
+  Nunito_500Medium,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+} from "@expo-google-fonts/nunito";
+import {
+  Fredoka_500Medium,
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
+} from "@expo-google-fonts/fredoka";
 
+// Body text: Nunito, a rounded sans that stays easy to read in lists and
+// small labels. The lighter keys map to Regular so existing call sites keep
+// working without loading weights the app never shows.
 export const fontFamily = {
-  thin: "Inter_100Thin",
-  extraLight: "Inter_200ExtraLight",
-  light: "Inter_300Light",
-  regular: "Inter_400Regular",
-  medium: "Inter_500Medium",
-  semiBold: "Inter_600SemiBold",
-  bold: "Inter_700Bold",
-  extraBold: "Inter_800ExtraBold",
-  black: "Inter_900Black",
+  thin: "Nunito_400Regular",
+  extraLight: "Nunito_400Regular",
+  light: "Nunito_400Regular",
+  regular: "Nunito_400Regular",
+  medium: "Nunito_500Medium",
+  semiBold: "Nunito_600SemiBold",
+  bold: "Nunito_700Bold",
+  extraBold: "Nunito_800ExtraBold",
+  black: "Nunito_800ExtraBold",
+};
+
+// Display text (screen titles, large amounts): Fredoka, soft and bubbly.
+// It is heavy by nature, so each step uses one weight lighter than asked.
+// Scripts it does not cover (Cyrillic, Chinese, Japanese, Hindi, Arabic)
+// fall back to the system typeface automatically.
+export const displayFontFamily = {
+  semiBold: "Fredoka_500Medium",
+  bold: "Fredoka_600SemiBold",
+  extraBold: "Fredoka_700Bold",
 };
 
 export const fontsToLoad = {
-  Inter_100Thin,
-  Inter_200ExtraLight,
-  Inter_300Light,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-  Inter_900Black,
+  Nunito_400Regular,
+  Nunito_500Medium,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  Fredoka_500Medium,
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
 };
 
-// Font weight mapping for easy use
-export const fontWeight = {
-  thin: "100",
-  extraLight: "200",
-  light: "300",
-  regular: "400",
-  medium: "500",
-  semiBold: "600",
-  bold: "700",
-  extraBold: "800",
-  black: "900",
+// Text at or above this size is treated as display text when it is bold.
+const DISPLAY_MIN_SIZE = 24;
+
+/**
+ * Picks the font file for a given weight and size, so screens can keep
+ * writing plain `fontWeight` / `fontSize` styles.
+ */
+export const resolveFontFamily = (
+  weight: string | number | undefined,
+  size: number
+): string => {
+  const w =
+    weight === "bold"
+      ? 700
+      : weight === "normal" || weight === undefined
+      ? 400
+      : Number(weight) || 400;
+
+  if (size >= DISPLAY_MIN_SIZE && w >= 600) {
+    if (w >= 800) return displayFontFamily.extraBold;
+    if (w >= 700) return displayFontFamily.bold;
+    return displayFontFamily.semiBold;
+  }
+
+  if (w >= 800) return fontFamily.extraBold;
+  if (w >= 700) return fontFamily.bold;
+  if (w >= 600) return fontFamily.semiBold;
+  if (w >= 500) return fontFamily.medium;
+  return fontFamily.regular;
 };

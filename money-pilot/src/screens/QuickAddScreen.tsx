@@ -1,0 +1,1106 @@
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImagePicker from "expo-image-picker";
+import { useTranslation } from "react-i18next";
+import { Text, TextInput } from "../components/ui/Text";
+import { PressableScale } from "../components/ui/PressableScale";
+import { Skeleton } from "../components/ui/Skeleton";
+import { useAuth } from "../hooks/useAuth";
+import { usePaywall } from "../hooks/usePaywall";
+import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { useCurrency } from "../contexts/CurrencyContext";
+import { useData } from "../contexts/DataContext";
+import { useSubscription } from "../contexts/SubscriptionContext";
+import {
+  getUserBudgetCategories,
+  removeTransaction,
+  saveTransaction,
+  updateTransaction,
+} from "../services/userData";
+import { spendableToday, toCents } from "../services/monthSummary";
+import { useMonthData } from "../hooks/useMonthData";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { TransactionActionsService } from "../services/TransactionActionsService";
+import { TransactionBusinessService } from "../services/TransactionBusinessService";
+import { billReminderService } from "../services/billReminders";
+import {
+  FREE_QUICK_ADDS_PER_MONTH,
+  ParsedEntry,
+  getQuickAddUsage,
+  isoDateToTimestamp,
+  parseEntry,
+  recordQuickAddUse,
+  toIsoDate,
+} from "../services/aiEntry";
+import { categoryLabel } from "../utils/categories";
+import {
+  entriesOfMonth,
+  findBillMatch,
+  findEarlyBillMatch,
+  findEntryForBill,
+} from "../services/recurring";
+import { showToast } from "../components/Toast";
+import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+
+interface QuickAddScreenProps {
+  navigation: any;
+  route: any;
+}
+
+const INCOME_CATEGORY_KEYS = [
+  "salary",
+  "va_disability",
+  "social_security",
+  "freelance",
+  "business",
+  "investment",
+  "rental_income",
+  "side_hustle",
+  "bonus",
+  "commission",
+  "tips",
+  "gift",
+  "refund",
+  "other_income",
+];
+
+/** A parsed entry plus the amount as the person may be editing it. */
+type ReviewItem = ParsedEntry & { amountText: string };
+
+type Phase = "compose" | "reading" | "review";
+type Problem = "nothing_found" | "failed" | "limit" | "camera_denied" | null;
+
+/**
+ * Add expenses the way you'd say them: type "coffee 4.50, gas 40" or snap a
+ * receipt, check what was understood, and confirm.
+ */
+export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
+  navigation,
+  route,
+}) => {
+  const { user } = useAuth();
+  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { getCurrencySymbol, selectedCurrency, formatCurrency } =
+    useCurrency();
+  const {
+    recurringTransactions,
+    getTransactions,
+    updateTransactionsOptimistically,
+    refreshTransactions,
+    refreshRecurringTransactions,
+  } = useData();
+  const { hasPremiumAccess } = useSubscription();
+  const { presentPaywall } = usePaywall();
+  const { showCalories } = useCaloriesSetting();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
+  const selectedMonth: number | undefined = route.params?.selectedMonth;
+
+  const [phase, setPhase] = useState<Phase>("compose");
+  const [text, setText] = useState("");
+  const [items, setItems] = useState<ReviewItem[]>([]);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [saving, setSaving] = useState(false);
+  const [freeLeft, setFreeLeft] = useState<number | null>(null);
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: t("quick.title") });
+  }, [navigation, t]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    getUserBudgetCategories(user.uid)
+      .then((categories) =>
+        setExpenseCategories(categories.map((c) => categoryLabel(c.name, t)))
+      )
+      .catch((error) => console.error("Error loading categories:", error));
+  }, [user?.uid, t]);
+
+  const premium = hasPremiumAccess();
+  useEffect(() => {
+    if (!user?.uid || premium) {
+      setFreeLeft(null);
+      return;
+    }
+    getQuickAddUsage(user.uid)
+      .then((used) =>
+        setFreeLeft(Math.max(0, FREE_QUICK_ADDS_PER_MONTH - used))
+      )
+      .catch(() => {});
+  }, [user?.uid, premium]);
+
+  const incomeCategories = useMemo(
+    () =>
+      INCOME_CATEGORY_KEYS.map((key) =>
+        t(`add_transaction.income_categories.${key}`)
+      ),
+    [t]
+  );
+
+  const enterManually = () =>
+    navigation.replace("AddTransaction", { type: "expense", selectedMonth });
+
+  // Entries default to today; when another month is open, to that month.
+  const defaultDate = () => {
+    const now = new Date();
+    if (!selectedMonth) return toIsoDate(now);
+    const month = new Date(selectedMonth);
+    const sameMonth =
+      month.getMonth() === now.getMonth() &&
+      month.getFullYear() === now.getFullYear();
+    if (sameMonth) return toIsoDate(now);
+    // Same day of the open month; the 31st becomes a shorter month's last day.
+    const lastDay = new Date(
+      month.getFullYear(),
+      month.getMonth() + 1,
+      0
+    ).getDate();
+    return toIsoDate(
+      new Date(
+        month.getFullYear(),
+        month.getMonth(),
+        Math.min(now.getDate(), lastDay)
+      )
+    );
+  };
+
+  const read = async (input: { text?: string; imageBase64?: string }) => {
+    if (!user?.uid) return;
+
+    if (!hasPremiumAccess()) {
+      const used = await getQuickAddUsage(user.uid);
+      if (used >= FREE_QUICK_ADDS_PER_MONTH) {
+        warningFeedback();
+        setProblem("limit");
+        return;
+      }
+    }
+
+    setProblem(null);
+    setPhase("reading");
+    try {
+      const found = await parseEntry({
+        ...input,
+        today: defaultDate(),
+        currency: selectedCurrency,
+        expenseCategories,
+        incomeCategories,
+        includeCalories: showCalories,
+      });
+      if (found.length === 0) {
+        warningFeedback();
+        setProblem("nothing_found");
+        setPhase("compose");
+        return;
+      }
+      await recordQuickAddUse(user.uid);
+      setFreeLeft((left) => (left === null ? left : Math.max(0, left - 1)));
+      tapFeedback();
+      const list = found.map((item) => ({
+        ...item,
+        amountText: String(item.amount),
+      }));
+      // "credit" or "debit" in what was typed or said decides how it was
+      // paid; otherwise it is whichever was used last.
+      const said = paymentFromWords(input.text);
+      if (said) choosePaidWith(said);
+      setItems(list);
+      // One clear entry needs no review: save it and say what it did to
+      // today. Anything uncertain, repeating or plural is shown first.
+      const only = list[0];
+      if (
+        list.length === 1 &&
+        only.repeats === "none" &&
+        !only.estimated &&
+        only.amount > 0
+      ) {
+        await save(list, said ?? paidWith);
+        return;
+      }
+      setPhase("review");
+    } catch (error) {
+      console.error("Quick add failed:", error);
+      warningFeedback();
+      setProblem("failed");
+      setPhase("compose");
+    }
+  };
+
+  const scan = async (source: "camera" | "library") => {
+    try {
+      if (source === "camera") {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== "granted") {
+          setProblem("camera_denied");
+          return;
+        }
+      }
+      const options: ImagePicker.ImagePickerOptions = {
+        mediaTypes: ["images"],
+        quality: 0.3,
+        base64: true,
+      };
+      const result =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync(options)
+          : await ImagePicker.launchImageLibraryAsync(options);
+      const base64 = result.canceled ? null : result.assets[0]?.base64;
+      if (base64) {
+        await read({ imageBase64: base64, text: text.trim() || undefined });
+      }
+    } catch (error) {
+      console.error("Error picking receipt photo:", error);
+      setProblem("failed");
+    }
+  };
+
+  // Opened from the widget's camera button: go straight to the camera.
+  // Not before this sheet has finished arriving, though: iOS closes a
+  // camera that is put up while the sheet under it is still being shown.
+  const startedWith = useRef(false);
+  useEffect(() => {
+    if (route.params?.start !== "camera" || !user?.uid) return;
+    const start = () => {
+      if (startedWith.current) return;
+      startedWith.current = true;
+      scan("camera");
+    };
+    const arrived = navigation.addListener("transitionEnd", (event: any) => {
+      // A moment more, so the sheet is fully settled.
+      if (!event.data?.closing) setTimeout(start, 250);
+    });
+    // In case the sheet was shown with no transition to wait for.
+    const fallback = setTimeout(start, 1200);
+    return () => {
+      arrived();
+      clearTimeout(fallback);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  // One answer for the whole list: how these expenses were paid. It starts
+  // as whichever was used last.
+  const [paidWith, setPaidWith] = useState<"debit" | "credit">("debit");
+  useEffect(() => {
+    AsyncStorage.getItem("quick_add_paid_with")
+      .then((saved) => {
+        if (saved === "credit" || saved === "debit") setPaidWith(saved);
+      })
+      .catch(() => {});
+  }, []);
+  const choosePaidWith = (next: "debit" | "credit") => {
+    setPaidWith(next);
+    AsyncStorage.setItem("quick_add_paid_with", next).catch(() => {});
+  };
+  // The word itself, in English or in the app's language.
+  const paymentFromWords = (words?: string): "debit" | "credit" | null => {
+    const said = (words || "").toLowerCase();
+    if (!said) return null;
+    const has = (word: string) => !!word && said.includes(word.toLowerCase());
+    if (has("credit") || has(t("home.credit"))) return "credit";
+    if (has("debit") || has(t("home.debit"))) return "debit";
+    return null;
+  };
+
+  // This month as it stands before saving, for "left today" afterwards.
+  const thisMonth = useMemo(() => new Date(), []);
+  const monthNow = useMonthData(thisMonth);
+  const { goal } = useSavingsGoal();
+
+  // After one entry is saved: what it was, what it did to today, and Undo.
+  const tellSaved = (entry: any, pay: "debit" | "credit") => {
+    const uid = user?.uid;
+    if (!uid) return;
+    const now = new Date();
+    const when = new Date(entry.date);
+    const countsToday =
+      entry.type === "expense" &&
+      !entry.recurringTransactionId &&
+      when.getFullYear() === now.getFullYear() &&
+      when.getMonth() === now.getMonth() &&
+      when.getDate() === now.getDate();
+    const setAside = goal > 0 && monthNow.totalIncome > 0 ? goal : 0;
+    const left = toCents(
+      monthNow.totalIncome - monthNow.totalExpenses - setAside
+    );
+    const before = countsToday
+      ? spendableToday(
+          monthNow.income,
+          monthNow.expenses,
+          left,
+          now,
+          monthNow.usedBefore
+        )
+      : null;
+    const values = {
+      name: entry.description || entry.category,
+      amount: formatCurrency(entry.amount),
+    };
+    const after = before ? toCents(before.left - entry.amount) : 0;
+    const said = !before
+      ? t("quick.saved", values)
+      : after >= 0
+      ? t("quick.saved_left", { ...values, left: formatCurrency(after) })
+      : t("quick.saved_over", { ...values, over: formatCurrency(-after) });
+    showToast({
+      message:
+        entry.type === "expense" && pay === "credit"
+          ? `${said} · ${t("home.credit")}`
+          : said,
+      actionLabel: t("common.undo"),
+      onAction: async () => {
+        try {
+          updateTransactionsOptimistically((current) =>
+            current.filter((item) => item.id !== entry.id)
+          );
+          await removeTransaction(uid, entry.id);
+          await refreshTransactions();
+        } catch (error) {
+          console.error("Error undoing quick add:", error);
+          warningFeedback();
+          refreshTransactions().catch(() => {});
+        }
+      },
+    });
+  };
+
+  const save = async (
+    source: ReviewItem[] = items,
+    pay: "debit" | "credit" = paidWith
+  ) => {
+    if (!user?.uid || saving || source.length === 0) return;
+
+    // Amounts can be edited on the review list; use what is typed there.
+    const entries = source.map((item) => ({
+      ...item,
+      amount: parseFloat(item.amountText.replace(",", ".")),
+    }));
+    if (entries.some((item) => !(item.amount > 0))) {
+      warningFeedback();
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const added: any[] = [];
+      const settled: string[] = [];
+      const created: any[] = [];
+      let hasRecurring = false;
+
+      for (let index = 0; index < entries.length; index++) {
+        const item = entries[index];
+        const date = isoDateToTimestamp(item.date);
+        if (item.repeats !== "none") {
+          hasRecurring = true;
+          const template = TransactionActionsService.createRecurringTemplate(
+            {
+              description: item.description,
+              amount: String(item.amount),
+              category: item.category,
+              type: item.type,
+              frequency: item.repeats,
+              date,
+            },
+            user.uid
+          );
+          const result =
+            await TransactionBusinessService.createNewRecurringTransaction(
+              template
+            );
+          if (!result.success) throw new Error(result.message);
+          created.push({
+            id: result.data?.recurringTransactionId,
+            name: template.name,
+            amount: template.amount,
+            type: template.type,
+            startDate: template.startDate,
+          });
+        } else {
+          // An entry that is one of this month's repeating items (a bill
+          // being paid, a paycheck arriving) settles it instead of being
+          // counted on top of it.
+          const matchInput = {
+            description: item.description,
+            amount: item.amount,
+            type: item.type,
+          };
+          let entryDate = date;
+          const match = findBillMatch(
+            recurringTransactions,
+            entriesOfMonth(getTransactions(), date),
+            { ...matchInput, date }
+          );
+          let bill = match?.template;
+          const occurrenceKey = match?.occurrenceKey;
+          // Paid a few days before the month it is for: filed under that
+          // month, which then shows the bill as paid.
+          if (!bill) {
+            const early = findEarlyBillMatch(
+              recurringTransactions,
+              getTransactions(),
+              { ...matchInput, date }
+            );
+            if (early) {
+              bill = early.template;
+              entryDate = early.date;
+            }
+          }
+          if (bill) settled.push(bill.name);
+          const transaction = {
+            id: `${Date.now()}-${added.length}`,
+            ...(bill ? { recurringTransactionId: bill.id } : {}),
+            ...(occurrenceKey ? { occurrenceKey } : {}),
+            description: item.description,
+            amount: item.amount,
+            category: item.category,
+            type: item.type,
+            date: entryDate,
+            userId: user.uid,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            isManual: true,
+            ...(item.type === "expense" ? { paymentType: pay } : {}),
+            ...(item.calories ? { calories: item.calories } : {}),
+          };
+          const id = await saveTransaction(transaction);
+          added.push({ ...transaction, id });
+          // Counted straight away, on top of whatever else has changed.
+          updateTransactionsOptimistically((current) => [
+            ...current,
+            { ...transaction, id },
+          ]);
+        }
+        // Saved: take it off the review list, so that if a later item fails
+        // and Save is pressed again, this one is not saved a second time.
+        const done = source[index];
+        setItems((current) => current.filter((entry) => entry !== done));
+      }
+
+      if (hasRecurring) {
+        await Promise.all([refreshTransactions(), refreshRecurringTransactions()]);
+        // A repeating item whose payment for this month was already logged
+        // takes that entry as its payment, so the month does not count both.
+        for (const bill of created) {
+          const existing = bill.id
+            ? findEntryForBill(getTransactions(), bill)
+            : undefined;
+          if (!existing) continue;
+          const linked = { ...existing, recurringTransactionId: bill.id };
+          updateTransactionsOptimistically((current) =>
+            current.map((entry) => (entry.id === existing.id ? linked : entry))
+          );
+          await updateTransaction({ ...linked, userId: user.uid });
+        }
+      }
+
+      AsyncStorage.getItem("notification_bill-reminders")
+        .then((enabled) =>
+          enabled === "true"
+            ? billReminderService.scheduleAllBillReminders(user.uid)
+            : undefined
+        )
+        .catch(() => {});
+
+      successFeedback();
+      navigation.goBack();
+      if (added.length === 1 && entries.length === 1) {
+        tellSaved(added[0], pay);
+      } else if (settled.length > 0) {
+        showToast({
+          message: t("home.marked_paid", { name: settled.join(", ") }),
+        });
+      }
+    } catch (error) {
+      console.error("Error saving quick add:", error);
+      warningFeedback();
+      setProblem("failed");
+      // Show what is left to save (an entry saved without review included).
+      setPhase("review");
+      // Whatever was saved before the failure is already in the database.
+      refreshTransactions().catch(() => {});
+      setSaving(false);
+    }
+  };
+
+  const repeatLabel = (repeats: ParsedEntry["repeats"]) =>
+    repeats === "none" ? null : t(`quick.repeats_${repeats}`);
+
+  const dateLabel = (iso: string) =>
+    new Date(isoDateToTimestamp(iso)).toLocaleDateString(i18n.language, {
+      month: "short",
+      day: "numeric",
+    });
+
+  const problemText =
+    problem === "limit"
+      ? t("quick.limit_message", { count: FREE_QUICK_ADDS_PER_MONTH })
+      : problem
+      ? t(`quick.${problem}`)
+      : null;
+
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      {phase === "compose" && (
+        <>
+          <Text style={styles.intro}>{t("quick.hint")}</Text>
+
+          {/* One composer, laid out like a message box: type what was
+              spent, or use the camera and photo buttons, then send. The
+              keyboard only opens when the box is tapped. */}
+          <View style={styles.composer}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t("quick.placeholder")}
+              placeholderTextColor={colors.textTertiary}
+              multiline
+              maxLength={500}
+              style={styles.composerInput}
+            />
+            <View style={styles.composerBar}>
+              {(
+                [
+                  ["camera", "camera", t("quick.scan_receipt")],
+                  ["library", "images", t("quick.choose_photo")],
+                ] as const
+              ).map(([source, icon, label]) => (
+                <PressableScale
+                  key={source}
+                  haptic
+                  onPress={() => scan(source)}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  style={styles.composerButton}
+                >
+                  <Ionicons name={icon} size={22} color={colors.primary} />
+                </PressableScale>
+              ))}
+              <View style={{ flex: 1 }} />
+              <PressableScale
+                haptic
+                disabled={!text.trim()}
+                onPress={() => read({ text: text.trim() })}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.add")}
+                style={text.trim() ? styles.send : [styles.send, styles.sendDisabled]}
+              >
+                <Ionicons
+                  name="arrow-up"
+                  size={22}
+                  color={text.trim() ? colors.buttonText : colors.textTertiary}
+                />
+              </PressableScale>
+            </View>
+          </View>
+
+          {/* 3. Fill in the form yourself. */}
+          <PressableScale haptic onPress={enterManually} style={styles.manual}>
+            <Ionicons name="create-outline" size={22} color={colors.text} />
+            <Text style={styles.manualText}>{t("quick.enter_manually")}</Text>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.textTertiary}
+            />
+          </PressableScale>
+        </>
+      )}
+
+      {phase === "reading" && (
+        <View style={styles.card}>
+          <Text style={styles.reading}>{t("quick.reading")}</Text>
+          {[0, 1, 2].map((index) => (
+            <View key={index} style={styles.skeletonRow}>
+              <View style={{ flex: 1 }}>
+                <Skeleton width="55%" height={16} />
+                <Skeleton width="35%" height={12} style={{ marginTop: 8 }} />
+              </View>
+              <Skeleton width={64} height={18} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {phase === "review" && (
+        <>
+          <View style={styles.card}>
+            {items.map((item, index) => {
+              const repeats = repeatLabel(item.repeats);
+              return (
+                <View
+                  key={`${item.description}-${index}`}
+                  style={[
+                    styles.item,
+                    index < items.length - 1 && styles.divider,
+                  ]}
+                >
+                  <View style={{ flex: 1, marginRight: 10 }}>
+                    <Text style={styles.itemTitle} numberOfLines={1}>
+                      {item.description || item.category}
+                    </Text>
+                    <Text style={styles.itemMeta} numberOfLines={1}>
+                      {[item.category, dateLabel(item.date), repeats]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                    {item.estimated && (
+                      <Text style={styles.estimate}>{t("quick.estimated")}</Text>
+                    )}
+                    {!!item.calories && item.repeats === "none" && (
+                      <Pressable
+                        hitSlop={6}
+                        onPress={() => {
+                          tapFeedback();
+                          setItems((current) =>
+                            current.map((entry, i) =>
+                              i === index ? { ...entry, calories: null } : entry
+                            )
+                          );
+                        }}
+                        style={styles.calories}
+                        accessibilityRole="button"
+                      >
+                        <Ionicons
+                          name="flame-outline"
+                          size={13}
+                          color={colors.textSecondary}
+                        />
+                        <Text style={styles.caloriesText}>
+                          {t("home.calories_about", { count: item.calories })}
+                        </Text>
+                        <Ionicons
+                          name="close"
+                          size={13}
+                          color={colors.textTertiary}
+                        />
+                      </Pressable>
+                    )}
+                  </View>
+                  <View style={styles.amountBox}>
+                    <Text
+                      style={[
+                        styles.itemAmount,
+                        item.type === "income" && { color: colors.success },
+                      ]}
+                    >
+                      {item.type === "income" ? "+" : ""}
+                      {getCurrencySymbol()}
+                    </Text>
+                    <TextInput
+                      value={item.amountText}
+                      onChangeText={(value) =>
+                        setItems((current) =>
+                          current.map((entry, i) =>
+                            i === index
+                              ? {
+                                  ...entry,
+                                  amountText: value.replace(/[^0-9.,]/g, ""),
+                                  estimated: false,
+                                }
+                              : entry
+                          )
+                        )
+                      }
+                      keyboardType="decimal-pad"
+                      selectTextOnFocus
+                      accessibilityLabel={t("transactions.amount")}
+                      style={[
+                        styles.itemAmount,
+                        styles.amountInput,
+                        item.type === "income" && { color: colors.success },
+                      ]}
+                    />
+                  </View>
+                  <Pressable
+                    hitSlop={10}
+                    onPress={() => {
+                      tapFeedback();
+                      const next = items.filter((_, i) => i !== index);
+                      setItems(next);
+                      if (next.length === 0) setPhase("compose");
+                    }}
+                    style={styles.remove}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.delete")}
+                  >
+                    <Ionicons
+                      name="close-circle"
+                      size={22}
+                      color={colors.textTertiary}
+                    />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* Debit or credit, for the expenses that are saved as entries
+              (a repeating bill is set up without one). */}
+          {items.some(
+            (item) => item.type === "expense" && item.repeats === "none"
+          ) && (
+            <View style={[styles.card, styles.paidWith]}>
+              <Text style={styles.paidWithLabel}>{t("home.paid_with")}</Text>
+              <View style={styles.payment}>
+                {(["debit", "credit"] as const).map((option) => {
+                  const active = paidWith === option;
+                  return (
+                    <Pressable
+                      key={option}
+                      onPress={() => {
+                        if (active) return;
+                        tapFeedback();
+                        choosePaidWith(option);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={[
+                        styles.paymentItem,
+                        active && { backgroundColor: colors.surfaceSolid },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.paymentText,
+                          active && { color: colors.text },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {t(`home.${option}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {items.some((item) => item.estimated) && (
+            <Text style={styles.hint}>{t("quick.estimate_note")}</Text>
+          )}
+
+          <PressableScale
+            haptic
+            disabled={saving}
+            onPress={() => save()}
+            style={[styles.primary, { opacity: saving ? 0.6 : 1 }]}
+          >
+            <Ionicons name="checkmark" size={20} color={colors.buttonText} />
+            <Text style={styles.primaryText}>{t("quick.add_to_budget")}</Text>
+          </PressableScale>
+
+          <Pressable
+            onPress={() => {
+              setItems([]);
+              setPhase("compose");
+            }}
+            style={styles.link}
+          >
+            <Text style={styles.linkText}>{t("quick.start_over")}</Text>
+          </Pressable>
+        </>
+      )}
+
+      {!!problemText && (
+        <View style={styles.problem}>
+          <Text style={styles.problemText}>{problemText}</Text>
+          {problem === "limit" && (
+            <PressableScale
+              haptic
+              onPress={() => presentPaywall()}
+              style={[styles.primary, { marginTop: 12 }]}
+            >
+              <Text style={styles.primaryText}>{t("quick.upgrade")}</Text>
+            </PressableScale>
+          )}
+        </View>
+      )}
+
+      {phase === "review" && (
+        <Pressable onPress={enterManually} style={styles.link}>
+          <Text style={styles.linkText}>{t("quick.enter_manually")}</Text>
+        </Pressable>
+      )}
+
+      {freeLeft !== null && phase === "compose" && problem !== "limit" && (
+        <Text style={styles.freeLeft}>
+          {t("quick.free_left", { count: freeLeft })}
+        </Text>
+      )}
+
+      <Text style={styles.privacy}>{t("quick.privacy_note")}</Text>
+    </ScrollView>
+  );
+};
+
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: { padding: 20, paddingBottom: 40 },
+    composer: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      padding: 10,
+    },
+    composerInput: {
+      minHeight: 76,
+      maxHeight: 160,
+      paddingHorizontal: 10,
+      paddingTop: 8,
+      paddingBottom: 8,
+      fontSize: 19,
+      lineHeight: 26,
+      color: colors.text,
+      textAlignVertical: "top",
+    },
+    composerBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 4,
+    },
+    composerButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    send: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+    },
+    sendDisabled: { backgroundColor: colors.surfaceSecondary },
+    input: {
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingHorizontal: 18,
+      paddingTop: 16,
+      paddingBottom: 16,
+      minHeight: 84,
+      fontSize: 19,
+      lineHeight: 26,
+      color: colors.text,
+      textAlignVertical: "top",
+    },
+    intro: {
+      fontSize: 15,
+      lineHeight: 21,
+      color: colors.textSecondary,
+      marginBottom: 14,
+      marginHorizontal: 4,
+    },
+    hint: {
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.textSecondary,
+      marginTop: 10,
+      marginHorizontal: 4,
+    },
+    primary: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      marginTop: 20,
+      backgroundColor: colors.primary,
+      borderRadius: 18,
+      paddingVertical: 16,
+    },
+    primaryText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
+    row: { flexDirection: "row", gap: 12, marginTop: 12 },
+    secondary: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      paddingVertical: 14,
+      paddingHorizontal: 8,
+    },
+    secondaryText: { fontSize: 15, fontWeight: "600", color: colors.text },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      paddingHorizontal: 18,
+      paddingVertical: 6,
+    },
+    paidWith: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 12,
+      marginTop: 12,
+    },
+    paidWithLabel: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    payment: {
+      flexDirection: "row",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 10,
+      padding: 3,
+    },
+    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 8 },
+    paymentText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+    reading: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      marginTop: 12,
+      marginBottom: 4,
+    },
+    skeletonRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 14,
+    },
+    item: { flexDirection: "row", alignItems: "center", paddingVertical: 14 },
+    divider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    itemTitle: { fontSize: 17, fontWeight: "600", color: colors.text },
+    itemMeta: { fontSize: 13, color: colors.textSecondary, marginTop: 3 },
+    itemAmount: {
+      fontSize: 17,
+      fontWeight: "700",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    amountBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 12,
+      paddingHorizontal: 10,
+    },
+    amountInput: { minWidth: 52, paddingVertical: 8, textAlign: "right" },
+    estimate: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.warning,
+      marginTop: 3,
+    },
+    calories: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 6,
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 10,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+    },
+    caloriesText: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
+    remove: { marginLeft: 10 },
+    problem: {
+      marginTop: 18,
+      backgroundColor: colors.warningLight,
+      borderRadius: 16,
+      padding: 14,
+    },
+    problemText: { fontSize: 15, lineHeight: 21, color: colors.text },
+    link: { marginTop: 18, alignItems: "center", padding: 6 },
+    linkText: { fontSize: 16, fontWeight: "600", color: colors.primary },
+    examples: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+    or: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      marginTop: 22,
+      marginBottom: 4,
+    },
+    orLine: {
+      flex: 1,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
+    },
+    orText: { fontSize: 14, fontWeight: "500", color: colors.textSecondary },
+    tile: {
+      flex: 1,
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingVertical: 20,
+      paddingHorizontal: 12,
+    },
+    tileIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    tileText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.text,
+      textAlign: "center",
+    },
+    manual: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingVertical: 18,
+      paddingHorizontal: 18,
+      marginTop: 20,
+    },
+    manualText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
+    example: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 16,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+    },
+    exampleText: { fontSize: 14, fontWeight: "500", color: colors.text },
+    freeLeft: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: "center",
+      marginTop: 18,
+    },
+    privacy: {
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textTertiary,
+      textAlign: "center",
+      marginTop: 22,
+    },
+  });

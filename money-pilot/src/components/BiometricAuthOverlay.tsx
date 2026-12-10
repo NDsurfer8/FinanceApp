@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   Modal,
   StyleSheet,
   Alert,
-  ActivityIndicator,
 } from "react-native";
+import { Text } from "./ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { biometricAuthService } from "../services/biometricAuth";
@@ -70,7 +69,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
           "Biometric authentication is not available on this device.",
           [
             { text: "OK", onPress: onCancel },
-            { text: "Use Passcode", onPress: onUsePasscode },
+            { text: "Use Passcode", onPress: handleBiometricAuth },
           ]
         );
         return;
@@ -101,7 +100,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
             "Authentication Failed",
             "Multiple authentication attempts failed. Please choose an alternative method.",
             [
-              { text: "Use Passcode", onPress: onUsePasscode },
+              { text: "Use Passcode", onPress: handleBiometricAuth },
               { text: "Sign Out", onPress: onSignOut, style: "destructive" },
               { text: "Cancel", onPress: onCancel },
             ]
@@ -113,7 +112,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
             result.error || "Please try again or use your device passcode.",
             [
               { text: "Try Again", onPress: handleBiometricAuth },
-              { text: "Use Passcode", onPress: onUsePasscode },
+              { text: "Use Passcode", onPress: handleBiometricAuth },
               { text: "Cancel", onPress: onCancel },
             ]
           );
@@ -140,7 +139,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
           "Authentication Error",
           "An error occurred during authentication. Please choose an alternative method.",
           [
-            { text: "Use Passcode", onPress: onUsePasscode },
+            { text: "Use Passcode", onPress: handleBiometricAuth },
             { text: "Sign Out", onPress: onSignOut, style: "destructive" },
             { text: "Cancel", onPress: onCancel },
           ]
@@ -208,7 +207,7 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
       statusBarTranslucent
       hardwareAccelerated
     >
-      <View style={[styles.overlay, { backgroundColor: colors.background }]}>
+      <View style={[styles.overlay, { backgroundColor: colors.backdrop }]}>
         <View style={[styles.container, { backgroundColor: colors.card }]}>
           <View
             style={[styles.iconContainer, { backgroundColor: colors.primary }]}
@@ -302,15 +301,14 @@ export const BiometricAuthOverlay: React.FC<BiometricAuthOverlayProps> = ({
               onPress={handleBiometricAuth}
               disabled={isAuthenticating}
             >
-              {isAuthenticating ? (
-                <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="small" color={colors.card} />
-                </View>
-              ) : (
-                <Text style={[styles.buttonText, { color: colors.card }]}>
-                  {failureCount > 0 ? "Try Again" : "Use Face ID"}
-                </Text>
-              )}
+              <Text
+                style={[
+                  styles.buttonText,
+                  { color: colors.card, opacity: isAuthenticating ? 0.6 : 1 },
+                ]}
+              >
+                {failureCount > 0 ? "Try Again" : "Use Face ID"}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -333,7 +331,7 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: 32,
-    borderRadius: 16,
+    borderRadius: 22,
     alignItems: "center",
     maxWidth: 300,
     width: "80%",

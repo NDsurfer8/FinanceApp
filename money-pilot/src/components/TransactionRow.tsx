@@ -1,0 +1,267 @@
+import React, { useRef } from "react";
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from "react-native-reanimated";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
+import Swipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
+import { Text } from "./ui/Text";
+import { useTheme } from "../contexts/ThemeContext";
+import { useCurrency } from "../contexts/CurrencyContext";
+import { categoryVisual } from "../utils/categories";
+
+interface TransactionRowProps {
+  transaction: any;
+  subtitle?: string;
+  /** For a subtitle that needs attention, such as an overdue bill. */
+  subtitleColor?: string;
+  onPress?: () => void;
+  /** When set, the row can be swiped left to reveal Delete. */
+  onDelete?: () => void;
+  isLast?: boolean;
+  /** For bills: shows a tick that marks the month as paid. */
+  paid?: boolean;
+  onTogglePaid?: () => void;
+}
+
+export const TransactionRow: React.FC<TransactionRowProps> = ({
+  transaction,
+  subtitle,
+  subtitleColor,
+  onPress,
+  onDelete,
+  isLast,
+  paid,
+  onTogglePaid,
+}) => {
+  const { t, i18n } = useTranslation();
+  const swipeable = useRef<SwipeableMethods>(null);
+  const { colors, glass } = useTheme();
+  const { formatCurrency } = useCurrency();
+
+  const isIncome = transaction.type === "income";
+  const repeats =
+    !!transaction.recurringTransactionId ||
+    String(transaction.id || "").startsWith("projected-");
+  // A correction ("I really have this much") is neither income nor
+  // spending, so it has its own name, icon and a signed amount.
+  const isCorrection = !!transaction.isAdjustment;
+  const tint = isIncome && !isCorrection ? colors.success : colors.text;
+  const visual = isCorrection
+    ? { icon: "sync" as const, color: colors.textSecondary }
+    : isIncome
+    ? { icon: "cash" as const, color: colors.success }
+    : categoryVisual(transaction.category, t);
+  // What was asked and answered when it was made, when that was recorded.
+  const correctionNote = !isCorrection
+    ? undefined
+    : typeof transaction.adjustmentTo !== "number"
+    ? undefined
+    : transaction.adjustmentBasis === "balance"
+    ? t("home.correction_balance", {
+        amount: formatCurrency(transaction.adjustmentTo),
+      })
+    : transaction.adjustmentBasis === "hand" && transaction.adjustmentUntil
+    ? t("home.correction_until", {
+        amount: formatCurrency(transaction.adjustmentTo),
+        date: new Date(transaction.adjustmentUntil).toLocaleDateString(
+          i18n.language,
+          { month: "short", day: "numeric" }
+        ),
+      })
+    : t("home.correction_month", {
+        amount: formatCurrency(transaction.adjustmentTo),
+      });
+
+  // Credit is the exception worth seeing in a list; debit is the default
+  // and stays unmarked.
+  const note =
+    transaction.paymentType === "credit" && !isIncome
+      ? [subtitle, t("home.credit")].filter(Boolean).join(" · ")
+      : subtitle ?? correctionNote;
+
+  const row = (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [
+        styles.row,
+        !isLast && {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+        },
+        // Solid, so the delete action lying underneath never shows through.
+        // On glass the row is clear and Delete fades in as the row slides.
+        !glass && { backgroundColor: colors.surfaceSolid },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <View style={[styles.icon, { backgroundColor: `${visual.color}26` }]}>
+        <Ionicons name={visual.icon} size={18} color={visual.color} />
+        {/* Something that comes round every month wears a small loop badge
+            on its icon, the way an app icon wears a notification badge, so
+            repeating items stand out at a glance down the list. */}
+        {repeats && (
+          <View
+            style={[
+              styles.repeatBadge,
+              { backgroundColor: colors.primary, borderColor: colors.surfaceSolid },
+            ]}
+            accessible
+            accessibilityLabel={t("home.repeats_monthly")}
+          >
+            <Ionicons name="repeat" size={10} color={colors.buttonText} />
+          </View>
+        )}
+      </View>
+      <View style={styles.text}>
+        <Text
+          numberOfLines={1}
+          style={[styles.title, { color: colors.text }]}
+        >
+          {isCorrection
+            ? t("home.correction")
+            : transaction.description || transaction.category}
+        </Text>
+        {!!note && (
+          <View style={styles.subtitleRow}>
+            {!!note && (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.subtitle,
+                  { color: subtitleColor || colors.textSecondary },
+                  !!subtitleColor && { fontWeight: "600" },
+                ]}
+              >
+                {note}
+              </Text>
+            )}
+          </View>
+        )}
+      </View>
+      <Text style={[styles.amount, { color: tint }]}>
+        {isIncome ? "+" : isCorrection ? "−" : ""}
+        {formatCurrency(Number(transaction.amount) || 0)}
+      </Text>
+      {!!onTogglePaid && (
+        <Pressable
+          onPress={onTogglePaid}
+          hitSlop={8}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: !!paid }}
+          accessibilityLabel={t("home.paid")}
+          style={styles.check}
+        >
+          <Ionicons
+            name={paid ? "checkmark-circle" : "ellipse-outline"}
+            size={28}
+            color={paid ? colors.success : colors.textTertiary}
+          />
+        </Pressable>
+      )}
+    </Pressable>
+  );
+
+  if (!onDelete) return row;
+
+  return (
+    <Swipeable
+      ref={swipeable}
+      friction={1.5}
+      rightThreshold={36}
+      overshootRight={false}
+      renderRightActions={(progress) => (
+        <Reveal progress={progress} on={glass}>
+        <Pressable
+          onPress={() => {
+            swipeable.current?.close();
+            onDelete();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.delete")}
+          style={[styles.delete, { backgroundColor: colors.error }]}
+        >
+          <Ionicons name="trash" size={20} color="#ffffff" />
+          <Text style={styles.deleteText}>{t("common.delete")}</Text>
+        </Pressable>
+        </Reveal>
+      )}
+    >
+      {row}
+    </Swipeable>
+  );
+};
+
+/** Keeps what lies under a clear row invisible until the row is swiped. */
+const Reveal: React.FC<{
+  progress: SharedValue<number>;
+  on: boolean;
+  children: React.ReactNode;
+}> = ({ progress, on, children }) => {
+  const style = useAnimatedStyle(() => ({
+    opacity: on ? Math.min(1, progress.value * 1.5) : 1,
+  }));
+  return <Animated.View style={[styles.reveal, style]}>{children}</Animated.View>;
+};
+
+const styles = StyleSheet.create({
+  reveal: { flexDirection: "row" },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    minHeight: 64,
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  repeatBadge: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  text: { flex: 1, marginRight: 12 },
+  title: { fontSize: 16, fontWeight: "600" },
+  subtitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
+  subtitle: { fontSize: 13, flexShrink: 1 },
+  amount: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  // A full-size touch target, so a tap on the tick never lands on the row.
+  check: {
+    width: 44,
+    height: 44,
+    marginLeft: 4,
+    marginRight: -8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  delete: {
+    width: 92,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    marginVertical: 6,
+    marginLeft: 10,
+  },
+  deleteText: { fontSize: 13, fontWeight: "700", color: "#ffffff", marginTop: 2 },
+});

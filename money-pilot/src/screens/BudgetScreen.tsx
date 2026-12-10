@@ -1,1438 +1,1485 @@
-import React, { useState, useEffect, useRef } from "react";
-import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
-  TouchableOpacity,
-  Alert,
-  Modal,
-} from "react-native";
+import React, { useMemo, useState } from "react";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import { PanGestureHandler, State } from "react-native-gesture-handler";
-import { useAuth } from "../hooks/useAuth";
-import { useZeroLoading } from "../hooks/useZeroLoading";
+import { useTranslation } from "react-i18next";
+import { Text } from "../components/ui/Text";
+import { PressableScale } from "../components/ui/PressableScale";
+import { ProgressBar } from "../components/ui/ProgressBar";
+import { AnimatedAmount } from "../components/ui/AnimatedAmount";
+import { MonthSwitcher } from "../components/MonthSwitcher";
+import { BackupNudge } from "../components/BackupNudge";
+import { TransactionRow } from "../components/TransactionRow";
+import { useBillPayment } from "../hooks/useBillPayment";
+import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
+import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
+import { readingOn, spendableToday } from "../services/monthSummary";
+import { isAutoPaid, isOccurrence } from "../services/recurring";
+import { useToday } from "../hooks/useToday";
+import { useTodayWidget } from "../hooks/useTodayWidget";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
-import { useTheme } from "../contexts/ThemeContext";
-import { useFriendlyMode } from "../contexts/FriendlyModeContext";
+import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { Card, GlassFill, glassClear } from "../components/ui/Card";
+import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
-import { useFocusEffect } from "@react-navigation/native";
-import { translate } from "../services/translations";
-import { StandardHeader } from "../components/StandardHeader";
-import { AutoBudgetImporter } from "../components/AutoBudgetImporter";
-import { BudgetOverviewCard } from "../components/BudgetOverviewCard";
-import { TransactionListCard } from "../components/TransactionListCard";
-import { BudgetSettingsModal } from "../components/BudgetSettingsModal";
-import { HelpfulTooltip } from "../components/HelpfulTooltip";
-import {
-  saveBudgetSettings,
-  updateBudgetSettings,
-  getUserBudgetCategories,
-} from "../services/userData";
-import { getProjectedTransactionsForMonth } from "../services/transactionService";
-import { timestampToDateString } from "../utils/dateUtils";
-import { FloatingAIChatbot } from "../components/FloatingAIChatbot";
-import { useScrollDetection } from "../hooks/useScrollDetection";
+import { tapFeedback } from "../utils/feedback";
 
 interface BudgetScreenProps {
   navigation: any;
 }
 
 export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
-  const { user } = useAuth();
-  const {
-    transactions,
-    budgetSettings,
-    goals,
-    recurringTransactions,
-    updateDataOptimistically,
-    refreshData,
-  } = useZeroLoading();
-  const { refreshBudgetSettings } = useData();
-  const { isScrolling, handleScrollBegin, handleScrollEnd } =
-    useScrollDetection();
+  const { colors, glass } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
+    useCurrency();
+  const { selectedMonth } = useSelectedMonth();
+  const month = useMonthData(selectedMonth);
+  const { income, expenses, totalExpenses } = month;
+  const totalIncome = month.totalIncome;
+  // Changes when the day does, so "today" figures never go stale.
+  const todayKey = useToday();
+  // What earlier months left over is savings. It is shown on its own and is
+  // never counted as this month's income, so old months cannot change what
+  // there is to spend now.
+  const savings = useCarryInto(selectedMonth);
+  const { setCarryStart } = useCarryOverSetting();
+  const { goal } = useSavingsGoal();
+  // How the number was reached, folded away until the card is tapped.
+  const [why, setWhy] = useState<null | "today" | "other">(null);
+  // A day of the week strip that was tapped, to read its figures.
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
+  // Paid bills are folded into one row, so the list shrinks as they are paid.
+  const [showPaid, setShowPaid] = useState(false);
 
-  // Bank data from global context
-  const {
-    bankTransactions,
-    isBankConnected,
-    bankConnectionError,
-    setBankConnectionError,
-    refreshBankData,
-  } = useData();
-
-  const { selectedMonth, setSelectedMonth } = useSelectedMonth();
-
-  const [savingsPercentage, setSavingsPercentage] = useState("20");
-  const [debtPayoffPercentage, setDebtPayoffPercentage] = useState("5");
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [projectedTransactions, setProjectedTransactions] = useState<any[]>([]);
-  const [isFutureMonth, setIsFutureMonth] = useState(false);
-
-  const [dismissedInsights, setDismissedInsights] = useState<Set<string>>(
-    new Set()
-  );
-  const [showMonthPicker, setShowMonthPicker] = useState(false);
-
-  const [microFeedback, setMicroFeedback] = useState<{
-    message: string;
-    type: "income" | "expense";
-    amount: number;
-  } | null>(null);
-  const [isIncomeCollapsed, setIsIncomeCollapsed] = useState(false);
-  const [isExpensesCollapsed, setIsExpensesCollapsed] = useState(false);
-  const [showAutoImporter, setShowAutoImporter] = useState(false);
-  const [showBudgetSettingsModal, setShowBudgetSettingsModal] = useState(false);
-  const [importSuccess, setImportSuccess] = useState<{
-    count: number;
-    message: string;
-  } | null>(null);
-  const [budgetCategories, setBudgetCategories] = useState<any[]>([]);
-  const [seenOverBudgetCategories, setSeenOverBudgetCategories] = useState<
-    Map<string, Set<string>>
-  >(new Map());
-  const monthPickerScrollRef = useRef<ScrollView>(null);
-  const lastMonthRef = useRef<string>("");
-  const { colors } = useTheme();
-  const { isFriendlyMode } = useFriendlyMode();
-
-  // Load budget categories and check for over-budget items
-  const loadBudgetCategories = async () => {
-    if (user?.uid) {
-      try {
-        const categories = await getUserBudgetCategories(user.uid);
-        setBudgetCategories(categories);
-      } catch (error) {
-        console.error("Error loading budget categories:", error);
-      }
-    }
-  };
-
-  // Check if any categories are over their monthly limits
-  const hasOverBudgetItems = () => {
-    if (budgetCategories.length === 0) return false;
-
-    const targetMonth = selectedMonth.getMonth();
-    const targetYear = selectedMonth.getFullYear();
-    const monthKey = `${targetMonth}-${targetYear}`;
-
-    return budgetCategories.some((category) => {
-      // Get actual spending for this category (transactions + recurring)
-      const categoryTransactions = transactions.filter((t) => {
-        const transactionDate = new Date(t.date);
-        return (
-          transactionDate.getMonth() === targetMonth &&
-          transactionDate.getFullYear() === targetYear &&
-          t.type === "expense" &&
-          t.category === category.name
-        );
-      });
-
-      const categoryRecurring = recurringTransactions.filter((rt) => {
-        return (
-          rt.type === "expense" && rt.isActive && rt.category === category.name
-        );
-      });
-
-      const actualSpending =
-        categoryTransactions.reduce((sum, t) => sum + t.amount, 0) +
-        categoryRecurring.reduce((sum, rt) => {
-          let monthlyAmount = rt.amount;
-          if (rt.frequency === "weekly") monthlyAmount = rt.amount * 4;
-          else if (rt.frequency === "biweekly") monthlyAmount = rt.amount * 2;
-          return sum + monthlyAmount;
-        }, 0);
-
-      // Only show badge if category is over budget AND user hasn't seen it yet for this month
-      const monthSeenCategories =
-        seenOverBudgetCategories.get(monthKey) || new Set();
-      return (
-        actualSpending > category.monthlyLimit &&
-        !monthSeenCategories.has(category.name)
-      );
-    });
-  };
-
-  // Helper function to check if a bank transaction already exists in budget (same as AutoBudgetImporter)
-  const isTransactionAlreadyImported = (bankTransaction: any): boolean => {
-    const bankDate = new Date(bankTransaction.date);
-    const bankAmount = Math.abs(bankTransaction.amount);
-    const bankName = bankTransaction.name?.toLowerCase() || "";
-
-    return transactions.some((budgetTransaction: any) => {
-      const budgetDate = new Date(budgetTransaction.date);
-      const budgetAmount = Math.abs(budgetTransaction.amount);
-      const budgetName = budgetTransaction.description?.toLowerCase() || "";
-
-      // Check if dates are within 1 day of each other (to account for timezone differences)
-      const dateDiff = Math.abs(bankDate.getTime() - budgetDate.getTime());
-      const oneDayInMs = 24 * 60 * 60 * 1000;
-
-      // Check if amounts match (within $0.01 tolerance for rounding differences)
-      const amountDiff = Math.abs(bankAmount - budgetAmount);
-
-      // Check if names are similar (basic fuzzy matching)
-      const nameSimilarity =
-        bankName.includes(budgetName) || budgetName.includes(bankName);
-
-      return dateDiff <= oneDayInMs && amountDiff <= 0.01 && nameSimilarity;
-    });
-  };
-
-  // Calculate available transactions for import (excluding already imported ones)
-  const getAvailableTransactionsCount = () => {
-    if (!isBankConnected || !bankTransactions.length) return 0;
-
-    const currentMonthTransactions = bankTransactions.filter(
-      (transaction: any) => {
-        const transactionDate = new Date(transaction.date);
-        return (
-          transactionDate.getMonth() === selectedMonth.getMonth() &&
-          transactionDate.getFullYear() === selectedMonth.getFullYear()
-        );
-      }
+  const resetSavings = () =>
+    Alert.alert(
+      `${t(
+        savings < 0 ? "home.savings_behind" : "home.savings"
+      )}: ${formatCurrency(Math.abs(savings))}`,
+      t("home.savings_reset_message"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("home.savings_reset"),
+          style: "destructive",
+          onPress: () => {
+            // From the month on screen, but never from a month ahead: that
+            // would leave out the months between now and then.
+            const now = new Date();
+            setCarryStart(
+              Math.min(
+                selectedMonth.getFullYear() * 12 + selectedMonth.getMonth(),
+                now.getFullYear() * 12 + now.getMonth()
+              )
+            );
+          },
+        },
+      ]
     );
+  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
 
-    // Filter out transactions that are already imported using the same logic as AutoBudgetImporter
-    return currentMonthTransactions.filter(
-      (transaction: any) => !isTransactionAlreadyImported(transaction)
-    ).length;
-  };
-
-  // Filter transactions for the selected month
-  const selectedMonthTransactions = transactions.filter((transaction) => {
-    const transactionDate = new Date(transaction.date);
+  const isThisMonth = useMemo(() => {
+    const now = new Date();
     return (
-      transactionDate.getMonth() === selectedMonth.getMonth() &&
-      transactionDate.getFullYear() === selectedMonth.getFullYear()
+      selectedMonth.getFullYear() === now.getFullYear() &&
+      selectedMonth.getMonth() === now.getMonth()
     );
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, todayKey]);
 
-  // Combine actual transactions with projected recurring transactions for the selected month
-  // The transactionService already handles duplicates, so we just filter by type
-  const uniqueProjectedTransactions = isFutureMonth
-    ? projectedTransactions
-    : [];
+  // Nothing entered for over a week: the numbers have probably drifted, so
+  // the way to put them right is offered in words, not just the pencil.
+  const beenAway = useMemo(() => {
+    if (transactions.length === 0) return false;
+    const latest = Math.max(
+      ...transactions.map(
+        (tx: any) => tx.updatedAt || tx.createdAt || tx.date || 0
+      )
+    );
+    return Date.now() - latest > 7 * 24 * 60 * 60 * 1000;
+  }, [transactions]);
 
-  const allMonthTransactions = [
-    ...selectedMonthTransactions,
-    ...uniqueProjectedTransactions,
-  ];
+  // The pencil asks for the balance; what that leaves to spend is worked
+  // out there, for the same figure the card shows.
+  const catchUp = () => navigation.navigate("CatchUp");
 
-  // Debug logging for projected transactions
-  if (isFutureMonth && projectedTransactions.length > 0) {
-    // Projected transactions available
-  }
+  // Nothing has ever been entered: show a single first step, nothing else.
+  // (Only once loading has finished, so someone with data never sees it.)
+  const isNew =
+    hasLoadedOnce &&
+    transactions.length === 0 &&
+    recurringTransactions.length === 0;
 
-  const incomeTransactions = allMonthTransactions.filter(
-    (t) => t.type === "income"
-  );
-  const expenseTransactions = allMonthTransactions.filter(
-    (t) => t.type === "expense"
-  );
-
-  // Calculate totals including projected transactions
-  const totalIncome = incomeTransactions.reduce((sum, t) => sum + t.amount, 0);
-  const totalExpenses = expenseTransactions.reduce(
-    (sum, t) => sum + t.amount,
-    0
-  );
-  const netIncome = totalIncome - totalExpenses;
-
-  // Calculate budget allocations
-  const savingsAmount = (totalIncome * parseFloat(savingsPercentage)) / 100;
-  const debtPayoffAmount =
-    (totalIncome * parseFloat(debtPayoffPercentage)) / 100;
-  const goalsAmount = goals.reduce(
-    (sum, goal) => sum + goal.monthlyContribution,
-    0
-  );
-  const discretionaryIncome =
-    netIncome - savingsAmount - debtPayoffAmount - goalsAmount;
-  const remainingBalance = discretionaryIncome;
-
-  // Smart Insights generation
-  const getInsights = () => {
-    const insights = [];
-
-    if (totalIncome > 0) {
-      // Calculate discretionary savings rate (what's actually available after all allocations)
-      const discretionarySavingsRate = (remainingBalance / totalIncome) * 100;
-      if (discretionarySavingsRate >= 20) {
-        insights.push({
-          id: "excellent-savings-rate",
-          type: "success",
-          icon: "trending-up",
-          title: "Excellent Discretionary Savings!",
-          message: `You have ${discretionarySavingsRate.toFixed(
-            1
-          )}% of your income available for additional savings`,
-        });
-      } else if (discretionarySavingsRate < 0) {
-        insights.push({
-          id: "spending-more-than-income",
-          type: "warning",
-          icon: "alert-circle",
-          title: "Over Budget",
-          message: "Your expenses and allocations exceed your income",
-        });
+  // The last seven days for the strip on the headline card: what was spent
+  // each day against the amount there was for that day, with whatever had
+  // rolled over by then. Each is read by the same sum as today's number, as
+  // it stood at the end of that day. A day with nothing entered is shown as
+  // blank, not as a good day.
+  const lastWeek = useMemo(() => {
+    const now = new Date();
+    const thisMonth = now.getFullYear() * 12 + now.getMonth();
+    const months = new Map<
+      number,
+      { income: any[]; expenses: any[]; left: number; usedBefore: boolean }
+    >();
+    const monthOf = (year: number, monthIndex: number) => {
+      const key = year * 12 + monthIndex;
+      let info = months.get(key);
+      if (!info) {
+        const summary = summarizeMonth(
+          transactions,
+          recurringTransactions,
+          year,
+          monthIndex
+        );
+        // The saving was kept back on those days too, last month's included.
+        const keptBack = goal > 0 && summary.totalIncome > 0 ? goal : 0;
+        info = {
+          income: summary.income,
+          expenses: summary.expenses,
+          usedBefore: summary.usedBefore,
+          left: toCents(
+            summary.totalIncome - summary.totalExpenses - keptBack
+          ),
+        };
+        months.set(key, info);
       }
-    }
-
-    if (totalExpenses > 0 && totalIncome > 0) {
-      const expenseToIncomeRatio = (totalExpenses / totalIncome) * 100;
-      if (expenseToIncomeRatio > 90) {
-        insights.push({
-          id: "high-expense-ratio",
-          type: "warning",
-          icon: "trending-down",
-          title: "High Expense Ratio",
-          message: `${expenseToIncomeRatio.toFixed(
-            1
-          )}% of income goes to expenses`,
-        });
-      }
-    }
-
-    if (allMonthTransactions.length >= 10) {
-      insights.push({
-        id: "active-month",
-        type: "info",
-        icon: "analytics",
-        title: "Active Month",
-        message: `${allMonthTransactions.length} transactions tracked`,
-      });
-    }
-
-    // Savings percentage insight
-    if (parseFloat(savingsPercentage) >= 25) {
-      insights.push({
-        id: "high-savings-rate",
-        type: "success",
-        icon: "trending-up",
-        title: "High Savings Rate!",
-        message: `${savingsPercentage}% savings rate is excellent`,
-      });
-    } else if (parseFloat(savingsPercentage) < 10) {
-      insights.push({
-        id: "low-savings-rate",
-        type: "warning",
-        icon: "trending-down",
-        title: "Low Savings Rate",
-        message: `Consider increasing your ${savingsPercentage}% savings rate`,
-      });
-    }
-
-    return insights;
-  };
-
-  const insights = React.useMemo(
-    () => getInsights().filter((insight) => !dismissedInsights.has(insight.id)),
-    [
-      totalIncome,
-      totalExpenses,
-      remainingBalance,
-      allMonthTransactions.length,
-      savingsPercentage,
-      dismissedInsights,
-    ]
-  );
-
-  const handleDismissInsight = (insightId: string) => {
-    setDismissedInsights((prev) => new Set([...prev, insightId]));
-  };
-
-  // Check if selected month is in the future
-  const currentMonth = new Date();
-  currentMonth.setDate(1);
-  currentMonth.setHours(0, 0, 0, 0);
-  const selectedMonthStart = new Date(selectedMonth);
-  selectedMonthStart.setDate(1);
-  selectedMonthStart.setHours(0, 0, 0, 0);
-
-  const checkIfFutureMonth = () => {
-    return selectedMonthStart >= currentMonth;
-  };
-
-  // Load projected transactions for future months
-  useEffect(() => {
-    const loadProjectedTransactions = async () => {
-      if (checkIfFutureMonth() && user) {
-        setIsFutureMonth(true);
-        try {
-          const projected = await getProjectedTransactionsForMonth(
-            user.uid,
-            selectedMonth
-          );
-          setProjectedTransactions(projected.projected);
-        } catch (error) {
-          console.error("Error loading projected transactions:", error);
-        }
-      } else {
-        setIsFutureMonth(false);
-        setProjectedTransactions([]);
-      }
+      return info;
     };
 
-    loadProjectedTransactions();
-  }, [selectedMonth, recurringTransactions, user]);
-
-  // Recalculate budget when month changes or projected transactions update
-  useEffect(() => {
-    // This effect will trigger a re-render and recalculate budget values
-    // when selectedMonth or projectedTransactions change
-  }, [selectedMonth, projectedTransactions]);
-
-  // Set budget settings from saved data
-  useEffect(() => {
-    if (user && budgetSettings) {
-      setSavingsPercentage(budgetSettings.savingsPercentage.toString());
-      setDebtPayoffPercentage(budgetSettings.debtPayoffPercentage.toString());
-    }
-  }, [user, budgetSettings]);
-
-  // Track changes to enable/disable save button
-  useEffect(() => {
-    if (budgetSettings) {
-      const currentSavings = parseFloat(savingsPercentage) || 0;
-      const currentDebt = parseFloat(debtPayoffPercentage) || 0;
-      const savedSavings = budgetSettings.savingsPercentage;
-      const savedDebt = budgetSettings.debtPayoffPercentage;
-
-      const hasChanges =
-        currentSavings !== savedSavings || currentDebt !== savedDebt;
-      setHasUnsavedChanges(hasChanges);
-    } else {
-      const currentSavings = parseFloat(savingsPercentage) || 0;
-      const currentDebt = parseFloat(debtPayoffPercentage) || 0;
-      const hasChanges = currentSavings !== 20 || currentDebt !== 5;
-      setHasUnsavedChanges(hasChanges);
-    }
-  }, [savingsPercentage, debtPayoffPercentage, budgetSettings]);
-
-  // Load budget categories when component mounts
-  useEffect(() => {
-    if (user?.uid) {
-      loadBudgetCategories();
-    }
-  }, [user?.uid]);
-
-  // Reset seen over-budget categories monthly
-  useFocusEffect(
-    React.useCallback(() => {
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-      const currentMonthKey = `${currentMonth}-${currentYear}`;
-
-      // Check if we need to reset for a new month
-      if (lastMonthRef.current !== currentMonthKey) {
-        // Clear the old month's seen categories but keep the Map structure
-        setSeenOverBudgetCategories(new Map());
-        lastMonthRef.current = currentMonthKey;
-      }
-    }, [])
-  );
-
-  // Refresh bank data when screen comes into focus
-  useFocusEffect(
-    React.useCallback(() => {
-      if (isBankConnected && user?.uid) {
-        console.log("🔄 BudgetScreen: Screen focused, refreshing bank data");
-        refreshBankData(false); // Use cache if available, but refresh if stale
-      }
-    }, [isBankConnected, user?.uid, refreshBankData])
-  );
-
-  // Save budget settings
-  const handleSaveBudgetSettings = async () => {
-    if (!user) return;
-
-    try {
-      const newSettings = {
-        savingsPercentage: parseFloat(savingsPercentage),
-        debtPayoffPercentage: parseFloat(debtPayoffPercentage),
-        userId: user.uid,
-        updatedAt: Date.now(),
+    return Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - (6 - index)
+      );
+      const info = monthOf(day.getFullYear(), day.getMonth());
+      const reading = readingOn(
+        info.income,
+        info.expenses,
+        info.left,
+        day,
+        info.usedBefore
+      );
+      return {
+        key: day.getTime(),
+        letter: day
+          .toLocaleDateString(i18n.language, { weekday: "narrow" })
+          .toUpperCase(),
+        label: day.toLocaleDateString(i18n.language, { weekday: "long" }),
+        spent: reading.spent,
+        allowance: reading.allowance,
+        logged: reading.logged,
+        isToday: index === 6,
       };
-
-      if (budgetSettings?.id) {
-        await updateBudgetSettings({
-          ...newSettings,
-          id: budgetSettings.id,
-        });
-      } else {
-        await saveBudgetSettings(newSettings);
-      }
-
-      // Refresh budget settings in the DataContext to update dashboard
-      await refreshBudgetSettings();
-
-      setHasUnsavedChanges(false);
-      Alert.alert("Success", "Budget settings saved successfully!");
-    } catch (error) {
-      console.error("Error saving budget settings:", error);
-      Alert.alert("Error", "Failed to save budget settings");
-    }
-  };
-
-  // Utility functions
-  const formatCurrency = (amount: number) => {
-    return `$${amount.toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  };
-
-  const formatDate = (date: number) => {
-    return timestampToDateString(date);
-  };
-
-  const formatMonth = (date: Date) => {
-    return date.toLocaleDateString(undefined, {
-      month: "long",
-      year: "numeric",
     });
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, recurringTransactions, goal, i18n.language, todayKey]);
+  const deleteTransaction = useDeleteTransaction();
+  const { isPaid, togglePaid } = useBillPayment();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  const formatMonthShort = (date: Date) => {
-    return date.toLocaleDateString(undefined, {
-      month: "short",
-      year: "numeric",
-    });
-  };
+  // Repeating expenses are the month's bills: set aside before anything else.
+  // Unpaid ones come first, the next one due on top.
+  const bills = expenses
+    .filter((tx) => tx.recurringTransactionId)
+    .sort(
+      (a, b) =>
+        Number(isPaid(a)) - Number(isPaid(b)) ||
+        (a.date || 0) - (b.date || 0) ||
+        (Number(b.amount) || 0) - (Number(a.amount) || 0)
+    );
+  const unpaidBills = bills.filter((tx) => !isPaid(tx));
+  const paidBills = bills.filter(isPaid);
+  const paidCount = paidBills.length;
+  const paidTotal = paidBills.reduce(
+    (total, tx) => total + (Number(tx.amount) || 0),
+    0
+  );
+  const allPaid = bills.length > 0 && paidCount === bills.length;
+  // Once paid, a bill counts as spent; until then it is money set aside.
+  const unpaidTotal = bills
+    .filter((tx) => !isPaid(tx))
+    .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
+  const billsTotal = bills.reduce(
+    (total, tx) => total + (Number(tx.amount) || 0),
+    0
+  );
 
-  const formatMonthSmart = (date: Date, maxLength: number = 15) => {
-    const longFormat = formatMonth(date);
-    if (longFormat.length <= maxLength) {
-      return longFormat;
-    }
-
-    // Try short format
-    const shortFormat = formatMonthShort(date);
-    if (shortFormat.length <= maxLength) {
-      return shortFormat;
-    }
-
-    // If still too long, use just month and year without spaces
-    const month = date.toLocaleDateString(undefined, { month: "short" });
-    const year = date.getFullYear().toString();
-    const compactFormat = `${month} ${year}`;
-
-    if (compactFormat.length <= maxLength) {
-      return compactFormat;
-    }
-
-    // Last resort: use just month abbreviation
-    return month;
-  };
-
-  const getMonthStatus = (date: Date) => {
+  // The monthly saving is kept back first, like a bill, for this month and
+  // the ones ahead. Months already gone are shown as they were.
+  const monthLeft = toCents(totalIncome - totalExpenses);
+  const isPastMonth = useMemo(() => {
     const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-
-    const targetYear = date.getFullYear();
-    const targetMonth = date.getMonth();
-
-    if (
-      targetYear < currentYear ||
-      (targetYear === currentYear && targetMonth < currentMonth)
-    ) {
-      return "past";
-    } else if (targetYear === currentYear && targetMonth === currentMonth) {
-      return "current";
-    } else {
-      return "future";
-    }
-  };
-
-  const getMonthColor = (date: Date) => {
-    const status = getMonthStatus(date);
-    switch (status) {
-      case "past":
-        return "#9CA3AF"; // Gray for past months
-      case "current":
-        return "#f97316"; // Orange for current month
-      case "future":
-        return "#3B82F6"; // Blue for future months
-      default:
-        return "#f97316";
-    }
-  };
-
-  const isRecurringTransaction = (transaction: any) => {
     return (
-      transaction.recurringTransactionId ||
-      transaction.id?.startsWith("projected-")
+      selectedMonth.getFullYear() * 12 + selectedMonth.getMonth() <
+      now.getFullYear() * 12 + now.getMonth()
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, todayKey]);
+  const setAside = goal > 0 && totalIncome > 0 && !isPastMonth ? goal : 0;
+  const left = toCents(monthLeft - setAside);
+  // Spending past what is left eats into the saving before it is "over".
+  const savingsUsed = Math.min(Math.max(-left, 0), setAside);
+  const intoSavings = setAside > 0 && left < 0 && monthLeft >= 0;
+
+  const isOver = left < 0;
+  const spentRatio =
+    totalIncome > 0 ? Math.min(totalExpenses / totalIncome, 1) : 0;
+
+  // The one number for the current month: what can still be spent today.
+  // Repeating bills are already set aside in `left`; what remains is spread
+  // evenly over the days that are left, today included.
+  const today = useMemo(() => {
+    const now = new Date();
+    const isCurrentMonth =
+      selectedMonth.getFullYear() === now.getFullYear() &&
+      selectedMonth.getMonth() === now.getMonth();
+    if (!isCurrentMonth || totalIncome <= 0) return null;
+
+    // Income that has not arrived yet is held back: see spendableToday.
+    return spendableToday(income, expenses, left, now, month.usedBefore);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore]);
+
+  // More income is on its way and nothing is in hand until it arrives.
+  const tight = !!today?.waiting && today.waiting.inHand <= 0;
+  const payday = today?.waiting
+    ? new Date(today.waiting.date).toLocaleDateString(i18n.language, {
+        month: "short",
+        day: "numeric",
+      })
+    : "";
+
+  // The home-screen widget shows the same number, from the same figures.
+  // It always follows the current month, whichever month is on screen, so
+  // a change made anywhere in the app reaches it straight away.
+  const thisMonthDate = useMemo(
+    () => new Date(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [todayKey]
+  );
+  const current = useMonthData(thisMonthDate);
+  const widgetMonth = useMemo(() => {
+    const kept = goal > 0 && current.totalIncome > 0 ? goal : 0;
+    return {
+      income: current.income,
+      expenses: current.expenses,
+      left: toCents(current.totalIncome - current.totalExpenses - kept),
+      saving: kept,
+      usedBefore: current.usedBefore,
+      hasIncome: current.totalIncome > 0,
+    };
+  }, [current, goal]);
+  useTodayWidget(widgetMonth, String(todayKey));
+
+  // Income of the current month that is still to come (a paycheck later
+  // this month). It is listed, but not counted as money in until its day.
+  const expectedIncome = useMemo(() => {
+    const now = new Date();
+    if (
+      selectedMonth.getFullYear() !== now.getFullYear() ||
+      selectedMonth.getMonth() !== now.getMonth()
+    ) {
+      return [];
+    }
+    const tomorrow = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    ).getTime();
+    return income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, income, todayKey]);
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment);
+  // A correction is shown on its own: more (+) or less (−) than the
+  // entries add up to.
+  const signed = (value: number) =>
+    `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
+  const receivedIncome = toCents(
+    month.earned -
+      expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+  );
+
+  // When an unpaid bill is due, in the words that matter: today, tomorrow,
+  // or already past. Further off, the date is enough.
+  const billDue = (tx: any): { text: string; color?: string } => {
+    const date = new Date(tx.date).toLocaleDateString(i18n.language, {
+      month: "short",
+      day: "numeric",
+    });
+    if (tx.autoPay) return { text: t("home.autopay_on", { date }) };
+    if (!isThisMonth) return { text: t("home.due", { date }) };
+    const startOf = (value: Date) =>
+      new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    const days = Math.round(
+      (startOf(new Date(tx.date)) - startOf(new Date())) / 86400000
+    );
+    if (days < 0) return { text: t("home.overdue", { date }), color: colors.warning };
+    if (days === 0) return { text: t("home.due_today"), color: colors.warning };
+    if (days === 1) return { text: t("home.due_tomorrow") };
+    return { text: t("home.due", { date }) };
+  };
+
+  // The sum behind today's number, line by line. It follows whichever of
+  // the two limits is in force: the month's plan, or what is in hand until
+  // the next payday.
+  const minus = (value: number) =>
+    toCents(value) > 0 ? `−${formatCurrency(value)}` : formatCurrency(0);
+  // Each of the two figures has its own sum, and each sum ends in exactly
+  // the number and the label that are on the card.
+  type WhyRow = { label: string; value: string; strong?: boolean };
+  const whyRows: WhyRow[] = [];
+  if (today && why) {
+    const waiting = today.waiting;
+    const basis = today.basis;
+    const row = (label: string, value: string, strong?: boolean) =>
+      whyRows.push({ label, value, strong });
+    const monthRows = () => {
+      row(t("home.money_in"), formatCurrency(month.earned));
+      row(t("home.bills"), minus(billsTotal));
+      if (setAside > 0) row(t("home.savings"), minus(setAside));
+    };
+    const correction = (value: number) => {
+      if (toCents(value) !== 0) row(t("home.correction"), signed(value));
+    };
+    const laterDate = waiting?.laterDate
+      ? new Date(waiting.laterDate).toLocaleDateString(i18n.language, {
+          month: "short",
+          day: "numeric",
+        })
+      : "";
+
+    if (why === "today" && tight && waiting && basis.kind === "hand") {
+      // Short, or nothing in hand, until the next pay.
+      row(t("home.money_in_so_far"), formatCurrency(basis.received));
+      row(t("home.spent_and_paid"), minus(basis.paidBefore));
+      row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
+      correction(basis.correction);
+      row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
+      row(t("home.spent_today"), minus(today.spentToday));
+      row(
+        t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
+          date: payday,
+        }),
+        formatCurrency(waiting.short),
+        true
+      );
+    } else if (why === "today" && today.roll) {
+      // Keeping under the daily amount: the unspent part came with you.
+      // In whole cents, so the rows add up to the figure on the card.
+      row(t("home.each_day"), formatCurrency(toCents(today.roll.each)));
+      row(
+        t("home.rolled_over"),
+        signed(toCents(today.perDay) - toCents(today.roll.each))
+      );
+      row(t("home.spent_today"), minus(today.spentToday));
+      row(
+        t(today.left < 0 ? "home.today_over" : "home.today"),
+        formatCurrency(Math.abs(today.left)),
+        true
+      );
+    } else if (why === "today") {
+      if (basis.kind === "hand") {
+        row(t("home.money_in_so_far"), formatCurrency(basis.received));
+        row(t("home.spent_and_paid"), minus(basis.paidBefore));
+        row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
+        correction(basis.correction);
+        row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
+        row(t("home.days_until", { date: payday }), String(basis.days));
+      } else {
+        monthRows();
+        row(
+          t("home.spent_before_today"),
+          minus(month.spent - billsTotal - today.spentToday)
+        );
+        correction(month.adjustment);
+        row(t("home.left_rest"), formatCurrency(basis.pool), true);
+        row(t("home.days_left"), String(basis.days));
+      }
+      row(t("home.a_day"), formatCurrency(today.perDay), true);
+      row(t("home.spent_today"), minus(today.spentToday));
+      row(
+        t(today.left < 0 ? "home.today_over" : "home.today"),
+        formatCurrency(Math.abs(today.left)),
+        true
+      );
+    } else if (tight && waiting && !waiting.afterPayCapped) {
+      // What there will be once the pay arrives.
+      row(t("home.money_in_so_far"), formatCurrency(waiting.received));
+      row(
+        t("home.arriving_on", { date: payday }),
+        `+${formatCurrency(waiting.arriving)}`
+      );
+      row(t("home.spent_paid"), minus(waiting.paid));
+      row(
+        laterDate
+          ? t("home.bills_before", { date: laterDate })
+          : t("home.bills_to_pay"),
+        minus(waiting.dueByThen)
+      );
+      correction(waiting.correction);
+      row(
+        t("home.after_date", { date: payday }),
+        formatCurrency(waiting.afterPay),
+        true
+      );
+    } else if (waiting && !tight) {
+      // What is in hand until the next pay.
+      row(t("home.money_in_so_far"), formatCurrency(waiting.received));
+      row(t("home.spent_paid"), minus(waiting.paid));
+      row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
+      correction(waiting.correction);
+      row(
+        t("home.until_date", { date: payday }),
+        formatCurrency(waiting.inHand),
+        true
+      );
+    } else {
+      // The whole month.
+      monthRows();
+      row(t("budget.spent"), minus(month.spent - billsTotal));
+      correction(month.adjustment);
+      row(
+        tight ? t("home.after_date", { date: payday }) : t("home.this_month"),
+        formatCurrency(tight && waiting ? waiting.afterPay : left),
+        true
+      );
+    }
+  }
+  const picked = lastWeek.find((day) => day.key === pickedDay && !day.isToday);
+
+  const billRow = (transaction: any, index: number, isLast: boolean) => {
+    const due = isPaid(transaction) ? null : billDue(transaction);
+    return (
+      <TransactionRow
+        key={transaction.id || index}
+        transaction={transaction}
+        subtitle={
+          due
+            ? due.text
+            : isAutoPaid(transaction)
+            ? t("home.paid_auto")
+            : t("home.paid")
+        }
+        subtitleColor={due?.color}
+        paid={isPaid(transaction)}
+        onTogglePaid={() => togglePaid(transaction)}
+        isLast={isLast}
+        onDelete={() => deleteTransaction(transaction)}
+        onPress={() => editTransaction(transaction)}
+      />
     );
   };
 
-  // Navigation handlers
-  const handleAddIncome = () => {
+  const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
-      type: "income",
+      type,
+      // Income is usually a monthly paycheck; one switch turns that off.
+      repeats: type === "income",
       selectedMonth: selectedMonth.getTime(),
     });
-  };
 
-  const handleAddExpense = () => {
+  const editTransaction = (transaction: any) =>
+    navigation.navigate("AddTransaction", {
+      type: transaction.type,
+      editMode: true,
+      transaction,
+    });
+
+  const addBill = () =>
     navigation.navigate("AddTransaction", {
       type: "expense",
+      repeats: true,
       selectedMonth: selectedMonth.getTime(),
     });
-  };
 
-  // Month navigation
-  const navigateMonth = (direction: "prev" | "next") => {
-    const newMonth = new Date(selectedMonth);
-    if (direction === "prev") {
-      newMonth.setMonth(newMonth.getMonth() - 1);
-    } else {
-      newMonth.setMonth(newMonth.getMonth() + 1);
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedMonth(newMonth);
-  };
-
-  const handleMonthSelect = (month: Date) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
-    setSelectedMonth(month);
-    setShowMonthPicker(false);
-  };
-
-  const handleLongPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setShowMonthPicker(true);
-  };
-
-  // Gesture handling
-  const onGestureEvent = (event: any) => {
-    const { translationX, state } = event.nativeEvent;
-    if (state === State.END) {
-      const swipeThreshold = 50;
-      if (translationX > swipeThreshold) {
-        navigateMonth("prev");
-      } else if (translationX < -swipeThreshold) {
-        navigateMonth("next");
-      }
-    }
-  };
-
-  // Generate available months for picker
-  const generateAvailableMonths = () => {
-    const months = [];
-    const currentDate = new Date();
-    const currentYear = currentDate.getFullYear();
-    const currentMonth = currentDate.getMonth();
-
-    // Generate last 12 months
-    for (let i = 12; i >= 1; i--) {
-      const targetMonth = currentMonth - i;
-      const targetYear = currentYear + Math.floor(targetMonth / 12);
-      const adjustedMonth = ((targetMonth % 12) + 12) % 12;
-      const date = new Date(targetYear, adjustedMonth, 1);
-      months.push(date);
-    }
-
-    // Add current month
-    months.push(new Date(currentYear, currentMonth, 1));
-
-    // Generate next 12 months
-    for (let i = 1; i <= 12; i++) {
-      const targetMonth = currentMonth + i;
-      const targetYear = currentYear + Math.floor(targetMonth / 12);
-      const adjustedMonth = targetMonth % 12;
-      const date = new Date(targetYear, adjustedMonth, 1);
-      months.push(date);
-    }
-
-    months.sort((a, b) => a.getTime() - b.getTime());
-    return months;
-  };
-
-  // Scroll to current month when modal opens
-  const scrollToCurrentMonth = () => {
-    const months = generateAvailableMonths();
-    const currentMonthIndex = months.findIndex(
-      (month) =>
-        month.getMonth() === new Date().getMonth() &&
-        month.getFullYear() === new Date().getFullYear()
-    );
-
-    if (currentMonthIndex !== -1 && monthPickerScrollRef.current) {
-      // Scroll to one position before current month for better visibility
-      monthPickerScrollRef.current.scrollTo({
-        y: Math.max(0, (currentMonthIndex - 1) * 60), // One position before current month
-        animated: true,
-      });
-    }
-  };
-
-  // Scroll to current month when modal opens
-  useEffect(() => {
-    if (showMonthPicker) {
-      // Use setTimeout to ensure the modal is fully rendered
-      setTimeout(() => {
-        scrollToCurrentMonth();
-      }, 100);
-    }
-  }, [showMonthPicker]);
+  const barColor = (ratio: number) =>
+    ratio > 1 ? colors.error : ratio >= 0.8 ? colors.warning : colors.primary;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
-        onScrollBeginDrag={handleScrollBegin}
-        onScrollEndDrag={handleScrollEnd}
-        onMomentumScrollBegin={handleScrollBegin}
-        onMomentumScrollEnd={handleScrollEnd}
-      >
-        {/* Header */}
-        <StandardHeader
-          title={translate("budget", isFriendlyMode)}
-          subtitle="Monthly Planning"
-          showBackButton={false}
-          rightComponent={
-            <PanGestureHandler onGestureEvent={onGestureEvent}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  minWidth: 210,
-                  maxWidth: 240,
-                  justifyContent: "space-between",
-                }}
-              >
-                <TouchableOpacity
-                  onPress={() => navigateMonth("prev")}
-                  style={{
-                    padding: 6,
-                    borderRadius: 6,
-                    flexShrink: 0,
-                  }}
-                >
-                  <Ionicons
-                    name="chevron-back"
-                    size={24}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setShowMonthPicker(true)}
-                  onLongPress={handleLongPress}
-                  style={{
-                    paddingHorizontal: 6,
-                    paddingVertical: 6,
-                    flex: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginHorizontal: 2,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 22,
-                      fontWeight: "500",
-                      color: getMonthColor(selectedMonth),
-                      textAlign: "center",
-                    }}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit={true}
-                    minimumFontScale={0.7}
-                  >
-                    {formatMonthSmart(selectedMonth, 10)}
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => navigateMonth("next")}
-                  style={{
-                    padding: 6,
-                    borderRadius: 6,
-                    flexShrink: 0,
-                  }}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={24}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
-            </PanGestureHandler>
-          }
-        />
-
-        {/* Bank Connection Error Banner */}
-        {bankConnectionError && (
-          <View
-            style={{
-              backgroundColor: colors.errorLight,
-              borderColor: colors.error,
-              borderWidth: 1,
-              borderRadius: 12,
-              padding: 16,
-              marginBottom: 16,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <View
-              style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-            >
-              <Ionicons
-                name="warning"
-                size={20}
-                color={colors.error}
-                style={{ marginRight: 12 }}
-              />
-              <Text
-                style={{
-                  color: colors.error,
-                  fontSize: 14,
-                  fontWeight: "500",
-                  flex: 1,
-                }}
-              >
-                {bankConnectionError}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => {
-                setBankConnectionError(null);
-                refreshBankData(true);
-              }}
-              style={{
-                backgroundColor: colors.error,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 6,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.buttonText,
-                  fontSize: 12,
-                  fontWeight: "600",
-                }}
-              >
-                Reconnect
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Micro Feedback */}
-        {microFeedback && (
-          <View
-            style={{
-              backgroundColor:
-                microFeedback.type === "income"
-                  ? colors.successLight
-                  : colors.errorLight,
-              borderColor:
-                microFeedback.type === "income" ? colors.success : colors.error,
-              borderWidth: 1,
-              borderRadius: 12,
-              padding: 12,
-              marginBottom: 16,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <View
-              style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-            >
-              <Ionicons
-                name={
-                  microFeedback.type === "income"
-                    ? "trending-up"
-                    : "trending-down"
-                }
-                size={16}
-                color={
-                  microFeedback.type === "income"
-                    ? colors.success
-                    : colors.error
-                }
-                style={{ marginRight: 8 }}
-              />
-              <Text
-                style={{
-                  color:
-                    microFeedback.type === "income"
-                      ? colors.success
-                      : colors.error,
-                  fontSize: 14,
-                  fontWeight: "600",
-                }}
-              >
-                {microFeedback.message}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => setMicroFeedback(null)}
-              style={{ padding: 4 }}
-            >
-              <Ionicons name="close" size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Import Success Message */}
-        {importSuccess && (
-          <View
-            style={{
-              backgroundColor: colors.successLight,
-              borderRadius: 12,
-              padding: 16,
-              marginBottom: 20,
-              borderWidth: 1,
-              borderColor: colors.success,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <View
-              style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
-            >
-              <Ionicons
-                name="checkmark-circle"
-                size={20}
-                color={colors.success}
-                style={{ marginRight: 8 }}
-              />
-              <Text
-                style={{
-                  color: colors.success,
-                  fontSize: 14,
-                  fontWeight: "600",
-                }}
-              >
-                {importSuccess.message}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => setImportSuccess(null)}
-              style={{ padding: 4 }}
-            >
-              <Ionicons name="close" size={16} color={colors.success} />
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Budget Overview Card */}
-        <BudgetOverviewCard
-          netIncome={netIncome}
-          totalIncome={totalIncome}
-          totalExpenses={totalExpenses}
-          savingsAmount={savingsAmount}
-          savingsPercentage={parseFloat(savingsPercentage)}
-          discretionaryIncome={discretionaryIncome}
-          remainingBalance={remainingBalance}
-          onPressDetails={() => setShowBudgetSettingsModal(true)}
-          onPressSettings={() => {
-            // Mark all current over-budget categories as seen for the selected month
-            const targetMonth = selectedMonth.getMonth();
-            const targetYear = selectedMonth.getFullYear();
-            const monthKey = `${targetMonth}-${targetYear}`;
-
-            const newSeenCategories = new Map(seenOverBudgetCategories);
-            const monthSeenCategories = new Set(
-              newSeenCategories.get(monthKey) || []
-            );
-
-            budgetCategories.forEach((category) => {
-              const categoryTransactions = transactions.filter((t) => {
-                const transactionDate = new Date(t.date);
-                return (
-                  transactionDate.getMonth() === targetMonth &&
-                  transactionDate.getFullYear() === targetYear &&
-                  t.type === "expense" &&
-                  t.category === category.name
-                );
-              });
-
-              const categoryRecurring = recurringTransactions.filter((rt) => {
-                return (
-                  rt.type === "expense" &&
-                  rt.isActive &&
-                  rt.category === category.name
-                );
-              });
-
-              const actualSpending =
-                categoryTransactions.reduce((sum, t) => sum + t.amount, 0) +
-                categoryRecurring.reduce((sum, rt) => {
-                  let monthlyAmount = rt.amount;
-                  if (rt.frequency === "weekly") monthlyAmount = rt.amount * 4;
-                  else if (rt.frequency === "biweekly")
-                    monthlyAmount = rt.amount * 2;
-                  return sum + monthlyAmount;
-                }, 0);
-
-              if (actualSpending > category.monthlyLimit) {
-                monthSeenCategories.add(category.name);
-              }
-            });
-
-            newSeenCategories.set(monthKey, monthSeenCategories);
-            setSeenOverBudgetCategories(newSeenCategories);
-            navigation.navigate("BudgetCategories", {
-              selectedMonth: selectedMonth.toISOString(),
-            });
-          }}
-          onPressIncome={handleAddIncome}
-          onPressExpense={handleAddExpense}
-          onPressImport={() => setShowAutoImporter(true)}
-          isBankConnected={isBankConnected}
-          availableTransactionsCount={getAvailableTransactionsCount()}
-          hasOverBudgetItems={hasOverBudgetItems()}
-        />
-
-        {/* Smart Insights - Only show if there are insights */}
-        {insights.length > 0 && (
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: 20,
-              padding: 24,
-              marginBottom: 20,
-              shadowColor: colors.shadow,
-              shadowOpacity: 0.08,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: 4,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                marginBottom: 16,
-              }}
-            >
-              <View
-                style={{
-                  backgroundColor: colors.warningLight,
-                  padding: 8,
-                  borderRadius: 10,
-                  marginRight: 12,
-                }}
-              >
-                <Ionicons name="bulb" size={20} color={colors.warning} />
-              </View>
-              <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: "700",
-                  color: colors.text,
-                }}
-              >
-                {translate("smartInsights", isFriendlyMode)}
-              </Text>
-            </View>
-
-            {insights.map((insight, index) => (
-              <View
-                key={`insight-${insight.id}-${index}`}
-                style={{ marginBottom: 12 }}
-              >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    marginBottom: 4,
-                  }}
-                >
-                  <Ionicons
-                    name={insight.icon as any}
-                    size={16}
-                    color={
-                      insight.type === "success"
-                        ? colors.success
-                        : insight.type === "warning"
-                        ? colors.error
-                        : colors.primary
-                    }
-                    style={{ marginRight: 8 }}
-                  />
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      fontWeight: "600",
-                      color: colors.text,
-                      flex: 1,
-                    }}
-                  >
-                    {insight.title}
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => handleDismissInsight(insight.id)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={{
-                      padding: 4,
-                      borderRadius: 12,
-                      backgroundColor: colors.surfaceSecondary,
-                    }}
-                  >
-                    <Ionicons
-                      name="close"
-                      size={14}
-                      color={colors.textSecondary}
-                    />
-                  </TouchableOpacity>
-                </View>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: colors.textSecondary,
-                    marginLeft: 24,
-                  }}
-                >
-                  {insight.message}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Income Section */}
-
-        <TransactionListCard
-          title="Income"
-          icon="trending-up"
-          iconColor={colors.success}
-          transactions={selectedMonthTransactions.filter(
-            (t) => t.type === "income"
-          )}
-          projectedTransactions={projectedTransactions.filter(
-            (t) => t.type === "income"
-          )}
-          isCollapsed={isIncomeCollapsed}
-          onToggleCollapse={() => setIsIncomeCollapsed(!isIncomeCollapsed)}
-          onTransactionPress={(transaction) =>
-            navigation.navigate("AddTransaction", {
-              type: "income",
-              editMode: true,
-              transaction: transaction,
-            })
-          }
-          onAddTransaction={handleAddIncome}
-          isFutureMonth={isFutureMonth}
-          formatCurrency={formatCurrency}
-          formatDate={formatDate}
-          isRecurringTransaction={isRecurringTransaction}
-        />
-
-        {/* Expenses Section */}
-
-        <TransactionListCard
-          title="Expenses"
-          icon="trending-down"
-          iconColor={colors.error}
-          transactions={selectedMonthTransactions.filter(
-            (t) => t.type === "expense"
-          )}
-          projectedTransactions={projectedTransactions.filter(
-            (t) => t.type === "expense"
-          )}
-          isCollapsed={isExpensesCollapsed}
-          onToggleCollapse={() => setIsExpensesCollapsed(!isExpensesCollapsed)}
-          onTransactionPress={(transaction) =>
-            navigation.navigate("AddTransaction", {
-              type: "expense",
-              editMode: true,
-              transaction: transaction,
-            })
-          }
-          onAddTransaction={handleAddExpense}
-          isFutureMonth={isFutureMonth}
-          formatCurrency={formatCurrency}
-          formatDate={formatDate}
-          isRecurringTransaction={isRecurringTransaction}
-        />
-
-        {/* Budget Settings Modal */}
-        <BudgetSettingsModal
-          visible={showBudgetSettingsModal}
-          onClose={() => setShowBudgetSettingsModal(false)}
-          savingsPercentage={savingsPercentage}
-          debtPayoffPercentage={debtPayoffPercentage}
-          onSavingsChange={setSavingsPercentage}
-          onDebtChange={setDebtPayoffPercentage}
-          onSave={(localSavingsValue?: string, localDebtValue?: string) => {
-            // Create a custom save function that uses the passed local values
-            const saveWithLocalValues = async () => {
-              if (!user) return;
-
-              try {
-                const newSettings = {
-                  savingsPercentage: parseFloat(
-                    localSavingsValue || savingsPercentage
-                  ),
-                  debtPayoffPercentage: parseFloat(
-                    localDebtValue || debtPayoffPercentage
-                  ),
-                  userId: user.uid,
-                  updatedAt: Date.now(),
-                };
-
-                if (budgetSettings?.id) {
-                  await updateBudgetSettings({
-                    ...newSettings,
-                    id: budgetSettings.id,
-                  });
-                } else {
-                  await saveBudgetSettings(newSettings);
-                }
-
-                // Refresh budget settings in the DataContext to update dashboard
-                await refreshBudgetSettings();
-
-                setHasUnsavedChanges(false);
-                Alert.alert("Success", "Budget settings saved successfully!");
-              } catch (error) {
-                console.error("Error saving budget settings:", error);
-                Alert.alert("Error", "Failed to save budget settings");
-              }
-            };
-
-            saveWithLocalValues();
-          }}
-          hasUnsavedChanges={hasUnsavedChanges}
-          netIncome={totalIncome}
-          totalExpenses={totalExpenses}
-          formatCurrency={formatCurrency}
-          goals={goals}
-          onGoalContributionChange={async (goalId, contribution) => {
-            // Update the goal's monthly contribution
-            const updatedGoals = goals.map((goal) =>
-              goal.id === goalId
-                ? { ...goal, monthlyContribution: contribution }
-                : goal
-            );
-            // Update the UI optimistically
-            updateDataOptimistically({ goals: updatedGoals });
-
-            // Save to database
-            try {
-              const { updateGoal } = await import("../services/userData");
-              const goalToUpdate = goals.find((goal) => goal.id === goalId);
-              if (goalToUpdate) {
-                await updateGoal({
-                  ...goalToUpdate,
-                  monthlyContribution: contribution,
-                });
-                // Goal contribution saved to database
-              }
-            } catch (error) {
-              console.error(
-                "Error saving goal contribution to database:",
-                error
-              );
-            }
-          }}
-        />
-      </ScrollView>
-
-      {/* Month Picker Modal */}
-      <Modal
-        visible={showMonthPicker}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowMonthPicker(false)}
-      >
-        <TouchableOpacity
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-          activeOpacity={1}
-          onPress={() => setShowMonthPicker(false)}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <MonthSwitcher />
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* The headline */}
+      {totalIncome <= 0 ? (
+        // Nothing to work from yet: one clear first step.
+        <PressableScale
+          haptic
+          onPress={() => addTransaction("income")}
+          style={[styles.card, styles.start, glass ? glassClear : {}]}
         >
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: 20,
-              padding: 24,
-              width: "85%",
-              maxHeight: "70%",
-              shadowColor: colors.shadow,
-              shadowOpacity: 0.25,
-              shadowRadius: 20,
-              shadowOffset: { width: 0, height: 10 },
-              elevation: 10,
-            }}
-            onStartShouldSetResponder={() => true}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 20,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: "700",
-                  color: colors.text,
-                }}
-              >
-                Select Month
-              </Text>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <TouchableOpacity
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setSelectedMonth(new Date());
-                    setShowMonthPicker(false);
-                  }}
-                  style={{
-                    backgroundColor: colors.primary,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    borderRadius: 8,
-                    marginRight: 12,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: "600",
-                      color: colors.buttonText,
-                    }}
-                  >
-                    Current
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setShowMonthPicker(false)}
-                  style={{
-                    padding: 4,
-                  }}
-                >
-                  <Ionicons
-                    name="close"
-                    size={24}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <ScrollView
-              ref={monthPickerScrollRef}
-              showsVerticalScrollIndicator={false}
-              style={{ maxHeight: 400 }}
-            >
-              {generateAvailableMonths().map((month, index) => {
-                const isSelected =
-                  month.getMonth() === selectedMonth.getMonth() &&
-                  month.getFullYear() === selectedMonth.getFullYear();
-                const isCurrentMonth =
-                  month.getMonth() === new Date().getMonth() &&
-                  month.getFullYear() === new Date().getFullYear();
-
-                return (
-                  <TouchableOpacity
-                    key={`${month.getFullYear()}-${month.getMonth()}`}
-                    onPress={() => handleMonthSelect(month)}
-                    style={{
-                      flexDirection: "row",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      paddingVertical: 16,
-                      paddingHorizontal: 16,
-                      borderRadius: 12,
-                      backgroundColor: isSelected
-                        ? colors.primary
-                        : isCurrentMonth
-                        ? colors.warningLight
-                        : "transparent",
-                      borderWidth: isSelected ? 2 : isCurrentMonth ? 1 : 0,
-                      borderColor: isSelected ? colors.primary : colors.warning,
-                      marginBottom: 4,
-                    }}
-                  >
+          <GlassFill radius={22} />
+          <View style={styles.startIcon}>
+            <Ionicons name="wallet" size={26} color={colors.primary} />
+          </View>
+          <Text style={styles.startText}>{t("home.no_income")}</Text>
+          <View style={styles.button}>
+            <Text style={styles.buttonText}>{t("home.add_income")}</Text>
+          </View>
+          {/* What setting up takes, so the first step is not the only one
+              in sight: money in, then bills, then what gets spent. */}
+          {isNew && (
+            <View style={styles.steps}>
+              {[t("home.money_in"), t("home.bills"), t("budget.spent")].map(
+                (label, index) => (
+                  <View key={label} style={styles.step}>
                     <View
-                      style={{ flexDirection: "row", alignItems: "center" }}
+                      style={[
+                        styles.stepDot,
+                        index === 0 && { backgroundColor: colors.primary },
+                      ]}
                     >
                       <Text
-                        style={{
-                          fontSize: 16,
-                          fontWeight: isSelected ? "700" : "500",
-                          color: isSelected
-                            ? colors.buttonText
-                            : getMonthColor(month),
-                          flex: 1,
-                          flexWrap: "wrap",
-                        }}
-                        numberOfLines={2}
-                        adjustsFontSizeToFit={true}
-                        minimumFontScale={0.8}
+                        style={[
+                          styles.stepNumber,
+                          index === 0 && { color: colors.buttonText },
+                        ]}
                       >
-                        {formatMonthSmart(month, 18)}
+                        {index + 1}
                       </Text>
-                      {isCurrentMonth && (
-                        <View
-                          style={{
-                            backgroundColor: colors.warning,
-                            paddingHorizontal: 8,
-                            paddingVertical: 2,
-                            borderRadius: 8,
-                            marginLeft: 8,
-                          }}
-                        >
-                          <Text
-                            style={{
-                              fontSize: 12,
-                              fontWeight: "600",
-                              color: colors.buttonText,
-                            }}
-                          >
-                            Current
-                          </Text>
-                        </View>
-                      )}
                     </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                    <Text
+                      style={[
+                        styles.stepLabel,
+                        index === 0 && { color: colors.text },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                )
+              )}
+            </View>
+          )}
+        </PressableScale>
+      ) : today ? (
+        <PressableScale
+          onPress={() => {
+            tapFeedback();
+            setWhy((open) => (open ? null : "today"));
+          }}
+          scaleTo={0.985}
+          accessibilityState={{ expanded: !!why }}
+          style={[styles.card, styles.todayCard]}
+        >
+          <View style={styles.cardTop}>
+            <View style={styles.captionRow}>
+              <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
+                {t(tight ? "home.none_left" : "home.left_to_spend")}
+              </Text>
+              <Ionicons
+                name={why ? "chevron-up" : "chevron-down"}
+                size={14}
+                color="rgba(255,255,255,0.8)"
+              />
+            </View>
+            {/* Tapping the card explains the number; the pencil corrects it. */}
+            <Pressable
+              onPress={catchUp}
+              hitSlop={14}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.catch_up_title")}
+              style={({ pressed }) => pressed && { opacity: 0.5 }}
+            >
+              <Ionicons name="sync" size={18} color="rgba(255,255,255,0.85)" />
+            </Pressable>
           </View>
-        </TouchableOpacity>
-      </Modal>
+          {/* The two answers side by side: what is left for today, and what
+              is left for the whole month. */}
+          <View style={styles.figures}>
+            <Pressable
+              style={styles.figureMain}
+              onPress={() => {
+                tapFeedback();
+                setWhy((open) => (open === "today" ? null : "today"));
+              }}
+            >
+              {/* Nothing in hand until payday (a big purchase, say): two
+                  zeros would explain nothing, so show how far short it is
+                  and, beside it, what the month has once the pay arrives. */}
+              <AnimatedAmount
+                value={tight ? today.waiting!.short : Math.abs(today.left)}
+                format={formatCurrency}
+                style={[
+                  styles.figureAmount,
+                  {
+                    color:
+                      (tight ? today.waiting!.short > 0 : today.left < 0)
+                        ? "#fbbf24"
+                        : "#ffffff",
+                  },
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
+              <Text style={[styles.figureLabel, styles.onColor]}>
+                {tight
+                  ? t(
+                      today.waiting!.short > 0
+                        ? "home.short_until"
+                        : "home.until_date",
+                      { date: payday }
+                    )
+                  : today.left < 0
+                  ? t("home.today_over")
+                  : t("home.today")}
+              </Text>
+            </Pressable>
+            <View style={styles.figureDivider} />
+            <Pressable
+              style={styles.figure}
+              onPress={() => {
+                tapFeedback();
+                setWhy((open) => (open === "other" ? null : "other"));
+              }}
+            >
+              {/* While more income is still on its way, this is what is in
+                  hand until it arrives, not the whole month's plan. */}
+              <AnimatedAmount
+                value={
+                  tight
+                    ? today.waiting!.afterPay
+                    : today.waiting
+                    ? today.waiting.inHand
+                    : left
+                }
+                format={formatCurrency}
+                style={[styles.figureSmall, styles.onColor]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
+              <Text style={[styles.figureLabel, styles.onColor]}>
+                {tight
+                  ? t("home.after_date", { date: payday })
+                  : today.waiting
+                  ? t("home.until_date", { date: payday })
+                  : t("home.this_month")}
+              </Text>
+            </Pressable>
+          </View>
+          {/* The last seven days as a row of small glasses, each filling
+              with what was spent out of that day's amount. Today's is the
+              bright one, so it doubles as today's progress; a day that went
+              over is amber. */}
+          <View style={styles.week}>
+            {lastWeek.map((day) => {
+              const spent = day.isToday ? today.spentToday : day.spent;
+              const allowance = day.isToday ? today.perDay : day.allowance;
+              const over = toCents(spent) > toCents(allowance);
+              const fill =
+                allowance > 0 ? Math.min(spent / allowance, 1) : spent > 0 ? 1 : 0;
+              return (
+                <Pressable
+                  key={day.key}
+                  style={styles.weekDay}
+                  hitSlop={{ top: 8, bottom: 8 }}
+                  onPress={() => {
+                    tapFeedback();
+                    setPickedDay(
+                      day.isToday || day.key === pickedDay ? null : day.key
+                    );
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${day.label}: ${formatCurrency(spent)}`}
+                >
+                  <View
+                    style={[
+                      styles.glass,
+                      (picked ? day.key === picked.key : day.isToday) &&
+                        styles.glassToday,
+                    ]}
+                  >
+                    <View
+                      style={{
+                        height: `${Math.max(fill * 100, spent > 0 ? 12 : 0)}%`,
+                        backgroundColor: over ? "#fbbf24" : "#ffffff",
+                        opacity: day.isToday || over ? 1 : 0.7,
+                      }}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      styles.weekLetter,
+                      styles.onColor,
+                      { opacity: day.isToday ? 1 : 0.65 },
+                    ]}
+                  >
+                    {day.letter}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {/* One line of words under it: more income on its way when there
+              is some, otherwise today's spending so far. */}
+          <View style={styles.monthLine}>
+            {today.waiting && !picked && (
+              <Ionicons name="time" size={15} color="#ffffff" />
+            )}
+            <Text
+              style={[styles.heroNote, styles.onColor, { flex: 1 }]}
+              numberOfLines={2}
+            >
+              {picked
+                ? t("home.spent_day_of", {
+                    day: picked.label,
+                    spent: formatCurrency(picked.spent),
+                    perDay: formatCurrency(picked.allowance),
+                  })
+                : today.waiting
+                ? t("home.pay_not_counted", {
+                    name: today.waiting.name,
+                    amount: formatCurrency(today.waiting.amount),
+                    date: new Date(today.waiting.date).toLocaleDateString(
+                      i18n.language,
+                      { weekday: "short", month: "short", day: "numeric" }
+                    ),
+                  })
+                : today.roll
+                ? t("home.rolled_note", {
+                    spent: formatCurrency(today.spentToday),
+                    perDay: formatCurrency(today.perDay),
+                    rolled: formatCurrency(today.roll.rolledOver),
+                  })
+                : t("home.spent_today_of", {
+                    spent: formatCurrency(today.spentToday),
+                    perDay: formatCurrency(today.perDay),
+                  })}
+            </Text>
+          </View>
+          {why && (
+            <Animated.View
+              key={why}
+              entering={FadeIn.duration(180)}
+              style={styles.why}
+            >
+              {whyRows.map((row, index) => (
+                <View
+                  key={`${index}-${row.label}`}
+                  style={[styles.whyRow, row.strong && styles.whyStrong]}
+                >
+                  <Text
+                    style={[
+                      styles.whyLabel,
+                      styles.onColor,
+                      row.strong && styles.whyBold,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.whyValue,
+                      styles.onColor,
+                      row.strong && styles.whyBold,
+                    ]}
+                  >
+                    {row.value}
+                  </Text>
+                </View>
+              ))}
+            </Animated.View>
+          )}
+          {beenAway && (
+            <Pressable
+              onPress={catchUp}
+              style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.nudgeText}>{t("home.catch_up_nudge")}</Text>
+              <Ionicons name="chevron-forward" size={14} color="#ffffff" />
+            </Pressable>
+          )}
+        </PressableScale>
+      ) : (
+        <Card style={styles.card}>
+          <Text style={[styles.caption, { marginTop: 10 }]}>
+            {intoSavings
+              ? t("home.into_savings")
+              : isOver
+              ? t("home.over_by")
+              : t("home.left_to_spend")}
+          </Text>
+          {/* Dipping into the saving shows how far into it; a month that is
+              over even without the saving shows that overspend alone (the
+              lost saving is shown on the jar, not added on top here). */}
+          <AnimatedAmount
+            value={Math.abs(isOver && !intoSavings ? monthLeft : left)}
+            format={formatCurrency}
+            style={[
+              styles.hero,
+              isOver && {
+                color: intoSavings ? colors.warning : colors.error,
+              },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          />
+          <ProgressBar
+            ratio={isOver ? 1 : spentRatio}
+            color={
+              intoSavings
+                ? colors.warning
+                : isOver
+                ? colors.error
+                : barColor(spentRatio)
+            }
+            trackColor={colors.surfaceSecondary}
+          />
+          <View style={styles.totals}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.caption}>{t("budget.income")}</Text>
+              <Text style={[styles.total, { color: colors.success }]}>
+                {formatCurrency(month.earned)}
+              </Text>
+            </View>
+            <View style={{ flex: 1, alignItems: "flex-end" }}>
+              <Text style={styles.caption}>{t("budget.spent")}</Text>
+              {/* Money that has actually gone out: everyday spending and
+                  paid bills, the same figure as on the Expenses tab. Bills
+                  still to pay are in the Bills section. */}
+              <Text style={styles.total}>
+                {formatCurrency(toCents(month.spent - unpaidTotal))}
+              </Text>
+            </View>
+          </View>
+          {isThisMonth && (
+            <Pressable
+              onPress={catchUp}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.fixLink,
+                pressed && { opacity: 0.5 },
+              ]}
+            >
+              <Ionicons name="sync" size={15} color={colors.primary} />
+              <Text style={styles.linkText}>{t("home.catch_up_title")}</Text>
+            </Pressable>
+          )}
+        </Card>
+      )}
 
-      {/* Auto Budget Importer Modal */}
-      <AutoBudgetImporter
-        isVisible={showAutoImporter}
-        onClose={() => setShowAutoImporter(false)}
-        selectedMonth={selectedMonth}
-        onDataRefresh={refreshData}
-        onSuccess={(count) => {
-          refreshData();
-          setShowAutoImporter(false);
-          setImportSuccess({
-            count,
-            message: `Successfully imported ${count} transactions to your budget!`,
-          });
-          setTimeout(() => setImportSuccess(null), 5000);
-        }}
-      />
+      {/* For a guest with a budget worth keeping, now and then. */}
+      <BackupNudge />
 
-      {/* Floating AI Chatbot - only show on main tab screens */}
-      <FloatingAIChatbot hideOnScroll={true} isScrolling={isScrolling} />
-    </SafeAreaView>
+      {/* A brand-new account sees only the one first step above. The
+          sections appear once there is something to put in them. */}
+      {!isNew && (
+        <>
+      {/* Bills: repeating expenses */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {t("home.bills")}
+          {bills.length > 0 && (
+            <Text
+              style={[
+                styles.sectionTotal,
+                allPaid && { color: colors.success },
+              ]}
+            >
+              {"  "}
+              {/* The figure always describes the rows that are showing. */}
+              {allPaid
+                ? `✓ ${t("home.all_paid_short")}`
+                : t("home.to_pay", { amount: formatCurrency(unpaidTotal) })}
+            </Text>
+          )}
+        </Text>
+        <Pressable
+          onPress={addBill}
+          hitSlop={10}
+          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <Text style={styles.linkText}>{t("common.add")}</Text>
+        </Pressable>
+      </View>
+      <Card style={styles.card}>
+        {bills.length === 0 ? (
+          <Pressable onPress={addBill} style={styles.empty}>
+            <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
+          </Pressable>
+        ) : (
+          <>
+            {unpaidBills.map((transaction, index) =>
+              billRow(
+                transaction,
+                index,
+                index === unpaidBills.length - 1 && paidCount === 0
+              )
+            )}
+            {paidCount > 0 && (
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setShowPaid((open) => !open);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showPaid }}
+                style={({ pressed }) => [
+                  styles.paidFold,
+                  showPaid && styles.divider,
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={colors.success}
+                />
+                <Text style={styles.expectedLabel}>
+                  {t("home.paid")} · {paidCount}
+                </Text>
+                <Text style={styles.expectedAmount}>
+                  {formatCurrency(paidTotal)}
+                </Text>
+                <Ionicons
+                  name={showPaid ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+            )}
+            {showPaid &&
+              paidBills.map((transaction, index) =>
+                billRow(transaction, index, index === paidBills.length - 1)
+              )}
+          </>
+        )}
+      </Card>
+
+      {/* Savings: the monthly amount kept back, and what has built up. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
+      </View>
+      <Card style={styles.card}>
+        <Pressable
+          onPress={() => navigation.navigate("SavingsGoal")}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.jarRow,
+            savings !== 0 && styles.divider,
+            pressed && { opacity: 0.6 },
+          ]}
+        >
+          {/* The jar is full while the saving is untouched and drains when
+              spending eats into it. */}
+          <SavingsJar
+            level={setAside > 0 ? 1 - savingsUsed / setAside : 0}
+            color={savingsUsed > 0 ? colors.warning : colors.primary}
+            outline={goal > 0 ? colors.primary : colors.textTertiary}
+            empty={goal <= 0}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.jarTitle}>
+              {goal <= 0
+                ? t("home.save_invite")
+                : setAside > 0
+                ? t("home.saving_this_month", { amount: formatCurrency(goal) })
+                : t("home.save_title")}
+            </Text>
+            <Text
+              style={[
+                styles.jarNote,
+                savingsUsed > 0 && { color: colors.warning },
+              ]}
+            >
+              {goal <= 0
+                ? t("home.save_invite_note")
+                : setAside <= 0
+                ? // A past month, or one with no income yet: nothing is being
+                  // kept back here, so only the amount is shown.
+                  formatCurrency(goal)
+                : savingsUsed > 0
+                ? t("home.saving_used", {
+                    amount: formatCurrency(savingsUsed),
+                  })
+                : expectedIncome.length > 0 || !isThisMonth
+                ? // Part of it is in pay that has not arrived yet: planned
+                  // for, but not something to call safe.
+                  t("home.saving_on_track")
+                : t("home.saving_safe")}
+            </Text>
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={colors.textTertiary}
+          />
+        </Pressable>
+        {savings !== 0 && (
+          <Pressable
+            onPress={resetSavings}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.carryRow,
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            {/* Earlier months that overspent are shown as such, in red, not
+                hidden: later leftovers go towards making it up. */}
+            <Ionicons
+              name={savings < 0 ? "alert-circle" : "leaf"}
+              size={18}
+              color={savings < 0 ? colors.error : colors.primary}
+            />
+            <Text style={styles.carryLabel} numberOfLines={2}>
+              {t(savings < 0 ? "home.savings_behind" : "home.savings_note")}
+            </Text>
+            <Text
+              style={[
+                styles.carryAmount,
+                { color: savings < 0 ? colors.error : colors.success },
+              ]}
+            >
+              {formatCurrency(Math.abs(savings))}
+            </Text>
+          </Pressable>
+        )}
+      </Card>
+
+      {/* Money in: set once and seldom touched, so it comes last. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {t("home.money_in")}
+          {totalIncome > 0 && (
+            <Text style={styles.sectionTotal}>
+              {"  "}
+              {formatCurrency(receivedIncome)}
+            </Text>
+          )}
+        </Text>
+        <Pressable
+          onPress={() => addTransaction("income")}
+          hitSlop={10}
+          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <Text style={styles.linkText}>{t("common.add")}</Text>
+        </Pressable>
+      </View>
+      <Card style={styles.card}>
+        {earnedIncome.length === 0 ? (
+          <Pressable
+            onPress={() => addTransaction("income")}
+            style={styles.empty}
+          >
+            <Text style={[styles.emptyText, { color: colors.primary }]}>
+              {t("home.add_income")}
+            </Text>
+          </Pressable>
+        ) : (
+          earnedIncome.map((transaction, index) => (
+            <TransactionRow
+              key={transaction.id || index}
+              transaction={transaction}
+              subtitle={
+                expectedIncome.includes(transaction)
+                  ? // "Not counted yet" only while today's amount really is
+                    // held to what is in hand.
+                    t(today?.waiting ? "home.expected_on" : "home.expected_plain", {
+                      date: new Date(transaction.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
+                  : transaction.description
+                  ? transaction.category
+                  : undefined
+              }
+              isLast={
+                index === earnedIncome.length - 1 &&
+                expectedIncome.length === 0
+              }
+              onDelete={() => deleteTransaction(transaction)}
+              onPress={() => editTransaction(transaction)}
+            />
+          ))
+        )}
+        {/* The header counts only what has arrived; this is the rest. */}
+        {expectedIncome.length > 0 && (
+          <View style={styles.expected}>
+            <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+            <Text style={styles.expectedLabel}>{t("home.expected_total")}</Text>
+            <Text style={styles.expectedAmount}>
+              +
+              {formatCurrency(
+                expectedIncome.reduce(
+                  (total, tx) => total + (Number(tx.amount) || 0),
+                  0
+                )
+              )}
+            </Text>
+          </View>
+        )}
+      </Card>
+
+        </>
+      )}
+    </ScrollView>
+
+      {/* Logging what you spend is the one thing done every day. */}
+      {!isNew && (
+      <SafeAreaView
+        edges={["bottom", "right"]}
+        pointerEvents="box-none"
+        style={styles.fabArea}
+      >
+        <PressableScale
+          haptic
+          scaleTo={0.92}
+          onPress={() =>
+            navigation.navigate("QuickAdd", {
+              selectedMonth: selectedMonth.getTime(),
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={t("home.add_expense")}
+          style={styles.fab}
+        >
+          <Ionicons name="add" size={32} color={colors.buttonText} />
+        </PressableScale>
+      </SafeAreaView>
+      )}
+    </View>
   );
 };
+
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: { padding: 16, paddingTop: 6, paddingBottom: 110 },
+    fabArea: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: "flex-end",
+      alignItems: "flex-end",
+    },
+    cardTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    nudge: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 14,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      backgroundColor: "rgba(255,255,255,0.2)",
+    },
+    nudgeText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
+    fixLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 14,
+      paddingBottom: 4,
+    },
+    jarRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingVertical: 14,
+    },
+    jarTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+    jarNote: {
+      fontSize: 14,
+      marginTop: 2,
+      color: colors.textSecondary,
+    },
+    carryRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 56,
+    },
+    carryLabel: { flex: 1, fontSize: 16, fontWeight: "500", color: colors.text },
+    carryAmount: {
+      fontSize: 16,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    fab: {
+      width: 62,
+      height: 62,
+      borderRadius: 31,
+      marginRight: 20,
+      marginBottom: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.25,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 6,
+    },
+    expected: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 14,
+    },
+    expectedLabel: {
+      flex: 1,
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+    expectedAmount: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: colors.textSecondary,
+      fontVariant: ["tabular-nums"],
+    },
+    sectionTotal: {
+      fontSize: 15,
+      fontWeight: "500",
+      color: colors.textSecondary,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      paddingHorizontal: 18,
+      paddingVertical: 8,
+      marginBottom: 24,
+    },
+    caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
+    hero: {
+      fontSize: 44,
+      fontWeight: "800",
+      color: colors.text,
+      marginTop: 2,
+      marginBottom: 14,
+      fontVariant: ["tabular-nums"],
+    },
+    heroNote: { fontSize: 14, opacity: 0.9 },
+    totals: { flexDirection: "row", marginTop: 16, marginBottom: 10 },
+    total: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: colors.text,
+      marginTop: 2,
+      fontVariant: ["tabular-nums"],
+    },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 10,
+      paddingHorizontal: 4,
+    },
+    sectionTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
+    link: { flexDirection: "row", alignItems: "center" },
+    linkText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.primary,
+      marginLeft: 2,
+    },
+    empty: { paddingVertical: 14, alignItems: "center" },
+    emptyText: {
+      fontSize: 15,
+      lineHeight: 21,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+    button: {
+      marginTop: 14,
+      backgroundColor: colors.primary,
+      borderRadius: 16,
+      paddingVertical: 13,
+      paddingHorizontal: 28,
+    },
+    buttonText: { fontSize: 16, fontWeight: "700", color: colors.buttonText },
+    category: { paddingVertical: 14 },
+    divider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    categoryTop: { flexDirection: "row", alignItems: "center" },
+    showAll: { alignItems: "center", paddingVertical: 14 },
+    showAllBorder: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    dot: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      marginRight: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    start: { alignItems: "center", paddingVertical: 26 },
+    startIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+      marginBottom: 14,
+    },
+    startText: {
+      fontSize: 17,
+      lineHeight: 24,
+      fontWeight: "600",
+      color: colors.text,
+      textAlign: "center",
+      paddingHorizontal: 12,
+    },
+    // Brand green in both themes, dark enough for white text.
+    todayCard: {
+      backgroundColor: colors.hero,
+      paddingVertical: 18,
+      paddingHorizontal: 20,
+    },
+    figures: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      marginTop: 6,
+      marginBottom: 14,
+    },
+    figure: { flex: 1 },
+    // Today's amount is the answer; the other figure supports it.
+    figureMain: { flex: 1.5 },
+    figureSmall: {
+      fontSize: 22,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    why: {
+      marginTop: 14,
+      paddingTop: 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: "rgba(255,255,255,0.35)",
+    },
+    whyRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      paddingVertical: 5,
+    },
+    whyStrong: {
+      marginTop: 4,
+      paddingTop: 9,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: "rgba(255,255,255,0.25)",
+    },
+    whyLabel: { flex: 1, fontSize: 14, opacity: 0.9 },
+    whyValue: { fontSize: 14, fontVariant: ["tabular-nums"], opacity: 0.9 },
+    whyBold: { fontWeight: "700", opacity: 1 },
+    paidFold: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      minHeight: 52,
+    },
+    steps: { flexDirection: "row", gap: 10, marginTop: 22 },
+    step: { flex: 1, alignItems: "center", gap: 6 },
+    stepDot: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    stepNumber: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
+    stepLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
+    figureDivider: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      marginHorizontal: 14,
+      backgroundColor: "rgba(255,255,255,0.45)",
+    },
+    figureAmount: {
+      fontSize: 36,
+      fontWeight: "800",
+      fontVariant: ["tabular-nums"],
+    },
+    figureLabel: { fontSize: 13, fontWeight: "600", opacity: 0.85, marginTop: 2 },
+    monthLine: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 10,
+    },
+    week: { flexDirection: "row", gap: 6 },
+    weekDay: { flex: 1, alignItems: "center" },
+    // A small glass: the fill rises from the bottom.
+    glass: {
+      alignSelf: "stretch",
+      height: 34,
+      borderRadius: 9,
+      overflow: "hidden",
+      justifyContent: "flex-end",
+      backgroundColor: "rgba(255,255,255,0.2)",
+    },
+    glassToday: {
+      backgroundColor: "rgba(255,255,255,0.32)",
+      borderWidth: 1.5,
+      borderColor: "#ffffff",
+    },
+    weekLetter: { fontSize: 11, fontWeight: "700", marginTop: 4 },
+    todayHero: { fontSize: 56, marginBottom: 14 },
+    onColor: { color: "#ffffff" },
+    breakdown: {
+      flexDirection: "row",
+      gap: 12,
+      marginTop: 18,
+      paddingTop: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: "rgba(255,255,255,0.35)",
+    },
+    breakdownLabel: { fontSize: 12, fontWeight: "500", opacity: 0.8 },
+    breakdownValue: {
+      fontSize: 16,
+      fontWeight: "700",
+      marginTop: 2,
+      fontVariant: ["tabular-nums"],
+    },
+    categoryName: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+      marginRight: 10,
+    },
+    categorySpent: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    categoryLimit: {
+      fontSize: 13,
+      fontWeight: "500",
+      color: colors.textSecondary,
+    },
+    categoryNote: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 6,
+    },
+  });

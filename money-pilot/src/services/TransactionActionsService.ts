@@ -21,15 +21,58 @@ export interface RecurringTransactionTemplate {
   type: "income" | "expense";
   category: string;
   frequency: "weekly" | "biweekly" | "monthly";
+  originalFrequency?: "weekly" | "biweekly" | "monthly";
+  // 7 or 14 for an item that really comes every week or two (each one on
+  // its own day, for its own amount). Absent for monthly items.
+  everyDays?: 7 | 14;
+  paymentType?: "debit" | "credit";
+  autoPay?: boolean; // Paid by the bank itself: counts as paid on its day
   startDate: number;
   endDate?: number;
   isActive: boolean;
   userId: string;
   createdAt: number;
   updatedAt: number;
+  totalOccurrences?: number;
+  // Bank transaction metadata (preserved when converting from bank transaction)
+  bankTransactionId?: string; // ID of original bank transaction
+  sourceAccountId?: string; // Plaid account_id for auto-imported transactions
+  sourceInstitution?: string; // Bank name for auto-imported transactions
+  sourceItemId?: string; // Plaid item_id for auto-imported transactions
+  isAutoImported?: boolean; // Flag to distinguish manual vs auto-imported recurring transactions
 }
 
 export class TransactionActionsService {
+  /**
+   * Checks if a recurring transaction was created from a bank transaction
+   */
+  static isRecurringFromBankTransaction(
+    recurringTransaction: RecurringTransaction
+  ): boolean {
+    return Boolean(
+      recurringTransaction.isAutoImported ||
+        recurringTransaction.bankTransactionId ||
+        recurringTransaction.sourceAccountId
+    );
+  }
+
+  /**
+   * Gets the bank source information for a recurring transaction
+   */
+  static getBankSourceInfo(recurringTransaction: RecurringTransaction): {
+    institution?: string;
+    accountId?: string;
+    itemId?: string;
+    bankTransactionId?: string;
+  } {
+    return {
+      institution: recurringTransaction.sourceInstitution,
+      accountId: recurringTransaction.sourceAccountId,
+      itemId: recurringTransaction.sourceItemId,
+      bankTransactionId: recurringTransaction.bankTransactionId,
+    };
+  }
+
   /**
    * Determines what actions are available for a transaction
    */
@@ -136,10 +179,12 @@ export class TransactionActionsService {
       typeof amount === "string" ? parseFloat(amount) || 0 : amount;
 
     switch (frequency) {
+      // A year has 52 weeks, so an average month has 52/12 (about 4.33),
+      // not 4. Using 4 would lose four weeks of the item every year.
       case "weekly":
-        return numAmount * 4; // 4 weeks in a month
+        return Math.round(((numAmount * 52) / 12) * 100) / 100;
       case "biweekly":
-        return numAmount * 2; // 2 bi-weekly periods in a month
+        return Math.round(((numAmount * 26) / 12) * 100) / 100;
       case "monthly":
         return numAmount; // No multiplication needed
       default:
@@ -159,26 +204,43 @@ export class TransactionActionsService {
       frequency: "weekly" | "biweekly" | "monthly";
       date: number;
       endDate?: number;
+      paymentType?: "debit" | "credit";
+      autoPay?: boolean;
     },
     userId: string
   ): RecurringTransactionTemplate {
-    const monthlyAmount = this.calculateMonthlyAmount(
-      formData.amount,
-      formData.frequency
-    );
+    // A weekly or two-weekly item keeps its real amount and its real days:
+    // nothing is averaged into a monthly figure.
+    const everyDays =
+      formData.frequency === "weekly"
+        ? 7
+        : formData.frequency === "biweekly"
+        ? 14
+        : undefined;
+    const start = new Date(formData.date);
 
     return {
       name: formData.description,
-      amount: monthlyAmount,
+      amount: parseFloat(String(formData.amount).replace(/,/g, "")) || 0,
       type: formData.type,
       category: formData.category,
       frequency: formData.frequency,
-      startDate: formData.date,
+      ...(everyDays ? { everyDays } : {}),
+      ...(formData.paymentType ? { paymentType: formData.paymentType } : {}),
+      ...(formData.autoPay ? { autoPay: true } : {}),
+      // Midday, so the day stays the same if the phone changes time zone.
+      startDate: new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate(),
+        12
+      ).getTime(),
       endDate: formData.endDate,
       isActive: true,
       userId,
       createdAt: Date.now(),
       updatedAt: Date.now(),
+      totalOccurrences: 0, // Initialize count of generated transactions
     };
   }
 

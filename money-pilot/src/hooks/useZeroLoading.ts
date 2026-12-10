@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useData } from "../contexts/DataContext";
+import { useData, type ListUpdate } from "../contexts/DataContext";
 
 export const useZeroLoading = () => {
   const dataContext = useData();
@@ -8,10 +8,6 @@ export const useZeroLoading = () => {
   const hasData = useMemo(() => {
     return (
       dataContext.transactions.length > 0 ||
-      dataContext.assets.length > 0 ||
-      dataContext.debts.length > 0 ||
-      dataContext.goals.length > 0 ||
-      dataContext.budgetSettings !== null ||
       dataContext.recurringTransactions.length > 0
     );
   }, [dataContext]);
@@ -20,10 +16,6 @@ export const useZeroLoading = () => {
   const getDataInstantly = useCallback(() => {
     return {
       transactions: dataContext.transactions,
-      assets: dataContext.assets,
-      debts: dataContext.debts,
-      goals: dataContext.goals,
-      budgetSettings: dataContext.budgetSettings,
       recurringTransactions: dataContext.recurringTransactions,
       hasData,
       lastUpdated: dataContext.lastUpdated,
@@ -33,27 +25,11 @@ export const useZeroLoading = () => {
   // Update data optimistically (immediate UI update)
   const updateDataOptimistically = useCallback(
     (updates: {
-      transactions?: any[];
-      assets?: any[];
-      debts?: any[];
-      goals?: any[];
-      budgetSettings?: any;
-      recurringTransactions?: any[];
+      transactions?: ListUpdate;
+      recurringTransactions?: ListUpdate;
     }) => {
       if (updates.transactions) {
         dataContext.updateTransactionsOptimistically(updates.transactions);
-      }
-      if (updates.assets) {
-        dataContext.updateAssetsOptimistically(updates.assets);
-      }
-      if (updates.debts) {
-        dataContext.updateDebtsOptimistically(updates.debts);
-      }
-      if (updates.goals) {
-        dataContext.updateGoalsOptimistically(updates.goals);
-      }
-      if (updates.budgetSettings) {
-        dataContext.updateBudgetSettingsOptimistically(updates.budgetSettings);
       }
       if (updates.recurringTransactions) {
         dataContext.updateRecurringTransactionsOptimistically(
@@ -67,7 +43,6 @@ export const useZeroLoading = () => {
   // Background refresh (doesn't block UI)
   const refreshInBackground = useCallback(async () => {
     if (dataContext.isDataStale()) {
-      console.log("Refreshing data in background...");
       // Don't await - let it run in background
       dataContext.refreshData().catch((error) => {
         console.error("Background refresh failed:", error);

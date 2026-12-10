@@ -5,7 +5,7 @@
         ".read": "$uid === auth.uid",
         ".write": "$uid === auth.uid",
         "profile": {
-          ".validate": "newData.hasChildren(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])",
+          ".validate": "newData.hasChildren(['uid', 'displayName', 'createdAt', 'updatedAt'])",
           "uid": {
             ".validate": "newData.val() === auth.uid"
           },
@@ -24,46 +24,28 @@
         },
 
         "transactions": {
-          "$transactionId": {
-            ".validate": "newData.hasChildren(['id', 'description', 'amount', 'type', 'category', 'date', 'userId'])",
-            "id": {
-              ".validate": "newData.val() === $transactionId"
-            },
-            "description": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
-            },
-            "descriptionEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "amount": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            },
-            "amountEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "type": {
-              ".validate": "newData.val() === 'income' || newData.val() === 'expense'"
-            },
-            "category": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
-            },
-            "categoryEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "date": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            },
-            "userId": {
-              ".validate": "newData.val() === auth.uid"
-            },
-            "createdAt": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            },
-            "recurringTransactionId": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "isProjected": {
-              ".validate": "newData.isBoolean()"
+          // Allow all writes to transactions for now to support both old and new structures
+          // This maintains security at the user level while allowing flexible transaction structure
+          // A partner the owner shares the budget with may use it too.
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())"
+        },
+
+        // The keys the budget is encrypted with: a partner may read them,
+        // only the owner may change them.
+        "keyring": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())"
+        },
+
+        // Who the owner shares the budget with. A partner adds themselves
+        // with an unused invitation of this owner made in the last day, and
+        // may take themselves off again; the owner may remove anyone.
+        "sharedWith": {
+          "$partner": {
+            ".read": "auth != null && auth.uid === $partner",
+            ".write": "auth != null && auth.uid === $partner && (!newData.exists() || (newData.child('code').isString() && root.child('invites').child(newData.child('code').val()).child('owner').val() === $uid && !root.child('invites').child(newData.child('code').val()).child('usedBy').exists() && root.child('invites').child(newData.child('code').val()).child('createdAt').val() > now - 86400000))",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
             }
           }
         },
@@ -279,6 +261,8 @@
         },
 
         "recurringTransactions": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
           "$recurringTransactionId": {
             ".validate": "newData.hasChildren(['id', 'name', 'amount', 'type', 'category', 'frequency', 'startDate', 'isActive', 'userId', 'createdAt', 'updatedAt']) && (!newData.hasChild('endDate') || newData.child('endDate').isNumber())",
             "id": {
@@ -318,7 +302,8 @@
               ".validate": "newData.isBoolean()"
             },
             "userId": {
-              ".validate": "newData.val() === auth.uid"
+              // Whoever made it: the owner, or a partner on the shared budget.
+              ".validate": "newData.val() === auth.uid || newData.val() === $uid || root.child('users').child($uid).child('sharedWith').child(newData.val()).exists()"
             },
             "createdAt": {
               ".validate": "newData.isNumber() && newData.val() > 0"
@@ -346,298 +331,27 @@
       }
     },
 
-    "sharedGroups": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$groupId": {
-        ".read": "auth != null && root.child('sharedGroups').child($groupId).child('members').child(auth.uid).exists()",
-        ".write": "auth != null && root.child('sharedGroups').child($groupId).child('members').child(auth.uid).exists()",
-        ".validate": "newData.hasChildren(['name', 'type', 'ownerId', 'members', 'settings', 'createdAt', 'updatedAt'])",
-        "name": {
-          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-        },
-        "description": {
-          ".validate": "newData.isString() && newData.val().length <= 500"
-        },
-        "type": {
-          ".validate": "newData.val() === 'couple' || newData.val() === 'family' || newData.val() === 'business' || newData.val() === 'investment'"
-        },
-        "ownerId": {
-          ".validate": "newData.val() === auth.uid"
-        },
-        "members": {
-          "$memberId": {
-            ".validate": "newData.hasChildren(['userId', 'displayName', 'email', 'role', 'joinedAt', 'permissions'])",
-            "userId": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "displayName": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-            },
-            "email": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "role": {
-              ".validate": "newData.val() === 'owner' || newData.val() === 'member' || newData.val() === 'viewer'"
-            },
-            "joinedAt": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            },
-            "permissions": {
-              ".validate": "newData.hasChildren(['canAddTransactions', 'canEditTransactions', 'canAddAssets', 'canEditAssets', 'canAddDebts', 'canEditDebts', 'canAddGoals', 'canEditGoals', 'canInviteMembers', 'canRemoveMembers', 'canViewAllData'])"
-            }
-          }
-        },
-        "settings": {
-          ".validate": "newData.hasChildren(['shareTransactions', 'shareAssets', 'shareDebts', 'shareGoals', 'shareBudgetSettings', 'allowMemberInvites', 'requireApprovalForJoining'])"
-        },
-        "createdAt": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
-        },
-        "updatedAt": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
-        },
-
-        "plaid_connections": {
-          "$itemId": {
-            ".read": "auth != null",
-            ".write": "auth != null",
-            ".validate": "newData.hasChildren(['itemId', 'accessToken', 'institution', 'accounts', 'connectedAt', 'status', 'lastUpdated'])",
-            "itemId": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "accessToken": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "accessTokenEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "institution": {
-              ".validate": "newData.hasChildren(['name', 'institution_id'])",
-              "name": {
-                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-              },
-              "institution_id": {
-                ".validate": "newData.isString() && newData.val().length > 0"
-              }
-            },
-            "institutionEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "accounts": {
-              ".validate": "newData.hasChildren() || newData.val() == null || newData.val() == ''"
-            },
-            "accountsEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "connectedAt": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            },
-            "status": {
-              ".validate": "newData.val() === 'connected' || newData.val() === 'disconnected' || newData.val() === 'error'"
-            },
-            "lastUpdated": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            }
-          }
-        }
-      }
-    },
-
-    "invitations": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$invitationId": {
-        ".read": "auth != null && (data.child('inviterId').val() === auth.uid || data.child('inviteeEmail').val() === root.child('users').child(auth.uid).child('profile').child('email').val())",
-        ".write": "auth != null && newData.child('inviterId').val() === auth.uid",
-        ".validate": "newData.hasChildren(['groupId', 'groupName', 'inviterId', 'inviterName', 'inviteeEmail', 'role', 'status', 'expiresAt', 'createdAt'])",
-        "groupId": {
-          ".validate": "newData.isString() && newData.val().length > 0"
-        },
-        "groupName": {
-          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-        },
-        "inviterId": {
-          ".validate": "newData.val() === auth.uid"
-        },
-        "inviterName": {
-          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-        },
-        "inviteeEmail": {
-          ".validate": "newData.isString() && newData.val().length > 0"
-        },
-        "role": {
-          ".validate": "newData.val() === 'member' || newData.val() === 'viewer'"
-        },
-        "status": {
-          ".validate": "newData.val() === 'pending' || newData.val() === 'accepted' || newData.val() === 'declined' || newData.val() === 'expired'"
-        },
-        "expiresAt": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
-        },
-        "createdAt": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
-        }
-      }
-    },
-
-    "sharedFinanceData": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$groupId": {
-        ".read": "auth != null && root.child('sharedGroups').child($groupId).child('members').child(auth.uid).exists()",
-        ".write": "auth != null && root.child('sharedGroups').child($groupId).child('members').child(auth.uid).exists()",
-        "members": {
-          "$memberId": {
-            ".read": "auth != null && root.child('sharedGroups').child($groupId).child('members').child(auth.uid).exists()",
-            ".write": "auth != null && $memberId === auth.uid && root.child('sharedGroups').child($groupId).child('members').child(auth.uid).exists()"
-          }
-        }
-      }
-    },
-
-    "plaidItems": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$itemId": {
-        ".read": "auth != null && data.child('userId').val() === auth.uid",
-        ".write": "auth != null && newData.child('userId').val() === auth.uid",
-        ".validate": "newData.hasChildren(['itemId', 'userId', 'accessToken', 'status', 'createdAt', 'updatedAt'])",
-        "itemId": {
-          ".validate": "newData.isString() && newData.val().length > 0"
-        },
-        "userId": {
-          ".validate": "newData.val() === auth.uid"
-        },
-        "accessToken": {
-          ".validate": "newData.isString() && newData.val().length > 0"
-        },
-        "accessTokenEncrypted": {
+    // Invitations to share a budget. Anyone signed in who knows a code can
+    // look it up (codes cannot be listed). Only its maker can create or
+    // delete it; the person who uses it marks it used, once.
+    "invites": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && $code.length === 8 && (data.exists() ? data.child('owner').val() === auth.uid : newData.child('owner').val() === auth.uid)",
+        "owner": {
           ".validate": "newData.isString()"
         },
-        "status": {
-          ".validate": "newData.val() === 'good' || newData.val() === 'pending_expiration' || newData.val() === 'item_login_required' || newData.val() === 'pending_disconnect'"
-        },
-        "institutionId": {
-          ".validate": "newData.isString() && newData.val().length > 0"
-        },
-        "institutionName": {
-          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
         },
         "createdAt": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
+          ".validate": "newData.val() === now"
         },
-        "updatedAt": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
-        }
-      }
-    },
-
-    "bankData": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$userId": {
-        ".read": "$userId === auth.uid",
-        ".write": "$userId === auth.uid",
-        "accounts": {
-          "$accountId": {
-            ".validate": "newData.hasChildren(['accountId', 'name', 'type', 'subtype', 'mask', 'userId'])",
-            "accountId": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "name": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-            },
-            "nameEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "type": {
-              ".validate": "newData.val() === 'depository' || newData.val() === 'credit' || newData.val() === 'loan' || newData.val() === 'investment'"
-            },
-            "subtype": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "mask": {
-              ".validate": "newData.isString() && newData.val().length <= 4"
-            },
-            "currentBalance": {
-              ".validate": "newData.isNumber()"
-            },
-            "currentBalanceEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "availableBalance": {
-              ".validate": "newData.isNumber()"
-            },
-            "availableBalanceEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "userId": {
-              ".validate": "newData.val() === auth.uid"
-            },
-            "lastUpdated": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            }
-          }
+        "usedBy": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
         },
-        "transactions": {
-          "$transactionId": {
-            ".validate": "newData.hasChildren(['transactionId', 'accountId', 'amount', 'date', 'name', 'userId'])",
-            "transactionId": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "accountId": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "amount": {
-              ".validate": "newData.isNumber()"
-            },
-            "amountEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "date": {
-              ".validate": "newData.isString() && newData.val().length > 0"
-            },
-            "name": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
-            },
-            "nameEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "category": {
-              ".validate": "newData.isString()"
-            },
-            "categoryEncrypted": {
-              ".validate": "newData.isString()"
-            },
-            "pending": {
-              ".validate": "newData.isBoolean()"
-            },
-            "userId": {
-              ".validate": "newData.val() === auth.uid"
-            },
-            "lastUpdated": {
-              ".validate": "newData.isNumber() && newData.val() > 0"
-            }
-          }
-        },
-        "status": {
-          ".validate": "newData.hasChildren(['hasNewAccounts', 'newAccounts', 'expirationWarning', 'disconnectWarning', 'lastWebhook'])",
-          "hasNewAccounts": {
-            ".validate": "newData.isBoolean()"
-          },
-          "newAccounts": {
-            ".validate": "newData.isString()"
-          },
-          "expirationWarning": {
-            ".validate": "newData.isBoolean()"
-          },
-          "disconnectWarning": {
-            ".validate": "newData.isBoolean()"
-          },
-          "lastWebhook": {
-            ".validate": "newData.isNumber() && newData.val() > 0"
-          }
+        "$other": {
+          ".validate": false
         }
       }
     }

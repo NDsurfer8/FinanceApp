@@ -1,9 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   Linking,
@@ -11,12 +9,15 @@ import {
   Switch,
   Platform,
 } from "react-native";
+import { StandardHeader } from "../components/StandardHeader";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import * as MailComposer from "expo-mail-composer";
 import { useAuth } from "../hooks/useAuth";
 
-import { useFriendlyMode } from "../contexts/FriendlyModeContext";
+import { useTranslation } from "react-i18next";
 
 interface HelpSupportScreenProps {
   navigation: any;
@@ -34,92 +35,57 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [expandedFAQ, setExpandedFAQ] = useState<string | null>(null);
-  const { isFriendlyMode, setIsFriendlyMode } = useFriendlyMode();
 
-  // Handle friendly mode toggle
-  const handleFriendlyModeToggle = async (value: boolean) => {
-    setIsFriendlyMode(value);
+  const faqs: FAQItem[] = useMemo(
+    () => [
+      {
+        id: "1",
+        question: t("help_support.faq.add_transaction.question"),
+        answer: t("help_support.faq.add_transaction.answer"),
+        category: t("help_support.categories.getting_started"),
+      },
+      {
+        id: "3",
+        question: t("help_support.faq.setup_budget.question"),
+        answer: t("help_support.faq.setup_budget.answer"),
+        category: t("help_support.categories.budgeting"),
+      },
+      {
+        id: "6",
+        question: t("help_support.faq.data_security.question"),
+        answer: t("help_support.faq.data_security.answer"),
+        category: t("help_support.categories.security"),
+      },
+      {
+        id: "7",
+        question: t("help_support.faq.export_data.question"),
+        answer: t("help_support.faq.export_data.answer"),
+        category: t("help_support.categories.data_management"),
+      },
+      {
+        id: "8",
+        question: t("help_support.faq.offline_use.question"),
+        answer: t("help_support.faq.offline_use.answer"),
+        category: t("help_support.categories.technical"),
+      },
+      {
+        id: "9",
+        question: t("help_support.faq.change_password.question"),
+        answer: t("help_support.faq.change_password.answer"),
+        category: t("help_support.categories.account"),
+      },
+    ],
+    [t]
+  );
 
-    // Show confirmation message
-    Alert.alert(
-      value ? "Friendly Mode Enabled" : "Friendly Mode Disabled",
-      value
-        ? "Financial terms will now be shown in friendly, easy-to-understand language."
-        : "Financial terms will now be shown in standard language.",
-      [{ text: "OK" }]
-    );
-  };
-
-  const faqs: FAQItem[] = [
-    {
-      id: "1",
-      question: "How do I add my first transaction?",
-      answer:
-        "Tap the '+' button on the Dashboard or go to the Transactions tab and tap 'Add Transaction'. Fill in the amount, category, description, and date, then save.",
-      category: "Getting Started",
+  const toggleFAQ = useCallback(
+    (faqId: string) => {
+      setExpandedFAQ(expandedFAQ === faqId ? null : faqId);
     },
-    {
-      id: "2",
-      question: "How do I generate financial plans with Vectra?",
-      answer:
-        "Go to the AI Financial Advisor tab and tap 'Generate Plan'. Vectra will analyze your financial data and create personalized recommendations for budgeting, saving, investing, and debt management. You can customize the plan based on your goals and preferences.",
-      category: "AI Features",
-    },
-    {
-      id: "3",
-      question: "How do I set up a budget?",
-      answer:
-        "Go to the Budget tab. You can add income sources, fixed expenses, and variable expenses. The app will automatically calculate your remaining budget.",
-      category: "Budgeting",
-    },
-    {
-      id: "4",
-      question: "Can I share my finances with family members?",
-      answer:
-        "Yes! Use the Shared Finance feature to create groups with family members. You can share transactions, assets, and debts while maintaining privacy.",
-      category: "Shared Finance",
-    },
-    {
-      id: "5",
-      question: "How do I set financial goals?",
-      answer:
-        "Go to the Goals tab and tap 'Add Goal'. Set a target amount, monthly contribution, and target date. Track your progress visually.",
-      category: "Goals",
-    },
-    {
-      id: "6",
-      question: "Is my financial data secure?",
-      answer:
-        "Absolutely! We use industry-standard encryption and Firebase security. Your data is private and only accessible to you and your shared group members.",
-      category: "Security",
-    },
-    {
-      id: "7",
-      question: "How do I export my data?",
-      answer:
-        "Go to Settings → Privacy & Security → Export My Data. You'll receive an email with your financial data within 24 hours.",
-      category: "Data Management",
-    },
-    {
-      id: "8",
-      question: "Can I use the app offline?",
-      answer:
-        "The app requires an internet connection to sync your data with our secure servers. However, you can view recently loaded data when offline.",
-      category: "Technical",
-    },
-    {
-      id: "9",
-      question: "How do I change my password?",
-      answer:
-        "Go to Settings → Privacy & Security → Change Password. Enter your current password and set a new one.",
-      category: "Account",
-    },
-  ];
-
-  const toggleFAQ = (faqId: string) => {
-    setExpandedFAQ(expandedFAQ === faqId ? null : faqId);
-  };
+    [expandedFAQ]
+  );
 
   const openSupportEmail = async () => {
     try {
@@ -128,9 +94,9 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
 
       if (!isAvailable) {
         Alert.alert(
-          "Email Not Available",
-          "No email app is configured on this device. Please set up an email account in your device settings.",
-          [{ text: "OK" }]
+          t("help_support.email_not_available"),
+          t("help_support.email_not_available_message"),
+          [{ text: t("common.ok") }]
         );
         return;
       }
@@ -144,10 +110,10 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "VectorFi Support Request",
-        body: `Hello VectorFi Support Team,
+        subject: "Budget Geek Support Request",
+        body: `Hello Budget Geek Support Team,
 
-I need help with the VectorFi app. Please provide assistance with my issue.
+I need help with the Budget Geek app. Please provide assistance with my issue.
 
 ${userInfo}
 
@@ -162,7 +128,7 @@ Device Information:
 Thank you for your help!
 
 Best regards,
-${user?.displayName || "VectorFi User"}`,
+${user?.displayName || "Budget Geek User"}`,
         isHtml: false,
       };
 
@@ -171,32 +137,33 @@ ${user?.displayName || "VectorFi User"}`,
 
       if (result.status === MailComposer.MailComposerStatus.SENT) {
         Alert.alert(
-          "Email Sent",
-          "Thank you for contacting us. We'll get back to you as soon as possible.",
-          [{ text: "OK" }]
+          t("help_support.email_sent"),
+          t("help_support.email_sent_message"),
+          [{ text: t("common.ok") }]
         );
       }
     } catch (error) {
       console.error("Error opening email composer:", error);
-      Alert.alert(
-        "Error",
-        "Unable to open email composer. Please try again or contact us through other means.",
-        [{ text: "OK" }]
-      );
+      Alert.alert(t("common.error"), t("help_support.email_composer_error"), [
+        { text: t("common.ok") },
+      ]);
     }
   };
 
   const openLiveChat = () => {
     Alert.alert(
-      "Live Chat",
-      "Live chat support is available during business hours (9 AM - 6 PM EST). Would you like to start a chat?",
+      t("help_support.live_chat"),
+      t("help_support.live_chat_message"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Start Chat",
+          text: t("help_support.start_chat"),
           onPress: () => {
             // Implement live chat functionality here
-            Alert.alert("Live Chat", "Live chat would be implemented here");
+            Alert.alert(
+              t("help_support.live_chat"),
+              t("help_support.live_chat_placeholder")
+            );
           },
         },
       ]
@@ -217,9 +184,9 @@ ${user?.displayName || "VectorFi User"}`,
 
       if (!isAvailable) {
         Alert.alert(
-          "Email Not Available",
-          "No email app is configured on this device. Please set up an email account in your device settings.",
-          [{ text: "OK" }]
+          t("help_support.email_not_available"),
+          t("help_support.email_not_available_message"),
+          [{ text: t("common.ok") }]
         );
         return;
       }
@@ -232,10 +199,10 @@ ${user?.displayName || "VectorFi User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "VectorFi Bug Report",
-        body: `Hello VectorFi Team,
+        subject: "Budget Geek Bug Report",
+        body: `Hello Budget Geek Team,
 
-I found a bug in the VectorFi app. Here are the details:
+I found a bug in the Budget Geek app. Here are the details:
 
 ${userInfo}
 
@@ -261,7 +228,7 @@ Device Information:
 Thank you for your attention to this issue!
 
 Best regards,
-${user?.displayName || "VectorFi User"}`,
+${user?.displayName || "Budget Geek User"}`,
         isHtml: false,
       };
 
@@ -269,15 +236,15 @@ ${user?.displayName || "VectorFi User"}`,
 
       if (result.status === MailComposer.MailComposerStatus.SENT) {
         Alert.alert(
-          "Bug Report Sent",
-          "Thank you for reporting this bug. We'll investigate and fix it as soon as possible.",
-          [{ text: "OK" }]
+          t("help_support.bug_report_sent"),
+          t("help_support.bug_report_sent_message"),
+          [{ text: t("common.ok") }]
         );
       }
     } catch (error) {
       console.error("Error opening email composer:", error);
-      Alert.alert("Error", "Unable to open email composer. Please try again.", [
-        { text: "OK" },
+      Alert.alert(t("common.error"), t("help_support.email_composer_error"), [
+        { text: t("common.ok") },
       ]);
     }
   };
@@ -288,9 +255,9 @@ ${user?.displayName || "VectorFi User"}`,
 
       if (!isAvailable) {
         Alert.alert(
-          "Email Not Available",
-          "No email app is configured on this device. Please set up an email account in your device settings.",
-          [{ text: "OK" }]
+          t("help_support.email_not_available"),
+          t("help_support.email_not_available_message"),
+          [{ text: t("common.ok") }]
         );
         return;
       }
@@ -303,10 +270,10 @@ ${user?.displayName || "VectorFi User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "VectorFi Feature Request",
-        body: `Hello VectorFi Team,
+        subject: "Budget Geek Feature Request",
+        body: `Hello Budget Geek Team,
 
-I have a feature request for the VectorFi app. Here are the details:
+I have a feature request for the Budget Geek app. Here are the details:
 
 ${userInfo}
 
@@ -330,7 +297,7 @@ Device Information:
 Thank you for considering this feature request!
 
 Best regards,
-${user?.displayName || "VectorFi User"}`,
+${user?.displayName || "Budget Geek User"}`,
         isHtml: false,
       };
 
@@ -338,145 +305,78 @@ ${user?.displayName || "VectorFi User"}`,
 
       if (result.status === MailComposer.MailComposerStatus.SENT) {
         Alert.alert(
-          "Feature Request Sent",
-          "Thank you for your feature request. We'll review it and consider it for future updates.",
-          [{ text: "OK" }]
+          t("help_support.feature_request_sent"),
+          t("help_support.feature_request_sent_message"),
+          [{ text: t("common.ok") }]
         );
       }
     } catch (error) {
       console.error("Error opening email composer:", error);
-      Alert.alert("Error", "Unable to open email composer. Please try again.", [
-        { text: "OK" },
+      Alert.alert(t("common.error"), t("help_support.email_composer_error"), [
+        { text: t("common.ok") },
       ]);
     }
   };
 
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case "Getting Started":
-        return "rocket";
-      case "Budgeting":
-        return "wallet";
-      case "Shared Finance":
-        return "people";
-      case "Goals":
-        return "flag";
-      case "Security":
-        return "shield-checkmark";
-      case "Data Management":
-        return "cloud-download";
-      case "Technical":
-        return "settings";
-      case "Account":
-        return "person";
-      case "AI Features":
-        return "sparkles";
-      default:
-        return "help-circle";
-    }
-  };
+  const getCategoryIcon = useMemo(
+    () => (category: string) => {
+      switch (category) {
+        case "Getting Started":
+          return "rocket";
+        case "Budgeting":
+          return "wallet";
+        case "Security":
+          return "shield-checkmark";
+        case "Data Management":
+          return "cloud-download";
+        case "Technical":
+          return "settings";
+        case "Account":
+          return "person";
+        default:
+          return "help-circle";
+      }
+    },
+    []
+  );
 
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case "Getting Started":
-        return "#6366f1";
-      case "Budgeting":
-        return "#10b981";
-      case "Shared Finance":
-        return "#f59e0b";
-      case "Goals":
-        return "#ef4444";
-      case "Security":
-        return "#8b5cf6";
-      case "Data Management":
-        return "#06b6d4";
-      case "Technical":
-        return "#6b7280";
-      case "Account":
-        return "#ec4899";
-      case "AI Features":
-        return "#8b5cf6";
-      default:
-        return "#6366f1";
-    }
-  };
+  const getCategoryColor = useMemo(
+    () => (category: string) => {
+      switch (category) {
+        case "Getting Started":
+          return "#6366f1";
+        case "Budgeting":
+          return "#10b981";
+        case "Security":
+          return "#8b5cf6";
+        case "Data Management":
+          return "#06b6d4";
+        case "Technical":
+          return "#6b7280";
+        case "Account":
+          return "#ec4899";
+        default:
+          return "#6366f1";
+      }
+    },
+    []
+  );
 
   return (
     <SafeAreaView
+      edges={["left", "right", "bottom"]}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <View>
-            <Text style={[styles.title, { color: colors.text }]}>
-              Help & Support
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Get help and find answers
-            </Text>
-          </View>
-        </View>
-
-        {/* Friendly Mode Toggle */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Accessibility
-          </Text>
-
-          <View
-            style={[
-              styles.settingCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.settingRow}>
-              <View style={styles.settingInfo}>
-                <View
-                  style={[
-                    styles.settingIcon,
-                    { backgroundColor: colors.surfaceSecondary },
-                  ]}
-                >
-                  <Ionicons name="school" size={20} color="#6366f1" />
-                </View>
-                <View style={styles.settingText}>
-                  <Text style={[styles.settingTitle, { color: colors.text }]}>
-                    Friendly Mode
-                  </Text>
-                  <Text
-                    style={[
-                      styles.settingDescription,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Translate financial terms into friendly, easy-to-understand
-                    language
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={isFriendlyMode}
-                onValueChange={handleFriendlyModeToggle}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={
-                  isFriendlyMode ? colors.buttonText : colors.surfaceSecondary
-                }
-              />
-            </View>
-          </View>
-        </View>
+        <StandardHeader
+          title={t("help_support.title")}
+          subtitle={t("help_support.subtitle")}
+        />
 
         {/* Quick Support Options */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Quick Support
+            {t("help_support.quick_support")}
           </Text>
 
           <TouchableOpacity
@@ -499,7 +399,7 @@ ${user?.displayName || "VectorFi User"}`,
                 <Text
                   style={[styles.emailSupportTitle, { color: colors.text }]}
                 >
-                  Email Support
+                  {t("help_support.email_support")}
                 </Text>
                 <Text
                   style={[
@@ -507,7 +407,7 @@ ${user?.displayName || "VectorFi User"}`,
                     { color: colors.textSecondary },
                   ]}
                 >
-                  Get help via email
+                  {t("help_support.email_support_description")}
                 </Text>
               </View>
             </View>
@@ -612,7 +512,7 @@ ${user?.displayName || "VectorFi User"}`,
         {/* FAQ Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Frequently Asked Questions
+            {t("help_support.frequently_asked_questions")}
           </Text>
 
           {faqs.map((faq) => (
@@ -672,7 +572,7 @@ ${user?.displayName || "VectorFi User"}`,
         {/* Feedback Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Feedback & Requests
+            {t("help_support.feedback_requests")}
           </Text>
 
           <TouchableOpacity
@@ -685,7 +585,7 @@ ${user?.displayName || "VectorFi User"}`,
             <View style={styles.feedbackContent}>
               <Ionicons name="bug" size={20} color="#ef4444" />
               <Text style={[styles.feedbackText, { color: colors.text }]}>
-                Report a Bug
+                {t("help_support.report_bug")}
               </Text>
             </View>
             <Ionicons
@@ -705,7 +605,7 @@ ${user?.displayName || "VectorFi User"}`,
             <View style={styles.feedbackContent}>
               <Ionicons name="bulb" size={20} color="#6366f1" />
               <Text style={[styles.feedbackText, { color: colors.text }]}>
-                Request a Feature
+                {t("help_support.request_feature")}
               </Text>
             </View>
             <Ionicons
@@ -719,7 +619,7 @@ ${user?.displayName || "VectorFi User"}`,
         {/* Contact Information */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Contact Information
+            {t("help_support.contact_information")}
           </Text>
           <View
             style={[
@@ -740,7 +640,7 @@ ${user?.displayName || "VectorFi User"}`,
               <Text
                 style={[styles.contactText, { color: colors.textSecondary }]}
               >
-                Mon-Fri 9 AM - 6 PM EST
+                {t("help_support.business_hours")}
               </Text>
             </View>
             <View style={styles.contactItem}>
@@ -748,7 +648,7 @@ ${user?.displayName || "VectorFi User"}`,
               <Text
                 style={[styles.contactText, { color: colors.textSecondary }]}
               >
-                www.vectorfi.ai
+                {t("help_support.website")}
               </Text>
             </View>
           </View>
@@ -764,17 +664,17 @@ ${user?.displayName || "VectorFi User"}`,
           >
             <Ionicons name="warning" size={24} color="#f59e0b" />
             <Text style={[styles.emergencyTitle, { color: "#92400e" }]}>
-              Need Immediate Help?
+              {t("help_support.emergency_title")}
             </Text>
             <Text style={[styles.emergencyDescription, { color: "#92400e" }]}>
-              For urgent issues or account problems, contact us immediately.
+              {t("help_support.emergency_description")}
             </Text>
             <TouchableOpacity
               style={[styles.emergencyButton, { backgroundColor: "#f59e0b" }]}
               onPress={openSupportEmail}
             >
               <Text style={[styles.emergencyButtonText, { color: "#ffffff" }]}>
-                Contact Support Now
+                {t("help_support.contact_support_now")}
               </Text>
             </TouchableOpacity>
           </View>

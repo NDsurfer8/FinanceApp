@@ -10,7 +10,6 @@ import revenueCatService, {
   SubscriptionStatus,
   PREMIUM_FEATURES,
 } from "../services/revenueCat";
-import { plaidService } from "../services/plaid";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface SubscriptionContextType {

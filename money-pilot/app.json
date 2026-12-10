@@ -1,17 +1,12 @@
 {
   "expo": {
-    "name": "VectorFi",
+    "name": "Budget Geek",
     "slug": "money-pilot",
-    "version": "1.0.15",
+    "scheme": "budgetgeek",
+    "version": "1.0.19",
     "orientation": "portrait",
     "icon": "./assets/ios/icon-1024.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ndsurf888.vectorfii",
@@ -19,41 +14,80 @@
       "icon": "./assets/ios/icon-1024.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSFaceIDUsageDescription": "VectorFi uses Face ID to securely log you into your account and protect your financial information.",
+        "NSFaceIDUsageDescription": "Budget Geek uses Face ID to securely log you into your account and protect your financial information.",
         "UIDeviceFamily": [1]
       }
     },
     "android": {
+      "icon": "./assets/android/icon-legacy.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/android/adaptive-foreground.png",
+        "monochromeImage": "./assets/android/adaptive-monochrome.png",
+        "backgroundColor": "#0B1220"
       },
-      "edgeToEdgeEnabled": true,
-      "permissions": ["android.permission.RECORD_AUDIO"],
-      "package": "com.ndsurf888.vectorfii"
+      "package": "com.ndsurf888.budgetgeek"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-budget-geek.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#f5f1fb",
+          "dark": {
+            "image": "./assets/splash-budget-geek-dark.png",
+            "backgroundColor": "#15131f"
+          }
+        }
+      ],
       "expo-font",
       [
         "expo-image-picker",
         {
-          "photosPermission": "The app accesses your photos to create a profile picture for you.",
-          "cameraPermission": "The app accesses your camera to take a profile picture for you."
+          "photosPermission": "Budget Geek uses your photos so you can add a receipt or choose a profile picture.",
+          "cameraPermission": "Budget Geek uses your camera so you can scan a receipt or take a profile picture."
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#6366f1"
+          "icon": "./assets/android/notification-icon.png",
+          "color": "#16a354"
         }
       ],
       "expo-apple-authentication",
       "expo-local-authentication",
       "expo-dev-client",
-      "expo-mail-composer"
+      "expo-mail-composer",
+      "expo-localization",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.957229887847-o6e4jf89teoiq23mrp26afn3i8e518c9"
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.ndsurf888.vectorfii",
+          "widgets": [
+            {
+              "name": "TodayWidget",
+              "displayName": "Left to spend today",
+              "description": "What you can safely spend today.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "widgets/TodayWidget.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "firebase": {
@@ -67,8 +101,18 @@
       },
       "eas": {
         "projectId": "ad418174-c1b3-4cd0-a54e-d1198eecb1f7"
+      },
+      "googleSignIn": {
+        "iosClientId": "957229887847-o6e4jf89teoiq23mrp26afn3i8e518c9.apps.googleusercontent.com",
+        "webClientId": ""
       }
     },
-    "owner": "ndsurf888"
+    "owner": "ndsurf888",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ad418174-c1b3-4cd0-a54e-d1198eecb1f7"
+    }
   }
 }

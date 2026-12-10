@@ -50,11 +50,7 @@ export const PREMIUM_FEATURES = {
   CUSTOM_CATEGORIES: "custom_categories",
   PRIORITY_SUPPORT: "priority_support",
   NO_ADS: "no_ads",
-  SHARED_FINANCE: "shared_finance",
-  GOAL_TRACKING: "goal_tracking",
   BUDGET_PLANNING: "budget_planning",
-  AI_FINANCIAL_ADVISOR: "ai_financial_advisor",
-  PLAID_BANK_CONNECTION: "plaid_bank_connection",
 };
 
 export interface SubscriptionStatus {
@@ -83,17 +79,29 @@ class RevenueCatService {
     return RevenueCatService.instance;
   }
 
-  async initialize(): Promise<void> {
+  private initializing: Promise<void> | null = null;
+
+  /**
+   * Sets up the purchases SDK once. Every caller, however early, waits for
+   * the same setup, so nothing can use the SDK before it is configured.
+   */
+  initialize(): Promise<void> {
+    if (this.isInitialized) return Promise.resolve();
+    if (!this.initializing) {
+      this.initializing = this.configure().finally(() => {
+        this.initializing = null;
+      });
+    }
+    return this.initializing;
+  }
+
+  private async configure(): Promise<void> {
     if (this.isInitialized) return;
 
     let lastError: any;
 
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
-        console.log(
-          `RevenueCat initialization attempt ${attempt}/${MAX_RETRIES}`
-        );
-
         // Check network connectivity first
         const isConnected = await checkNetworkConnectivity();
         if (!isConnected) {
@@ -116,7 +124,6 @@ class RevenueCatService {
         }
 
         this.isInitialized = true;
-        console.log("RevenueCat initialized successfully");
 
         // Set up customer info update listener
         this.setupCustomerInfoUpdateListener();
@@ -131,7 +138,6 @@ class RevenueCatService {
         });
 
         if (attempt < MAX_RETRIES) {
-          console.log(`Retrying in ${RETRY_DELAY}ms...`);
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
         }
       }
@@ -142,14 +148,16 @@ class RevenueCatService {
       "RevenueCat initialization failed after all attempts:",
       lastError
     );
-    console.log("Enabling offline mode for RevenueCat");
+
     this.isOfflineMode = true;
     this.isInitialized = true; // Mark as initialized to prevent retries
   }
 
   async setUser(userId: string): Promise<void> {
+    // Screens ask for this as soon as the user is known, which can be
+    // before setup has finished.
+    await this.initialize();
     if (this.isOfflineMode) {
-      console.log("RevenueCat: Offline mode - skipping user set");
       return;
     }
 
@@ -174,7 +182,7 @@ class RevenueCatService {
       bundleId:
         Platform.OS === "ios"
           ? "com.ndsurf888.vectorfii"
-          : "com.ndsurf888.vectorfii",
+          : "com.ndsurf888.budgetgeek",
       apiKey:
         Platform.OS === "ios"
           ? `${REVENUECAT_API_KEYS.ios.substring(0, 10)}...`
@@ -184,24 +192,15 @@ class RevenueCatService {
 
   async getOfferings(): Promise<PurchasesOffering | null> {
     if (this.isOfflineMode) {
-      console.log("RevenueCat: Offline mode - returning null offerings");
       return null;
     }
 
     try {
-      console.log("RevenueCat: Fetching offerings...");
       const startTime = Date.now();
 
       const offerings = await Purchases.getOfferings();
 
       const fetchTime = Date.now() - startTime;
-      console.log(`RevenueCat: Offerings fetched in ${fetchTime}ms`);
-
-      console.log("RevenueCat: Offerings fetched successfully:", {
-        current: offerings.current?.identifier,
-        available: Object.keys(offerings.all),
-        fetchTime: `${fetchTime}ms`,
-      });
 
       return offerings.current;
     } catch (error: any) {
@@ -221,7 +220,7 @@ class RevenueCatService {
       const { customerInfo } = await Purchases.purchasePackage(
         packageToPurchase
       );
-      console.log("Purchase successful:", customerInfo);
+
       return customerInfo;
     } catch (error) {
       console.error("Purchase failed:", error);
@@ -276,9 +275,7 @@ class RevenueCatService {
   // Force refresh customer info from RevenueCat servers
   async refreshCustomerInfo(): Promise<CustomerInfo> {
     try {
-      console.log("RevenueCat: Forcing customer info refresh from servers");
       const customerInfo = await Purchases.getCustomerInfo();
-      console.log("RevenueCat: Customer info refreshed successfully");
       return customerInfo;
     } catch (error) {
       console.error("Failed to refresh customer info:", error);
@@ -290,16 +287,10 @@ class RevenueCatService {
     forceRefresh: boolean = false
   ): Promise<SubscriptionStatus> {
     try {
+      await this.initialize();
       const customerInfo = forceRefresh
         ? await this.refreshCustomerInfo()
         : await this.getCustomerInfo();
-
-      // Debug: Log all available entitlements
-      console.log(
-        "Available entitlements:",
-        Object.keys(customerInfo.entitlements.active)
-      );
-      console.log("Active entitlements:", customerInfo.entitlements.active);
 
       // Check for both possible entitlement names
       const isPremium =
@@ -309,9 +300,6 @@ class RevenueCatService {
       const premiumEntitlement =
         customerInfo.entitlements.active["premium"] ||
         customerInfo.entitlements.active["premium_monthly"];
-
-      console.log("Premium entitlement found:", premiumEntitlement);
-      console.log("Is premium:", isPremium);
 
       // Check introductory offer eligibility
       const isEligibleForIntroOffer = await this.checkIntroOfferEligibility();
@@ -363,16 +351,6 @@ class RevenueCatService {
       const hasSubscriptionHistory =
         Object.keys(customerInfo.allPurchaseDates).length > 0;
 
-      console.log("Intro offer eligibility check:", {
-        hasActiveSubscription,
-        hasNonSubscriptionPurchases,
-        hasSubscriptionHistory,
-        allPurchaseDates: Object.keys(customerInfo.allPurchaseDates),
-        nonSubscriptionTransactions: Object.keys(
-          customerInfo.nonSubscriptionTransactions
-        ),
-      });
-
       // User is eligible for intro offer if they have no active subscriptions,
       // no lifetime purchases, and no subscription history
       const isEligible =
@@ -380,7 +358,6 @@ class RevenueCatService {
         !hasNonSubscriptionPurchases &&
         !hasSubscriptionHistory;
 
-      console.log("User eligible for intro offer:", isEligible);
       return isEligible;
     } catch (error) {
       console.error("Failed to check intro offer eligibility:", error);
@@ -405,11 +382,7 @@ class RevenueCatService {
         PREMIUM_FEATURES.CUSTOM_CATEGORIES,
         PREMIUM_FEATURES.PRIORITY_SUPPORT,
         PREMIUM_FEATURES.NO_ADS,
-        PREMIUM_FEATURES.SHARED_FINANCE,
-        PREMIUM_FEATURES.GOAL_TRACKING,
-        PREMIUM_FEATURES.BUDGET_PLANNING,
-        PREMIUM_FEATURES.AI_FINANCIAL_ADVISOR,
-        PREMIUM_FEATURES.PLAID_BANK_CONNECTION
+        PREMIUM_FEATURES.BUDGET_PLANNING
       );
     }
 
@@ -451,7 +424,6 @@ class RevenueCatService {
       const offerings = await this.getOfferings();
 
       const loadTime = Date.now() - startTime;
-      console.log(`RevenueCat: Paywall prepared in ${loadTime}ms`);
 
       return {
         isReady: !!offerings,
@@ -485,13 +457,6 @@ class RevenueCatService {
     try {
       // Add listener for customer info updates
       Purchases.addCustomerInfoUpdateListener((customerInfo) => {
-        console.log("RevenueCat: Customer info updated", {
-          entitlements: Object.keys(customerInfo.entitlements.active),
-          isPremium:
-            customerInfo.entitlements.active["premium"] ||
-            customerInfo.entitlements.active["premium_monthly"],
-        });
-
         // Notify all listeners
         this.customerInfoUpdateListeners.forEach((listener) => {
           try {
@@ -501,8 +466,6 @@ class RevenueCatService {
           }
         });
       });
-
-      console.log("RevenueCat: Customer info update listener set up");
     } catch (error) {
       console.error("Failed to set up customer info update listener:", error);
     }

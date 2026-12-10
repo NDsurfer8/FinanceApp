@@ -1,123 +1,170 @@
 import CryptoJS from "react-native-crypto-js";
+import { budgetUid } from "./sharedBudget";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Crypto from "expo-crypto";
+import { get, ref, set } from "firebase/database";
+import { auth, db } from "./firebase";
 
-// Encryption key management
-const ENCRYPTION_KEY_STORAGE_KEY = "finance_app_encryption_key";
-const ENCRYPTION_KEY_VERSION_KEY = "finance_app_encryption_key_version";
-const ENCRYPTION_KEY_HISTORY_KEY = "finance_app_encryption_key_history";
+// Encryption keys
+//
+// Each account has one key, used for everything it saves. The key is kept
+// with the account (under the user's own, private part of the database) and
+// cached on the phone, so the same person can read their data after
+// reinstalling or on a new phone. Without that, signing in somewhere else
+// would show a budget nobody can read.
+//
+// Keys are never thrown away. Older versions of the app made a new key
+// every 90 days and forgot all but the most recent ones; every key this
+// phone still has is kept in the account's "keyring" and tried when
+// reading, and the first one stays the key for new writes.
+const LEGACY_KEY = "finance_app_encryption_key";
+const LEGACY_HISTORY = "finance_app_encryption_key_history";
+const LEGACY_ADOPTED = "finance_app_encryption_keys_adopted";
+const localRingKey = (uid: string) => `finance_app_keyring_${uid}`;
+const REMOTE_TIMEOUT_MS = 6000;
+const RETRY_AFTER_MS = 60000;
 
-// Key rotation configuration
-const KEY_ROTATION_INTERVAL = 90 * 24 * 60 * 60 * 1000; // 90 days in milliseconds
-const MAX_KEY_HISTORY = 3; // Keep last 3 keys for decryption
+interface Keyring {
+  uid: string;
+  /** The first key encrypts; all of them are tried when decrypting. */
+  keys: string[];
+  /** Whether the account's copy is known to match. */
+  synced: boolean;
+  checkedAt: number;
+}
 
-// Generate a secure encryption key
-const generateEncryptionKey = (): string => {
-  const chars =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-  let result = "";
-  for (let i = 0; i < 32; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+let keyring: Keyring | null = null;
+let loadingRing: { uid: string; promise: Promise<Keyring> } | null = null;
+
+const generateEncryptionKey = (): string =>
+  Array.from(Crypto.getRandomBytes(32))
+    .map((byte: number) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+const unique = (keys: (string | null | undefined)[]) =>
+  [...new Set(keys.filter((key): key is string => !!key))];
+
+const readJson = async <T,>(key: string, fallback: T): Promise<T> => {
+  try {
+    const stored = await AsyncStorage.getItem(key);
+    return stored ? (JSON.parse(stored) as T) : fallback;
+  } catch {
+    return fallback;
   }
-  return result;
 };
 
-// Get or create encryption key with rotation
+/** Keys left on this phone by older versions of the app, newest first. */
+const legacyKeys = async (): Promise<string[]> => {
+  if (await AsyncStorage.getItem(LEGACY_ADOPTED)) return [];
+  const current = await AsyncStorage.getItem(LEGACY_KEY);
+  const history = await readJson<{ key: string }[]>(LEGACY_HISTORY, []);
+  return unique([current, ...history.map((item) => item.key).reverse()]);
+};
+
+const fetchRemote = async (uid: string): Promise<string[] | null> => {
+  const snapshot = await Promise.race([
+    get(ref(db, `users/${uid}/keyring`)),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("keyring timeout")), REMOTE_TIMEOUT_MS)
+    ),
+  ]);
+  const value = snapshot.val();
+  if (!value?.current) return [];
+  const others = Array.isArray(value.others)
+    ? value.others
+    : Object.values(value.others || {});
+  return unique([value.current, ...(others as string[])]);
+};
+
+const loadKeyring = async (uid: string): Promise<Keyring> => {
+  const local = await readJson<string[]>(localRingKey(uid), []);
+  // On a partner's shared budget the keys are the owner's: they are read,
+  // never created or changed from here, and this phone's own old keys have
+  // no place among them.
+  const own = uid === auth.currentUser?.uid;
+  const legacy = own ? await legacyKeys() : [];
+
+  let remote: string[] | null = null;
+  try {
+    remote = await fetchRemote(uid);
+  } catch {
+    // Offline or slow: carry on with what this phone has, and check again
+    // later. Whatever is written meanwhile is merged in then.
+  }
+
+  // The account's key wins, so every phone writes with the same one.
+  let keys = unique([...(remote || []), ...local, ...legacy]);
+  if (keys.length === 0) {
+    if (!own) throw new Error("The shared budget's keys could not be read");
+    keys = [generateEncryptionKey()];
+  }
+
+  await AsyncStorage.setItem(localRingKey(uid), JSON.stringify(keys));
+  if (legacy.length > 0) await AsyncStorage.setItem(LEGACY_ADOPTED, uid);
+
+  let synced = false;
+  if (remote) {
+    synced = true;
+    if (own && keys.length !== remote.length) {
+      try {
+        await set(ref(db, `users/${uid}/keyring`), {
+          current: keys[0],
+          others: keys.slice(1),
+          updatedAt: Date.now(),
+        });
+      } catch {
+        synced = false;
+      }
+    }
+  }
+  return { uid, keys, synced, checkedAt: Date.now() };
+};
+
+const getKeyring = async (): Promise<Keyring> => {
+  if (!auth.currentUser?.uid) {
+    throw new Error("No signed-in user for encryption");
+  }
+  // The budget being used: this person's own, or a partner's shared one.
+  const uid = budgetUid();
+
+  const fresh =
+    keyring?.uid === uid &&
+    (keyring.synced || Date.now() - keyring.checkedAt < RETRY_AFTER_MS);
+  if (keyring && fresh) return keyring;
+
+  if (loadingRing?.uid !== uid) {
+    const promise = loadKeyring(uid).finally(() => {
+      if (loadingRing?.promise === promise) loadingRing = null;
+    });
+    loadingRing = { uid, promise };
+  }
+  const settle = (loaded: Keyring) => {
+    // A check that could not reach the account must not drop keys an
+    // earlier one found.
+    if (keyring?.uid === uid && !loaded.synced) {
+      loaded.keys = unique([...keyring.keys, ...loaded.keys]);
+    }
+    if (budgetUid() === uid) keyring = loaded;
+    return loaded;
+  };
+  const pending = loadingRing.promise.then(settle);
+  // Already have keys for this user (the account just could not be reached
+  // last time): keep working with them and let the re-check finish behind.
+  if (keyring?.uid === uid) {
+    keyring.checkedAt = Date.now();
+    pending.catch(() => {});
+    return keyring;
+  }
+  return pending;
+};
+
+/** The key new data is encrypted with. */
 export const getEncryptionKey = async (): Promise<string> => {
   try {
-    const currentTime = Date.now();
-
-    // Get current key info
-    const currentKey = await AsyncStorage.getItem(ENCRYPTION_KEY_STORAGE_KEY);
-    const keyVersion = await AsyncStorage.getItem(ENCRYPTION_KEY_VERSION_KEY);
-    const keyTimestamp = keyVersion ? parseInt(keyVersion) : 0;
-
-    // Check if key rotation is needed
-    if (!currentKey || currentTime - keyTimestamp > KEY_ROTATION_INTERVAL) {
-      // console.log("🔄 Key rotation needed - generating new encryption key");
-      return await rotateEncryptionKey(currentKey, keyTimestamp);
-    }
-
-    return currentKey;
+    return (await getKeyring()).keys[0];
   } catch (error) {
     console.error("Error getting encryption key:", error);
     throw new Error("Failed to get encryption key");
-  }
-};
-
-// Rotate encryption key
-export const rotateEncryptionKey = async (
-  oldKey?: string | null,
-  oldKeyTimestamp?: number
-): Promise<string> => {
-  try {
-    const newKey = generateEncryptionKey();
-    const currentTime = Date.now();
-
-    // Store new key
-    await AsyncStorage.setItem(ENCRYPTION_KEY_STORAGE_KEY, newKey);
-    await AsyncStorage.setItem(
-      ENCRYPTION_KEY_VERSION_KEY,
-      currentTime.toString()
-    );
-
-    // Update key history for decryption
-    if (oldKey && oldKeyTimestamp) {
-      await updateKeyHistory(oldKey, oldKeyTimestamp);
-    }
-
-    // console.log("✅ Encryption key rotated successfully");
-    return newKey;
-  } catch (error) {
-    console.error("Error rotating encryption key:", error);
-    throw new Error("Failed to rotate encryption key");
-  }
-};
-
-// Update key history for backward compatibility
-const updateKeyHistory = async (
-  key: string,
-  timestamp: number
-): Promise<void> => {
-  try {
-    const historyString = await AsyncStorage.getItem(
-      ENCRYPTION_KEY_HISTORY_KEY
-    );
-    const history: Array<{ key: string; timestamp: number }> = historyString
-      ? JSON.parse(historyString)
-      : [];
-
-    // Add old key to history
-    history.push({ key, timestamp });
-
-    // Keep only the last MAX_KEY_HISTORY keys
-    if (history.length > MAX_KEY_HISTORY) {
-      history.splice(0, history.length - MAX_KEY_HISTORY);
-    }
-
-    await AsyncStorage.setItem(
-      ENCRYPTION_KEY_HISTORY_KEY,
-      JSON.stringify(history)
-    );
-    console.log(`📚 Updated key history (${history.length} keys)`);
-  } catch (error) {
-    console.error("Error updating key history:", error);
-  }
-};
-
-// Get key from history for decryption
-const getKeyFromHistory = async (): Promise<string | null> => {
-  try {
-    const historyString = await AsyncStorage.getItem(
-      ENCRYPTION_KEY_HISTORY_KEY
-    );
-    if (!historyString) return null;
-
-    const history: Array<{ key: string; timestamp: number }> =
-      JSON.parse(historyString);
-    return history.length > 0 ? history[history.length - 1].key : null;
-  } catch (error) {
-    console.error("Error getting key from history:", error);
-    return null;
   }
 };
 
@@ -151,19 +198,17 @@ export const decryptValue = async (encryptedValue: string): Promise<any> => {
       return encryptedValue;
     }
 
-    // Try current key first
-    let key = await getEncryptionKey();
-    let decrypted = CryptoJS.AES.decrypt(encryptedValue, key);
-    let jsonString = decrypted.toString(CryptoJS.enc.Utf8);
-
-    // If current key fails, try keys from history
-    if (!jsonString || jsonString.trim() === "") {
-      const historicalKey = await getKeyFromHistory();
-
-      if (historicalKey) {
-        decrypted = CryptoJS.AES.decrypt(encryptedValue, historicalKey);
-        jsonString = decrypted.toString(CryptoJS.enc.Utf8);
+    // Try the account's key, then every older key it still has.
+    let jsonString = "";
+    for (const key of (await getKeyring()).keys) {
+      try {
+        jsonString = CryptoJS.AES.decrypt(encryptedValue, key).toString(
+          CryptoJS.enc.Utf8
+        );
+      } catch {
+        jsonString = "";
       }
+      if (jsonString && jsonString.trim() !== "") break;
     }
 
     // Check if decryption resulted in empty string
@@ -276,12 +321,12 @@ export const decryptFields = async (
 
 // Transaction encryption/decryption (income and expense)
 export const encryptTransaction = async (transaction: any): Promise<any> => {
-  const fieldsToEncrypt = ["description", "amount", "category"];
+  const fieldsToEncrypt = ["description", "amount", "category", "note"];
   return await encryptFields(transaction, fieldsToEncrypt);
 };
 
 export const decryptTransaction = async (transaction: any): Promise<any> => {
-  const fieldsToDecrypt = ["description", "amount", "category"];
+  const fieldsToDecrypt = ["description", "amount", "category", "note"];
   return await decryptFields(transaction, fieldsToDecrypt);
 };
 
@@ -553,62 +598,4 @@ export const decryptNetWorthEntries = async (
   entries: any[]
 ): Promise<any[]> => {
   return await Promise.all(entries.map((entry) => decryptNetWorthEntry(entry)));
-};
-
-// Manual key rotation (can be called from settings)
-export const manualKeyRotation = async (): Promise<boolean> => {
-  try {
-    // console.log("🔄 Manual key rotation initiated");
-    const currentKey = await AsyncStorage.getItem(ENCRYPTION_KEY_STORAGE_KEY);
-    const keyVersion = await AsyncStorage.getItem(ENCRYPTION_KEY_VERSION_KEY);
-    const keyTimestamp = keyVersion ? parseInt(keyVersion) : 0;
-
-    await rotateEncryptionKey(currentKey, keyTimestamp);
-    return true;
-  } catch (error) {
-    console.error("Error during manual key rotation:", error);
-    return false;
-  }
-};
-
-// Get key rotation status
-export const getKeyRotationStatus = async (): Promise<{
-  lastRotation: number;
-  daysUntilRotation: number;
-  isRotationNeeded: boolean;
-}> => {
-  try {
-    const keyVersion = await AsyncStorage.getItem(ENCRYPTION_KEY_VERSION_KEY);
-    const lastRotation = keyVersion ? parseInt(keyVersion) : 0;
-    const currentTime = Date.now();
-    const daysSinceRotation =
-      (currentTime - lastRotation) / (1000 * 60 * 60 * 24);
-    const daysUntilRotation = Math.max(0, 90 - daysSinceRotation);
-    const isRotationNeeded = daysSinceRotation >= 90;
-
-    return {
-      lastRotation,
-      daysUntilRotation: Math.round(daysUntilRotation),
-      isRotationNeeded,
-    };
-  } catch (error) {
-    console.error("Error getting key rotation status:", error);
-    return {
-      lastRotation: 0,
-      daysUntilRotation: 0,
-      isRotationNeeded: false,
-    };
-  }
-};
-
-// Reset encryption key (use this if you're having decryption issues)
-export const resetEncryptionKey = async (): Promise<void> => {
-  try {
-    await AsyncStorage.removeItem(ENCRYPTION_KEY_STORAGE_KEY);
-    await AsyncStorage.removeItem(ENCRYPTION_KEY_VERSION_KEY);
-    await AsyncStorage.removeItem(ENCRYPTION_KEY_HISTORY_KEY);
-    console.log("Encryption key and history reset successfully");
-  } catch (error) {
-    console.error("Error resetting encryption key:", error);
-  }
 };

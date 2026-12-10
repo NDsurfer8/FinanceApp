@@ -1,0 +1,461 @@
+// Regression tests for corrections ("this is my balance right now").
+// Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  cashInHand,
+  spendableToday,
+  summarizeMonth,
+  toCents,
+} from "../src/services/monthSummary";
+import { planCorrection } from "../src/services/correction";
+
+const DEC = 11;
+const at = (month: number, day: number, year = 2026) =>
+  new Date(year, month, day, 12).getTime();
+/** A moment in the day: later hours are later in the same day. */
+const clock = (day: number, hour = 10, month = DEC, year = 2026) =>
+  new Date(year, month, day, hour);
+
+let nextId = 1;
+/** An entry dated `day`, made at `madeAt` (by default early that morning). */
+const entry = (
+  type: "income" | "expense",
+  amount: number,
+  date: number,
+  extra: any = {}
+) => ({
+  id: `e${nextId++}`,
+  type,
+  amount,
+  date,
+  description: "x",
+  createdAt: date - 5 * 3600 * 1000,
+  ...extra,
+});
+const repeating = (
+  type: "income" | "expense",
+  amount: number,
+  startDate: number,
+  extra: any = {}
+) => ({
+  id: `r${nextId++}`,
+  type,
+  amount,
+  name: "Item",
+  category: "Other",
+  frequency: "monthly",
+  startDate,
+  isActive: true,
+  userId: "u",
+  ...extra,
+});
+
+/** What the Budget card works from, for the month `now` is in. */
+const reading = (txs: any[], rec: any[], goal: number, now: Date) => {
+  const month = summarizeMonth(txs, rec, now.getFullYear(), now.getMonth());
+  const left = toCents(
+    month.totalIncome -
+      month.totalExpenses -
+      (goal > 0 && month.totalIncome > 0 ? goal : 0)
+  );
+  return {
+    month,
+    left,
+    today: spendableToday(month.income, month.expenses, left, now),
+    cash: cashInHand(month.income, month.expenses, now),
+  };
+};
+
+/** Does what the correction screen does on Save. */
+const setBalance = (
+  txs: any[],
+  rec: any[],
+  goal: number,
+  now: Date,
+  balance: number
+) => {
+  const plan = planCorrection({
+    transactions: txs,
+    recurringTransactions: rec,
+    goal,
+    now,
+    balance,
+    uid: "u",
+  });
+  return {
+    plan,
+    txs: [
+      ...txs.filter((tx) => !plan.replaced.includes(tx)),
+      ...(plan.entry ? [{ ...plan.entry, id: `c${nextId++}` }] : []),
+    ],
+  };
+};
+/** Does what "Reset to the calculated amount" does. */
+const reset = (txs: any[], now: Date) => {
+  const { replaced } = planCorrection({
+    transactions: txs,
+    recurringTransactions: [],
+    goal: 0,
+    now,
+  });
+  return txs.filter((tx) => !replaced.includes(tx));
+};
+
+test("a lower balance: what is left drops, and it is not counted as spending", () => {
+  const now = clock(9);
+  const txs = [entry("income", 3000, at(DEC, 1)), entry("expense", 200, at(DEC, 5))];
+  assert.equal(reading(txs, [], 0, now).left, 2800);
+  const done = setBalance(txs, [], 0, now, 2650);
+  const after = reading(done.txs, [], 0, now);
+  assert.equal(done.plan.result, 2650);
+  assert.equal(after.left, 2650);
+  assert.equal(after.month.adjustment, -150);
+  assert.equal(after.month.spent, 200);
+  assert.equal(after.month.earned, 3000);
+  assert.equal(after.month.adjustments.length, 1);
+  assert.equal(after.month.adjustments[0].adjustmentTo, 2650);
+});
+
+test("a higher balance: what is left rises, and it is not counted as income earned", () => {
+  const now = clock(9);
+  const txs = [entry("income", 3000, at(DEC, 1)), entry("expense", 200, at(DEC, 5))];
+  const after = reading(setBalance(txs, [], 0, now, 3000).txs, [], 0, now);
+  assert.equal(after.left, 3000);
+  assert.equal(after.month.adjustment, 200);
+  assert.equal(after.month.earned, 3000);
+  assert.equal(after.month.spent, 200);
+});
+
+test("bills still to come out are taken off the balance; paid ones are not taken twice", () => {
+  const now = clock(9);
+  const rent = repeating("expense", 800, at(DEC, 20));
+  const phone = repeating("expense", 60, at(DEC, 4));
+  const power = repeating("expense", 90, at(DEC, 6), { autoPay: true });
+  const txs = [
+    entry("income", 3000, at(DEC, 1)),
+    // Phone bill ticked as paid: an entry linked to the bill.
+    entry("expense", 60, at(DEC, 4), { recurringTransactionId: phone.id }),
+  ];
+  const done = setBalance(txs, [rent, phone, power], 0, now, 2000);
+  // Only the rent is still to come out: the phone bill is paid and the power
+  // bill was taken by autopay on the 6th, so both are already in the balance.
+  assert.equal(done.plan.bills, 800);
+  assert.equal(done.plan.result, 1200);
+  assert.equal(reading(done.txs, [rent, phone, power], 0, now).left, 1200);
+});
+
+test("setting the balance again replaces the correction, measured from the entries alone", () => {
+  const now = clock(9);
+  let txs: any[] = [entry("income", 3000, at(DEC, 1)), entry("expense", 200, at(DEC, 5))];
+  txs = setBalance(txs, [], 0, now, 2500).txs;
+  txs = setBalance(txs, [], 0, now, 2700).txs;
+  txs = setBalance(txs, [], 0, now, 2600).txs;
+  const after = reading(txs, [], 0, now);
+  assert.equal(after.left, 2600);
+  assert.equal(after.month.adjustments.length, 1);
+  assert.equal(after.month.adjustment, -200);
+  // A balance the entries already add up to leaves no correction at all.
+  txs = setBalance(txs, [], 0, now, 2800).txs;
+  assert.equal(reading(txs, [], 0, now).month.adjustments.length, 0);
+});
+
+test("resetting takes the correction back out", () => {
+  const now = clock(9);
+  const start = [entry("income", 3000, at(DEC, 1)), entry("expense", 200, at(DEC, 5))];
+  const corrected = setBalance(start, [], 0, now, 1000).txs;
+  assert.deepEqual(reset(corrected, now), start);
+  assert.equal(reading(reset(corrected, now), [], 0, now).left, 2800);
+});
+
+test("the monthly saving is kept back once, and changing it later moves what is left by the change", () => {
+  const now = clock(9);
+  const txs = [entry("income", 3000, at(DEC, 1)), entry("expense", 200, at(DEC, 5))];
+  const done = setBalance(txs, [], 300, now, 2700);
+  assert.equal(done.plan.saving, 300);
+  assert.equal(done.plan.result, 2400);
+  assert.equal(reading(done.txs, [], 300, now).left, 2400);
+  assert.equal(reading(done.txs, [], 350, now).left, 2350);
+  assert.equal(reading(done.txs, [], 0, now).left, 2700);
+});
+
+test("with no income entered, a balance still gives a month, with the saving taken off once", () => {
+  const now = clock(9);
+  const txs = [entry("expense", 50, at(DEC, 5))];
+  const done = setBalance(txs, [], 300, now, 800);
+  assert.equal(done.plan.result, 500);
+  const after = reading(done.txs, [], 300, now);
+  assert.equal(after.left, 500);
+  assert.equal(after.month.earned, 0);
+});
+
+test("before a payday: the balance less the bills due first, and never the pay to come", () => {
+  const now = clock(9);
+  const rec = [
+    repeating("income", 1500, at(DEC, 16)),
+    repeating("expense", 400, at(DEC, 12)),
+    repeating("expense", 600, at(DEC, 20)),
+  ];
+  const txs = [entry("income", 1500, at(DEC, 1)), entry("expense", 300, at(DEC, 3))];
+  const before = reading(txs, rec, 0, now);
+  assert.equal(before.today!.waiting!.inHand, 800);
+
+  const done = setBalance(txs, rec, 0, now, 1050);
+  assert.equal(new Date(done.plan.until!).getDate(), 16);
+  // Only the bill due before the 16th; the later one waits for that pay.
+  assert.equal(done.plan.bills, 400);
+  assert.equal(done.plan.toCome, 0);
+  assert.equal(done.plan.result, 650);
+  const after = reading(done.txs, rec, 0, now);
+  assert.equal(after.today!.waiting!.inHand, 650);
+  // The same real difference moves the month by the same amount.
+  assert.equal(after.left, before.left - 150);
+  // More in hand is not more income.
+  const up = reading(setBalance(txs, rec, 0, now, 2000).txs, rec, 0, now);
+  assert.equal(up.today!.waiting!.inHand, 1600);
+  assert.equal(up.today!.waiting!.received, 1500);
+  assert.equal(up.month.earned, 3000);
+});
+
+test("short before payday, then a real balance: today starts afresh from it", () => {
+  // The case from the Budget card: a big purchase today, shown as short.
+  const now = clock(9, 15);
+  const rec = [repeating("income", 3500, at(DEC, 16))];
+  const txs = [
+    entry("income", 1500, at(DEC, 1)),
+    entry("expense", 2884, at(DEC, 9), { createdAt: clock(9, 11).getTime() }),
+  ];
+  const before = reading(txs, rec, 0, now);
+  assert.equal(before.today!.waiting!.short, 1384);
+  assert.equal(before.today!.waiting!.inHand, 0);
+
+  const done = setBalance(txs, rec, 0, now, 500);
+  assert.equal(done.plan.result, 500);
+  assert.equal(done.plan.entry!.amount, 1884);
+  assert.equal(done.plan.entry!.type, "income");
+  const after = reading(done.txs, rec, 0, now);
+  assert.equal(after.today!.waiting!.inHand, 500);
+  assert.equal(after.today!.waiting!.short, 0);
+  // 500 over the 7 days to the 16th; this morning's purchase is already in
+  // the balance and is not held against today again.
+  assert.equal(after.today!.spentToday, 0);
+  assert.equal(toCents(after.today!.left), toCents(500 / 7));
+  // It is still spending in the month's figures.
+  assert.equal(after.month.spent, 2884);
+
+  // What is spent after the correction does count against today.
+  const later = clock(9, 18);
+  const more = [
+    ...done.txs,
+    entry("expense", 20, at(DEC, 9), { createdAt: clock(9, 17).getTime() }),
+  ];
+  const then = reading(more, rec, 0, later);
+  assert.equal(then.today!.spentToday, 20);
+  assert.equal(then.today!.waiting!.inHand, 480);
+});
+
+test("a balance too small for the bills due before payday shows as short", () => {
+  const now = clock(9);
+  const rec = [repeating("income", 1500, at(DEC, 16)), repeating("expense", 800, at(DEC, 12))];
+  const txs = [entry("income", 1500, at(DEC, 1))];
+  const done = setBalance(txs, rec, 0, now, 500);
+  assert.equal(done.plan.result, -300);
+  const after = reading(done.txs, rec, 0, now);
+  assert.equal(after.today!.waiting!.inHand, 0);
+  assert.equal(after.cash!.untilPayday, -300);
+});
+
+test("a balance given before any pay: only that is spendable until payday", () => {
+  const now = clock(5);
+  const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 18))];
+  const txs = [entry("expense", 100, at(DEC, 2))];
+  // Nothing received and no balance given: the app cannot know what is in
+  // hand, so there is only the month's plan.
+  const before = reading(txs, rec, 0, now);
+  assert.equal(before.cash, null);
+  const done = setBalance(txs, rec, 0, now, 400);
+  // Once the balance is known, the pay still to come is not spendable.
+  assert.equal(done.plan.until, at(DEC, 15));
+  assert.equal(done.plan.result, 400);
+  const after = reading(done.txs, rec, 0, now);
+  // The month is the balance plus the pay to come, less the bill.
+  assert.equal(after.left, 2700);
+  assert.equal(after.today!.waiting!.inHand, 400);
+  assert.ok(after.today!.perDay <= 400);
+  assert.equal(after.today!.perDay, 40);
+  // The correction is still not income earned.
+  assert.equal(after.month.earned, 3000);
+});
+
+test("late in the month, after the pay has come: nothing is added for pay to come", () => {
+  const now = clock(20);
+  const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 25))];
+  const txs = [entry("expense", 100, at(DEC, 2))];
+  const done = setBalance(txs, rec, 0, now, 2000);
+  assert.equal(done.plan.until, null);
+  assert.equal(done.plan.toCome, 0);
+  assert.equal(done.plan.result, 1300);
+  assert.equal(reading(done.txs, rec, 0, now).left, 1300);
+});
+
+test("what is entered after a correction comes off the corrected amount", () => {
+  const now = clock(9);
+  const rec = [repeating("income", 1500, at(DEC, 16))];
+  let txs: any[] = [entry("income", 1500, at(DEC, 1)), entry("expense", 300, at(DEC, 3))];
+  const before = reading(txs, rec, 0, now).left;
+  txs = setBalance(txs, rec, 0, now, 1000).txs;
+  txs = [...txs, entry("expense", 40, at(DEC, 10))];
+  const after = reading(txs, rec, 0, clock(10));
+  assert.equal(after.today!.waiting!.inHand, 960);
+  assert.equal(after.left, before - 200 - 40);
+});
+
+test("a new month starts without the old month's correction", () => {
+  const december = clock(20);
+  const rec = [repeating("income", 3000, at(DEC, 1))];
+  let txs: any[] = [entry("expense", 500, at(DEC, 5))];
+  txs = setBalance(txs, rec, 0, december, 2000).txs;
+  assert.equal(reading(txs, rec, 0, december).left, 2000);
+  const january = clock(3, 10, 0, 2027);
+  const next = reading(txs, rec, 0, january);
+  assert.equal(next.month.adjustments.length, 0);
+  assert.equal(next.left, 3000);
+  // Correcting January leaves December's correction where it was.
+  const both = setBalance(txs, rec, 0, january, 2900).txs;
+  assert.equal(reading(both, rec, 0, january).left, 2900);
+  const back = reading(both, rec, 0, december);
+  assert.equal(back.left, 2000);
+  assert.equal(back.month.adjustments.length, 1);
+});
+
+test("corrections saved by earlier versions are read the same way and can be replaced", () => {
+  const now = clock(9);
+  const legacy = [
+    entry("income", 3000, at(DEC, 1)),
+    entry("expense", 150, at(DEC, 8), { isAdjustment: true }),
+  ];
+  const before = reading(legacy, [], 0, now);
+  assert.equal(before.left, 2850);
+  assert.equal(before.month.spent, 0);
+  assert.equal(before.month.adjustment, -150);
+  const after = reading(setBalance(legacy, [], 0, now, 2900).txs, [], 0, now);
+  assert.equal(after.left, 2900);
+  assert.equal(after.month.adjustments.length, 1);
+});
+
+test("the lines of each breakdown add up to the figure shown", () => {
+  const now = clock(9);
+  const rec = [
+    repeating("income", 1500, at(DEC, 16)),
+    repeating("income", 500, at(DEC, 30)),
+    repeating("expense", 400, at(DEC, 12)),
+    repeating("expense", 600, at(DEC, 20)),
+  ];
+  let txs: any[] = [
+    entry("income", 1500, at(DEC, 1)),
+    entry("expense", 300, at(DEC, 3)),
+    entry("expense", 40, at(DEC, 8)),
+  ];
+  const done = setBalance(txs, rec, 100, now, 1100);
+  // The working on the correction screen.
+  assert.equal(done.plan.result, 1100 + done.plan.toCome - done.plan.bills - done.plan.saving);
+  const { month, left, today } = reading(done.txs, rec, 100, now);
+  const w = today!.waiting!;
+  assert.equal(w.correction, -60);
+  assert.equal(toCents(w.received - w.paid - w.dueFirst + w.correction), w.inHand);
+  assert.equal(
+    toCents(w.received + w.arriving - w.paid - w.dueByThen + w.correction),
+    w.afterPay
+  );
+  const bills = 1000;
+  assert.equal(
+    toCents(month.earned - bills - 100 - (month.spent - bills) + month.adjustment),
+    left
+  );
+});
+
+// --- Rolling over: what is not spent one day goes to the next -------------
+
+test("money not spent yesterday is added to today", () => {
+  // 3100 for a 31-day month, entered on the 1st: 100 a day.
+  const txs = [entry("income", 3100, at(DEC, 1))];
+  const first = reading(txs, [], 0, clock(1)).today!;
+  assert.equal(toCents(first.perDay), 100);
+  assert.equal(first.roll, null);
+  // Nothing spent on the 1st: the 2nd has two days' worth.
+  const second = reading(txs, [], 0, clock(2)).today!;
+  assert.equal(toCents(second.perDay), 200);
+  assert.equal(toCents(second.roll!.each), 100);
+  assert.equal(toCents(second.roll!.rolledOver), 100);
+  // 30 spent on the 1st: 70 comes over.
+  const spent = [...txs, entry("expense", 30, at(DEC, 1))];
+  const then = reading(spent, [], 0, clock(2)).today!;
+  assert.equal(toCents(then.perDay), 170);
+  assert.equal(toCents(then.roll!.rolledOver), 70);
+  // And it keeps rolling, day after day.
+  assert.equal(toCents(reading(spent, [], 0, clock(4)).today!.perDay), 370);
+  // Spending today comes off today's amount.
+  const today = [...spent, entry("expense", 50, at(DEC, 2))];
+  const now = reading(today, [], 0, clock(2)).today!;
+  assert.equal(toCents(now.perDay), 170);
+  assert.equal(toCents(now.left), 120);
+});
+
+test("overspending is shared over the days left, never a day below zero", () => {
+  const txs = [
+    entry("income", 3100, at(DEC, 1)),
+    entry("expense", 700, at(DEC, 1)),
+  ];
+  const next = reading(txs, [], 0, clock(2)).today!;
+  // 2400 left over 30 days, not 100 − 600.
+  assert.equal(toCents(next.perDay), 80);
+  assert.equal(next.roll, null);
+});
+
+test("today's amount is never more than the money left", () => {
+  const txs = [entry("income", 3100, at(DEC, 1)), entry("expense", 2900, at(DEC, 20))];
+  const late = reading(txs, [], 0, clock(31));
+  assert.equal(late.left, 200);
+  assert.ok(late.today!.perDay <= 200.001);
+});
+
+test("a correction starts the count again, and it rolls on from there", () => {
+  let txs: any[] = [entry("income", 3100, at(DEC, 1))];
+  // On the 10th nine quiet days have rolled up; then the balance is set.
+  assert.equal(toCents(reading(txs, [], 0, clock(10)).today!.perDay), 1000);
+  txs = setBalance(txs, [], 0, clock(10), 2200).txs;
+  const same = reading(txs, [], 0, clock(10, 11)).today!;
+  // 2200 over the 22 days from the 10th to the 31st.
+  assert.equal(toCents(same.perDay), 100);
+  assert.equal(same.roll, null);
+  const next = reading(txs, [], 0, clock(11)).today!;
+  assert.equal(toCents(next.perDay), 200);
+});
+
+test("starting to use the app mid-month does not hand out the days before", () => {
+  const txs = [
+    entry("income", 3100, at(DEC, 20), { createdAt: clock(20, 9).getTime() }),
+  ];
+  const first = reading(txs, [], 0, clock(20)).today!;
+  // 3100 over the 12 days from the 20th, not twenty days' worth at once.
+  assert.equal(toCents(first.perDay), toCents(3100 / 12));
+  assert.equal(first.roll, null);
+  const next = reading(txs, [], 0, clock(21)).today!;
+  assert.equal(toCents(next.perDay), toCents((3100 / 12) * 2));
+});
+
+test("before a payday, money in hand rolls over too and is never outrun", () => {
+  const rec = [repeating("income", 5000, at(DEC, 16)), repeating("expense", 400, at(DEC, 12))];
+  const txs = [entry("income", 1900, at(DEC, 1))];
+  // 1500 in hand for the 15 days before the 16th: 100 a day.
+  const first = reading(txs, rec, 0, clock(1)).today!;
+  assert.equal(toCents(first.perDay), 100);
+  const third = reading(txs, rec, 0, clock(3)).today!;
+  assert.equal(toCents(third.perDay), 300);
+  assert.equal(third.basis.kind, "hand");
+  assert.equal(toCents(third.roll!.rolledOver), 200);
+  // Never more than is in hand, however much pay is on its way.
+  const last = reading(txs, rec, 0, clock(15)).today!;
+  assert.equal(toCents(last.perDay), 1500);
+  assert.equal(last.waiting!.inHand, 1500);
+});

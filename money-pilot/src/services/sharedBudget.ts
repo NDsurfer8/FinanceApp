@@ -1,0 +1,276 @@
+// Sharing one budget between two people.
+//
+// The budget stays where it is, under the account of the person who
+// invited (the owner). A partner who joins reads and writes that same
+// budget instead of their own; their own is left untouched and comes back
+// when they leave. Everything that touches income, expenses and repeating
+// items asks `budgetUid()` whose budget to use.
+//
+//   invites/{code}                    made by the owner, good for a day
+//   users/{owner}/sharedWith/{partner}  who may use the owner's budget
+//   users/{partner}/joined              which budget the partner is on
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Crypto from "expo-crypto";
+import { get, ref, remove, serverTimestamp, set, update } from "firebase/database";
+import { auth, db } from "./firebase";
+
+export interface JoinedBudget {
+  /** The partner (this person). */
+  me: string;
+  /** Whose budget it is. */
+  owner: string;
+  ownerName: string;
+}
+
+export interface Partner {
+  uid: string;
+  name: string;
+}
+
+const INVITE_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const REMOTE_TIMEOUT_MS = 6000;
+// No 0/O or 1/I, so a code read aloud or typed by hand can't be mistaken.
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 8;
+
+const localKey = (uid: string) => `shared_budget_${uid}`;
+
+let joined: JoinedBudget | null = null;
+let loading: { uid: string; promise: Promise<void> } | null = null;
+let loadedFor: string | null = null;
+/** Set when the owner has ended the sharing since the last look. */
+let endedByOwner = false;
+const listeners = new Set<() => void>();
+
+const notify = () => listeners.forEach((listener) => listener());
+
+/** Called whenever this person joins or leaves a shared budget. */
+export const onSharedBudgetChange = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/** The shared budget this person is on, if any. */
+export const joinedBudget = (): JoinedBudget | null =>
+  joined && joined.me === auth.currentUser?.uid ? joined : null;
+
+/**
+ * Whose budget to read and write: the owner's while on a shared budget,
+ * otherwise this person's own. `fallback` is used only when nobody is
+ * signed in.
+ */
+export const budgetUid = (fallback?: string | null): string => {
+  const me = auth.currentUser?.uid;
+  if (!me) return fallback || "";
+  return joined && joined.me === me ? joined.owner : me;
+};
+
+/** True once, after the owner has stopped sharing with this person. */
+export const takeEndedByOwner = (): boolean => {
+  const ended = endedByOwner;
+  endedByOwner = false;
+  return ended;
+};
+
+const withTimeout = <T,>(promise: Promise<T>): Promise<T> =>
+  Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("timeout")), REMOTE_TIMEOUT_MS)
+    ),
+  ]);
+
+const isDenied = (error: any) =>
+  /permission[_ ]denied/i.test(String(error?.code || error?.message || ""));
+
+const readLocal = async (uid: string): Promise<JoinedBudget | null> => {
+  try {
+    const stored = await AsyncStorage.getItem(localKey(uid));
+    const value = stored ? JSON.parse(stored) : null;
+    return value?.owner ? { me: uid, owner: value.owner, ownerName: value.ownerName || "" } : null;
+  } catch {
+    return null;
+  }
+};
+
+const forget = async (uid: string) => {
+  await AsyncStorage.removeItem(localKey(uid)).catch(() => {});
+  await remove(ref(db, `users/${uid}/joined`)).catch(() => {});
+};
+
+const load = async (uid: string): Promise<void> => {
+  let candidate = await readLocal(uid);
+  try {
+    const snapshot = await withTimeout(get(ref(db, `users/${uid}/joined`)));
+    const value = snapshot.val();
+    // The account's record wins: joining on one phone applies on all.
+    candidate = value?.owner
+      ? { me: uid, owner: value.owner, ownerName: value.ownerName || "" }
+      : null;
+  } catch {
+    // Offline or slow: go by what this phone remembers.
+  }
+
+  if (candidate) {
+    // Still welcome? The owner can stop sharing at any time.
+    try {
+      const access = await withTimeout(
+        get(ref(db, `users/${candidate.owner}/sharedWith/${uid}`))
+      );
+      if (!access.exists()) {
+        await forget(uid);
+        candidate = null;
+        endedByOwner = true;
+      }
+    } catch (error) {
+      if (isDenied(error)) {
+        await forget(uid);
+        candidate = null;
+        endedByOwner = true;
+      }
+      // Otherwise offline: keep going with what is remembered.
+    }
+  }
+
+  if (candidate) {
+    await AsyncStorage.setItem(
+      localKey(uid),
+      JSON.stringify({ owner: candidate.owner, ownerName: candidate.ownerName })
+    ).catch(() => {});
+  } else {
+    await AsyncStorage.removeItem(localKey(uid)).catch(() => {});
+  }
+  if (auth.currentUser?.uid === uid) joined = candidate;
+  loadedFor = uid;
+};
+
+/**
+ * Finds out whether this person is on a shared budget. Must have finished
+ * before any budget data is read. `force` looks again (on returning to the
+ * app, say) instead of trusting the last answer.
+ */
+export const loadSharedBudget = (uid: string, force = false): Promise<void> => {
+  if (!force && loadedFor === uid) return Promise.resolve();
+  if (loading?.uid === uid) return loading.promise;
+  const before = joined?.owner || null;
+  const promise = load(uid)
+    .catch(() => {})
+    .finally(() => {
+      if (loading?.promise === promise) loading = null;
+      if ((joined?.owner || null) !== before) notify();
+    });
+  loading = { uid, promise };
+  return promise;
+};
+
+const makeCode = (): string =>
+  Array.from(Crypto.getRandomBytes(CODE_LENGTH))
+    .map((byte: number) => CODE_LETTERS[byte % CODE_LETTERS.length])
+    .join("");
+
+/** What a person may have typed or pasted, as a code. */
+export const cleanCode = (text: string): string =>
+  text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH);
+
+/** "ABCD-EFGH", easier to read out than eight letters in a row. */
+export const prettyCode = (code: string): string =>
+  code.length > 4 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+
+/** Makes an invitation to this person's budget. Returns its code. */
+export const createInvite = async (name: string): Promise<string> => {
+  const me = auth.currentUser?.uid;
+  if (!me) throw new Error("Not signed in");
+  const code = makeCode();
+  await set(ref(db, `invites/${code}`), {
+    owner: me,
+    name: name.slice(0, 60),
+    createdAt: serverTimestamp(),
+  });
+  return code;
+};
+
+export type JoinProblem = "not-found" | "own" | "expired" | "used";
+
+/**
+ * Joins the budget an invitation code belongs to. Throws an Error whose
+ * `code` is a JoinProblem when the invitation cannot be used.
+ */
+export const joinBudget = async (
+  typedCode: string,
+  myName: string
+): Promise<JoinedBudget> => {
+  const me = auth.currentUser?.uid;
+  if (!me) throw new Error("Not signed in");
+  const fail = (problem: JoinProblem) =>
+    Object.assign(new Error(`invite/${problem}`), { code: problem });
+
+  const code = cleanCode(typedCode);
+  if (code.length !== CODE_LENGTH) throw fail("not-found");
+  const invite = (await get(ref(db, `invites/${code}`))).val();
+  if (!invite?.owner) throw fail("not-found");
+  if (invite.owner === me) throw fail("own");
+  if (invite.usedBy) throw fail("used");
+  if (Date.now() - (Number(invite.createdAt) || 0) > INVITE_LIFETIME_MS) {
+    throw fail("expired");
+  }
+
+  const next: JoinedBudget = {
+    me,
+    owner: invite.owner,
+    ownerName: String(invite.name || ""),
+  };
+  await update(ref(db), {
+    [`users/${invite.owner}/sharedWith/${me}`]: {
+      code,
+      name: myName.slice(0, 60),
+      joinedAt: serverTimestamp(),
+    },
+    [`invites/${code}/usedBy`]: me,
+    [`users/${me}/joined`]: { owner: next.owner, ownerName: next.ownerName },
+  });
+  await AsyncStorage.setItem(
+    localKey(me),
+    JSON.stringify({ owner: next.owner, ownerName: next.ownerName })
+  ).catch(() => {});
+  joined = next;
+  loadedFor = me;
+  notify();
+  return next;
+};
+
+/** Goes back to this person's own budget. The shared one is not changed. */
+export const leaveBudget = async (): Promise<void> => {
+  const current = joinedBudget();
+  if (!current) return;
+  await remove(ref(db, `users/${current.owner}/sharedWith/${current.me}`)).catch(
+    () => {}
+  );
+  await forget(current.me);
+  joined = null;
+  notify();
+};
+
+/** The people this person shares their own budget with. */
+export const listPartners = async (): Promise<Partner[]> => {
+  const me = auth.currentUser?.uid;
+  if (!me) return [];
+  const value = (await get(ref(db, `users/${me}/sharedWith`))).val() || {};
+  const partners = Object.keys(value).map((uid) => ({
+    uid,
+    name: String(value[uid]?.name || ""),
+  }));
+  // A used invitation has done its job.
+  Object.values(value).forEach((entry: any) => {
+    if (entry?.code) remove(ref(db, `invites/${entry.code}`)).catch(() => {});
+  });
+  return partners;
+};
+
+/** Stops sharing this person's budget with a partner. */
+export const removePartner = async (partnerUid: string): Promise<void> => {
+  const me = auth.currentUser?.uid;
+  if (!me) return;
+  await remove(ref(db, `users/${me}/sharedWith/${partnerUid}`));
+};

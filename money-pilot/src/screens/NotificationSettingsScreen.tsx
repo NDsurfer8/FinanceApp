@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   Switch,
   Alert,
   StyleSheet,
-  TextInput,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { notificationService } from "../services/notifications";
 import { billReminderService } from "../services/billReminders";
@@ -18,6 +17,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../contexts/ThemeContext";
+import { useTranslation } from "react-i18next";
 import { StandardHeader } from "../components/StandardHeader";
 
 interface NotificationSettingsScreenProps {
@@ -38,28 +38,26 @@ export const NotificationSettingsScreen: React.FC<
 > = ({ navigation }) => {
   const { user } = useAuth();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<NotificationSetting[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [permissionGranted, setPermissionGranted] = useState(false);
-  const [balanceThresholds, setBalanceThresholds] = useState<{
-    [accountName: string]: number;
-  }>({});
-
   useEffect(() => {
     checkPermissions();
     loadSavedSettings();
   }, []);
 
+  // Re-check permissions when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      checkPermissions();
+    }, [])
+  );
+
   const loadSavedSettings = async () => {
     try {
       // Loading saved settings
-
-      // Load balance thresholds
-      const savedThresholds = await AsyncStorage.getItem("balance_thresholds");
-      if (savedThresholds) {
-        setBalanceThresholds(JSON.parse(savedThresholds));
-      }
 
       // First, check badge indicator preference and update notification handler
       const badgeEnabled = await AsyncStorage.getItem(
@@ -81,69 +79,40 @@ export const NotificationSettingsScreen: React.FC<
 
       const defaultSettings: NotificationSetting[] = [
         {
+          id: "notifications_enabled",
+          title: t("notification_settings.notifications_enabled"),
+          description: t(
+            "notification_settings.notifications_enabled_description"
+          ),
+          icon: "notifications",
+          enabled: true,
+          type: "global",
+        },
+        {
           id: "badge-indicators",
-          title: "Badge Indicators",
-          description: "Show notification count on app icon",
+          title: t("notification_settings.badge_indicators"),
+          description: t("notification_settings.badge_indicators_description"),
           icon: "notifications",
           enabled: false,
           type: "badge",
         },
         {
           id: "budget-reminders",
-          title: "Budget Reminders",
-          description: "Get reminded to track your expenses",
+          title: t("notification_settings.budget_reminders"),
+          description: t("notification_settings.budget_reminders_description"),
           icon: "wallet",
           enabled: false,
           type: "budget",
         },
         {
           id: "bill-reminders",
-          title: "Bill Due Reminders",
-          description: "Get notified before bills are due",
+          title: t("notification_settings.bill_due_reminders"),
+          description: t(
+            "notification_settings.bill_due_reminders_description"
+          ),
           icon: "calendar",
           enabled: false,
           type: "bills",
-        },
-        {
-          id: "low-balance-alerts",
-          title: "Low Balance Alerts",
-          description: "Get notified when account balances are low",
-          icon: "warning",
-          enabled: false,
-          type: "balance",
-        },
-        {
-          id: "goal-reminders",
-          title: "Goal Progress Alerts",
-          description: "Get notified about your financial goal progress",
-          icon: "trophy",
-          enabled: false,
-          type: "goals",
-        },
-        {
-          id: "webhook-transactions",
-          title: "New Transaction Alerts",
-          description:
-            "Get notified when new transactions arrive from your bank",
-          icon: "refresh",
-          enabled: false,
-          type: "webhook-transactions",
-        },
-        {
-          id: "webhook-accounts",
-          title: "New Account Alerts",
-          description: "Get notified when new bank accounts are detected",
-          icon: "card",
-          enabled: false,
-          type: "webhook-accounts",
-        },
-        {
-          id: "webhook-connection-issues",
-          title: "Connection Issue Alerts",
-          description: "Get notified about bank connection problems",
-          icon: "alert-circle",
-          enabled: false,
-          type: "webhook-issue",
         },
       ];
 
@@ -258,7 +227,7 @@ export const NotificationSettingsScreen: React.FC<
   };
 
   const checkPermissions = async () => {
-    const hasPermission = await notificationService.requestPermissions();
+    const hasPermission = await notificationService.checkPermissions();
     setPermissionGranted(hasPermission);
   };
 
@@ -280,6 +249,21 @@ export const NotificationSettingsScreen: React.FC<
     const storageValue = setting?.enabled ? "true" : "false";
     await AsyncStorage.setItem(storageKey, storageValue);
     // Saved to AsyncStorage
+
+    // Special handling for global notifications toggle
+    if (settingId === "notifications_enabled") {
+      if (!setting?.enabled) {
+        // If global notifications are disabled, cancel all notifications
+        const { notificationService } = await import(
+          "../services/notifications"
+        );
+        await notificationService.cancelAllNotifications();
+        console.log(
+          "All notifications cancelled due to global toggle being disabled"
+        );
+      }
+      return; // Don't schedule/cancel individual notifications for global toggle
+    }
 
     if (setting?.enabled) {
       await scheduleNotification(setting);
@@ -320,35 +304,13 @@ export const NotificationSettingsScreen: React.FC<
             await billReminderService.scheduleAllBillReminders(user.uid);
           }
           break;
-        case "balance":
-          await notificationService.scheduleLowBalanceAlert(
-            "Checking Account",
-            500
-          );
-          break;
-        case "goals":
-          // Goal reminders are scheduled when goals are created/updated
-          // This toggle just enables/disables the feature
-          // Goal reminder notifications enabled
-          break;
-        case "webhook-transactions":
-          // Webhook notifications are handled automatically by the system
-          // This toggle just enables/disables the feature
-          // Webhook transaction notifications enabled
-          break;
-        case "webhook-accounts":
-          // Webhook notifications are handled automatically by the system
-          // Webhook account notifications enabled
-          break;
-
-        case "webhook-issue":
-          // Webhook notifications are handled automatically by the system
-          // Webhook connection issue notifications enabled
-          break;
       }
     } catch (error) {
       console.error("Error scheduling notification:", error);
-      Alert.alert("Error", "Failed to schedule notification");
+      Alert.alert(
+        t("common.error"),
+        t("notification_settings.failed_to_schedule_notification")
+      );
     }
   };
 
@@ -360,17 +322,6 @@ export const NotificationSettingsScreen: React.FC<
       } else if (settingId === "budget-reminders") {
         // Cancel all budget reminders specifically
         await budgetReminderService.cancelAllBudgetReminders();
-      } else if (settingId === "goal-reminders") {
-        // Cancel all goal reminders specifically
-        const scheduledNotifications =
-          await notificationService.getScheduledNotifications();
-        for (const notification of scheduledNotifications) {
-          if (notification.content.data?.type === "goal-reminder") {
-            await notificationService.cancelNotification(
-              notification.identifier
-            );
-          }
-        }
       } else {
         // Cancel all notifications for this setting type
         const scheduledNotifications =
@@ -388,41 +339,14 @@ export const NotificationSettingsScreen: React.FC<
     }
   };
 
-  const updateBalanceThreshold = async (
-    accountName: string,
-    threshold: number
-  ) => {
-    try {
-      const newThresholds = { ...balanceThresholds, [accountName]: threshold };
-      setBalanceThresholds(newThresholds);
-      await AsyncStorage.setItem(
-        "balance_thresholds",
-        JSON.stringify(newThresholds)
-      );
-
-      // Schedule low balance alert for this account
-      if (threshold > 0) {
-        await notificationService.scheduleLowBalanceAlert(
-          accountName,
-          threshold
-        );
-      }
-
-      // Updated balance threshold
-    } catch (error) {
-      console.error("Error updating balance threshold:", error);
-      Alert.alert("Error", "Failed to update balance threshold");
-    }
-  };
-
   const requestPermissions = async () => {
     const granted = await notificationService.requestPermissions();
     setPermissionGranted(granted);
 
     if (!granted) {
       Alert.alert(
-        "Permissions Required",
-        "Please enable notifications in your device settings to receive financial reminders."
+        t("notification_settings.permissions_required"),
+        t("notification_settings.permissions_required_message")
       );
     }
   };
@@ -434,8 +358,8 @@ export const NotificationSettingsScreen: React.FC<
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <StandardHeader
-            title="Notification Settings"
-            subtitle="Loading..."
+            title={t("notification_settings.title")}
+            subtitle={t("common.loading")}
             onBack={() => navigation.goBack()}
           />
         </ScrollView>
@@ -450,8 +374,8 @@ export const NotificationSettingsScreen: React.FC<
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Header */}
         <StandardHeader
-          title="Notification Settings"
-          subtitle="Manage your financial reminders"
+          title={t("notification_settings.title")}
+          subtitle={t("notification_settings.subtitle")}
           onBack={() => navigation.goBack()}
         />
 
@@ -470,8 +394,8 @@ export const NotificationSettingsScreen: React.FC<
             />
             <Text style={[styles.permissionTitle, { color: colors.text }]}>
               {permissionGranted
-                ? "Notifications Enabled"
-                : "Permissions Required"}
+                ? t("notification_settings.notifications_enabled")
+                : t("notification_settings.permissions_required")}
             </Text>
           </View>
           <Text
@@ -481,8 +405,8 @@ export const NotificationSettingsScreen: React.FC<
             ]}
           >
             {permissionGranted
-              ? "You'll receive financial reminders and updates"
-              : "Enable notifications to get financial reminders and updates"}
+              ? t("notification_settings.notifications_enabled_description")
+              : t("notification_settings.permissions_required_description")}
           </Text>
           {!permissionGranted && (
             <TouchableOpacity
@@ -498,7 +422,7 @@ export const NotificationSettingsScreen: React.FC<
                   { color: colors.buttonText },
                 ]}
               >
-                Enable Notifications
+                {t("notification_settings.enable_notifications")}
               </Text>
             </TouchableOpacity>
           )}
@@ -507,7 +431,7 @@ export const NotificationSettingsScreen: React.FC<
         {/* Notification Settings */}
         <View style={styles.settingsContainer}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Notification Types
+            {t("notification_settings.notification_types")}
           </Text>
 
           {settings.map((setting) => (
@@ -561,181 +485,6 @@ export const NotificationSettingsScreen: React.FC<
           ))}
         </View>
 
-        {/* Balance Thresholds */}
-        <View style={styles.settingsContainer}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Balance Alert Thresholds
-          </Text>
-          <View
-            style={[styles.thresholdCard, { backgroundColor: colors.surface }]}
-          >
-            <Text
-              style={[
-                styles.thresholdDescription,
-                { color: colors.textSecondary },
-              ]}
-            >
-              Set thresholds to receive alerts when account balances are low or
-              credit is running out
-            </Text>
-
-            {/* Default account thresholds */}
-            <View style={styles.thresholdItem}>
-              <Text style={[styles.accountName, { color: colors.text }]}>
-                Checking Account
-              </Text>
-              <View style={styles.thresholdInput}>
-                <Text
-                  style={[
-                    styles.currencySymbol,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  $
-                </Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.text,
-                      borderColor: colors.border,
-                      backgroundColor: colors.background,
-                    },
-                  ]}
-                  value={
-                    balanceThresholds["Checking Account"]?.toString() || "500"
-                  }
-                  onChangeText={(text) => {
-                    const value = parseFloat(text) || 0;
-                    updateBalanceThreshold("Checking Account", value);
-                  }}
-                  keyboardType="numeric"
-                  placeholder="500"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-
-            <View style={styles.thresholdItem}>
-              <Text style={[styles.accountName, { color: colors.text }]}>
-                Savings Account
-              </Text>
-              <View style={styles.thresholdInput}>
-                <Text
-                  style={[
-                    styles.currencySymbol,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  $
-                </Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.text,
-                      borderColor: colors.border,
-                      backgroundColor: colors.background,
-                    },
-                  ]}
-                  value={
-                    balanceThresholds["Savings Account"]?.toString() || "1000"
-                  }
-                  onChangeText={(text) => {
-                    const value = parseFloat(text) || 0;
-                    updateBalanceThreshold("Savings Account", value);
-                  }}
-                  keyboardType="numeric"
-                  placeholder="1000"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-
-            <View style={styles.thresholdItem}>
-              <Text style={[styles.accountName, { color: colors.text }]}>
-                Credit Card
-              </Text>
-              <View style={styles.thresholdInput}>
-                <Text
-                  style={[
-                    styles.currencySymbol,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  $
-                </Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.text,
-                      borderColor: colors.border,
-                      backgroundColor: colors.background,
-                    },
-                  ]}
-                  value={balanceThresholds["Credit Card"]?.toString() || "500"}
-                  onChangeText={(text) => {
-                    const value = parseFloat(text) || 0;
-                    updateBalanceThreshold("Credit Card", value);
-                  }}
-                  keyboardType="numeric"
-                  placeholder="500"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-
-            {/* Credit Card Threshold Hint */}
-            <View style={styles.thresholdHintContainer}>
-              <Text
-                style={[styles.thresholdHint, { color: colors.textSecondary }]}
-              >
-                💳 Alert when available credit falls below this amount
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Quick Actions */}
-        <View style={styles.quickActions}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Quick Actions
-          </Text>
-
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={() => notificationService.cancelAllNotifications()}
-          >
-            <Ionicons name="close-circle" size={20} color="#ef4444" />
-            <Text style={[styles.actionButtonText, { color: colors.text }]}>
-              Cancel All Notifications
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={async () => {
-              const notifications =
-                await notificationService.getScheduledNotifications();
-              Alert.alert(
-                "Scheduled Notifications",
-                `You have ${notifications.length} scheduled notifications`
-              );
-            }}
-          >
-            <Ionicons name="list" size={20} color={colors.primary} />
-            <Text style={[styles.actionButtonText, { color: colors.text }]}>
-              View Scheduled
-            </Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

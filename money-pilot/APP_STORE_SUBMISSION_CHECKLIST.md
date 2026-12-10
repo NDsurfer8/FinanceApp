@@ -1,4 +1,4 @@
-# App Store Submission Checklist - VectorFi
+# App Store Submission Checklist - Budget Geek
 
 ## ✅ Pre-Submission Checklist
 
@@ -7,6 +7,17 @@
 - [x] **Info.plist Updated**: `ITSAppUsesNonExemptEncryption = true`
 - [x] **Documentation Created**: `ENCRYPTION_DOCUMENTATION.md`
 - [x] **Encryption Library**: `react-native-crypto-js` documented
+
+### 0. Rename to Budget Geek: console steps still to do
+
+So that nothing during sign-in still says "VectorFi":
+
+- [ ] **Google sign-in sheet**: Google Cloud console → OAuth consent screen → App name → "Budget Geek"
+- [ ] **Sign-in emails, app name**: Firebase console → Project settings → Public-facing name → "Budget Geek"
+- [ ] **Sign-in emails, sender name**: Firebase console → Authentication → Templates → set the sender name to "Budget Geek" (password reset and email verification)
+- [ ] **New build**: the home-screen name and the Face ID / camera / photo prompts only change with a new build
+- [ ] **Decide**: Terms and Privacy still say the app was "created by VectorFi" (the service provider); keep or change
+- [ ] **Optional**: support email and website are still vectorfi.ai; emails are sent from vectorfi-888.firebaseapp.com unless a custom email domain is set up
 
 ### 2. App Store Connect Setup
 
@@ -43,7 +54,7 @@
 Provide this summary when uploading:
 
 ```
-VectorFi uses AES encryption via react-native-crypto-js library to protect user financial data.
+Budget Geek uses AES encryption via react-native-crypto-js library to protect user financial data.
 The app encrypts sensitive financial information including transactions, assets, debts, goals,
 and budget settings. Encryption is user-configurable and keys are stored locally on device.
 This implementation ensures user privacy and data security for financial information.

@@ -1,6 +1,22 @@
-import { ref, set, get, push, update, remove } from "firebase/database";
+import {
+  ref,
+  get,
+  set as sendSet,
+  push as sendPush,
+  update as sendUpdate,
+  remove as sendRemove,
+} from "firebase/database";
+import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
+import { budgetUid } from "./sharedBudget";
 import { db } from "./firebase";
 import { Transaction, RecurringTransaction } from "./userData";
+
+// See src/dev/sampleBudget.ts: plain Firebase functions unless the
+// development sample budget is on.
+const set = guardedWrite("set", sendSet);
+const push = guardedWrite("push", sendPush);
+const update = guardedWrite("update", sendUpdate);
+const remove = guardedWrite("remove", sendRemove);
 
 // ===== REGULAR TRANSACTIONS CRUD =====
 
@@ -75,11 +91,31 @@ export const deleteTransaction = async (
   userId: string,
   transactionId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.removeTransaction(userId, transactionId);
   try {
-    const transactionRef = ref(
-      db,
-      `users/${userId}/transactions/${transactionId}`
-    );
+    // First, find which month the transaction is in
+    const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
+    const snapshot = await get(transactionsRef);
+
+    if (!snapshot.exists()) {
+      throw new Error("Transaction not found");
+    }
+
+    let monthPath: string | null = null;
+    let transactionFound = false;
+
+    snapshot.forEach((monthSnapshot) => {
+      if (monthSnapshot.key && monthSnapshot.hasChild(transactionId)) {
+        monthPath = `users/${budgetUid(userId)}/transactions/${monthSnapshot.key}/${transactionId}`;
+        transactionFound = true;
+      }
+    });
+
+    if (!transactionFound || !monthPath) {
+      throw new Error("Transaction not found");
+    }
+
+    const transactionRef = ref(db, monthPath);
     await remove(transactionRef);
   } catch (error) {
     console.error("Error deleting transaction:", error);
@@ -217,6 +253,23 @@ export const createRecurringTransaction = async (
           userId: recurringTransaction.userId,
           recurringTransactionId: transactionId,
           isProjected: false,
+          isManual: true, // Mark as manual transaction for matching
+          // Preserve bank transaction metadata if this recurring transaction was created from a bank transaction (only if defined)
+          ...(recurringTransaction.bankTransactionId && {
+            bankTransactionId: recurringTransaction.bankTransactionId,
+          }),
+          ...(recurringTransaction.sourceAccountId && {
+            sourceAccountId: recurringTransaction.sourceAccountId,
+          }),
+          ...(recurringTransaction.sourceInstitution && {
+            sourceInstitution: recurringTransaction.sourceInstitution,
+          }),
+          ...(recurringTransaction.sourceItemId && {
+            sourceItemId: recurringTransaction.sourceItemId,
+          }),
+          ...(recurringTransaction.isAutoImported !== undefined && {
+            isAutoImported: recurringTransaction.isAutoImported,
+          }),
         };
 
         await createTransaction(firstTransaction);
@@ -261,20 +314,6 @@ export const updateRecurringTransaction = async (
     // CRITICAL: DO NOT update linked actual transactions
     // Historical actual transactions should NEVER be modified when recurring transactions change
     // This preserves data integrity and prevents historical data from disappearing
-
-    // Log what this update affects:
-    console.log("Recurring transaction template updated with new settings:", {
-      description: recurringTransaction.name,
-      amount: recurringTransaction.amount,
-      type: recurringTransaction.type,
-      category: recurringTransaction.category,
-      frequency: recurringTransaction.frequency,
-    });
-
-    console.log(
-      "Impact: Only future projected transactions will reflect these changes"
-    );
-    console.log("Historical actual transactions remain completely unchanged");
   } catch (error) {
     console.error("Error updating recurring transaction:", error);
     throw error;
@@ -285,18 +324,30 @@ export const deleteRecurringTransaction = async (
   recurringTransactionId: string,
   userId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.deleteRecurring(userId, recurringTransactionId);
   try {
+    console.log(
+      `Attempting to delete recurring transaction: ${recurringTransactionId} for user: ${userId}`
+    );
+
     // Delete the recurring transaction from the user's collection
     const recurringTransactionRef = ref(
       db,
-      `users/${userId}/recurringTransactions/${recurringTransactionId}`
+      `users/${budgetUid(userId)}/recurringTransactions/${recurringTransactionId}`
     );
 
     // First check if it exists
     const snapshot = await get(recurringTransactionRef);
     if (!snapshot.exists()) {
+      console.log(
+        `Recurring transaction ${recurringTransactionId} not found in database`
+      );
       throw new Error("Recurring transaction not found");
     }
+
+    console.log(
+      `Found recurring transaction ${recurringTransactionId}, proceeding with deletion`
+    );
 
     // Delete the recurring transaction
     await remove(recurringTransactionRef);
@@ -307,26 +358,34 @@ export const deleteRecurringTransaction = async (
     // Optionally clean up any actual transactions that reference this recurring transaction
     // This is optional - you might want to keep historical data
     try {
-      const transactionsRef = ref(db, `users/${userId}/transactions`);
+      const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
       const transactionsSnapshot = await get(transactionsRef);
 
       if (transactionsSnapshot.exists()) {
-        const transactions = transactionsSnapshot.val();
         const transactionIdsToUpdate: string[] = [];
 
-        // Find transactions that reference this recurring transaction
-        Object.keys(transactions).forEach((transactionId) => {
-          const transaction = transactions[transactionId];
-          if (transaction.recurringTransactionId === recurringTransactionId) {
-            transactionIdsToUpdate.push(transactionId);
+        // Search through all months to find transactions that reference this recurring transaction
+        transactionsSnapshot.forEach((monthSnapshot) => {
+          if (monthSnapshot.key && monthSnapshot.val()) {
+            const monthTransactions = monthSnapshot.val();
+            Object.keys(monthTransactions).forEach((transactionId) => {
+              const transaction = monthTransactions[transactionId];
+              if (
+                transaction.recurringTransactionId === recurringTransactionId
+              ) {
+                transactionIdsToUpdate.push(
+                  `${monthSnapshot.key}/${transactionId}`
+                );
+              }
+            });
           }
         });
 
         // Remove the recurring transaction reference (but keep the actual transaction)
-        for (const transactionId of transactionIdsToUpdate) {
+        for (const transactionPath of transactionIdsToUpdate) {
           const transactionRef = ref(
             db,
-            `users/${userId}/transactions/${transactionId}`
+            `users/${budgetUid(userId)}/transactions/${transactionPath}`
           );
           await update(transactionRef, {
             recurringTransactionId: null,
@@ -637,6 +696,23 @@ export const convertProjectedToActual = async (
       userId: userId,
       recurringTransactionId: recurringTransactionId,
       isProjected: false,
+      isManual: true, // Mark as manual transaction for matching
+      // Preserve bank transaction metadata if this recurring transaction was created from a bank transaction (only if defined)
+      ...(recurringTransaction.bankTransactionId && {
+        bankTransactionId: recurringTransaction.bankTransactionId,
+      }),
+      ...(recurringTransaction.sourceAccountId && {
+        sourceAccountId: recurringTransaction.sourceAccountId,
+      }),
+      ...(recurringTransaction.sourceInstitution && {
+        sourceInstitution: recurringTransaction.sourceInstitution,
+      }),
+      ...(recurringTransaction.sourceItemId && {
+        sourceItemId: recurringTransaction.sourceItemId,
+      }),
+      ...(recurringTransaction.isAutoImported !== undefined && {
+        isAutoImported: recurringTransaction.isAutoImported,
+      }),
     };
 
     const transactionId = await createTransaction(actualTransaction);
@@ -769,6 +845,7 @@ export const generateTransactionsForMonth = async (
             date: transactionDate.getTime(),
             userId: userId,
             recurringTransactionId: recurringTransaction.id, // Reference to the recurring transaction
+            isManual: true, // Mark as manual transaction for matching
           };
 
           await createTransaction(newTransaction);

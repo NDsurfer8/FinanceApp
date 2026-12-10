@@ -1,0 +1,91 @@
+// The budget as reminders describe it, from the same sums as the Budget
+// card. No React and no device APIs here, so it can be tested.
+import { monthFigures, shortfallOf } from "./monthSummary";
+
+export type BudgetStatus = {
+  /** Income for the month, corrections aside. */
+  totalIncome: number;
+  /** Expenses for the month, corrections aside. */
+  totalExpenses: number;
+  /** Left to spend this month, after bills and the monthly saving. */
+  remainingBudget: number;
+  budgetLimit: number;
+  /** Days of the month still to come after today. */
+  daysLeft: number;
+  /** What can still be spent today: rolled-over money included, never more
+   * than is in hand while pay is still to come. */
+  todayAmount: number;
+  /** Set when the month has nothing left: over, or into the saving. */
+  shortfall: { intoSavings: boolean; amount: number } | null;
+  /** Set while pay is still to come: what is in hand until that day. */
+  untilPayday: { amount: number; date: number } | null;
+};
+
+export const budgetStatusOf = (
+  transactions: any[],
+  recurringTransactions: any[],
+  goal: number,
+  now: Date
+): BudgetStatus => {
+  const { month, left, saving, today } = monthFigures(
+    transactions,
+    recurringTransactions,
+    goal,
+    now
+  );
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return {
+    totalIncome: month.earned,
+    totalExpenses: month.spent,
+    remainingBudget: left,
+    budgetLimit: month.earned,
+    daysLeft: Math.max(0, daysInMonth - now.getDate()),
+    todayAmount: today ? Math.max(Math.round(today.left * 100) / 100, 0) : 0,
+    shortfall: shortfallOf(left, saving),
+    untilPayday: today?.waiting
+      ? { amount: today.waiting.inHand, date: today.waiting.date }
+      : null,
+  };
+};
+
+/**
+ * The words of a budget reminder. They follow the figures, not the kind of
+ * reminder that was planned: a month that has gone over never reads as
+ * money left, and pay that has not arrived is not called money you have.
+ */
+export const budgetMessage = (
+  reminderType: "urgent" | "weekly" | "monthly",
+  status: BudgetStatus
+): { title: string; body: string } => {
+  const money = (value: number) => `$${Math.abs(value).toFixed(2)}`;
+  if (status.shortfall) {
+    return status.shortfall.intoSavings
+      ? {
+          title: "💰 Budget Update",
+          body: `This month is ${money(status.shortfall.amount)} into your savings.`,
+        }
+      : {
+          title: "⚠️ Budget Alert",
+          body: `You're ${money(status.shortfall.amount)} over this month.`,
+        };
+  }
+  const today = `Today you can spend ${money(status.todayAmount)}.`;
+  const title =
+    reminderType === "weekly"
+      ? "📊 End of Month Budget Check"
+      : "💰 Monthly Budget Update";
+  if (status.untilPayday) {
+    const date = new Date(status.untilPayday.date).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+    return {
+      title,
+      body: `You have ${money(status.untilPayday.amount)} until ${date}. ${today}`,
+    };
+  }
+  return {
+    title,
+    body: `You have ${money(status.remainingBudget)} left this month. ${today}`,
+  };
+};

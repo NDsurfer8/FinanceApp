@@ -1,95 +1,98 @@
-import React, { useState, useEffect } from "react";
-import { AppState, AppStateStatus, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  AppState,
+  AppStateStatus,
+  Linking,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { NavigationContainer } from "@react-navigation/native";
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  useNavigation,
+} from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { createStackNavigator } from "@react-navigation/stack";
+import { createNativeBottomTabNavigator } from "@react-navigation/bottom-tabs/unstable";
+import {
+  createNativeStackNavigator,
+  NativeStackNavigationOptions,
+} from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import * as Font from "expo-font";
-import { fontsToLoad } from "../config/fonts";
-import { BottomTabParamList } from "../types/finance";
-import { RootStackParamList } from "../types/navigation";
+import * as Haptics from "expo-haptics";
+import * as NativeSplash from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
+import { StatusBar } from "expo-status-bar";
+import { useTranslation } from "react-i18next";
+import { displayFontFamily, fontFamily, fontsToLoad } from "../config/fonts";
+import { BottomTabParamList, RootStackParamList } from "../types/navigation";
 import { useAuth } from "../hooks/useAuth";
 import { notificationService } from "../services/notifications";
 import { billReminderService } from "../services/billReminders";
+import { budgetReminderService } from "../services/budgetReminders";
+import { signOutUser } from "../services/auth";
+import { continueAsGuest } from "../services/guest";
 import { UserProvider } from "../context/UserContext";
 import { DataProvider } from "../contexts/DataContext";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
-import { ThemeProvider, useTheme } from "../contexts/ThemeContext";
-import { ChatbotProvider } from "../contexts/ChatbotContext";
-import { FriendlyModeProvider } from "../contexts/FriendlyModeContext";
+import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
-import { SetupProvider } from "../contexts/SetupContext";
+import { LanguageProvider } from "../contexts/LanguageContext";
+import { CurrencyProvider } from "../contexts/CurrencyContext";
+import { ScreenSkeleton } from "./ui/Skeleton";
 import { DataPreloader } from "./DataPreloader";
-import { SplashScreen } from "./SplashScreen";
-import revenueCatService from "../services/revenueCat";
-import { plaidService } from "../services/plaid";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
+import { CatchUpScreen } from "../screens/CatchUpScreen";
+import { ManageAccountScreen } from "../screens/ManageAccountScreen";
+import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
+import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
+import { ToastHost } from "./Toast";
+import { YearScreen } from "../screens/YearScreen";
 import { BiometricAuthOverlay } from "./BiometricAuthOverlay";
-import { FloatingAIChatbot } from "./FloatingAIChatbot";
-import { PlaidUpdateMode } from "./PlaidUpdateMode";
-import { SetupWrapper } from "./SetupWrapper";
+import { HeaderButton } from "./ui/HeaderButton";
 import {
-  DashboardScreen,
   BudgetScreen,
-  AssetsDebtsScreen,
+  ExpensesScreen,
+  QuickAddScreen,
+  CategoryLimitScreen,
   SettingsScreen,
   IntroSliderScreen,
   LoginScreen,
   SignUpScreen,
   AddTransactionScreen,
-  AddAssetDebtScreen,
-  GoalTrackingScreen,
-  AddGoalScreen,
-  FinancialRiskScreen,
-  SharedFinanceScreen,
-  SharedGroupDetailFixed,
-  GroupDataSharingScreen,
   EditProfileScreen,
   NotificationSettingsScreen,
   PrivacySecurityScreen,
   AboutScreen,
-  SetupScreen,
   HelpSupportScreen,
   ForgotPasswordScreen,
-  BankTransactionsScreen,
-  AIFinancialAdvisorScreen,
-  FinancialPlansScreen,
-  BudgetCategoriesScreen,
+  PrivacyPolicyScreen,
+  TermsOfServiceScreen,
 } from "../screens";
-import { AIUsageAdminScreen } from "../screens/AIUsageAdminScreen";
-import { PrivacyPolicyScreen } from "../screens/PrivacyPolicyScreen";
-import { TermsOfServiceScreen } from "../screens/TermsOfServiceScreen";
-import GroupMembersScreen from "../screens/GroupMembersScreen";
 
-const Tab = createBottomTabNavigator<BottomTabParamList>();
-const Stack = createStackNavigator<RootStackParamList>();
+// The native launch screen is the only loading screen. It stays up until
+// the fonts are ready and it is known whether someone is signed in; data
+// still on its way after that is shown as shimmering placeholders.
+NativeSplash.preventAutoHideAsync().catch(() => {});
 
-// Budget Stack Navigator
-const BudgetStack = createStackNavigator();
-const BudgetStackNavigator = () => (
-  <BudgetStack.Navigator screenOptions={{ headerShown: false }}>
-    <BudgetStack.Screen name="BudgetMain" component={BudgetScreen} />
-    <BudgetStack.Screen
-      name="BudgetCategories"
-      component={BudgetCategoriesScreen}
-    />
-  </BudgetStack.Navigator>
-);
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const TabStack = createNativeStackNavigator();
+// iOS gets the system tab bar (floating glass on iOS 26). Android keeps the
+// JS tab bar, which can draw its icons from the icon font.
+const NativeTab = createNativeBottomTabNavigator<BottomTabParamList>();
+const JsTab = createBottomTabNavigator<BottomTabParamList>();
 
-type AppScreenState =
-  | "splash"
-  | "intro"
-  | "login"
-  | "signup"
-  | "forgot-password"
-  | "main";
+const IS_IOS = Platform.OS === "ios";
+const IOS_MAJOR = IS_IOS ? parseInt(String(Platform.Version), 10) : 0;
+
+type AuthScreen = "intro" | "login" | "signup" | "forgot-password";
 
 export const MainApp: React.FC = () => {
-  const [appState, setAppState] = useState<AppScreenState>("splash");
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadingMessage, setLoadingMessage] = useState("");
   const { user, loading: authLoading, isAuthenticated } = useAuth();
+  const { isDark, colors } = useTheme();
   const {
     isBiometricEnabled,
     isAutoLockEnabled,
@@ -97,239 +100,167 @@ export const MainApp: React.FC = () => {
     setBiometricAuthenticated,
   } = useBiometricAuth();
 
+  const [isReady, setIsReady] = useState(false);
+  // Sign-in has taken unusually long: stop holding the launch screen.
+  const [waitedLong, setWaitedLong] = useState(false);
+  const [authScreen, setAuthScreen] = useState<AuthScreen>("login");
   const [showBiometricOverlay, setShowBiometricOverlay] = useState(false);
-  const [wasPreviouslyAuthenticated, setWasPreviouslyAuthenticated] =
-    useState(false);
-  const [justLoggedIn, setJustLoggedIn] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
-  // Plaid Update Mode state
-  const [showPlaidUpdateMode, setShowPlaidUpdateMode] = useState(false);
-  const [plaidUpdateType, setPlaidUpdateType] = useState<
-    "reauth" | "new_accounts" | "expiring" | "disconnect"
-  >("reauth");
-  const [plaidNewAccounts, setPlaidNewAccounts] = useState<any[]>([]);
-  const [plaidUpdateChecked, setPlaidUpdateChecked] = useState(false);
+  // Locked = the app went to the background with auto-lock on.
+  const isLocked = useRef(false);
+  // Set right after a manual sign-in so it is not followed by a Face ID prompt.
+  const justLoggedIn = useRef(false);
+  const wasSignedOut = useRef(false);
 
+  // Fonts + the first-launch check are the only things that block first paint.
   useEffect(() => {
-    // Set app start time for smart refresh detection
-    (global as any).appStartTime = Date.now();
-    initializeApp();
+    let cancelled = false;
+
+    const prepare = async () => {
+      try {
+        const [, hasSeenIntro] = await Promise.all([
+          Font.loadAsync(fontsToLoad),
+          AsyncStorage.getItem("hasSeenIntro"),
+        ]);
+        if (!cancelled && !hasSeenIntro) {
+          setAuthScreen("intro");
+        }
+      } catch (error) {
+        console.error("Error initializing app:", error);
+      } finally {
+        if (!cancelled) setIsReady(true);
+      }
+    };
+
+    prepare();
+
+    // Never leave the user stuck on the splash screen.
+    const fallback = setTimeout(() => {
+      setIsReady(true);
+      setWaitedLong(true);
+    }, 8000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(fallback);
+    };
   }, []);
 
-  // Fallback timeout to prevent getting stuck
+  const appIsVisible = isReady && !authLoading;
+
+  // The launch screen comes down once there is a real screen to show.
   useEffect(() => {
-    const fallbackTimeout = setTimeout(() => {
-      if (isLoading) {
-        setIsLoading(false);
-      }
-    }, 10000); // 10 seconds max
-
-    return () => clearTimeout(fallbackTimeout);
-  }, [isLoading]);
-
-  // Additional timeout to prevent staying on splash screen indefinitely
-  useEffect(() => {
-    const splashTimeout = setTimeout(() => {
-      if (appState === "splash" && !isLoading && !authLoading) {
-        if (isAuthenticated) {
-          setAppState("main");
-        } else {
-          setAppState("login");
-        }
-      }
-    }, 15000); // 15 seconds max on splash screen
-
-    return () => clearTimeout(splashTimeout);
-  }, [appState, isLoading, authLoading, isAuthenticated]);
-
-  const checkPlaidUpdateMode = async () => {
-    try {
-      if (!user?.uid || plaidUpdateChecked) return;
-
-      const updateStatus = await plaidService.checkUpdateModeStatus();
-
-      if (updateStatus.needsReauth) {
-        setPlaidUpdateType("reauth");
-        setShowPlaidUpdateMode(true);
-      } else if (updateStatus.hasNewAccounts) {
-        setPlaidUpdateType("new_accounts");
-        setPlaidNewAccounts(updateStatus.lastWebhook?.newAccounts || []);
-        setShowPlaidUpdateMode(true);
-      } else if (updateStatus.credentialsExpiring) {
-        setPlaidUpdateType("expiring");
-        setShowPlaidUpdateMode(true);
-      } else if (updateStatus.isDisconnecting) {
-        setPlaidUpdateType("disconnect");
-        setShowPlaidUpdateMode(true);
-      }
-
-      setPlaidUpdateChecked(true);
-    } catch (error) {
-      console.error("Error checking Plaid update mode:", error);
+    if (appIsVisible || waitedLong) {
+      NativeSplash.hideAsync().catch(() => {});
     }
-  };
+  }, [appIsVisible, waitedLong]);
 
-  const initializeApp = async () => {
-    try {
-      await Font.loadAsync(fontsToLoad);
+  // Paint the native window behind the app in the theme colour so screen
+  // transitions and the keyboard never flash white.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.backdrop).catch(() => {});
+  }, [colors.backdrop]);
 
-      // Wait for auth to finish loading with timeout
-      let authWaitTime = 0;
-      const maxWaitTime = 5000; // 5 seconds max
+  // Notification listeners + badge reset. Runs in the background and never
+  // delays the UI.
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    let unmounted = false;
 
-      while (authLoading && authWaitTime < maxWaitTime) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        authWaitTime += 100;
+    (async () => {
+      try {
+        await notificationService.loadPersistedBadgeCount();
+        await notificationService.clearBadge();
+      } catch (error) {
+        console.error("Error resetting notification badge:", error);
       }
+      if (unmounted) return;
+      cleanup = notificationService.setupNotificationListeners(
+        () => {},
+        () => {}
+      );
+    })();
 
-      if (authWaitTime >= maxWaitTime) {
-        // Auth loading timeout, proceeding anyway
+    return () => {
+      unmounted = true;
+      cleanup?.();
+    };
+  }, []);
+
+  // Reminders that depend on the signed-in user.
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid) return;
+
+    (async () => {
+      try {
+        const billRemindersEnabled = await AsyncStorage.getItem(
+          "notification_bill-reminders"
+        );
+        if (billRemindersEnabled === "true") {
+          await billReminderService.scheduleAllBillReminders(uid);
+        }
+      } catch (error) {
+        console.error("Error setting up bill reminders:", error);
       }
-
-      await checkFirstLaunch();
-
-      await setupNotifications();
 
       try {
-        await revenueCatService.initialize();
+        const [{ getUserBudgetCategories }, { checkNotificationPermission }] =
+          await Promise.all([
+            import("../services/userData"),
+            import("../services/budgetReminders"),
+          ]);
+        const [budgetCategories, budgetRemindersEnabled] = await Promise.all([
+          getUserBudgetCategories(uid),
+          checkNotificationPermission("budget-reminders"),
+        ]);
+        if (budgetCategories?.length > 0 && budgetRemindersEnabled) {
+          await budgetReminderService.scheduleWeeklyBudgetCheck();
+        }
       } catch (error) {
-        console.error("Failed to initialize RevenueCat in MainApp:", error);
+        console.error("Error scheduling weekly budget check:", error);
       }
+    })();
+  }, [user?.uid]);
 
-      // Set up user for services (actual data loading will be handled by DataPreloader)
-      if (user?.uid) {
-        setLoadingMessage("Setting up user services...");
-        try {
-          await revenueCatService.setUser(user.uid);
-          plaidService.setUserId(user.uid);
-
-          // Check for Plaid update mode status
-          setLoadingMessage("Checking bank connection status...");
-          await checkPlaidUpdateMode();
-        } catch (error) {
-          console.error("Failed to configure user services in MainApp:", error);
-        }
-      }
-
-      setIsLoading(false);
-    } catch (error) {
-      console.error("Error initializing app:", error);
-      setIsLoading(false);
-    }
-  };
-
-  // Setup bill reminders when user is authenticated
+  // Track sign-in transitions so a fresh login is not immediately followed
+  // by a biometric prompt.
   useEffect(() => {
-    if (user && isAuthenticated) {
-      setupBillReminders();
-    }
-  }, [user, isAuthenticated]);
+    if (authLoading) return;
 
-  // Check for Plaid updates when user changes (with debouncing)
-  useEffect(() => {
-    if (user?.uid && isAuthenticated && !plaidUpdateChecked) {
-      // Add a small delay to prevent rapid calls
-      const timeoutId = setTimeout(() => {
-        checkPlaidUpdateMode();
-      }, 1000);
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [user, isAuthenticated, plaidUpdateChecked]);
-
-  const setupBillReminders = async () => {
-    if (!user) return;
-
-    try {
-      await billReminderService.scheduleAllBillReminders(user.uid);
-    } catch (error) {
-      console.error("Error setting up bill reminders:", error);
-    }
-  };
-
-  const setupNotifications = async () => {
-    // Load persisted badge count first
-    try {
-      await notificationService.loadPersistedBadgeCount();
-    } catch (error) {
-      console.error("Error loading persisted badge count:", error);
+    if (!isAuthenticated) {
+      wasSignedOut.current = true;
+      isLocked.current = false;
+      setShowBiometricOverlay(false);
+      return;
     }
 
-    // Clear badge when app opens
-    try {
-      await notificationService.clearBadge();
-    } catch (error) {
-      console.error("Error clearing badge on app open:", error);
+    if (wasSignedOut.current) {
+      wasSignedOut.current = false;
+      justLoggedIn.current = true;
+      const timer = setTimeout(() => {
+        justLoggedIn.current = false;
+      }, 3000);
+      return () => clearTimeout(timer);
     }
+  }, [authLoading, isAuthenticated]);
 
-    // Setup notification listeners
-    const cleanup = notificationService.setupNotificationListeners(
-      (notification) => {
-        // Notification received
-      },
-      (response) => {
-        // Notification response
-        const data = response.notification.request.content.data;
-        // You can add navigation logic here based on notification type
-      }
-    );
-
-    // Schedule weekly budget check notification (only if user has budget categories and enabled notifications)
-    try {
-      // Only schedule if user is logged in and has budget categories
-      if (user?.uid) {
-        // Check if user has budget categories before scheduling
-        const { getUserBudgetCategories } = await import(
-          "../services/userData"
-        );
-        const budgetCategories = await getUserBudgetCategories(user.uid);
-        const hasBudgetCategories =
-          budgetCategories && budgetCategories.length > 0;
-
-        // Check if user has enabled budget reminder notifications
-        const budgetRemindersEnabled = await AsyncStorage.getItem(
-          `notification_budget-reminders`
-        );
-        const isBudgetRemindersEnabled = budgetRemindersEnabled === "true";
-
-        if (hasBudgetCategories && isBudgetRemindersEnabled) {
-          await notificationService.scheduleWeeklyBudgetCheck();
-        }
-      }
-    } catch (error) {
-      console.error("Error scheduling weekly budget check:", error);
-    }
-
-    return cleanup;
-  };
-
-  // Handle app state changes for biometric authentication
+  // Auto-lock: lock when the app is backgrounded, ask for biometrics as soon
+  // as it comes back.
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
-      if (nextAppState === "background" || nextAppState === "inactive") {
-        if (
-          isBiometricEnabled &&
-          isAutoLockEnabled &&
-          wasPreviouslyAuthenticated
-        ) {
+      const lockEnabled =
+        isBiometricEnabled && isAutoLockEnabled && isAuthenticated;
+
+      if (nextAppState === "background") {
+        if (lockEnabled && !justLoggedIn.current) {
+          isLocked.current = true;
           setBiometricAuthenticated(false);
         }
       } else if (nextAppState === "active") {
-        // When app becomes active, check if biometric auth is required
-        // Add a longer delay to prevent immediate trigger after fresh login
-        setTimeout(() => {
-          if (
-            isBiometricEnabled &&
-            isAutoLockEnabled &&
-            wasPreviouslyAuthenticated &&
-            !isBiometricAuthenticated &&
-            !justLoggedIn && // Don't show biometric overlay if user just logged in
-            !showBiometricOverlay // Prevent multiple overlays
-          ) {
-            setShowBiometricOverlay(true);
-          }
-        }, 2000); // 2 second delay to prevent double verification
+        if (lockEnabled && isLocked.current) {
+          setShowBiometricOverlay(true);
+        }
       }
     };
 
@@ -341,428 +272,453 @@ export const MainApp: React.FC = () => {
   }, [
     isBiometricEnabled,
     isAutoLockEnabled,
-    wasPreviouslyAuthenticated,
-    isBiometricAuthenticated,
-    justLoggedIn,
-    setBiometricAuthenticated,
-    showBiometricOverlay,
-  ]);
-
-  // Handle app state changes based on authentication
-  useEffect(() => {
-    if (!isLoading && !authLoading && !isTransitioning) {
-      // Add a small delay to prevent rapid state changes that might cause network errors
-      const timeoutId = setTimeout(() => {
-        if (isAuthenticated && appState !== "main") {
-          // Prevent rapid state changes by using transition protection
-          setIsTransitioning(true);
-          setWasPreviouslyAuthenticated(true);
-          setJustLoggedIn(true);
-          setAppState("main");
-
-          // Clear the justLoggedIn flag after a longer delay
-          setTimeout(() => {
-            setJustLoggedIn(false);
-            setIsTransitioning(false);
-          }, 3000); // 3 seconds to prevent immediate biometric prompt
-        } else if (isAuthenticated && appState === "main") {
-          // Ensure wasPreviouslyAuthenticated is true when user is in main app
-          if (!wasPreviouslyAuthenticated) {
-            setWasPreviouslyAuthenticated(true);
-          }
-        } else if (!isAuthenticated && appState === "main") {
-          setIsTransitioning(true);
-          setWasPreviouslyAuthenticated(false);
-          setAppState("login");
-          setTimeout(() => setIsTransitioning(false), 1000);
-        } else if (!isAuthenticated && appState === "splash") {
-          setIsTransitioning(true);
-          setAppState("login");
-          setTimeout(() => setIsTransitioning(false), 1000);
-        } else if (isAuthenticated && appState === "splash") {
-          setIsTransitioning(true);
-          setWasPreviouslyAuthenticated(true);
-          setAppState("main");
-          setTimeout(() => setIsTransitioning(false), 1000);
-        }
-      }, 500); // 500ms delay to prevent rapid state changes
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [
-    isLoading,
-    authLoading,
     isAuthenticated,
-    appState,
-    user,
-    isBiometricEnabled,
-    isAutoLockEnabled,
-    isBiometricAuthenticated,
-    wasPreviouslyAuthenticated,
-    isTransitioning,
+    setBiometricAuthenticated,
   ]);
 
-  const checkFirstLaunch = async () => {
-    try {
-      const hasSeenIntro = await AsyncStorage.getItem("hasSeenIntro");
+  const { t } = useTranslation();
 
-      if (!hasSeenIntro) {
-        setAppState("intro");
-      }
-      // Don't set app state here - let the auth state effect handle it
-      // This prevents jumping to login screen during refresh
+  // No account is needed to start: the app opens straight into a budget,
+  // as a guest. If that cannot be set up (no connection on the very first
+  // launch), the sign-in screen is shown, where it can be tried again.
+  const startingGuest = useRef(false);
+  const startAsGuest = useCallback(async () => {
+    if (startingGuest.current) return;
+    startingGuest.current = true;
+    try {
+      await continueAsGuest();
     } catch (error) {
-      console.error("Error checking app state:", error);
-      setAppState("intro");
+      console.error("Error starting as guest:", error);
+      setAuthScreen("login");
+      Alert.alert(t("common.error"), t("guest.start_failed"));
+    } finally {
+      startingGuest.current = false;
     }
-  };
+  }, [t]);
 
-  const handleIntroComplete = async () => {
+  const markIntroSeen = useCallback(() => {
+    AsyncStorage.setItem("hasSeenIntro", "true").catch((error) =>
+      console.error("Error saving intro state:", error)
+    );
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    markIntroSeen();
+    startAsGuest();
+  }, [markIntroSeen, startAsGuest]);
+
+  const handleIntroSignIn = useCallback(() => {
+    markIntroSeen();
+    setAuthScreen("login");
+  }, [markIntroSeen]);
+
+  const handleSignOut = useCallback(async () => {
     try {
-      await AsyncStorage.setItem("hasSeenIntro", "true");
-      setAppState("login");
-    } catch (error) {
-      console.error("Error saving intro state:", error);
-      setAppState("login");
-    }
-  };
-
-  const handleLogin = () => {
-    // Firebase auth will handle the state change automatically
-    setAppState("main");
-  };
-
-  const handleSignUp = () => {
-    // Firebase auth will handle the state change automatically
-    setAppState("main");
-  };
-
-  const handleLogout = async () => {
-    try {
-      const { signOutUser } = await import("../services/auth");
       await signOutUser();
-      setAppState("login");
     } catch (error) {
-      console.error("Error logging out:", error);
-      setAppState("login");
+      console.error("Error signing out:", error);
+    } finally {
+      isLocked.current = false;
+      setShowBiometricOverlay(false);
+      setBiometricAuthenticated(false);
+      setAuthScreen("login");
     }
-  };
+  }, [setBiometricAuthenticated]);
 
-  // Show splash screen while loading
-  if (isLoading || authLoading) {
-    return <SplashScreen message={loadingMessage} />;
+  const unlock = useCallback(() => {
+    isLocked.current = false;
+    setShowBiometricOverlay(false);
+    setBiometricAuthenticated(true);
+  }, [setBiometricAuthenticated]);
+
+  const navigationTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.backdrop,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+      },
+    };
+  }, [isDark, colors]);
+
+  // Until the fonts are in and sign-in is known, the native launch screen
+  // is still up.
+  if (!appIsVisible) {
+    return waitedLong ? <ScreenSkeleton /> : null;
   }
 
-  if (appState === "intro") {
-    return <IntroSliderScreen onDone={handleIntroComplete} />;
-  }
+  const statusBar = <StatusBar style={isDark ? "light" : "dark"} />;
 
-  if (appState === "login") {
+  if (!isAuthenticated) {
     return (
-      <LoginScreen
-        onLogin={handleLogin}
-        onSignUp={() => setAppState("signup")}
-        onForgotPassword={() => setAppState("forgot-password")}
-      />
+      <>
+        {statusBar}
+        {authScreen === "intro" ? (
+          <IntroSliderScreen
+            onDone={handleIntroComplete}
+            onSignIn={handleIntroSignIn}
+          />
+        ) : authScreen === "signup" ? (
+          <SignUpScreen
+            onSignUp={() => {}}
+            onBackToLogin={() => setAuthScreen("login")}
+          />
+        ) : authScreen === "forgot-password" ? (
+          <ForgotPasswordScreen onBack={() => setAuthScreen("login")} />
+        ) : (
+          <LoginScreen
+            onLogin={() => {}}
+            onSignUp={() => setAuthScreen("signup")}
+            onForgotPassword={() => setAuthScreen("forgot-password")}
+            onGuest={startAsGuest}
+          />
+        )}
+      </>
     );
   }
 
-  if (appState === "signup") {
-    return (
-      <SignUpScreen
-        onSignUp={handleSignUp}
-        onBackToLogin={() => setAppState("login")}
-      />
-    );
-  }
-
-  if (appState === "forgot-password") {
-    return <ForgotPasswordScreen onBack={() => setAppState("login")} />;
-  }
-
-  if (appState === "main") {
-    return (
-      <ThemeProvider>
+  return (
+    <LanguageProvider>
+      <CurrencyProvider>
         <UserProvider>
           <SubscriptionProvider>
             <DataProvider>
               <SelectedMonthProvider>
-                <ChatbotProvider>
-                  <FriendlyModeProvider>
-                    <SetupProvider>
-                      <DataPreloader>
-                        <NavigationContainer>
-                          <Stack.Navigator
-                            initialRouteName="MainTabs"
-                            screenOptions={{
-                              headerShown: false,
-                            }}
-                          >
-                            <Stack.Screen
-                              name="Setup"
-                              component={SetupScreen}
-                            />
-                            <Stack.Screen
-                              name="MainTabs"
-                              component={MainTabsWithSetupWrapper}
-                            />
-                            <Stack.Screen
-                              name="AddTransaction"
-                              component={AddTransactionScreen}
-                            />
-                            <Stack.Screen
-                              name="AddAssetDebt"
-                              component={AddAssetDebtScreen}
-                            />
-                            <Stack.Screen
-                              name="AddGoal"
-                              component={AddGoalScreen}
-                            />
+                  {statusBar}
+                  <DataPreloader>
+                    <NavigationContainer theme={navigationTheme}>
+                      <RootNavigator onLogout={handleSignOut} />
+                      <WidgetLinks />
+                    </NavigationContainer>
+                  </DataPreloader>
+                  <ToastHost />
 
-                            <Stack.Screen
-                              name="FinancialRisk"
-                              component={FinancialRiskScreen}
-                            />
-                            <Stack.Screen
-                              name="SharedFinance"
-                              component={SharedFinanceScreen}
-                            />
-
-                            <Stack.Screen
-                              name="SharedGroupDetailFixed"
-                              component={SharedGroupDetailFixed}
-                            />
-
-                            <Stack.Screen
-                              name="GroupDataSharing"
-                              component={GroupDataSharingScreen}
-                              options={{ headerShown: false }}
-                            />
-                            <Stack.Screen
-                              name="GroupMembers"
-                              component={GroupMembersScreen}
-                              options={{ headerShown: false }}
-                            />
-                            <Stack.Screen
-                              name="EditProfile"
-                              component={EditProfileScreen}
-                            />
-                            <Stack.Screen
-                              name="NotificationSettings"
-                              component={NotificationSettingsScreen}
-                            />
-                            <Stack.Screen
-                              name="PrivacySecurity"
-                              component={PrivacySecurityScreen}
-                            />
-                            <Stack.Screen
-                              name="About"
-                              component={AboutScreen}
-                            />
-                            <Stack.Screen
-                              name="AIUsageAdmin"
-                              component={AIUsageAdminScreen}
-                            />
-                            <Stack.Screen
-                              name="HelpSupport"
-                              component={HelpSupportScreen}
-                            />
-                            <Stack.Screen
-                              name="BankTransactions"
-                              component={BankTransactionsScreen}
-                            />
-                            <Stack.Screen
-                              name="AIFinancialAdvisor"
-                              component={AIFinancialAdvisorScreen}
-                            />
-                            <Stack.Screen
-                              name="FinancialPlans"
-                              component={FinancialPlansScreen}
-                            />
-                            <Stack.Screen
-                              name="PrivacyPolicy"
-                              component={PrivacyPolicyScreen}
-                            />
-                            <Stack.Screen
-                              name="TermsOfService"
-                              component={TermsOfServiceScreen}
-                            />
-                          </Stack.Navigator>
-                        </NavigationContainer>
-                      </DataPreloader>
-
-                      {/* Biometric Authentication Overlay */}
-                      <BiometricAuthOverlay
-                        visible={showBiometricOverlay}
-                        onSuccess={() => {
-                          setShowBiometricOverlay(false);
-                          setBiometricAuthenticated(true);
-                          setAppState("main");
-                        }}
-                        onCancel={async () => {
-                          try {
-                            // Handle Plaid logout cleanup
-                            await plaidService.handleLogout();
-
-                            const { signOutUser } = await import(
-                              "../services/auth"
-                            );
-                            await signOutUser();
-
-                            setShowBiometricOverlay(false);
-                            setBiometricAuthenticated(false);
-                            setAppState("login");
-                          } catch (error) {
-                            console.error(
-                              "Error signing out on cancel:",
-                              error
-                            );
-                            // Fallback to login screen even if signout fails
-                            setShowBiometricOverlay(false);
-                            setBiometricAuthenticated(false);
-                            setAppState("login");
-                          }
-                        }}
-                        onUsePasscode={() => {
-                          // Allow access with device passcode fallback
-                          setShowBiometricOverlay(false);
-                          setBiometricAuthenticated(true);
-                          setAppState("main");
-                        }}
-                        onSignOut={async () => {
-                          try {
-                            // Handle Plaid logout cleanup
-                            await plaidService.handleLogout();
-
-                            const { signOutUser } = await import(
-                              "../services/auth"
-                            );
-                            await signOutUser();
-
-                            setShowBiometricOverlay(false);
-                            setBiometricAuthenticated(false);
-                            setAppState("login");
-                          } catch (error) {
-                            console.error("Error signing out:", error);
-                            // Fallback to login screen even if signout fails
-                            setShowBiometricOverlay(false);
-                            setBiometricAuthenticated(false);
-                            setAppState("login");
-                          }
-                        }}
-                      />
-
-                      {/* Plaid Update Mode Modal */}
-                      <PlaidUpdateMode
-                        visible={showPlaidUpdateMode}
-                        onClose={() => setShowPlaidUpdateMode(false)}
-                        updateType={plaidUpdateType}
-                        newAccounts={plaidNewAccounts}
-                      />
-                    </SetupProvider>
-                  </FriendlyModeProvider>
-                </ChatbotProvider>
+                  <BiometricAuthOverlay
+                    visible={showBiometricOverlay && !isBiometricAuthenticated}
+                    onSuccess={unlock}
+                    onCancel={handleSignOut}
+                    onSignOut={handleSignOut}
+                  />
               </SelectedMonthProvider>
             </DataProvider>
           </SubscriptionProvider>
         </UserProvider>
-      </ThemeProvider>
-    );
-  }
-
-  // If we reach here, something went wrong - show splash screen with better message
-  return <SplashScreen />;
-};
-
-const MainTabNavigator = ({
-  initialRoute,
-}: { initialRoute?: keyof BottomTabParamList } = {}) => {
-  const { colors } = useTheme();
-
-  const handleLogout = async () => {
-    try {
-      // Handle Plaid logout cleanup
-      await plaidService.handleLogout();
-
-      const { signOutUser } = await import("../services/auth");
-      await signOutUser();
-      // The auth state change will be handled by the useEffect in MainApp
-    } catch (error) {
-      console.error("Error logging out:", error);
-    }
-  };
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Tab.Navigator
-        initialRouteName={initialRoute || "Dashboard"}
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          lazy: false, // Pre-mount all tabs to prevent jumpy behavior
-          animation: "fade",
-          tabBarShowLabel: true,
-          tabBarActiveTintColor: colors.tabBarActive,
-          tabBarInactiveTintColor: colors.tabBarInactive,
-          tabBarStyle: {
-            backgroundColor: colors.tabBar,
-            borderTopColor: colors.border,
-          },
-          // Add theme-aware background to prevent white flash
-          cardStyle: {
-            backgroundColor: colors.background,
-          },
-          tabBarIcon: ({ color, size }) => {
-            const map: Record<
-              keyof BottomTabParamList,
-              keyof typeof Ionicons.glyphMap
-            > = {
-              Dashboard: "trending-up",
-              Budget: "wallet",
-              Goals: "flag",
-              "Assets/Debts": "pie-chart",
-              Settings: "settings",
-            };
-            return (
-              <Ionicons
-                name={map[route.name as keyof BottomTabParamList]}
-                color={color}
-                size={size}
-              />
-            );
-          },
-        })}
-        detachInactiveScreens={false} // Keep screens attached to prevent layout shifts
-      >
-        <Tab.Screen name="Dashboard" component={DashboardScreen} />
-        <Tab.Screen name="Budget" component={BudgetStackNavigator} />
-        <Tab.Screen name="Goals" component={GoalTrackingScreen} />
-        <Tab.Screen name="Assets/Debts" component={AssetsDebtsScreen} />
-        <Tab.Screen name="Settings">
-          {({ navigation }) => (
-            <SettingsScreen onLogout={handleLogout} navigation={navigation} />
-          )}
-        </Tab.Screen>
-      </Tab.Navigator>
-    </View>
+      </CurrencyProvider>
+    </LanguageProvider>
   );
 };
 
-// Create a proper component for the MainTabs screen to avoid inline function warning
-const MainTabsWithSetupWrapper = () => {
-  const [initialRoute, setInitialRoute] = React.useState<
-    keyof BottomTabParamList | undefined
-  >(undefined);
+/**
+ * Native navigation bar shared by every screen: system back button and
+ * swipe-back, app fonts, no hairline.
+ */
+const useHeaderOptions = (): NativeStackNavigationOptions => {
+  const { colors, backdropImage } = useTheme();
+  return useMemo(
+    () => ({
+      headerShadowVisible: false,
+      // No title in the bar of a pushed screen: the back button and the
+      // screen itself are enough. Each screen keeps its `title`, which is
+      // what VoiceOver and the back menu use.
+      headerTitle: () => null,
+      headerTintColor: colors.text,
+      headerBackButtonDisplayMode: "minimal",
+      headerStyle: { backgroundColor: colors.backdrop },
+      headerTitleStyle: { fontFamily: fontFamily.semiBold, color: colors.text },
+      // The canvas of every screen. In the Glass theme it is a soft
+      // gradient, which the see-through screens and cards sit on.
+      contentStyle: {
+        backgroundColor: colors.backdrop,
+        ...(backdropImage ? ({ backgroundImage: backdropImage } as object) : {}),
+      },
+    }),
+    [colors, backdropImage]
+  );
+};
+
+// The link the app was opened with is followed once, not again each time
+// the navigator is rebuilt (after signing out and in, say).
+let openedWithLinkHandled = false;
+
+/**
+ * Follows the shortcuts on the home-screen widget: straight to the camera
+ * for a receipt, to Quick add, or to a new expense.
+ */
+const WidgetLinks: React.FC = () => {
+  const navigation = useNavigation<any>();
+  useEffect(() => {
+    const open = (url?: string | null) => {
+      const prefix = "budgetgeek://";
+      if (!url || !url.startsWith(prefix)) return;
+      const [path, query = ""] = url.slice(prefix.length).split("?");
+      if (path === "quick-add") {
+        navigation.navigate(
+          "QuickAdd",
+          query.includes("camera=1")
+            ? { start: "camera", instant: true }
+            : { instant: true }
+        );
+      } else if (path === "add-expense") {
+        navigation.navigate("AddTransaction", {
+          type: "expense",
+          instant: true,
+        });
+      }
+    };
+    if (!openedWithLinkHandled) {
+      openedWithLinkHandled = true;
+      Linking.getInitialURL()
+        .then(open)
+        .catch(() => {});
+    }
+    const subscription = Linking.addEventListener("url", (event) =>
+      open(event.url)
+    );
+    return () => subscription.remove();
+  }, [navigation]);
+  return null;
+};
+
+const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+  const { t } = useTranslation();
+  const headerOptions = useHeaderOptions();
 
   return (
-    <SetupWrapper
-      onSetupCompleted={() => {
-        setInitialRoute("Budget");
+    <Stack.Navigator initialRouteName="MainTabs" screenOptions={headerOptions}>
+      <Stack.Screen
+        name="MainTabs"
+        component={MainTabs}
+        options={{ headerShown: false }}
+      />
+
+      {/* Data entry slides up as a sheet over the current tab. */}
+      <Stack.Group
+        screenOptions={({ navigation, route }) => ({
+          presentation: "modal",
+          // Opened from the widget: already there when the app appears,
+          // with no slide up to wait for.
+          animation: (route.params as { instant?: boolean } | undefined)
+            ?.instant
+            ? "none"
+            : undefined,
+          // A sheet keeps its title: it is what says "expense" or "income".
+          headerTitle: undefined,
+          headerLeft: IS_IOS
+            ? () => (
+                <HeaderButton
+                  icon="close"
+                  accessibilityLabel={t("common.close")}
+                  onPress={() => navigation.goBack()}
+                />
+              )
+            : undefined,
+        })}
+      >
+        <Stack.Screen name="QuickAdd" component={QuickAddScreen} />
+        <Stack.Screen name="AddTransaction" component={AddTransactionScreen} />
+        <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
+        <Stack.Screen name="CatchUp" component={CatchUpScreen} />
+        <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
+      </Stack.Group>
+
+      {/* For a guest: creating an account, or signing in to one they
+          already have, without leaving the app. */}
+      <Stack.Group
+        screenOptions={{ presentation: "modal", headerShown: false }}
+      >
+        <Stack.Screen name="CreateAccount">
+          {({ navigation, route }) => (
+            <SignUpScreen
+              // Reached from "Join" on the sharing screen: say why an
+              // account is needed, and return there so the join carries on.
+              heading={
+                (route.params as any)?.reason === "join"
+                  ? t("share.account_to_join_title")
+                  : undefined
+              }
+              note={
+                (route.params as any)?.reason === "join"
+                  ? t("share.account_to_join")
+                  : undefined
+              }
+              onSignUp={() =>
+                (route.params as any)?.reason === "join"
+                  ? navigation.goBack()
+                  : navigation.popToTop()
+              }
+              onBackToLogin={() => navigation.goBack()}
+              onSignIn={() => navigation.replace("SignIn")}
+              closeIcon="close"
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="SignIn">
+          {({ navigation }) => (
+            <LoginScreen
+              onLogin={() => navigation.popToTop()}
+              onSignUp={() => navigation.replace("CreateAccount")}
+              onForgotPassword={() => navigation.navigate("ResetPassword")}
+              onClose={() => navigation.goBack()}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="ResetPassword">
+          {({ navigation }) => (
+            <ForgotPasswordScreen onBack={() => navigation.goBack()} />
+          )}
+        </Stack.Screen>
+      </Stack.Group>
+
+      <Stack.Screen name="Year" component={YearScreen} />
+      <Stack.Screen
+        name="Settings"
+        options={{ title: t("navigation.settings") }}
+      >
+        {({ navigation }) => (
+          <SettingsScreen onLogout={onLogout} navigation={navigation} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="ShareBudget" component={ShareBudgetScreen} />
+      <Stack.Screen name="ManageAccount">
+        {({ navigation }) => (
+          <ManageAccountScreen onLogout={onLogout} navigation={navigation} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen
+        name="NotificationSettings"
+        component={NotificationSettingsScreen}
+      />
+      <Stack.Screen name="PrivacySecurity" component={PrivacySecurityScreen} />
+      <Stack.Screen name="About" component={AboutScreen} />
+      <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
+      <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+      <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} />
+    </Stack.Navigator>
+  );
+};
+
+/**
+ * The tabs have no navigation bar: the month title, month arrows and the
+ * settings gear are drawn by the screen itself (see MonthSwitcher). Each tab
+ * is still a one-screen native stack so content insets behave natively.
+ */
+const makeTab = (
+  name: keyof BottomTabParamList,
+  Screen: React.ComponentType<any>
+) => {
+  const TabRoot: React.FC = () => {
+    const headerOptions = useHeaderOptions();
+    return (
+      <TabStack.Navigator
+        screenOptions={{ ...headerOptions, headerShown: false }}
+      >
+        <TabStack.Screen name={`${name}Home`} component={Screen} />
+      </TabStack.Navigator>
+    );
+  };
+  return TabRoot;
+};
+
+const BudgetTab = makeTab("Budget", BudgetScreen);
+const ExpensesTab = makeTab("Expenses", ExpensesScreen);
+
+const MainTabs: React.FC = () => {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+
+  if (IS_IOS) {
+    return (
+      <NativeTab.Navigator
+        screenOptions={{
+          headerShown: false,
+          lazy: false,
+          tabBarActiveTintColor: colors.tabBarActive,
+          tabBarLabelStyle: { fontFamily: fontFamily.semiBold },
+        }}
+      >
+        <NativeTab.Screen
+          name="Budget"
+          component={BudgetTab}
+          options={{
+            title: t("navigation.budget"),
+            tabBarIcon: ({ focused }) => ({
+              type: "sfSymbol",
+              name: focused ? "chart.pie.fill" : "chart.pie",
+            }),
+          }}
+        />
+        <NativeTab.Screen
+          name="Expenses"
+          component={ExpensesTab}
+          options={{
+            title: t("budget.expenses"),
+            tabBarIcon: ({ focused }) => ({
+              type: "sfSymbol",
+              name: focused ? "creditcard.fill" : "creditcard",
+            }),
+          }}
+        />
+      </NativeTab.Navigator>
+    );
+  }
+
+  return (
+    <JsTab.Navigator
+      screenListeners={{
+        tabPress: () => {
+          Haptics.selectionAsync().catch(() => {});
+        },
+      }}
+      screenOptions={{
+        headerShown: false,
+        lazy: false,
+        tabBarActiveTintColor: colors.tabBarActive,
+        tabBarInactiveTintColor: colors.tabBarInactive,
+        tabBarHideOnKeyboard: true,
+        tabBarLabelStyle: { fontFamily: fontFamily.semiBold, fontSize: 11 },
+        tabBarStyle: {
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          elevation: 0,
+        },
+        sceneStyle: { backgroundColor: colors.backdrop },
       }}
     >
-      <MainTabNavigator
-        key={initialRoute || "default"}
-        initialRoute={initialRoute}
+      <JsTab.Screen
+        name="Budget"
+        component={BudgetTab}
+        options={{
+          title: t("navigation.budget"),
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "pie-chart" : "pie-chart-outline"}
+              color={color}
+              size={size}
+            />
+          ),
+        }}
       />
-    </SetupWrapper>
+      <JsTab.Screen
+        name="Expenses"
+        component={ExpensesTab}
+        options={{
+          title: t("budget.expenses"),
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "card" : "card-outline"}
+              color={color}
+              size={size}
+            />
+          ),
+        }}
+      />
+    </JsTab.Navigator>
   );
 };

@@ -10,15 +10,15 @@
       "ios": {
         "simulator": false
       },
-      "node": "20.11.0"
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
-      "node": "20.11.0"
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
-      "node": "20.11.0"
+      "channel": "production"
     }
   },
   "submit": {

@@ -27,17 +27,49 @@ export class TransactionBusinessService {
       );
       const { removeTransaction } = await import("./userData");
 
-      // Remove the original transaction from database
+      // Preserve bank transaction metadata before removing original transaction
+      const bankTransactionMetadata = {
+        bankTransactionId: transaction.bankTransactionId,
+        sourceAccountId: transaction.sourceAccountId,
+        sourceInstitution: transaction.sourceInstitution,
+        sourceItemId: transaction.sourceItemId,
+        isAutoImported: transaction.isAutoImported,
+      };
+
       if (!transaction.id) {
         throw new Error("Transaction ID is required");
       }
-      await removeTransaction(userId, transaction.id);
 
-      // Create the recurring transaction
+      // Create the recurring transaction with preserved bank metadata
+      // Filter out undefined values to prevent Firebase errors
+      const recurringTransactionWithMetadata = {
+        ...template,
+        // Preserve bank transaction metadata in the recurring template (only if defined)
+        ...(bankTransactionMetadata.bankTransactionId && {
+          bankTransactionId: bankTransactionMetadata.bankTransactionId,
+        }),
+        ...(bankTransactionMetadata.sourceAccountId && {
+          sourceAccountId: bankTransactionMetadata.sourceAccountId,
+        }),
+        ...(bankTransactionMetadata.sourceInstitution && {
+          sourceInstitution: bankTransactionMetadata.sourceInstitution,
+        }),
+        ...(bankTransactionMetadata.sourceItemId && {
+          sourceItemId: bankTransactionMetadata.sourceItemId,
+        }),
+        ...(bankTransactionMetadata.isAutoImported !== undefined && {
+          isAutoImported: bankTransactionMetadata.isAutoImported,
+        }),
+      };
+
       const recurringTransactionId = await createRecurringTransaction(
-        template,
+        recurringTransactionWithMetadata,
         selectedMonth
       );
+
+      // The entry is removed only once the repeating item exists, so a
+      // failure part-way can never lose it.
+      await removeTransaction(userId, transaction.id);
 
       return {
         success: true,
@@ -130,7 +162,8 @@ export class TransactionBusinessService {
           amount: monthlyAmount,
           type: formData.type,
           category: formData.category,
-          frequency: formData.frequency,
+          frequency: "monthly", // Always save as monthly in database
+          originalFrequency: formData.frequency, // Store original frequency for display
           endDate: formData.endDate,
           updatedAt: Date.now(),
         };

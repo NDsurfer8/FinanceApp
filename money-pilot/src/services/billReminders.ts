@@ -1,6 +1,8 @@
 import { notificationService } from "./notifications";
 import { getUserTransactions, getUserRecurringTransactions } from "./userData";
 import * as Notifications from "expo-notifications";
+import { occurrencesForMonth } from "./recurring";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface BillReminder {
   id: string;
@@ -26,6 +28,15 @@ export class BillReminderService {
   // Schedule all bill reminders for a user
   async scheduleAllBillReminders(userId: string): Promise<void> {
     try {
+      // Check if bill reminders are enabled before scheduling
+      const billRemindersEnabled = await AsyncStorage.getItem(
+        `notification_bill-reminders`
+      );
+      const isBillRemindersEnabled = billRemindersEnabled === "true";
+
+      if (!isBillRemindersEnabled) {
+        return; // Bill reminders are disabled
+      }
       // Get all transactions and recurring transactions
       const [transactions, recurringTransactions] = await Promise.all([
         getUserTransactions(userId),
@@ -37,12 +48,24 @@ export class BillReminderService {
 
       // Schedule reminders for regular transactions with due dates
       for (const transaction of transactions) {
-        if (transaction.type === "expense" && transaction.date) {
+        // Only one-off expenses entered for a later day. Something logged
+        // or ticked today is dated noon today, and is not a bill to come;
+        // neither is a payment of a repeating bill, nor a correction.
+        if (
+          transaction.type === "expense" &&
+          transaction.date &&
+          !transaction.recurringTransactionId &&
+          !transaction.isAdjustment
+        ) {
           const dueDate = new Date(transaction.date);
           const now = new Date();
+          const tomorrow = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() + 1
+          );
 
-          // Only schedule if due date is in the future
-          if (dueDate > now) {
+          if (dueDate >= tomorrow) {
             await this.scheduleBillReminder(
               transaction.description,
               dueDate,
@@ -53,18 +76,35 @@ export class BillReminderService {
         }
       }
 
-      // Schedule reminders for recurring transactions
-      for (const recurring of recurringTransactions) {
-        if (recurring.type === "expense" && recurring.isActive) {
-          const nextOccurrence = this.calculateNextOccurrence(recurring);
-          if (nextOccurrence) {
-            await this.scheduleBillReminder(
-              recurring.name,
-              nextOccurrence,
-              recurring.amount,
-              true
-            );
-          }
+      // Repeating bills: what this month and next month actually have due,
+      // worked out the same way as the Budget screen. A bill that has ended,
+      // is skipped for the month or is already paid gets no reminder, and a
+      // month with its own amount uses that amount.
+      const today = new Date();
+      for (const offset of [0, 1]) {
+        const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+        const entries = transactions.filter((item: any) => {
+          const date = new Date(item.date);
+          return (
+            date.getFullYear() === month.getFullYear() &&
+            date.getMonth() === month.getMonth()
+          );
+        });
+        const due = occurrencesForMonth(
+          recurringTransactions,
+          entries,
+          month.getFullYear(),
+          month.getMonth()
+        ).filter((bill: any) => bill.type === "expense" && !bill.autoPay);
+        for (const bill of due) {
+          const dueDate = new Date(bill.date);
+          if (dueDate <= today) continue;
+          await this.scheduleBillReminder(
+            bill.description,
+            dueDate,
+            Number(bill.amount) || 0,
+            true
+          );
         }
       }
     } catch (error) {
@@ -81,145 +121,65 @@ export class BillReminderService {
     reminderDays: number = 3
   ): Promise<void> {
     try {
-      const reminderDate = new Date(dueDate);
-      reminderDate.setDate(reminderDate.getDate() - reminderDays);
-
-      // Check if bill is due today or overdue
-      const isDueToday = dueDate.toDateString() === new Date().toDateString();
-      const isOverdue = dueDate < new Date();
-      const isDueSoon =
-        dueDate.getTime() - new Date().getTime() <= 7 * 24 * 60 * 60 * 1000; // Within 7 days
-
-      if (
-        reminderDate <= new Date() &&
-        !isDueToday &&
-        !isOverdue &&
-        !isDueSoon
-      ) {
-        return;
-      }
-
-      // Calculate seconds until reminder with minimum delay
-      const secondsUntilReminder = Math.max(
-        300, // Minimum 5 minute delay to prevent immediate firing
-        Math.floor((reminderDate.getTime() - Date.now()) / 1000)
-      );
-
-      if (isDueToday || isOverdue) {
-        // Send notification for bills due today or overdue with minimum delay
-        await notificationService.scheduleNotification({
-          id: `bill-reminder-${billName}-${dueDate.getTime()}`,
-          title: isOverdue ? "🚨 Overdue Bill!" : "🚨 Bill Due Today!",
-          body: `${billName} ${
-            isOverdue ? "was due" : "is due today"
-          }! Amount: $${amount.toFixed(2)}`,
-          data: {
-            type: "bill-reminder",
-            billName,
-            amount,
-            dueDate: dueDate.toISOString(),
-            reminderDays,
-            isRecurring,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-            seconds: secondsUntilReminder,
-          },
-        });
-      } else {
-        // For future bills, schedule with delay
-        await notificationService.scheduleNotification({
-          id: `bill-reminder-${billName}-${dueDate.getTime()}`,
+      // Two reminders at most, each at 9 in the morning and only if that
+      // moment is still to come: a few days before, and on the day. A bill
+      // whose reminders have passed gets none: the Budget screen shows it
+      // as due or overdue, and a reminder minutes after every save would
+      // only be noise.
+      const at = (daysBefore: number) =>
+        new Date(
+          dueDate.getFullYear(),
+          dueDate.getMonth(),
+          dueDate.getDate() - daysBefore,
+          9
+        );
+      // The time in the id keeps a fresh schedule from being mistaken for
+      // a repeat of the one it replaces.
+      const stamp = Date.now();
+      const plan = [
+        {
+          id: `bill-reminder-${billName}-${dueDate.getTime()}-${stamp}`,
+          type: "bill-reminder",
+          when: at(reminderDays),
           title: "📅 Bill Due Soon",
           body: `${billName} is due in ${reminderDays} day${
             reminderDays > 1 ? "s" : ""
           }. Amount: $${amount.toFixed(2)}`,
-          data: {
-            type: "bill-reminder",
-            billName,
-            amount,
-            dueDate: dueDate.toISOString(),
-            reminderDays,
-            isRecurring,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-            seconds: secondsUntilReminder,
-          },
-        });
-      }
-
-      // Also schedule a day-of reminder with minimum delay
-      if (isDueToday || isOverdue) {
-        const secondsUntilDue = Math.max(
-          300, // Minimum 5 minute delay
-          Math.floor((dueDate.getTime() - Date.now()) / 1000)
-        );
-
-        await notificationService.scheduleNotification({
-          id: `bill-due-today-${billName}-${dueDate.getTime()}`,
+        },
+        {
+          id: `bill-due-today-${billName}-${dueDate.getTime()}-${stamp}`,
+          type: "bill-due-today",
+          when: at(0),
           title: "🚨 Bill Due Today",
           body: `${billName} is due today! Amount: $${amount.toFixed(2)}`,
-          data: {
-            type: "bill-due-today",
-            billName,
-            amount,
-            dueDate: dueDate.toISOString(),
-            isRecurring,
+        },
+      ];
+      for (const reminder of plan) {
+        if (reminder.when.getTime() <= Date.now()) continue;
+        await notificationService.scheduleNotification(
+          {
+            id: reminder.id,
+            title: reminder.title,
+            body: reminder.body,
+            data: {
+              type: reminder.type,
+              billName,
+              amount,
+              dueDate: dueDate.toISOString(),
+              reminderDays,
+              isRecurring,
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: reminder.when,
+            },
           },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-            seconds: secondsUntilDue,
-          },
-        });
+          "bill-reminders"
+        );
       }
     } catch (error) {
       console.error(`Error scheduling reminder for ${billName}:`, error);
     }
-  }
-
-  // Calculate next occurrence for recurring transactions
-  private calculateNextOccurrence(recurringTransaction: any): Date | null {
-    const now = new Date();
-    const startDate = new Date(recurringTransaction.startDate);
-
-    if (startDate > now) {
-      return startDate;
-    }
-
-    if (recurringTransaction.endDate) {
-      const endDate = new Date(recurringTransaction.endDate);
-      if (endDate < now) {
-        return null; // Recurring transaction has ended
-      }
-    }
-
-    // Calculate next occurrence based on frequency
-    let nextDate = new Date(startDate);
-
-    while (nextDate <= now) {
-      switch (recurringTransaction.frequency) {
-        case "weekly":
-          nextDate.setDate(nextDate.getDate() + 7);
-          break;
-        case "biweekly":
-          nextDate.setDate(nextDate.getDate() + 14);
-          break;
-        case "monthly":
-          nextDate.setMonth(nextDate.getMonth() + 1);
-          break;
-        case "quarterly":
-          nextDate.setMonth(nextDate.getMonth() + 3);
-          break;
-        case "yearly":
-          nextDate.setFullYear(nextDate.getFullYear() + 1);
-          break;
-        default:
-          return null;
-      }
-    }
-
-    return nextDate;
   }
 
   // Cancel all bill reminders
@@ -271,21 +231,36 @@ export class BillReminderService {
         }
       }
 
-      // Add recurring transactions
-      for (const recurring of recurringTransactions) {
-        if (recurring.type === "expense" && recurring.isActive) {
-          const nextOccurrence = this.calculateNextOccurrence(recurring);
-          if (nextOccurrence && nextOccurrence <= cutoffDate) {
+      // Add repeating bills actually due (not ended, skipped or paid).
+      const today = new Date();
+      for (const offset of [0, 1]) {
+        const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+        const entries = transactions.filter((item: any) => {
+          const date = new Date(item.date);
+          return (
+            date.getFullYear() === month.getFullYear() &&
+            date.getMonth() === month.getMonth()
+          );
+        });
+        occurrencesForMonth(
+          recurringTransactions,
+          entries,
+          month.getFullYear(),
+          month.getMonth()
+        )
+          .filter((bill: any) => bill.type === "expense" && !bill.autoPay)
+          .forEach((bill: any) => {
+            const dueDate = new Date(bill.date);
+            if (dueDate < today || dueDate > cutoffDate) return;
             upcomingBills.push({
-              id: recurring.id || `recurring-${recurring.name}`,
-              billName: recurring.name,
-              dueDate: nextOccurrence,
-              amount: recurring.amount,
+              id: bill.id,
+              billName: bill.description,
+              dueDate,
+              amount: Number(bill.amount) || 0,
               reminderDays: 3,
               isRecurring: true,
             });
-          }
-        }
+          });
       }
 
       // Sort by due date
