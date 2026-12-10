@@ -17,6 +17,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { get, ref, remove, serverTimestamp, set, update } from "firebase/database";
 import { auth, db } from "./firebase";
+import { planCacheKey } from "./savingsPlanStore";
 
 export interface JoinedBudget {
   /** The partner (this person). */
@@ -109,8 +110,12 @@ const readLocal = async (uid: string): Promise<JoinedBudget | null> => {
   }
 };
 
-const forget = async (uid: string) => {
+const forget = async (uid: string, owner?: string) => {
   await AsyncStorage.removeItem(localKey(uid)).catch(() => {});
+  // No longer on that budget: its monthly saving is not kept on this phone.
+  if (owner && owner !== uid) {
+    await AsyncStorage.removeItem(planCacheKey(owner)).catch(() => {});
+  }
   await remove(ref(db, `users/${uid}/joined`)).catch(() => {});
 };
 
@@ -135,13 +140,14 @@ const load = async (uid: string): Promise<void> => {
   }
 
   if (candidate) {
+    const sharedOwner = candidate.owner;
     // Still welcome? The owner can stop sharing at any time.
     try {
       const access = await withTimeout(
         get(ref(db, `users/${candidate.owner}/sharedWith/${uid}`))
       );
       if (!access.exists()) {
-        await forget(uid);
+        await forget(uid, sharedOwner);
         candidate = null;
         endedByOwner = true;
       } else {
@@ -149,7 +155,7 @@ const load = async (uid: string): Promise<void> => {
       }
     } catch (error) {
       if (isDenied(error)) {
-        await forget(uid);
+        await forget(uid, sharedOwner);
         candidate = null;
         endedByOwner = true;
       }
@@ -277,7 +283,7 @@ export const leaveBudget = async (): Promise<void> => {
   await remove(ref(db, `users/${current.owner}/sharedWith/${current.me}`)).catch(
     () => {}
   );
-  await forget(current.me);
+  await forget(current.me, current.owner);
   joined = null;
   notify();
 };

@@ -26,7 +26,8 @@ export const useCheckInSchedule = () => {
   const { t, i18n } = useTranslation();
   const { transactions, recurringTransactions, isLoading } = useData();
   const { formatCurrency, selectedCurrency } = useCurrency();
-  const { goal } = useSavingsGoal();
+  // By month: mornings next month use next month's saving.
+  const { plan: goal } = useSavingsGoal();
   const [tick, setTick] = useState(0);
 
   useEffect(() => {

@@ -8,7 +8,6 @@ import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { useIsGuest } from "../hooks/useIsGuest";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
-import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 
@@ -32,8 +31,8 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { setCarryStart } = useCarryOverSetting();
-  const { setGoal } = useSavingsGoal();
   const {
+    updateSavingsPlan,
     updateTransactionsOptimistically,
     updateRecurringTransactionsOptimistically,
     refreshData,
@@ -74,9 +73,13 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
     try {
       const { resetUserData } = await import("../services/userData");
       await resetUserData(user.uid);
+      // The monthly saving is part of what is erased ("your savings
+      // settings"), in the budget and on this phone.
+      const { clearSavingsPlan } = await import("../services/savingsPlanSync");
+      await clearSavingsPlan(user.uid);
       updateTransactionsOptimistically([]);
       updateRecurringTransactionsOptimistically([]);
-      setGoal(0);
+      updateSavingsPlan(() => ({}));
       // Back to the default: rollover on, counting from last month.
       const now = new Date();
       setCarryStart(now.getFullYear() * 12 + now.getMonth() - 1);

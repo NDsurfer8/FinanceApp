@@ -21,6 +21,8 @@ import {
   tempIdOf,
 } from "../services/outbox";
 import revenueCatService from "../services/revenueCat";
+import { loadSavingsPlan } from "../services/savingsPlanSync";
+import type { SavingsPlan } from "../services/savingsPlan";
 import { AppState } from "react-native";
 import { Alert } from "react-native";
 import i18next from "i18next";
@@ -43,6 +45,10 @@ interface DataContextType {
   // Data
   transactions: any[];
   recurringTransactions: any[];
+  /** The monthly saving, by month (see services/savingsPlan). */
+  savingsPlan: SavingsPlan;
+  updateSavingsPlan: (update: (current: SavingsPlan) => SavingsPlan) => void;
+  refreshSavingsPlan: () => Promise<void>;
 
   // Loading states
   isLoading: boolean;
@@ -93,6 +99,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   // State for user data
   const [transactions, setTransactions] = useState<any[]>([]);
   const [recurringTransactions, setRecurringTransactions] = useState<any[]>([]);
+  const [savingsPlan, setSavingsPlan] = useState<SavingsPlan>({});
 
   // Loading states
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -139,13 +146,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       const [
         userTransactions,
         userRecurringTransactions,
+        plan,
       ] = await Promise.all([
         getUserTransactions(user.uid),
         getUserRecurringTransactions(user.uid),
+        loadSavingsPlan(user.uid),
       ]);
 
       setTransactions(await withOutbox(user.uid, userTransactions));
       setRecurringTransactions(userRecurringTransactions);
+      setSavingsPlan(plan);
       setLastUpdated(new Date());
       lastDataRefresh.current = new Date();
     } catch (error) {
@@ -165,13 +175,15 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     let cancelled = false;
     const refresh = async () => {
       try {
-        const [nextTransactions, nextRecurring] = await Promise.all([
+        const [nextTransactions, nextRecurring, nextPlan] = await Promise.all([
           getUserTransactions(uid),
           getUserRecurringTransactions(uid),
+          loadSavingsPlan(uid),
         ]);
         if (cancelled) return;
         setTransactions(await withOutbox(uid, nextTransactions));
         setRecurringTransactions(nextRecurring);
+        setSavingsPlan(nextPlan);
         lastDataRefresh.current = new Date();
       } catch (error) {
         console.error("Error refreshing budget:", error);
@@ -215,6 +227,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     );
     setRecurringTransactions(userRecurringTransactions);
   }, [user?.uid]);
+
+  const refreshSavingsPlan = useCallback(async () => {
+    if (!user?.uid) return;
+    setSavingsPlan(await loadSavingsPlan(user.uid));
+  }, [user?.uid]);
+
+  const updateSavingsPlan = useCallback(
+    (update: (current: SavingsPlan) => SavingsPlan) => setSavingsPlan(update),
+    []
+  );
 
   // Staleness checks
   const isDataStale = useCallback(() => {
@@ -276,6 +298,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       // Clear data when user logs out
       setTransactions([]);
       setRecurringTransactions([]);
+      setSavingsPlan({});
       setLastUpdated(null);
       setHasLoadedOnce(false);
     }
@@ -284,6 +307,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const value: DataContextType = {
     transactions,
     recurringTransactions,
+    savingsPlan,
+    updateSavingsPlan,
+    refreshSavingsPlan,
     isLoading,
     hasLoadedOnce,
     lastUpdated,
