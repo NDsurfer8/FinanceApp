@@ -19,6 +19,8 @@ export type BudgetStatus = {
   shortfall: { intoSavings: boolean; amount: number } | null;
   /** Set while pay is still to come: what is in hand until that day. */
   untilPayday: { amount: number; date: number } | null;
+  /** The part of today's amount carried over from earlier days, if any. */
+  rolledOver: number;
 };
 
 export const budgetStatusOf = (
@@ -45,6 +47,9 @@ export const budgetStatusOf = (
     untilPayday: today?.waiting
       ? { amount: today.waiting.inHand, date: today.waiting.date }
       : null,
+    rolledOver: today?.roll
+      ? Math.max(Math.round(today.roll.rolledOver * 100) / 100, 0)
+      : 0,
   };
 };
 
@@ -55,8 +60,21 @@ export const budgetStatusOf = (
  */
 export const budgetMessage = (
   reminderType: "urgent" | "weekly" | "monthly",
-  status: BudgetStatus
+  status: BudgetStatus,
+  /** Leaves the amounts out, for a lock screen others can see. */
+  hideAmounts = false
 ): { title: string; body: string } => {
+  if (hideAmounts) {
+    return status.shortfall
+      ? {
+          title: "⚠️ Budget Alert",
+          body: "Your spending cushion is getting tight. Check your budget before your next purchase.",
+        }
+      : {
+          title: "💰 Budget Update",
+          body: "Your budget update is ready. Open Budget Geek to see it.",
+        };
+  }
   const money = (value: number) => `$${Math.abs(value).toFixed(2)}`;
   if (status.shortfall) {
     return status.shortfall.intoSavings

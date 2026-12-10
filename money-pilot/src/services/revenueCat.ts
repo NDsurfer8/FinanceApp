@@ -60,6 +60,8 @@ export interface SubscriptionStatus {
   productId?: string;
   features: string[];
   isEligibleForIntroOffer?: boolean;
+  /** True when the store answered; absent when the check itself failed. */
+  verified?: boolean;
 }
 
 class RevenueCatService {
@@ -305,6 +307,7 @@ class RevenueCatService {
       const isEligibleForIntroOffer = await this.checkIntroOfferEligibility();
 
       const subscriptionStatus: SubscriptionStatus = {
+        verified: true,
         isPremium,
         isActive: isPremium,
         expirationDate: premiumEntitlement?.expirationDate

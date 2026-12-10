@@ -147,7 +147,7 @@
     "request_feature": "Request a Feature",
     "contact_information": "Contact Information",
     "business_hours": "Mon-Fri 9 AM - 6 PM EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "Need Immediate Help?",
     "emergency_description": "For urgent issues or account problems, contact us immediately.",
     "contact_support_now": "Contact Support Now"
@@ -213,7 +213,6 @@
     "see_plans_pricing": "See Plans & Pricing",
     "renews": "Renews:",
     "premium_active_description": "Premium: unlimited quick adds, transactions and income sources.",
-    "calories_title": "Estimate calories for food",
     "carry_over_title": "Put leftover into savings",
     "reset_all": "Reset all data",
     "reset_all_message": "This erases every income, expense, bill and repeating item, and your savings settings. Your account and categories stay.",
@@ -225,7 +224,8 @@
     "logout_note": "Sign out on this device. Your data stays in your account.",
     "reset_all_note": "Erase everything you've entered and start over. Your account stays.",
     "theme_color": "Color",
-    "theme_glass": "Glass"
+    "theme_glass": "Glass",
+    "premium_shared": "Included with {{name}}'s Premium while you share a budget."
   },
   "categories": {
     "rent": "Rent",
@@ -261,7 +261,15 @@
     "permissions_required_description": "Enable notifications to get financial reminders and updates",
     "permissions_required_message": "Please enable notifications in your device settings to receive financial reminders.",
     "enable_notifications": "Enable Notifications",
-    "failed_to_schedule_notification": "Failed to schedule notification"
+    "failed_to_schedule_notification": "Failed to schedule notification",
+    "daily_checkin": "Morning check-in",
+    "daily_checkin_description": "One notification each morning with what you can spend today",
+    "payday": "Payday",
+    "payday_description": "A reminder on the day a repeating paycheck is planned",
+    "checkin_time": "Time",
+    "checkin_time_description": "On your phone’s clock, wherever you are",
+    "hide_amounts": "Hide amounts",
+    "hide_amounts_description": "Keep money amounts out of notifications on your lock screen"
   },
   "privacy_security": {
     "title": "Privacy & Security",
@@ -451,7 +459,7 @@
     "email_user": "Budget Geek User",
     "share_error": "Unable to share the app. Please try again later.",
     "sharing_unavailable": "Sharing Unavailable",
-    "sharing_unavailable_message": "Sharing is not available on this device. You can copy the link manually: https://vectorfi.ai/",
+    "sharing_unavailable_message": "Sharing is not available on this device. You can copy the link manually: https://budgetgeek.ai/",
     "share_title": "Budget Geek - Take Control of Your Finances",
     "share_message": "Check out Budget Geek - the simple app for tracking expenses and staying on budget!",
     "share_download": "Download now and start your financial journey",
@@ -472,11 +480,8 @@
     "no_expenses_hint": "Tap + to add your first one.",
     "today": "Today",
     "yesterday": "Yesterday",
-    "calories_about": "about {{count}} cal",
-    "calories_day": "About {{count}} cal from food you logged",
     "repeats_monthly": "Repeats every month",
     "stop_repeating": "Stop repeating",
-    "calories_label": "Calories",
     "deleted": "Deleted",
     "delete_category_note": "Its expenses will move to Other.",
     "delete_repeating_message": "This repeats every month. Earlier months are kept.",
@@ -589,7 +594,7 @@
     "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
     "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",
-    "reading": "Reading…",
+    "reading": "Analyzing…",
     "nothing_found": "I couldn’t find an amount in that. Try again or enter it manually.",
     "failed": "Couldn’t read that right now. Check your connection or enter it manually.",
     "camera_denied": "Allow camera access in Settings to scan a receipt.",
@@ -607,7 +612,9 @@
     "free_left": "Free quick adds left this month: {{count}}",
     "saved": "{{name}} {{amount}} saved",
     "saved_left": "{{name}} {{amount}} · {{left}} left today",
-    "saved_over": "{{name}} {{amount}} · over today by {{over}}"
+    "saved_over": "{{name}} {{amount}} · over today by {{over}}",
+    "kept_on_phone": "Saved on this phone. It will sync when you're back online.",
+    "check_photo": "Check this against your photo"
   },
   "guest": {
     "continue_without": "Continue without an account",
@@ -656,7 +663,13 @@
     "empty_title": "Nothing to export yet",
     "empty_message": "Add some income or expenses first.",
     "failed_title": "Couldn’t export",
-    "failed_message": "Something went wrong making the file. Please try again."
+    "failed_message": "Something went wrong making the file. Please try again.",
+    "choose_year": "Which year?",
+    "all_years": "All years",
+    "by_source": "Income by source",
+    "source": "Source",
+    "sheet_categories": "By month",
+    "corrections": "Balance corrections"
   },
   "share": {
     "title": "Share with a partner",
@@ -691,12 +704,30 @@
     "ended": "Your partner stopped sharing their budget, so you’re back on your own.",
     "account_to_join": "Create a free account first.",
     "account_to_join_title": "Join the budget",
-    "premium_note": "Inviting is part of Premium. Your partner joins free."
+    "premium_note": "Inviting is part of Premium. Your partner joins free and gets Premium too."
   },
   "widget": {
     "app_name": "Budget Geek",
     "caption": "Left to spend today",
     "open_app": "Open the app to see today’s number",
     "add_income": "Add your income to get started"
+  },
+  "checkin": {
+    "title": "Good morning ☀️",
+    "payday_title": "It’s payday! 💰",
+    "heads_up_title": "A little heads-up",
+    "today": "You can spend up to {{amount}} today.",
+    "today_carried": "You can spend up to {{amount}} today, including {{carried}} carried over.",
+    "estimate": "Estimate: about {{amount}} to spend today, based on what you’ve entered. Open Budget Geek to update it.",
+    "until_payday": "You have {{amount}} to last until your next planned pay on {{date}}.",
+    "nothing_today": "Nothing left to spend today. Check your budget before your next purchase.",
+    "over": "You’re {{amount}} over this month. Check your budget before your next purchase.",
+    "into_savings": "This month is {{amount}} into your savings.",
+    "payday": "{{name}}: {{amount}} is planned for today and now counts in your budget. If it’s late or a different amount, update it in the app.",
+    "payday_plain": "Pay of {{amount}} is planned for today and now counts in your budget. If it’s late or a different amount, update it in the app.",
+    "payday_today": "With it, you can spend up to {{amount}} today.",
+    "private_today": "Your spending amount for today is ready. Open Budget Geek to see it.",
+    "private_heads_up": "Your spending cushion is getting tight. Check your budget before your next purchase.",
+    "private_payday": "A paycheck is planned for today. Open Budget Geek to check it."
   }
 }

@@ -10,7 +10,16 @@ import { useAuth } from "../hooks/useAuth";
 import {
   getUserTransactions,
   getUserRecurringTransactions,
+  removeTransaction,
+  saveTransaction,
 } from "../services/userData";
+import {
+  mergePending,
+  pendingOf,
+  removePending,
+  sendPending,
+  tempIdOf,
+} from "../services/outbox";
 import revenueCatService from "../services/revenueCat";
 import { AppState } from "react-native";
 import { Alert } from "react-native";
@@ -92,6 +101,31 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   // Refs for tracking staleness
   const lastDataRefresh = useRef<Date | null>(null);
+
+  // Entries kept on the phone because their save was not confirmed (the
+  // app was closed, or there was no signal) are added to what the database
+  // returned, and sent again. See services/outbox.
+  const withOutbox = useCallback(async (uid: string, fromServer: any[]) => {
+    const { arrived, waiting, list } = mergePending(
+      await pendingOf(uid),
+      fromServer
+    );
+    arrived.forEach((item) => removePending(uid, item.outboxId));
+    waiting.forEach((item) => {
+      const tempId = tempIdOf(item.outboxId);
+      sendPending(uid, item, { save: saveTransaction, remove: removeTransaction })
+        .then((id) =>
+          setTransactions((current) =>
+            id
+              ? current.map((tx) => (tx.id === tempId ? { ...tx, id } : tx))
+              : current.filter((tx) => tx.id !== tempId)
+          )
+        )
+        // Still no luck: it stays in the outbox for the next try.
+        .catch(() => {});
+    });
+    return list;
+  }, []);
   // Load all user data
   const loadAllData = useCallback(async () => {
     if (!user?.uid) return;
@@ -110,7 +144,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         getUserRecurringTransactions(user.uid),
       ]);
 
-      setTransactions(userTransactions);
+      setTransactions(await withOutbox(user.uid, userTransactions));
       setRecurringTransactions(userRecurringTransactions);
       setLastUpdated(new Date());
       lastDataRefresh.current = new Date();
@@ -120,7 +154,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       setIsLoading(false);
       setHasLoadedOnce(true);
     }
-  }, [user?.uid]);
+  }, [user?.uid, withOutbox]);
 
   // A shared budget changes on someone else's phone too. Coming back to
   // the app, and joining or leaving a shared budget, fetch it again quietly
@@ -136,7 +170,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
           getUserRecurringTransactions(uid),
         ]);
         if (cancelled) return;
-        setTransactions(nextTransactions);
+        setTransactions(await withOutbox(uid, nextTransactions));
         setRecurringTransactions(nextRecurring);
         lastDataRefresh.current = new Date();
       } catch (error) {
@@ -171,8 +205,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const refreshTransactions = useCallback(async () => {
     if (!user?.uid) return;
     const userTransactions = await getUserTransactions(user.uid);
-    setTransactions(userTransactions);
-  }, [user?.uid]);
+    setTransactions(await withOutbox(user.uid, userTransactions));
+  }, [user?.uid, withOutbox]);
 
   const refreshRecurringTransactions = useCallback(async () => {
     if (!user?.uid) return;

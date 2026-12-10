@@ -9,6 +9,7 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
+const logger = require("firebase-functions/logger");
 const OpenAI = require("openai");
 
 initializeApp();
@@ -19,10 +20,63 @@ const openaiApiKey = defineSecret("OPENAI_API_KEY");
 // and supports structured outputs on Chat Completions.
 const MODEL = "gpt-6-luna";
 
+// --- Measuring -----------------------------------------------------------
+// One line is logged per request with how long each step took and how many
+// tokens were used. Nothing a person typed, no amounts and no user id are
+// in it. `node scripts/quick-add-latency.js` turns those lines into the
+// median, p95 and p99.
+const LOADED_AT = Date.now();
+let firstRequest = true;
+
+// US dollars per million tokens for MODEL, from OpenAI's price list. Left
+// empty until filled in: the cost of a request is only logged once these
+// are set, so that no made-up figure ends up in the logs.
+const PRICE_PER_MILLION = { input: null, cachedInput: null, output: null };
+
+const estimatedCost = (usage) => {
+  const { input, cachedInput, output } = PRICE_PER_MILLION;
+  if (!usage || input === null || output === null) return null;
+  const cached = usage.prompt_tokens_details?.cached_tokens || 0;
+  const fresh = (usage.prompt_tokens || 0) - cached;
+  return (
+    (fresh * input +
+      cached * (cachedInput ?? input) +
+      (usage.completion_tokens || 0) * output) /
+    1e6
+  );
+};
+
+// --- One answer per request ------------------------------------------------
+// The app gives each thing it asks to have read an id. If the same id
+// arrives again (a second tap, or a retry after the connection dropped
+// before the answer got back), the first answer is given again: the model
+// is not asked twice and the allowance is not counted twice.
+const RECENT_MS = 3 * 60 * 1000;
+const RECENT_MAX = 500;
+const recent = new Map();
+const rememberRequest = (key, promise) => {
+  const now = Date.now();
+  for (const [id, entry] of recent) {
+    if (now - entry.at > RECENT_MS || recent.size >= RECENT_MAX) recent.delete(id);
+    else break;
+  }
+  recent.set(key, { at: now, promise });
+};
+
+// One client for the life of the instance, so later requests reuse its
+// open connection to the model instead of setting up a new one.
+let sharedClient = null;
+const openaiClient = () => {
+  if (!sharedClient) sharedClient = new OpenAI({ apiKey: openaiApiKey.value() });
+  return sharedClient;
+};
+
 // Cost guard: one signed-in user can make this many requests per day.
 const DAILY_LIMIT = 60;
 const MAX_TEXT_LENGTH = 600;
-const MAX_IMAGE_BASE64_LENGTH = 6 * 1024 * 1024;
+// A photo of an object is far bigger than one of a mostly white receipt.
+// Callable requests stop at 10 MB in all, so this leaves room for the rest.
+const MAX_IMAGE_BASE64_LENGTH = 9 * 1024 * 1024;
 const MAX_ITEMS = 20;
 
 // Strict schema: the model's reply is guaranteed to match it.
@@ -125,19 +179,60 @@ const enforceDailyLimit = async (uid, isGuest) => {
   }
 };
 
+/** Gives back a request that was counted but could not be read. */
+const refundRequest = (uid) => {
+  const day = new Date().toISOString().slice(0, 10);
+  return getDatabase()
+    .ref(`aiUsage/${uid}/${day}`)
+    .transaction((count) => Math.max((count || 0) - 1, 0))
+    .catch(() => {});
+};
+
 exports.parseEntry = onCall(
   {
     region: "us-central1",
     secrets: [openaiApiKey],
     timeoutSeconds: 60,
     memory: "512MiB",
+    // One instance is kept running, so the first Quick add after a quiet
+    // spell does not wait for the function to start. This is billed while
+    // idle (the owner's decision, 2026-12-10); set to 0 to stop paying.
+    minInstances: 1,
   },
   async (request) => {
+    const startedAt = Date.now();
+    const cold = firstRequest;
+    firstRequest = false;
+    // From the code being loaded to the first request reaching it. The
+    // time the platform took to start the container comes before that and
+    // cannot be seen from in here; the app's own total includes it.
+    const startupMs = cold ? startedAt - LOADED_AT : 0;
+
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in to use this.");
     }
+    const uid = request.auth.uid;
 
     const data = request.data || {};
+    // How long the app's previous request took from tap to answer, as the
+    // phone measured it: the only place the whole wait can be seen.
+    if (
+      Number.isFinite(data.lastTotalMs) &&
+      data.lastTotalMs > 0 &&
+      data.lastTotalMs < 120000
+    ) {
+      logger.info("quick_add_client", {
+        totalMs: Math.round(data.lastTotalMs),
+      });
+    }
+    // The app says hello when the Quick add sheet opens, so this function
+    // is already awake by the time there is something to read. It needs a
+    // signed-in user like every other call, and does nothing that costs:
+    // nothing is counted and nothing is sent to the model.
+    if (data.warm === true) {
+      logger.info("quick_add_warm", { cold, startupMs });
+      return { items: [] };
+    }
     const text = typeof data.text === "string" ? data.text.trim() : "";
     const image = typeof data.imageBase64 === "string" ? data.imageBase64 : "";
 
@@ -151,6 +246,30 @@ exports.parseEntry = onCall(
       throw new HttpsError("invalid-argument", "That photo is too large.");
     }
 
+    // The same request again: the answer already worked out (or being
+    // worked out) is the answer.
+    const requestKey =
+      typeof data.requestId === "string" && /^[\w-]{8,64}$/.test(data.requestId)
+        ? `${uid}:${data.requestId}`
+        : null;
+    const earlier = requestKey ? recent.get(requestKey) : null;
+    if (earlier && Date.now() - earlier.at < RECENT_MS) {
+      logger.info("quick_add_duplicate", {});
+      return earlier.promise;
+    }
+
+    const answer = readEntries({ request, data, text, image, uid, startedAt, cold, startupMs });
+    if (requestKey) {
+      rememberRequest(requestKey, answer);
+      // A request that failed may be tried again.
+      answer.catch(() => recent.delete(requestKey));
+    }
+    return answer;
+  }
+);
+
+const readEntries = async ({ request, data, text, image, uid, startedAt, cold, startupMs }) => {
+  {
     const today = isIsoDate(data.today)
       ? data.today
       : new Date().toISOString().slice(0, 10);
@@ -159,10 +278,13 @@ exports.parseEntry = onCall(
 
     const wantsCalories = data.includeCalories === true;
 
-    await enforceDailyLimit(
-      request.auth.uid,
-      request.auth.token?.firebase?.sign_in_provider === "anonymous"
-    );
+    // The allowance is taken first, in one atomic step, and only then is
+    // the model asked: a request over the limit never reaches it, so it
+    // cannot cost anything.
+    const isGuest =
+      request.auth.token?.firebase?.sign_in_provider === "anonymous";
+    await enforceDailyLimit(uid, isGuest);
+    const quotaMs = Date.now() - startedAt;
 
     const context = JSON.stringify({
       today,
@@ -182,13 +304,17 @@ exports.parseEntry = onCall(
     content.push({
       type: "text",
       text: `Request details:\n${context}\n\n${
-        text ? `The person's note:\n${text}` : "Read the receipt in the photo."
+        text ? `The person's note:\n${text}` : "Read the photo: a receipt, or the thing they bought."
       }`,
     });
 
-    const client = new OpenAI({ apiKey: openaiApiKey.value() });
+    const client = openaiClient();
 
     let parsed = null;
+    let usage = null;
+    let openaiMs = 0;
+    let parseMs = 0;
+    const askedAt = Date.now();
     try {
       const completion = await client.chat.completions.create({
         model: MODEL,
@@ -202,13 +328,28 @@ exports.parseEntry = onCall(
           type: "json_schema",
           json_schema: { name: "budget_entries", strict: true, schema: ENTRY_SCHEMA },
         },
+        // Sends requests with this prompt to the same cache, so the part
+        // that never changes can be reused. The prompt itself is untouched.
+        prompt_cache_key: "budget-geek-parse-entry",
       });
+      openaiMs = Date.now() - askedAt;
+      usage = completion.usage || null;
 
+      const parsingAt = Date.now();
       const message = completion.choices[0]?.message;
       if (message && !message.refusal && message.content) {
         parsed = JSON.parse(message.content);
       }
+      parseMs = Date.now() - parsingAt;
     } catch (error) {
+      // Counted, but nothing came of it: it is given back.
+      await refundRequest(uid);
+      logger.warn("quick_add_failed", {
+        cold,
+        quotaMs,
+        openaiMs: Date.now() - askedAt,
+        status: error instanceof OpenAI.APIError ? error.status : null,
+      });
       if (error instanceof OpenAI.RateLimitError) {
         throw new HttpsError("resource-exhausted", "Busy right now. Try again.");
       }
@@ -220,7 +361,28 @@ exports.parseEntry = onCall(
       throw new HttpsError("internal", "Could not read that right now.");
     }
 
+    const report = (items) =>
+      logger.info("quick_add_metrics", {
+        cold,
+        startupMs,
+        quotaMs,
+        openaiMs,
+        parseMs,
+        totalMs: Date.now() - startedAt,
+        hasImage: !!image,
+        textLength: text.length,
+        guest: isGuest,
+        items,
+        inputTokens: usage?.prompt_tokens ?? null,
+        cachedTokens: usage?.prompt_tokens_details?.cached_tokens ?? null,
+        outputTokens: usage?.completion_tokens ?? null,
+        reasoningTokens:
+          usage?.completion_tokens_details?.reasoning_tokens ?? null,
+        costUsd: estimatedCost(usage),
+      });
+
     if (!parsed || !Array.isArray(parsed.items)) {
+      report(0);
       return { items: [] };
     }
 
@@ -248,6 +410,7 @@ exports.parseEntry = onCall(
             : null,
       }));
 
+    report(items.length);
     return { items };
   }
-);
+};

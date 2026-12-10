@@ -1,6 +1,7 @@
-// Turns the budget into a workbook: a summary sheet (totals by month and by
-// category) and a ledger sheet with one row per entry. No React here, so
-// the figures can be checked on their own.
+// Turns the budget into a workbook for a yearly look at the household's
+// money: a summary sheet (totals by month, income by source, spending by
+// category), the categories laid out month by month, and a ledger with one
+// row per entry. No React here, so the figures can be checked on their own.
 import { summarizeMonth, toCents } from "./monthSummary";
 import { isAutoPaid, isOccurrence, periodDays } from "./recurring";
 import { columnName, excelDay } from "./xlsx";
@@ -37,6 +38,15 @@ export interface ExportLabels {
   /** A category as the person sees it. */
   categoryName: (stored: string) => string;
   formatDay: (timestamp: number) => string;
+  /** "Income by source": where the money came from, by name. */
+  bySource: string;
+  source: string;
+  /** The sheet with one row per category and one column per month. */
+  categoriesSheet: string;
+  /** Balance corrections: neither income nor spending. */
+  corrections: string;
+  /** A month as a short column heading ("Jan"). */
+  monthName: (timestamp: number) => string;
 }
 
 export interface ExportOptions {
@@ -45,7 +55,23 @@ export interface ExportOptions {
   symbolAfter?: boolean;
   rightToLeft?: boolean;
   now?: number;
+  /** Only this calendar year (for a tax return, say); all years if left out. */
+  year?: number;
 }
+
+/** The years there is anything to export for, newest first. */
+export const exportYears = (
+  transactions: any[],
+  recurringTransactions: any[],
+  now: number = Date.now()
+): number[] =>
+  [
+    ...new Set(
+      entriesToExport(transactions, recurringTransactions, now).map((entry) =>
+        new Date(entry.date).getFullYear()
+      )
+    ),
+  ].sort((a, b) => b - a);
 
 // Far enough back for any real budget, and a guard against a template with
 // a mistyped start year producing thousands of empty months.
@@ -54,8 +80,8 @@ const MAX_MONTHS = 120;
 /**
  * Every entry that has really happened, oldest first: what was saved, bills
  * on autopay whose day has come, and repeating income whose day has come.
- * Bills not yet paid and paychecks not yet received are left out, the same
- * way the app's own totals treat them.
+ * Bills not yet paid, paychecks not yet received and anything saved with a
+ * date still to come are left out: the file is a record, not a plan.
  */
 export const entriesToExport = (
   transactions: any[],
@@ -78,11 +104,7 @@ export const entriesToExport = (
   if (starts.length === 0) return [];
 
   const monthNumber = (date: Date) => date.getFullYear() * 12 + date.getMonth();
-  // Through this month, or later if something was saved with a later date.
-  const last = Math.max(
-    monthNumber(today),
-    ...transactions.map((tx) => monthNumber(new Date(Number(tx.date) || now)))
-  );
+  const last = monthNumber(today);
   const first = Math.max(
     monthNumber(new Date(Math.min(...starts))),
     last - MAX_MONTHS + 1
@@ -97,8 +119,10 @@ export const entriesToExport = (
       month % 12
     );
     rows.push(
-      ...income.filter((tx) => !isOccurrence(tx) || tx.date < tomorrow),
-      ...expenses.filter((tx) => !isOccurrence(tx) || isAutoPaid(tx, now))
+      ...income.filter((tx) => tx.date < tomorrow),
+      ...expenses.filter(
+        (tx) => tx.date < tomorrow && (!isOccurrence(tx) || isAutoPaid(tx, now))
+      )
     );
   }
   return rows.sort(
@@ -108,6 +132,10 @@ export const entriesToExport = (
 };
 
 const amountOf = (entry: any) => toCents(Number(entry.amount) || 0);
+// Sums are kept in whole cents, so a year of entries adds up to exactly the
+// same figure whichever way it is grouped.
+const centsOf = (entry: any) => Math.round(amountOf(entry) * 100);
+const money = (cents: number) => cents / 100;
 
 /** The workbook for the given budget, or null when there is nothing in it. */
 export const buildExport = (
@@ -120,6 +148,10 @@ export const buildExport = (
     transactions,
     recurringTransactions,
     options.now
+  ).filter(
+    (entry) =>
+      options.year === undefined ||
+      new Date(entry.date).getFullYear() === options.year
   );
   if (entries.length === 0) return null;
 
@@ -137,29 +169,103 @@ export const buildExport = (
     return labels.monthly;
   };
 
+  // --- Adding up: by month, income by source, spending by category ------
+  // A balance correction keeps the net right but is neither income earned
+  // nor money spent, so it has a column of its own and is in no category:
+  // the income and expense totals are what a yearly review of the
+  // household's money would want them to be.
+  const monthStart = (timestamp: number) => {
+    const date = new Date(timestamp);
+    return new Date(date.getFullYear(), date.getMonth(), 1, 12).getTime();
+  };
+  type MonthSums = { income: number; expenses: number; corrections: number };
+  const months = new Map<number, MonthSums>();
+  const categories = new Map<string, number>();
+  const sources = new Map<string, number>();
+  // Category -> month -> amount, for the sheet that lays the year out.
+  const grid = new Map<string, Map<number, number>>();
+  /** A correction as a signed figure: money found is plus, money gone minus. */
+  const correctionOf = (entry: any) =>
+    entry.type === "income" ? centsOf(entry) : -centsOf(entry);
+  entries.forEach((entry) => {
+    const key = monthStart(entry.date);
+    const month = months.get(key) || { income: 0, expenses: 0, corrections: 0 };
+    months.set(key, month);
+    const amount = centsOf(entry);
+    if (entry.isAdjustment) {
+      month.corrections += correctionOf(entry);
+    } else if (entry.type === "income") {
+      month.income += amount;
+      const name = String(entry.description || "").trim() || labels.income;
+      sources.set(name, (sources.get(name) || 0) + amount);
+    } else {
+      month.expenses += amount;
+      const name = labels.categoryName(entry.category || "") || "—";
+      categories.set(name, (categories.get(name) || 0) + amount);
+      const row = grid.get(name) || new Map<number, number>();
+      row.set(key, (row.get(key) || 0) + amount);
+      grid.set(name, row);
+    }
+  });
+  // No gaps: a chosen year shows all twelve months, so every year's file
+  // lines up; everything shows each month from the first entry to the last.
+  const firstDay = new Date(entries[0].date);
+  const lastDay = new Date(entries[entries.length - 1].date);
+  const from =
+    options.year !== undefined
+      ? options.year * 12
+      : firstDay.getFullYear() * 12 + firstDay.getMonth();
+  const to =
+    options.year !== undefined
+      ? options.year * 12 + 11
+      : lastDay.getFullYear() * 12 + lastDay.getMonth();
+  for (let index = from; index <= to; index++) {
+    const key = new Date(Math.floor(index / 12), index % 12, 1, 12).getTime();
+    if (!months.has(key)) {
+      months.set(key, { income: 0, expenses: 0, corrections: 0 });
+    }
+  }
+  const monthKeys = [...months.keys()].sort((a, b) => a - b);
+  const hasCorrections = entries.some((entry) => entry.isAdjustment);
+
   // --- Ledger: one row per entry -----------------------------------------
+  // Its Income, Expenses and Balance corrections columns add up to the
+  // totals on the summary sheet.
+  const ledgerHeadings: Cell[] = [
+    { value: labels.date, style: "header" },
+    { value: labels.description, style: "header" },
+    { value: labels.category, style: "header" },
+    { value: labels.income, style: "headerRight" },
+    { value: labels.expenses, style: "headerRight" },
+    ...(hasCorrections
+      ? [{ value: labels.corrections, style: "headerRight" as const }]
+      : []),
+    { value: labels.paidWith, style: "header" },
+    { value: labels.repeats, style: "header" },
+    { value: labels.note, style: "header" },
+  ];
   const ledger: Cell[][] = [
-    [
-      { value: labels.date, style: "header" },
-      { value: labels.description, style: "header" },
-      { value: labels.category, style: "header" },
-      { value: labels.income, style: "headerRight" },
-      { value: labels.expenses, style: "headerRight" },
-      { value: labels.paidWith, style: "header" },
-      { value: labels.repeats, style: "header" },
-      { value: labels.note, style: "header" },
-    ],
+    ledgerHeadings,
     ...entries.map((entry): Cell[] => {
+      const isCorrection = Boolean(entry.isAdjustment);
       const isIncome = entry.type === "income";
       const category = entry.category ? labels.categoryName(entry.category) : "";
-      const money: Cell = { value: amountOf(entry), style: "money" };
+      const amount: Cell = { value: amountOf(entry), style: "money" };
       return [
         { value: excelDay(entry.date), style: "date" },
         String(entry.description || category || ""),
         // Income has no category in the app; the column says what it is.
-        isIncome ? labels.income : category,
-        isIncome ? money : null,
-        isIncome ? null : money,
+        // A balance correction is neither, and is named as such.
+        isCorrection ? labels.corrections : isIncome ? labels.income : category,
+        !isCorrection && isIncome ? amount : null,
+        !isCorrection && !isIncome ? amount : null,
+        ...(hasCorrections
+          ? [
+              isCorrection
+                ? ({ value: money(correctionOf(entry)), style: "money" } as Cell)
+                : null,
+            ]
+          : []),
         entry.paymentType === "credit"
           ? labels.credit
           : entry.paymentType === "debit"
@@ -171,30 +277,16 @@ export const buildExport = (
     }),
   ];
 
-  // --- Summary: by month, then by category -------------------------------
-  const months = new Map<number, { income: number; expenses: number }>();
-  const categories = new Map<string, number>();
-  entries.forEach((entry) => {
-    const date = new Date(entry.date);
-    const key = new Date(date.getFullYear(), date.getMonth(), 1, 12).getTime();
-    const month = months.get(key) || { income: 0, expenses: 0 };
-    if (entry.type === "income") month.income += amountOf(entry);
-    else {
-      month.expenses += amountOf(entry);
-      // A correction keeps the month's net right, but it is not spending
-      // in any category.
-      if (entry.isAdjustment) {
-        months.set(key, month);
-        return;
-      }
-      const name = labels.categoryName(entry.category || "") || "—";
-      categories.set(name, (categories.get(name) || 0) + amountOf(entry));
-    }
-    months.set(key, month);
-  });
-
   const summary: Cell[][] = [
-    [{ value: labels.title, style: "title" }],
+    [
+      {
+        value:
+          options.year !== undefined
+            ? `${labels.title} ${options.year}`
+            : labels.title,
+        style: "title",
+      },
+    ],
     [
       {
         value: `${labels.period(
@@ -210,6 +302,9 @@ export const buildExport = (
       { value: labels.month, style: "header" },
       { value: labels.income, style: "headerRight" },
       { value: labels.expenses, style: "headerRight" },
+      ...(hasCorrections
+        ? [{ value: labels.corrections, style: "headerRight" as const }]
+        : []),
       { value: labels.net, style: "headerRight" },
     ],
   ];
@@ -224,7 +319,7 @@ export const buildExport = (
     { value: labels.total, style: "totalLabel" },
     ...values.map(
       (value, index): Cell => ({
-        value: toCents(value),
+        value: money(value),
         style: "totalMoney",
         formula: `SUM(${columnName(index + 1)}${firstRow}:${columnName(
           index + 1
@@ -232,62 +327,133 @@ export const buildExport = (
       })
     ),
   ];
-
-  const monthKeys = [...months.keys()].sort((a, b) => a - b);
-  const firstMonthRow = summary.length + 1;
-  monthKeys.forEach((key) => {
-    const month = months.get(key)!;
-    const row = summary.length + 1;
-    summary.push([
-      { value: excelDay(key), style: "month" },
-      { value: toCents(month.income), style: "money" },
-      { value: toCents(month.expenses), style: "money" },
-      {
-        value: toCents(month.income - month.expenses),
-        style: "money",
-        formula: `B${row}-C${row}`,
-      },
-    ]);
-  });
-  const totalIncome = monthKeys.reduce((sum, k) => sum + months.get(k)!.income, 0);
-  const totalExpenses = monthKeys.reduce(
-    (sum, k) => sum + months.get(k)!.expenses,
-    0
-  );
-  summary.push(
-    totalRow(firstMonthRow, summary.length, [
-      totalIncome,
-      totalExpenses,
-      totalIncome - totalExpenses,
-    ])
-  );
-
-  if (categories.size > 0) {
+  /** A table of name, amount and share of the total, largest first. */
+  const shareTable = (
+    title: string,
+    nameHeading: string,
+    amountHeading: string,
+    items: Map<string, number>,
+    total: number
+  ) => {
+    if (items.size === 0) return;
     summary.push(
       [],
-      [{ value: labels.byCategory, style: "section" }],
+      [{ value: title, style: "section" }],
       [
-        { value: labels.category, style: "header" },
-        { value: labels.expenses, style: "headerRight" },
+        { value: nameHeading, style: "header" },
+        { value: amountHeading, style: "headerRight" },
         { value: labels.share, style: "headerRight" },
       ]
     );
-    const sorted = [...categories.entries()].sort((a, b) => b[1] - a[1]);
+    const sorted = [...items.entries()].sort((a, b) => b[1] - a[1]);
     const firstRow = summary.length + 1;
     const totalAt = firstRow + sorted.length;
     sorted.forEach(([name, amount]) => {
       const row = summary.length + 1;
       summary.push([
         name,
-        { value: toCents(amount), style: "money" },
+        { value: money(amount), style: "money" },
         {
-          value: totalExpenses > 0 ? amount / totalExpenses : 0,
+          value: total > 0 ? amount / total : 0,
           style: "percent",
           formula: `IF(B$${totalAt}=0,0,B${row}/B$${totalAt})`,
         },
       ]);
     });
-    summary.push(totalRow(firstRow, summary.length, [totalExpenses]));
+    summary.push(totalRow(firstRow, summary.length, [total]));
+  };
+
+  const firstMonthRow = summary.length + 1;
+  monthKeys.forEach((key) => {
+    const month = months.get(key)!;
+    const row = summary.length + 1;
+    const net = month.income - month.expenses + month.corrections;
+    summary.push([
+      { value: excelDay(key), style: "month" },
+      { value: money(month.income), style: "money" },
+      { value: money(month.expenses), style: "money" },
+      ...(hasCorrections
+        ? [{ value: money(month.corrections), style: "money" as const }]
+        : []),
+      {
+        value: money(net),
+        style: "money",
+        formula: hasCorrections ? `B${row}-C${row}+D${row}` : `B${row}-C${row}`,
+      },
+    ]);
+  });
+  const sumOver = (pick: (month: MonthSums) => number) =>
+    monthKeys.reduce((sum, key) => sum + pick(months.get(key)!), 0);
+  const totalIncome = sumOver((month) => month.income);
+  const totalExpenses = sumOver((month) => month.expenses);
+  const totalCorrections = sumOver((month) => month.corrections);
+  summary.push(
+    totalRow(firstMonthRow, summary.length, [
+      totalIncome,
+      totalExpenses,
+      ...(hasCorrections ? [totalCorrections] : []),
+      totalIncome - totalExpenses + totalCorrections,
+    ])
+  );
+
+  shareTable(labels.bySource, labels.source, labels.income, sources, totalIncome);
+  shareTable(
+    labels.byCategory,
+    labels.category,
+    labels.expenses,
+    categories,
+    totalExpenses
+  );
+
+  // --- Categories by month: the year at a glance --------------------------
+  const byMonthSheet: Cell[][] = [
+    [
+      { value: labels.category, style: "header" },
+      ...monthKeys.map(
+        (key): Cell => ({
+          value:
+            options.year !== undefined
+              ? labels.monthName(key)
+              : `${labels.monthName(key)} ${new Date(key).getFullYear()}`,
+          style: "headerRight",
+        })
+      ),
+      { value: labels.total, style: "headerRight" },
+    ],
+  ];
+  const lastMonthColumn = columnName(monthKeys.length);
+  const totalColumn = columnName(monthKeys.length + 1);
+  [...categories.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([name, total]) => {
+      const row = byMonthSheet.length + 1;
+      byMonthSheet.push([
+        name,
+        ...monthKeys.map(
+          (key): Cell => ({
+            value: money(grid.get(name)?.get(key) || 0),
+            style: "money",
+          })
+        ),
+        {
+          value: money(total),
+          style: "totalMoney",
+          formula: `SUM(B${row}:${lastMonthColumn}${row})`,
+        },
+      ]);
+    });
+  if (categories.size > 0) {
+    const lastRow = byMonthSheet.length;
+    byMonthSheet.push([
+      { value: labels.total, style: "totalLabel" },
+      ...[...monthKeys.map((key) => months.get(key)!.expenses), totalExpenses].map(
+        (value, index): Cell => ({
+          value: money(value),
+          style: "totalMoney",
+          formula: `SUM(${columnName(index + 1)}2:${columnName(index + 1)}${lastRow})`,
+        })
+      ),
+    ]);
   }
 
   return {
@@ -296,16 +462,43 @@ export const buildExport = (
     sheets: [
       {
         name: labels.summarySheet,
-        widths: [26, 16, 16, 16],
+        widths: [26, 18, 18, 20, 18],
         rows: summary,
         rightToLeft: options.rightToLeft,
       },
+      ...(categories.size > 0
+        ? [
+            {
+              name: labels.categoriesSheet,
+              widths: [
+                24,
+                ...monthKeys.map(() => (options.year !== undefined ? 12 : 13)),
+                14,
+              ],
+              rows: byMonthSheet,
+              // The headings and the category names stay in view.
+              frozenRows: 1,
+              frozenColumns: 1,
+              rightToLeft: options.rightToLeft,
+            },
+          ]
+        : []),
       {
         name: labels.entriesSheet,
-        widths: [13, 32, 22, 15, 15, 12, 16, 40],
+        widths: [
+          13,
+          32,
+          22,
+          15,
+          15,
+          ...(hasCorrections ? [20] : []),
+          12,
+          16,
+          40,
+        ],
         rows: ledger,
         frozenRows: 1,
-        filter: `A1:H${ledger.length}`,
+        filter: `A1:${columnName(ledgerHeadings.length - 1)}${ledger.length}`,
         rightToLeft: options.rightToLeft,
       },
     ],

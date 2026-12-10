@@ -47,7 +47,6 @@ import {
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
-import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 
 interface AddTransactionScreenProps {
   navigation: any;
@@ -194,10 +193,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // A note belongs to one saved entry, so it is not offered while setting
   // up something that repeats.
   const canNote = editMode ? !isOccurrence(transaction) : !formState.isRecurring;
-  const { showCalories } = useCaloriesSetting();
-  const [calories, setCalories] = useState<string>(
-    transaction?.calories ? String(transaction.calories) : ""
-  );
 
   // Load budget categories for expense categories
   // Re-read on focus: categories can be added or renamed from this sheet.
@@ -314,11 +309,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         : {};
     const autoPayField =
       formData.type === "expense" ? { autoPay: !!formData.autoPay } : {};
-    const caloriesNumber = parseInt(calories, 10);
-    const caloriesField =
-      showCalories && formData.type === "expense"
-        ? { calories: caloriesNumber > 0 ? caloriesNumber : null }
-        : {};
     const noteField = canNote ? { note: note.trim() || null } : {};
 
     if (!user) {
@@ -368,7 +358,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               category: formData.category,
               type: formData.type as "income" | "expense",
               updatedAt: Date.now(),
-              ...caloriesField,
               ...noteField,
               ...paymentField,
             };
@@ -435,7 +424,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             type: formData.type as "income" | "expense",
             date: atNoon(formData.date),
             updatedAt: Date.now(),
-            ...caloriesField,
             ...noteField,
             ...paymentField,
           };
@@ -632,7 +620,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           createdAt: Date.now(),
           updatedAt: Date.now(),
           isManual: true, // Mark as manual transaction for matching
-          ...caloriesField,
           ...noteField,
           ...paymentField,
         };
@@ -1058,10 +1045,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             tapFeedback();
             setShowCategories((value) => !value);
           }}
-          style={[
-            styles.row,
-            showCalories && !isIncome ? styles.divider : null,
-          ]}
+          style={styles.row}
         >
           <Text style={styles.rowLabel}>{t("transactions.category")}</Text>
           <View style={styles.categoryValue}>
@@ -1078,20 +1062,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             />
           </View>
         </Pressable>
-
-        {showCalories && !isIncome && (
-          <View style={styles.row}>
-            <Text style={styles.rowLabel}>{t("home.calories_label")}</Text>
-            <TextInput
-              value={calories}
-              onChangeText={(value) => setCalories(value.replace(/[^0-9]/g, ""))}
-              placeholder="0"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="number-pad"
-              style={styles.rowValueInput}
-            />
-          </View>
-        )}
 
         {canNote && (
           <TextInput

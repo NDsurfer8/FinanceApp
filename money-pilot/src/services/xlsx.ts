@@ -35,6 +35,8 @@ export interface Sheet {
   rows: Cell[][];
   /** Keeps the first rows in view while scrolling. */
   frozenRows?: number;
+  /** Keeps the first columns in view while scrolling sideways. */
+  frozenColumns?: number;
   /** Adds sort and filter buttons to a table, e.g. "A1:G40". */
   filter?: string;
   /** Lays the sheet out right to left (Arabic). */
@@ -63,9 +65,20 @@ const STYLE_INDEX: Record<CellStyle, number> = {
   totalMoney: 11,
 };
 
+// The most a single cell may hold in Excel.
+const MAX_TEXT = 32767;
+
+// Anything typed by the person is written as plain text (never as a
+// formula), without the characters a workbook may not contain: control
+// characters, halves of a broken emoji, and two reserved code points.
 const escapeXml = (text: string) =>
   text
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    .slice(0, MAX_TEXT)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "")
+    .replace(
+      /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,
+      ""
+    )
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -191,11 +204,16 @@ const sheetXml = (sheet: Sheet, shared: (text: string) => number) => {
     })
     .join("");
 
-  const frozen = sheet.frozenRows
-    ? `<pane ySplit="${sheet.frozenRows}" topLeftCell="A${
-        sheet.frozenRows + 1
-      }" activePane="bottomLeft" state="frozen"/>`
-    : "";
+  const down = sheet.frozenRows || 0;
+  const across = sheet.frozenColumns || 0;
+  const frozen =
+    down || across
+      ? `<pane${across ? ` xSplit="${across}"` : ""}${
+          down ? ` ySplit="${down}"` : ""
+        } topLeftCell="${columnName(across)}${down + 1}" activePane="${
+          down && across ? "bottomRight" : down ? "bottomLeft" : "topRight"
+        }" state="frozen"/>`
+      : "";
 
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +

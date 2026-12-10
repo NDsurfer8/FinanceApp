@@ -1,3 +1,4 @@
+import { joinedBudget } from "../services/sharedBudget";
 import React, { useMemo, useState, useEffect } from "react";
 import {
   Alert,
@@ -17,7 +18,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
-import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import {
@@ -30,6 +30,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { CurrencySelector } from "../components/CurrencySelector";
+import { ExportYearSelector } from "../components/ExportYearSelector";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useExportData } from "../hooks/useExportData";
@@ -53,7 +54,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const { selectedCurrency, availableCurrencies, formatCurrency } =
     useCurrency();
   const { t } = useTranslation();
-  const { exportNow } = useExportData();
+  const { exportNow, years: exportYears, pickYear, closeYears } =
+    useExportData();
 
   const handlePaywallPress = async () => {
     setLoading(true);
@@ -63,7 +65,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       setLoading(false);
     }
   };
-  const { subscriptionStatus, isEligibleForIntroOffer } = useSubscription();
+  const { subscriptionStatus, isEligibleForIntroOffer, hasPremiumAccess } =
+    useSubscription();
   const {
     theme,
     setTheme,
@@ -75,7 +78,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setGlass,
     glassAvailable,
   } = useTheme();
-  const { showCalories, toggleCalories } = useCaloriesSetting();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] =
@@ -171,7 +173,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
 
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const isPremium = !!subscriptionStatus?.isPremium;
+  // Their own subscription, or their partner's on a shared budget.
+  const isPremium = hasPremiumAccess();
+  const sharedBy = !subscriptionStatus?.isPremium ? joinedBudget() : null;
   const { firstName, lastName } = formatDisplayName(currentUser?.displayName);
   const isGuest = useIsGuest();
   const displayName = [firstName, lastName].filter(Boolean).join(" ");
@@ -340,7 +344,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <Text style={styles.planText}>
             {t("settings.premium_active_description")}
           </Text>
-          {isPremium ? (
+          {isPremium && sharedBy ? (
+            <Text style={styles.planMeta}>
+              {t("settings.premium_shared", {
+                name: sharedBy.ownerName || t("share.partner"),
+              })}
+            </Text>
+          ) : isPremium ? (
             subscriptionStatus?.expirationDate && (
               <Text style={styles.planMeta}>
                 {t("settings.renews")}{" "}
@@ -468,12 +478,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               setGlass(!glass);
             })}
           {switchRow(
-            "flame-outline",
-            t("settings.calories_title"),
-            showCalories,
-            toggleCalories
-          )}
-          {switchRow(
             "arrow-redo-outline",
             t("settings.carry_over_title"),
             carryOver,
@@ -534,6 +538,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <CurrencySelector
         visible={showCurrencySelector}
         onClose={() => setShowCurrencySelector(false)}
+      />
+      <ExportYearSelector
+        years={exportYears}
+        onPick={pickYear}
+        onClose={closeYears}
       />
     </View>
   );

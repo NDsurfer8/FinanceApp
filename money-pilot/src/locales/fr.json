@@ -128,7 +128,6 @@
     "no_currencies_found": "Aucune devise trouvée",
     "currency_change_failed": "Échec du changement de devise. Veuillez réessayer.",
     "premium_active_description": "Premium : ajouts rapides, transactions et sources de revenus illimités.",
-    "calories_title": "Estimer les calories des aliments",
     "carry_over_title": "Mettre le reste en épargne",
     "reset_all": "Réinitialiser toutes les données",
     "reset_all_message": "Cela efface tous les revenus, dépenses, factures et éléments récurrents, ainsi que vos réglages d'épargne. Votre compte et vos catégories sont conservés.",
@@ -140,7 +139,8 @@
     "logout_note": "Déconnectez-vous sur cet appareil. Vos données restent dans votre compte.",
     "reset_all_note": "Effacez tout ce que vous avez saisi et recommencez. Votre compte est conservé.",
     "theme_color": "Couleur",
-    "theme_glass": "Verre"
+    "theme_glass": "Verre",
+    "premium_shared": "Inclus avec le Premium de {{name}} tant que vous partagez un budget."
   },
   "errors": {
     "server_error": "Erreur serveur. Veuillez réessayer plus tard."
@@ -222,7 +222,7 @@
     "request_feature": "Demander une Fonctionnalité",
     "contact_information": "Informations de Contact",
     "business_hours": "Lun-Ven 9h - 18h EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "Besoin d'Aide Immédiate ?",
     "emergency_description": "Pour des problèmes urgents ou de compte, contactez-nous immédiatement.",
     "contact_support_now": "Contacter le Support Maintenant"
@@ -304,7 +304,15 @@
     "permissions_required_description": "Activez les notifications pour recevoir des rappels financiers et des mises à jour",
     "permissions_required_message": "Veuillez activer les notifications dans les paramètres de votre appareil pour recevoir des rappels financiers.",
     "enable_notifications": "Activer les Notifications",
-    "failed_to_schedule_notification": "Échec de la programmation de la notification"
+    "failed_to_schedule_notification": "Échec de la programmation de la notification",
+    "daily_checkin": "Point du matin",
+    "daily_checkin_description": "Une notification chaque matin avec ce que vous pouvez dépenser aujourd’hui",
+    "payday": "Jour de paie",
+    "payday_description": "Un rappel le jour où un revenu récurrent est prévu",
+    "checkin_time": "Heure",
+    "checkin_time_description": "À l’heure de votre téléphone, où que vous soyez",
+    "hide_amounts": "Masquer les montants",
+    "hide_amounts_description": "Ne pas afficher de montants dans les notifications sur l’écran verrouillé"
   },
   "privacy_security": {
     "title": "Confidentialité et Sécurité",
@@ -433,7 +441,7 @@
     "email_user": "Utilisateur Budget Geek",
     "share_error": "Impossible de partager l'app. Veuillez réessayer plus tard.",
     "sharing_unavailable": "Partage Non Disponible",
-    "sharing_unavailable_message": "Le partage n'est pas disponible sur cet appareil. Vous pouvez copier le lien manuellement : https://vectorfi.ai/",
+    "sharing_unavailable_message": "Le partage n'est pas disponible sur cet appareil. Vous pouvez copier le lien manuellement : https://budgetgeek.ai/",
     "share_title": "Budget Geek - Prenez le Contrôle de vos Finances",
     "share_message": "Découvrez Budget Geek, l’app toute simple pour suivre ses dépenses et tenir son budget !",
     "share_download": "Téléchargez maintenant et commencez votre parcours financier",
@@ -472,11 +480,8 @@
     "no_expenses_hint": "Touchez + pour ajouter la première.",
     "today": "Aujourd’hui",
     "yesterday": "Hier",
-    "calories_about": "env. {{count}} cal",
-    "calories_day": "Environ {{count}} cal dans les aliments enregistrés",
     "repeats_monthly": "Se répète chaque mois",
     "stop_repeating": "Ne plus répéter",
-    "calories_label": "Calories",
     "deleted": "Supprimé",
     "delete_category_note": "Ses dépenses seront déplacées vers Autres.",
     "delete_repeating_message": "Se répète chaque mois. Les mois précédents sont conservés.",
@@ -589,7 +594,7 @@
     "hint": "Écrivez-le comme vous le diriez, ou photographiez un reçu ou ce que vous avez acheté.",
     "scan_receipt": "Prendre une photo",
     "choose_photo": "Choisir une photo",
-    "reading": "Lecture…",
+    "reading": "Analyse en cours…",
     "nothing_found": "Je n’ai trouvé aucun montant. Réessayez ou saisissez-le manuellement.",
     "failed": "Lecture impossible pour le moment. Vérifiez votre connexion ou saisissez-le manuellement.",
     "camera_denied": "Autorisez l’accès à l’appareil photo dans Réglages pour scanner un reçu.",
@@ -607,7 +612,9 @@
     "free_left": "Ajouts rapides gratuits restants ce mois-ci : {{count}}",
     "saved": "{{name}} {{amount}} enregistré",
     "saved_left": "{{name}} {{amount}} · reste {{left}} aujourd’hui",
-    "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui"
+    "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui",
+    "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion.",
+    "check_photo": "Vérifiez avec votre photo"
   },
   "guest": {
     "continue_without": "Continuer sans compte",
@@ -656,7 +663,13 @@
     "empty_title": "Rien à exporter pour l’instant",
     "empty_message": "Ajoutez d’abord un revenu ou une dépense.",
     "failed_title": "Export impossible",
-    "failed_message": "Un problème est survenu lors de la création du fichier. Veuillez réessayer."
+    "failed_message": "Un problème est survenu lors de la création du fichier. Veuillez réessayer.",
+    "choose_year": "Quelle année ?",
+    "all_years": "Toutes les années",
+    "by_source": "Revenus par source",
+    "source": "Source",
+    "sheet_categories": "Par mois",
+    "corrections": "Corrections de solde"
   },
   "share": {
     "title": "Partager avec votre partenaire",
@@ -691,12 +704,30 @@
     "ended": "Votre partenaire a arrêté de partager son budget : vous êtes de retour sur le vôtre.",
     "account_to_join": "Créez d’abord un compte gratuit.",
     "account_to_join_title": "Rejoindre le budget",
-    "premium_note": "L’invitation fait partie de Premium. Votre partenaire rejoint gratuitement."
+    "premium_note": "Inviter fait partie de Premium. Votre partenaire rejoint gratuitement et profite aussi de Premium."
   },
   "widget": {
     "app_name": "Budget Geek",
     "caption": "À dépenser aujourd’hui",
     "open_app": "Ouvrez l’app pour voir le montant du jour",
     "add_income": "Ajoutez vos revenus pour commencer"
+  },
+  "checkin": {
+    "title": "Bonjour ☀️",
+    "payday_title": "C’est jour de paie ! 💰",
+    "heads_up_title": "Un petit rappel",
+    "today": "Vous pouvez dépenser jusqu’à {{amount}} aujourd’hui.",
+    "today_carried": "Vous pouvez dépenser jusqu’à {{amount}} aujourd’hui, dont {{carried}} reportés.",
+    "estimate": "Estimation : environ {{amount}} à dépenser aujourd’hui, d’après ce que vous avez saisi. Ouvrez Budget Geek pour mettre à jour.",
+    "until_payday": "Vous avez {{amount}} pour tenir jusqu’à votre prochaine paie prévue le {{date}}.",
+    "nothing_today": "Il ne reste rien à dépenser aujourd’hui. Vérifiez votre budget avant votre prochain achat.",
+    "over": "Vous avez dépassé de {{amount}} ce mois-ci. Vérifiez votre budget avant votre prochain achat.",
+    "into_savings": "Ce mois-ci, vous avez puisé {{amount}} dans votre épargne.",
+    "payday": "{{name}} : {{amount}} est prévu aujourd’hui et compte désormais dans votre budget. En cas de retard ou de montant différent, modifiez-le dans l’app.",
+    "payday_plain": "Un revenu de {{amount}} est prévu aujourd’hui et compte désormais dans votre budget. En cas de retard ou de montant différent, modifiez-le dans l’app.",
+    "payday_today": "Avec lui, vous pouvez dépenser jusqu’à {{amount}} aujourd’hui.",
+    "private_today": "Votre montant à dépenser aujourd’hui est prêt. Ouvrez Budget Geek pour le voir.",
+    "private_heads_up": "Votre marge de dépenses se réduit. Vérifiez votre budget avant votre prochain achat.",
+    "private_payday": "Une paie est prévue aujourd’hui. Ouvrez Budget Geek pour vérifier."
   }
 }

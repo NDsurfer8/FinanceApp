@@ -13,7 +13,6 @@ import { entriesToExport } from "../services/exportData";
 import { tapFeedback } from "../utils/feedback";
 import { categoryLabel } from "../utils/categories";
 import { isAutoPaid, isOccurrence } from "../services/recurring";
-import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { Card, GlassFill, glassClear } from "../components/ui/Card";
@@ -70,7 +69,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const totalExpenses = expenses
     .filter((tx) => !tx.isAdjustment)
     .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
-  const { showCalories } = useCaloriesSetting();
 
   // Search looks through everything that has happened, in every month:
   // names, categories, notes and amounts.
@@ -109,7 +107,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       title: string;
       items: any[];
       total: number;
-      calories: number;
     }[] = [];
 
     expenses.forEach((transaction) => {
@@ -126,14 +123,13 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 month: "short",
                 day: "numeric",
               });
-        group = { key, title, items: [], total: 0, calories: 0 };
+        group = { key, title, items: [], total: 0 };
         groups.push(group);
       }
       group.items.push(transaction);
       if (!transaction.isAdjustment) {
         group.total += Number(transaction.amount) || 0;
       }
-      group.calories += Number(transaction.calories) || 0;
     });
 
     return groups;
@@ -261,11 +257,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 </Text>
                 <Text style={styles.dayTotal}>{formatCurrency(day.total)}</Text>
               </View>
-              {showCalories && day.calories > 0 && (
-                <Text style={styles.dayCalories}>
-                  {t("home.calories_day", { count: day.calories })}
-                </Text>
-              )}
               <Card style={styles.card}>
                 {day.items.map((transaction, index) => (
                   <TransactionRow
@@ -279,11 +270,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                           ? t("home.paid")
                           : transaction.description
                           ? transaction.category
-                          : undefined,
-                        showCalories && transaction.calories
-                          ? t("home.calories_about", {
-                              count: transaction.calories,
-                            })
                           : undefined,
                         transaction.note || undefined,
                       ]
@@ -401,13 +387,6 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.textSecondary,
       fontVariant: ["tabular-nums"],
-    },
-    dayCalories: {
-      fontSize: 13,
-      color: colors.textSecondary,
-      marginTop: -4,
-      marginBottom: 8,
-      marginLeft: 6,
     },
     more: {
       flexDirection: "row",

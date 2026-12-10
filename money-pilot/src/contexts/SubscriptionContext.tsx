@@ -11,6 +11,11 @@ import revenueCatService, {
   PREMIUM_FEATURES,
 } from "../services/revenueCat";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  joinedBudget,
+  onSharedBudgetChange,
+  publishPremium,
+} from "../services/sharedBudget";
 
 interface SubscriptionContextType {
   subscriptionStatus: SubscriptionStatus | null;
@@ -54,6 +59,23 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
     useState<SubscriptionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
+
+  // One subscription covers a shared budget: a partner who joined has
+  // Premium while the owner does, without subscribing themselves.
+  const [coveredByOwner, setCoveredByOwner] = useState(
+    () => !!joinedBudget()?.ownerPremium
+  );
+  useEffect(() => {
+    const look = () => setCoveredByOwner(!!joinedBudget()?.ownerPremium);
+    look();
+    return onSharedBudgetChange(look);
+  }, [user?.uid]);
+  // And the owner's app says so to their partners. Only what the store
+  // has confirmed is passed on: a failed check never takes it away.
+  useEffect(() => {
+    if (!user?.uid || !subscriptionStatus?.verified) return;
+    publishPremium(subscriptionStatus.isPremium);
+  }, [user?.uid, subscriptionStatus?.verified, subscriptionStatus?.isPremium]);
 
   const initializeSubscription = useCallback(async () => {
     try {
@@ -123,8 +145,8 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
   );
 
   const hasPremiumAccess = useCallback((): boolean => {
-    return subscriptionStatus?.isPremium || false;
-  }, [subscriptionStatus]);
+    return subscriptionStatus?.isPremium || coveredByOwner;
+  }, [subscriptionStatus, coveredByOwner]);
 
   const getSubscriptionFeatures = useCallback((): string[] => {
     return subscriptionStatus?.features || [];

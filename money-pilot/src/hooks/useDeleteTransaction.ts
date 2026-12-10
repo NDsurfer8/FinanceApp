@@ -69,16 +69,37 @@ export const useDeleteTransaction = () => {
           message: t("home.deleted"),
           actionLabel: t("common.undo"),
           onAction: async () => {
+            // Back in the list at once; saving it again follows.
+            updateTransactionsOptimistically((current) =>
+              current.some((item) => item.id === transaction.id)
+                ? current
+                : [...current, transaction]
+            );
             try {
-              // Wait for the delete so the restored copy is not removed by it.
-              await removal;
-              const { id: _id, ...entry } = transaction;
-              await saveTransaction({ ...entry, userId: uid });
+              // Wait for the delete so the restored copy is not removed by
+              // it. If the delete itself failed, the entry was never gone.
+              const deleted = await removal.then(
+                () => true,
+                () => false
+              );
+              if (deleted) {
+                // The database refuses fields without a value.
+                const entry = Object.fromEntries(
+                  Object.entries(transaction).filter(
+                    ([key, value]) => key !== "id" && value !== undefined
+                  )
+                );
+                await saveTransaction({ ...entry, userId: uid } as any);
+              }
               await refreshTransactions();
             } catch (error) {
               console.error("Error restoring transaction:", error);
               warningFeedback();
               refreshTransactions().catch(() => {});
+              Alert.alert(
+                t("common.error"),
+                t("add_transaction.error_failed_to_save")
+              );
             }
           },
         });

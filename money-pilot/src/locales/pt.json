@@ -128,7 +128,6 @@
     "no_currencies_found": "Nenhuma moeda encontrada",
     "currency_change_failed": "Falha ao alterar moeda. Tente novamente.",
     "premium_active_description": "Premium: adições rápidas, transações e fontes de renda ilimitadas.",
-    "calories_title": "Estimar calorias da comida",
     "carry_over_title": "Guardar a sobra na poupança",
     "reset_all": "Redefinir todos os dados",
     "reset_all_message": "Isso apaga todas as receitas, despesas, contas e itens recorrentes, e suas configurações de poupança. Sua conta e suas categorias permanecem.",
@@ -140,7 +139,8 @@
     "logout_note": "Sair neste dispositivo. Seus dados ficam na sua conta.",
     "reset_all_note": "Apague tudo o que você inseriu e comece de novo. Sua conta permanece.",
     "theme_color": "Cor",
-    "theme_glass": "Vidro"
+    "theme_glass": "Vidro",
+    "premium_shared": "Incluído no Premium de {{name}} enquanto vocês compartilham um orçamento."
   },
   "errors": {
     "server_error": "Erro do servidor. Tente novamente mais tarde."
@@ -222,7 +222,7 @@
     "request_feature": "Solicitar Recurso",
     "contact_information": "Informações de Contato",
     "business_hours": "Seg-Sex 9h - 18h EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "Precisa de Ajuda Imediata?",
     "emergency_description": "Para problemas urgentes ou de conta, entre em contato conosco imediatamente.",
     "contact_support_now": "Entrar em Contato com Suporte Agora"
@@ -304,7 +304,15 @@
     "permissions_required_description": "Habilite notificações para receber lembretes financeiros e atualizações",
     "permissions_required_message": "Por favor, habilite notificações nas configurações do seu dispositivo para receber lembretes financeiros.",
     "enable_notifications": "Habilitar Notificações",
-    "failed_to_schedule_notification": "Falha ao agendar notificação"
+    "failed_to_schedule_notification": "Falha ao agendar notificação",
+    "daily_checkin": "Resumo da manhã",
+    "daily_checkin_description": "Uma notificação por manhã com o que você pode gastar hoje",
+    "payday": "Dia de pagamento",
+    "payday_description": "Um lembrete no dia em que uma renda recorrente está prevista",
+    "checkin_time": "Horário",
+    "checkin_time_description": "Pelo relógio do seu telefone, onde você estiver",
+    "hide_amounts": "Ocultar valores",
+    "hide_amounts_description": "Não mostrar valores em dinheiro nas notificações da tela de bloqueio"
   },
   "privacy_security": {
     "title": "Privacidade e Segurança",
@@ -433,7 +441,7 @@
     "email_user": "Usuário Budget Geek",
     "share_error": "Não é possível compartilhar o app. Por favor, tente novamente mais tarde.",
     "sharing_unavailable": "Compartilhamento Não Disponível",
-    "sharing_unavailable_message": "Compartilhamento não está disponível neste dispositivo. Você pode copiar o link manualmente: https://vectorfi.ai/",
+    "sharing_unavailable_message": "Compartilhamento não está disponível neste dispositivo. Você pode copiar o link manualmente: https://budgetgeek.ai/",
     "share_title": "Budget Geek - Assuma o Controle das suas Finanças",
     "share_message": "Conheça o Budget Geek, o app simples para registrar despesas e manter o orçamento!",
     "share_download": "Baixe agora e comece sua jornada financeira",
@@ -472,11 +480,8 @@
     "no_expenses_hint": "Toque em + para adicionar a primeira.",
     "today": "Hoje",
     "yesterday": "Ontem",
-    "calories_about": "cerca de {{count}} cal",
-    "calories_day": "Cerca de {{count}} cal na comida que você registrou",
     "repeats_monthly": "Repete todo mês",
     "stop_repeating": "Parar de repetir",
-    "calories_label": "Calorias",
     "deleted": "Excluído",
     "delete_category_note": "As despesas dela serão movidas para Outros.",
     "delete_repeating_message": "Repete-se todos os meses. Os meses anteriores são mantidos.",
@@ -589,7 +594,7 @@
     "hint": "Escreva do jeito que você falaria, ou tire uma foto do recibo ou do que você comprou.",
     "scan_receipt": "Tirar foto",
     "choose_photo": "Escolher foto",
-    "reading": "Lendo…",
+    "reading": "Analisando…",
     "nothing_found": "Não encontrei nenhum valor. Tente de novo ou insira manualmente.",
     "failed": "Não foi possível ler agora. Verifique sua conexão ou insira manualmente.",
     "camera_denied": "Permita o acesso à câmera nos Ajustes para escanear um recibo.",
@@ -607,7 +612,9 @@
     "free_left": "Adições rápidas grátis restantes neste mês: {{count}}",
     "saved": "{{name}} {{amount}} salvo",
     "saved_left": "{{name}} {{amount}} · restam {{left}} hoje",
-    "saved_over": "{{name}} {{amount}} · hoje passou em {{over}}"
+    "saved_over": "{{name}} {{amount}} · hoje passou em {{over}}",
+    "kept_on_phone": "Salvo neste telefone. Será sincronizado quando você voltar a ficar online.",
+    "check_photo": "Confira com a sua foto"
   },
   "guest": {
     "continue_without": "Continuar sem conta",
@@ -656,7 +663,13 @@
     "empty_title": "Ainda não há nada para exportar",
     "empty_message": "Adicione primeiro uma receita ou despesa.",
     "failed_title": "Não foi possível exportar",
-    "failed_message": "Algo deu errado ao criar o arquivo. Tente novamente."
+    "failed_message": "Algo deu errado ao criar o arquivo. Tente novamente.",
+    "choose_year": "Qual ano?",
+    "all_years": "Todos os anos",
+    "by_source": "Receitas por origem",
+    "source": "Origem",
+    "sheet_categories": "Por mês",
+    "corrections": "Correções de saldo"
   },
   "share": {
     "title": "Compartilhar com parceiro(a)",
@@ -691,12 +704,30 @@
     "ended": "Seu parceiro(a) parou de compartilhar o orçamento, então você voltou ao seu.",
     "account_to_join": "Primeiro crie uma conta grátis.",
     "account_to_join_title": "Entrar no orçamento",
-    "premium_note": "Convidar faz parte do Premium. Seu parceiro(a) entra grátis."
+    "premium_note": "Convidar faz parte do Premium. Seu parceiro entra grátis e também tem Premium."
   },
   "widget": {
     "app_name": "Budget Geek",
     "caption": "Para gastar hoje",
     "open_app": "Abra o app para ver o valor de hoje",
     "add_income": "Adicione sua renda para começar"
+  },
+  "checkin": {
+    "title": "Bom dia ☀️",
+    "payday_title": "É dia de pagamento! 💰",
+    "heads_up_title": "Um pequeno aviso",
+    "today": "Você pode gastar até {{amount}} hoje.",
+    "today_carried": "Você pode gastar até {{amount}} hoje, incluindo {{carried}} acumulados.",
+    "estimate": "Estimativa: cerca de {{amount}} para gastar hoje, com base no que você registrou. Abra o Budget Geek para atualizar.",
+    "until_payday": "Você tem {{amount}} até seu próximo pagamento previsto em {{date}}.",
+    "nothing_today": "Não sobrou nada para gastar hoje. Confira seu orçamento antes da próxima compra.",
+    "over": "Você passou {{amount}} do orçamento este mês. Confira seu orçamento antes da próxima compra.",
+    "into_savings": "Este mês já usou {{amount}} das suas economias.",
+    "payday": "{{name}}: {{amount}} está previsto para hoje e já conta no seu orçamento. Se atrasar ou o valor for diferente, atualize no app.",
+    "payday_plain": "Um pagamento de {{amount}} está previsto para hoje e já conta no seu orçamento. Se atrasar ou o valor for diferente, atualize no app.",
+    "payday_today": "Com ele, você pode gastar até {{amount}} hoje.",
+    "private_today": "Seu valor para gastar hoje está pronto. Abra o Budget Geek para ver.",
+    "private_heads_up": "Sua margem de gastos está ficando apertada. Confira seu orçamento antes da próxima compra.",
+    "private_payday": "Há um pagamento previsto para hoje. Abra o Budget Geek para conferir."
   }
 }

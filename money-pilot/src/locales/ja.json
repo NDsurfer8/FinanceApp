@@ -128,7 +128,6 @@
     "no_currencies_found": "通貨が見つかりません",
     "currency_change_failed": "通貨の変更に失敗しました。もう一度お試しください。",
     "premium_active_description": "プレミアム：クイック追加・取引・収入源が無制限。",
-    "calories_title": "食べ物のカロリーを推定",
     "carry_over_title": "残りを貯金に回す",
     "reset_all": "すべてのデータをリセット",
     "reset_all_message": "すべての収入、支出、請求、繰り返し項目と貯金の設定が消去されます。アカウントとカテゴリは残ります。",
@@ -140,7 +139,8 @@
     "logout_note": "この端末からログアウトします。データはアカウントに残ります。",
     "reset_all_note": "入力した内容をすべて消去してやり直します。アカウントは残ります。",
     "theme_color": "カラー",
-    "theme_glass": "ガラス"
+    "theme_glass": "ガラス",
+    "premium_shared": "予算を共有している間は、{{name}} さんの Premium に含まれます。"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"
@@ -222,7 +222,7 @@
     "request_feature": "機能をリクエスト",
     "contact_information": "連絡先情報",
     "business_hours": "月-金 9:00-18:00 EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "緊急のサポートが必要ですか？",
     "emergency_description": "緊急の問題やアカウントの問題については、すぐにお問い合わせください。",
     "contact_support_now": "今すぐサポートに連絡"
@@ -304,7 +304,15 @@
     "permissions_required_description": "財務リマインダーとアップデートを受け取るために通知を有効にする",
     "permissions_required_message": "財務リマインダーを受け取るために、デバイス設定で通知を有効にしてください。",
     "enable_notifications": "通知を有効にする",
-    "failed_to_schedule_notification": "通知のスケジュールに失敗"
+    "failed_to_schedule_notification": "通知のスケジュールに失敗",
+    "daily_checkin": "朝のチェックイン",
+    "daily_checkin_description": "毎朝、今日使える金額を通知します",
+    "payday": "給料日",
+    "payday_description": "定期収入の予定日にお知らせします",
+    "checkin_time": "時刻",
+    "checkin_time_description": "どこにいても、スマートフォンの時計に合わせます",
+    "hide_amounts": "金額を隠す",
+    "hide_amounts_description": "ロック画面の通知に金額を表示しません"
   },
   "privacy_security": {
     "title": "プライバシーとセキュリティ",
@@ -433,7 +441,7 @@
     "email_user": "Budget Geekユーザー",
     "share_error": "アプリを共有できません。後でもう一度お試しください。",
     "sharing_unavailable": "共有が利用できません",
-    "sharing_unavailable_message": "このデバイスでは共有が利用できません。手動でリンクをコピーできます：https://vectorfi.ai/",
+    "sharing_unavailable_message": "このデバイスでは共有が利用できません。手動でリンクをコピーできます：https://budgetgeek.ai/",
     "share_title": "Budget Geek - あなたの金融をコントロール",
     "share_message": "Budget Geek を試してみて。支出を記録して予算を守るシンプルなアプリです！",
     "share_download": "今すぐダウンロードして金融の旅を始めましょう",
@@ -472,11 +480,8 @@
     "no_expenses_hint": "+ をタップして最初の支出を追加しましょう。",
     "today": "今日",
     "yesterday": "昨日",
-    "calories_about": "約 {{count}} kcal",
-    "calories_day": "記録した食べ物は約 {{count}} kcal",
     "repeats_monthly": "毎月繰り返す",
     "stop_repeating": "繰り返しを停止",
-    "calories_label": "カロリー",
     "deleted": "削除しました",
     "delete_category_note": "このカテゴリの支出は「その他」に移動します。",
     "delete_repeating_message": "毎月繰り返されます。過去の月はそのまま残ります。",
@@ -589,7 +594,7 @@
     "hint": "話すように入力するか、レシートや買ったものの写真を撮ってください。",
     "scan_receipt": "写真を撮る",
     "choose_photo": "写真を選ぶ",
-    "reading": "読み取り中…",
+    "reading": "分析中…",
     "nothing_found": "金額が見つかりませんでした。もう一度試すか、手動で入力してください。",
     "failed": "今は読み取れませんでした。接続を確認するか、手動で入力してください。",
     "camera_denied": "レシートをスキャンするには、設定でカメラへのアクセスを許可してください。",
@@ -607,7 +612,9 @@
     "free_left": "今月の無料クイック追加の残り：{{count}}",
     "saved": "{{name}} {{amount}} を保存しました",
     "saved_left": "{{name}} {{amount}} · 今日の残り {{left}}",
-    "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過"
+    "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
+    "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。",
+    "check_photo": "写真と照らして確認"
   },
   "guest": {
     "continue_without": "アカウントなしで続ける",
@@ -656,7 +663,13 @@
     "empty_title": "書き出すものがまだありません",
     "empty_message": "先に収入か支出を追加してください。",
     "failed_title": "書き出せませんでした",
-    "failed_message": "ファイルの作成中に問題が発生しました。もう一度お試しください。"
+    "failed_message": "ファイルの作成中に問題が発生しました。もう一度お試しください。",
+    "choose_year": "どの年ですか？",
+    "all_years": "すべての年",
+    "by_source": "収入（入金元別）",
+    "source": "入金元",
+    "sheet_categories": "月別",
+    "corrections": "残高の修正"
   },
   "share": {
     "title": "パートナーと共有",
@@ -691,12 +704,30 @@
     "ended": "パートナーが共有をやめたため、自分の予算に戻りました。",
     "account_to_join": "まず無料アカウントを作成してください。",
     "account_to_join_title": "予算に参加",
-    "premium_note": "招待はプレミアムの機能です。パートナーは無料で参加できます。"
+    "premium_note": "招待は Premium の機能です。パートナーは無料で参加でき、Premium も使えます。"
   },
   "widget": {
     "app_name": "Budget Geek",
     "caption": "今日使える金額",
     "open_app": "アプリを開いて今日の金額を確認",
     "add_income": "収入を追加して始めましょう"
+  },
+  "checkin": {
+    "title": "おはようございます ☀️",
+    "payday_title": "給料日です！💰",
+    "heads_up_title": "ちょっとお知らせ",
+    "today": "今日は最大 {{amount}} 使えます。",
+    "today_carried": "今日は最大 {{amount}} 使えます（繰り越し {{carried}} を含む）。",
+    "estimate": "目安：入力済みの内容から、今日使えるのは約 {{amount}} です。Budget Geek を開いて更新してください。",
+    "until_payday": "次の給料予定日 {{date}} まで {{amount}} あります。",
+    "nothing_today": "今日使えるお金は残っていません。次の買い物の前に予算を確認してください。",
+    "over": "今月は {{amount}} オーバーしています。次の買い物の前に予算を確認してください。",
+    "into_savings": "今月は貯蓄から {{amount}} 使っています。",
+    "payday": "{{name}}：{{amount}} が今日の予定で、予算に計上されました。遅れている場合や金額が違う場合は、アプリで修正してください。",
+    "payday_plain": "{{amount}} の収入が今日の予定で、予算に計上されました。遅れている場合や金額が違う場合は、アプリで修正してください。",
+    "payday_today": "これを含め、今日は最大 {{amount}} 使えます。",
+    "private_today": "今日使える金額の準備ができました。Budget Geek を開いて確認してください。",
+    "private_heads_up": "使えるお金の余裕が少なくなっています。次の買い物の前に予算を確認してください。",
+    "private_payday": "今日は収入の予定日です。Budget Geek を開いて確認してください。"
   }
 }

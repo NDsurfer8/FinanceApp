@@ -81,7 +81,7 @@ export const PrivacyPolicyContent: React.FC = () => {
     <View style={styles.section}>
       <Text style={styles.paragraph}>
         This privacy policy applies to the Budget Geek app (hereby referred to
-        as "Application") for mobile devices that was created by VectorFi
+        as "Application") for mobile devices that was created by Budget Geek
         (hereby referred to as "Service Provider") as a Freemium service.
         This service is intended for use "AS IS".
       </Text>
@@ -130,7 +130,7 @@ export const PrivacyPolicyContent: React.FC = () => {
         For a better experience, while using the Application, the Service
         Provider may require you to provide us with certain personally
         identifiable information, including but not limited to
-        support@vectorfi.ai. The information that the Service Provider
+        support@budgetgeek.ai. The information that the Service Provider
         request will be retained by them and used as described in this
         privacy policy.
       </Text>
@@ -281,7 +281,7 @@ export const PrivacyPolicyContent: React.FC = () => {
       <Text style={styles.paragraph}>
         If you'd like them to delete User Provided Data that you have
         provided via the Application, please contact them at
-        support@vectorfi.ai and they will respond in a reasonable time.
+        support@budgetgeek.ai and they will respond in a reasonable time.
       </Text>
     </View>
 
@@ -299,7 +299,7 @@ export const PrivacyPolicyContent: React.FC = () => {
         personal information, the Service Provider will immediately delete
         this from their servers. If you are a parent or guardian and you are
         aware that your child has provided us with personal information,
-        please contact the Service Provider (support@vectorfi.ai) so that
+        please contact the Service Provider (support@budgetgeek.ai) so that
         they will be able to take the necessary actions.
       </Text>
     </View>
@@ -342,7 +342,7 @@ export const PrivacyPolicyContent: React.FC = () => {
       <Text style={styles.contactText}>
         If you have any questions regarding privacy while using the
         Application, or have questions about the practices, please contact
-        the Service Provider via email at support@vectorfi.ai
+        the Service Provider via email at support@budgetgeek.ai
       </Text>
     </View>
 
@@ -363,7 +363,7 @@ export const TermsOfServiceContent: React.FC = () => {
       <Text style={styles.paragraph}>
         These terms and conditions apply to the Budget Geek app (hereby
         referred to as "Application") for mobile devices that was created by
-        VectorFi (hereby referred to as "Service Provider") as a Freemium
+        Budget Geek (hereby referred to as "Service Provider") as a Freemium
         service.
       </Text>
       <Text style={styles.paragraph}>
@@ -685,7 +685,7 @@ export const TermsOfServiceContent: React.FC = () => {
       <Text style={styles.contactText}>
         If you have any questions or suggestions about the Terms and
         Conditions, please do not hesitate to contact the Service Provider
-        at support@vectorfi.ai.
+        at support@budgetgeek.ai.
       </Text>
     </View>
 

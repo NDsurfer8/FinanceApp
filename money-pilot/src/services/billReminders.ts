@@ -1,3 +1,4 @@
+import { amountsHidden } from "./checkInSchedule";
 import { notificationService } from "./notifications";
 import { getUserTransactions, getUserRecurringTransactions } from "./userData";
 import * as Notifications from "expo-notifications";
@@ -136,6 +137,10 @@ export class BillReminderService {
       // The time in the id keeps a fresh schedule from being mistaken for
       // a repeat of the one it replaces.
       const stamp = Date.now();
+      // Left out when amounts are hidden from notifications.
+      const amountText = (await amountsHidden())
+        ? ""
+        : ` Amount: $${amount.toFixed(2)}`;
       const plan = [
         {
           id: `bill-reminder-${billName}-${dueDate.getTime()}-${stamp}`,
@@ -144,14 +149,14 @@ export class BillReminderService {
           title: "📅 Bill Due Soon",
           body: `${billName} is due in ${reminderDays} day${
             reminderDays > 1 ? "s" : ""
-          }. Amount: $${amount.toFixed(2)}`,
+          }.${amountText}`,
         },
         {
           id: `bill-due-today-${billName}-${dueDate.getTime()}-${stamp}`,
           type: "bill-due-today",
           when: at(0),
           title: "🚨 Bill Due Today",
-          body: `${billName} is due today! Amount: $${amount.toFixed(2)}`,
+          body: `${billName} is due today!${amountText}`,
         },
       ];
       for (const reminder of plan) {

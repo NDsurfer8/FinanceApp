@@ -128,7 +128,6 @@
     "no_currencies_found": "لم يتم العثور على عملات",
     "currency_change_failed": "فشل في تغيير العملة. يرجى المحاولة مرة أخرى.",
     "premium_active_description": "بريميوم: إضافات سريعة ومعاملات ومصادر دخل غير محدودة.",
-    "calories_title": "تقدير سعرات الطعام",
     "carry_over_title": "إضافة المتبقي إلى المدخرات",
     "reset_all": "إعادة ضبط كل البيانات",
     "reset_all_message": "سيؤدي هذا إلى حذف كل الدخل والمصروفات والفواتير والعناصر المتكررة وإعدادات الادخار. يبقى حسابك وفئاتك.",
@@ -140,7 +139,8 @@
     "logout_note": "تسجيل الخروج من هذا الجهاز. تبقى بياناتك في حسابك.",
     "reset_all_note": "احذف كل ما أدخلته وابدأ من جديد. يبقى حسابك.",
     "theme_color": "اللون",
-    "theme_glass": "زجاج"
+    "theme_glass": "زجاج",
+    "premium_shared": "مشمول ضمن Premium الخاص بـ {{name}} ما دمتما تتشاركان الميزانية."
   },
   "errors": {
     "server_error": "خطأ في الخادم. يرجى المحاولة لاحقاً."
@@ -222,7 +222,7 @@
     "request_feature": "طلب ميزة",
     "contact_information": "معلومات الاتصال",
     "business_hours": "الاثنين-الجمعة 9 صباحاً - 6 مساءً EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "تحتاج مساعدة فورية؟",
     "emergency_description": "للحصول على مشاكل عاجلة أو مشاكل في الحساب، اتصل بنا فوراً.",
     "contact_support_now": "اتصل بالدعم الآن"
@@ -304,7 +304,15 @@
     "permissions_required_description": "فعّل الإشعارات للحصول على تذكيرات مالية وتحديثات",
     "permissions_required_message": "يرجى تفعيل الإشعارات في إعدادات جهازك لتلقي التذكيرات المالية.",
     "enable_notifications": "تفعيل الإشعارات",
-    "failed_to_schedule_notification": "فشل في جدولة الإشعار"
+    "failed_to_schedule_notification": "فشل في جدولة الإشعار",
+    "daily_checkin": "تذكير الصباح",
+    "daily_checkin_description": "إشعار واحد كل صباح بما يمكنك إنفاقه اليوم",
+    "payday": "يوم الراتب",
+    "payday_description": "تذكير في اليوم المقرر فيه دخل متكرر",
+    "checkin_time": "الوقت",
+    "checkin_time_description": "حسب ساعة هاتفك أينما كنت",
+    "hide_amounts": "إخفاء المبالغ",
+    "hide_amounts_description": "عدم إظهار المبالغ المالية في إشعارات شاشة القفل"
   },
   "privacy_security": {
     "title": "الخصوصية والأمان",
@@ -433,7 +441,7 @@
     "email_user": "مستخدم Budget Geek",
     "share_error": "لا يمكن مشاركة التطبيق. يرجى المحاولة مرة أخرى لاحقاً.",
     "sharing_unavailable": "المشاركة غير متاحة",
-    "sharing_unavailable_message": "المشاركة غير متاحة على هذا الجهاز. يمكنك نسخ الرابط يدوياً: https://vectorfi.ai/",
+    "sharing_unavailable_message": "المشاركة غير متاحة على هذا الجهاز. يمكنك نسخ الرابط يدوياً: https://budgetgeek.ai/",
     "share_title": "Budget Geek - تحكم في أموالك",
     "share_message": "جرّب Budget Geek - التطبيق البسيط لتسجيل المصروفات والبقاء ضمن الميزانية!",
     "share_download": "حمّل الآن وابدأ رحلتك المالية",
@@ -472,11 +480,8 @@
     "no_expenses_hint": "اضغط + لإضافة أول مصروف.",
     "today": "اليوم",
     "yesterday": "أمس",
-    "calories_about": "نحو {{count}} سعرة",
-    "calories_day": "نحو {{count}} سعرة من الطعام الذي سجّلته",
     "repeats_monthly": "يتكرر كل شهر",
     "stop_repeating": "إيقاف التكرار",
-    "calories_label": "السعرات",
     "deleted": "تم الحذف",
     "delete_category_note": "ستُنقل مصروفاتها إلى «أخرى».",
     "delete_repeating_message": "يتكرر هذا كل شهر. تبقى الأشهر السابقة كما هي.",
@@ -589,7 +594,7 @@
     "hint": "اكتبها كما تقولها، أو التقط صورة لإيصال أو لما اشتريته.",
     "scan_receipt": "التقاط صورة",
     "choose_photo": "اختيار صورة",
-    "reading": "جارٍ القراءة…",
+    "reading": "جارٍ التحليل…",
     "nothing_found": "لم أجد مبلغًا في ذلك. حاول مجددًا أو أدخله يدويًا.",
     "failed": "تعذّرت القراءة الآن. تحقق من اتصالك أو أدخله يدويًا.",
     "camera_denied": "اسمح بالوصول إلى الكاميرا من الإعدادات لمسح إيصال.",
@@ -607,7 +612,9 @@
     "free_left": "الإضافات السريعة المجانية المتبقية هذا الشهر: {{count}}",
     "saved": "تم حفظ {{name}} {{amount}}",
     "saved_left": "{{name}} {{amount}} · المتبقي اليوم {{left}}",
-    "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}"
+    "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}",
+    "kept_on_phone": "تم الحفظ على هذا الهاتف. ستتم المزامنة عند عودة الاتصال.",
+    "check_photo": "تحقق من ذلك مقارنةً بصورتك"
   },
   "guest": {
     "continue_without": "المتابعة بدون حساب",
@@ -656,7 +663,13 @@
     "empty_title": "لا يوجد ما يمكن تصديره بعد",
     "empty_message": "أضف دخلًا أو مصروفًا أولًا.",
     "failed_title": "تعذّر التصدير",
-    "failed_message": "حدث خطأ أثناء إنشاء الملف. حاول مرة أخرى."
+    "failed_message": "حدث خطأ أثناء إنشاء الملف. حاول مرة أخرى.",
+    "choose_year": "أي سنة؟",
+    "all_years": "كل السنوات",
+    "by_source": "الدخل حسب المصدر",
+    "source": "المصدر",
+    "sheet_categories": "حسب الشهر",
+    "corrections": "تصحيحات الرصيد"
   },
   "share": {
     "title": "المشاركة مع شريكك",
@@ -691,12 +704,30 @@
     "ended": "أوقف شريكك مشاركة ميزانيته، لذا عدت إلى ميزانيتك.",
     "account_to_join": "أنشئ حسابًا مجانيًا أولًا.",
     "account_to_join_title": "انضم إلى الميزانية",
-    "premium_note": "الدعوة جزء من النسخة المميزة. شريكك ينضم مجانًا."
+    "premium_note": "الدعوة جزء من Premium. ينضم شريكك مجانًا ويحصل على Premium أيضًا."
   },
   "widget": {
     "app_name": "Budget Geek",
     "caption": "المتاح للإنفاق اليوم",
     "open_app": "افتح التطبيق لرؤية مبلغ اليوم",
     "add_income": "أضف دخلك للبدء"
+  },
+  "checkin": {
+    "title": "صباح الخير ☀️",
+    "payday_title": "إنه يوم الراتب! 💰",
+    "heads_up_title": "تنبيه بسيط",
+    "today": "يمكنك إنفاق ما يصل إلى {{amount}} اليوم.",
+    "today_carried": "يمكنك إنفاق ما يصل إلى {{amount}} اليوم، منها {{carried}} مُرحّلة.",
+    "estimate": "تقدير: نحو {{amount}} للإنفاق اليوم بناءً على ما أدخلته. افتح Budget Geek للتحديث.",
+    "until_payday": "لديك {{amount}} حتى راتبك المقرر التالي في {{date}}.",
+    "nothing_today": "لم يتبقَّ شيء للإنفاق اليوم. راجع ميزانيتك قبل عملية الشراء التالية.",
+    "over": "تجاوزت الميزانية هذا الشهر بمقدار {{amount}}. راجع ميزانيتك قبل عملية الشراء التالية.",
+    "into_savings": "هذا الشهر سحب {{amount}} من مدخراتك.",
+    "payday": "{{name}}: {{amount}} مقرر اليوم وأصبح محتسبًا في ميزانيتك. إذا تأخر أو اختلف المبلغ، عدّله في التطبيق.",
+    "payday_plain": "دخل بمبلغ {{amount}} مقرر اليوم وأصبح محتسبًا في ميزانيتك. إذا تأخر أو اختلف المبلغ، عدّله في التطبيق.",
+    "payday_today": "معه يمكنك إنفاق ما يصل إلى {{amount}} اليوم.",
+    "private_today": "مبلغ إنفاقك لليوم جاهز. افتح Budget Geek لرؤيته.",
+    "private_heads_up": "هامش إنفاقك يضيق. راجع ميزانيتك قبل عملية الشراء التالية.",
+    "private_payday": "هناك راتب مقرر اليوم. افتح Budget Geek للتحقق منه."
   }
 }

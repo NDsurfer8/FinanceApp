@@ -128,7 +128,6 @@
     "no_currencies_found": "未找到货币",
     "currency_change_failed": "货币更改失败。请重试。",
     "premium_active_description": "高级版：无限快速添加、交易和收入来源。",
-    "calories_title": "估算食物热量",
     "carry_over_title": "将结余存入储蓄",
     "reset_all": "重置所有数据",
     "reset_all_message": "这将删除所有收入、支出、账单和重复项目，以及你的储蓄设置。你的账户和分类会保留。",
@@ -140,7 +139,8 @@
     "logout_note": "在此设备上退出登录。数据仍保留在你的账户中。",
     "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。",
     "theme_color": "颜色",
-    "theme_glass": "玻璃"
+    "theme_glass": "玻璃",
+    "premium_shared": "共享预算期间，包含在 {{name}} 的 Premium 中。"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"
@@ -222,7 +222,7 @@
     "request_feature": "请求功能",
     "contact_information": "联系信息",
     "business_hours": "周一至周五 上午9点-下午6点 EST",
-    "website": "www.vectorfi.ai",
+    "website": "www.budgetgeek.ai",
     "emergency_title": "需要紧急帮助？",
     "emergency_description": "如有紧急问题或账户问题，请立即联系我们。",
     "contact_support_now": "立即联系支持"
@@ -304,7 +304,15 @@
     "permissions_required_description": "启用通知以接收财务提醒和更新",
     "permissions_required_message": "请在设备设置中启用通知以接收财务提醒。",
     "enable_notifications": "启用通知",
-    "failed_to_schedule_notification": "安排通知失败"
+    "failed_to_schedule_notification": "安排通知失败",
+    "daily_checkin": "早间提醒",
+    "daily_checkin_description": "每天早上一条通知，告诉你今天可以花多少",
+    "payday": "发薪日",
+    "payday_description": "在定期收入预定到账的当天提醒你",
+    "checkin_time": "时间",
+    "checkin_time_description": "以手机上的时间为准，无论你在哪里",
+    "hide_amounts": "隐藏金额",
+    "hide_amounts_description": "锁屏通知中不显示金额"
   },
   "privacy_security": {
     "title": "隐私和安全",
@@ -433,7 +441,7 @@
     "email_user": "Budget Geek用户",
     "share_error": "无法分享应用。请稍后重试。",
     "sharing_unavailable": "分享不可用",
-    "sharing_unavailable_message": "此设备上分享不可用。您可以手动复制链接：https://vectorfi.ai/",
+    "sharing_unavailable_message": "此设备上分享不可用。您可以手动复制链接：https://budgetgeek.ai/",
     "share_title": "Budget Geek - 掌控您的财务",
     "share_message": "试试 Budget Geek——记录支出、控制预算的简单应用！",
     "share_download": "立即下载，开始您的财务之旅",
@@ -472,11 +480,8 @@
     "no_expenses_hint": "点按 + 添加第一笔。",
     "today": "今天",
     "yesterday": "昨天",
-    "calories_about": "约 {{count}} 千卡",
-    "calories_day": "记录的食物约 {{count}} 千卡",
     "repeats_monthly": "每月重复",
     "stop_repeating": "停止重复",
-    "calories_label": "热量",
     "deleted": "已删除",
     "delete_category_note": "其中的支出将移至“其他”。",
     "delete_repeating_message": "此项每月重复。之前的月份会保留。",
@@ -589,7 +594,7 @@
     "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
     "scan_receipt": "拍照",
     "choose_photo": "选择照片",
-    "reading": "正在识别…",
+    "reading": "正在分析…",
     "nothing_found": "没有找到金额。请重试或手动输入。",
     "failed": "暂时无法识别。请检查网络连接或手动输入。",
     "camera_denied": "请在“设置”中允许使用相机以扫描小票。",
@@ -607,7 +612,9 @@
     "free_left": "本月剩余免费快速添加次数：{{count}}",
     "saved": "已保存 {{name}} {{amount}}",
     "saved_left": "{{name}} {{amount}} · 今天还剩 {{left}}",
-    "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}"
+    "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
+    "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
+    "check_photo": "请对照照片核对"
   },
   "guest": {
     "continue_without": "不注册，直接使用",
@@ -656,7 +663,13 @@
     "empty_title": "暂无可导出的内容",
     "empty_message": "请先添加收入或支出。",
     "failed_title": "无法导出",
-    "failed_message": "生成文件时出错，请重试。"
+    "failed_message": "生成文件时出错，请重试。",
+    "choose_year": "导出哪一年？",
+    "all_years": "所有年份",
+    "by_source": "按来源统计收入",
+    "source": "来源",
+    "sheet_categories": "按月",
+    "corrections": "余额修正"
   },
   "share": {
     "title": "与伴侣共享",
@@ -691,12 +704,30 @@
     "ended": "你的伴侣已停止共享预算，你已回到自己的预算。",
     "account_to_join": "请先创建免费账户。",
     "account_to_join_title": "加入预算",
-    "premium_note": "邀请属于高级版功能，你的伴侣可免费加入。"
+    "premium_note": "邀请属于 Premium 功能。伴侣可免费加入，并同样享有 Premium。"
   },
   "widget": {
     "app_name": "Budget Geek",
     "caption": "今日可花",
     "open_app": "打开应用查看今天的金额",
     "add_income": "添加收入即可开始"
+  },
+  "checkin": {
+    "title": "早上好 ☀️",
+    "payday_title": "发薪日到了！💰",
+    "heads_up_title": "温馨提示",
+    "today": "今天最多可以花 {{amount}}。",
+    "today_carried": "今天最多可以花 {{amount}}，其中 {{carried}} 为结转。",
+    "estimate": "估算：根据你已记录的内容，今天大约可花 {{amount}}。打开 Budget Geek 更新。",
+    "until_payday": "到下次预定发薪日 {{date}} 之前，你有 {{amount}}。",
+    "nothing_today": "今天已没有可花的钱。下次消费前请查看预算。",
+    "over": "本月已超支 {{amount}}。下次消费前请查看预算。",
+    "into_savings": "本月已动用储蓄 {{amount}}。",
+    "payday": "{{name}}：{{amount}} 预定今天到账，现已计入预算。如果延迟或金额不同，请在应用中修改。",
+    "payday_plain": "一笔 {{amount}} 的收入预定今天到账，现已计入预算。如果延迟或金额不同，请在应用中修改。",
+    "payday_today": "计入后，今天最多可以花 {{amount}}。",
+    "private_today": "今天的可花金额已准备好。打开 Budget Geek 查看。",
+    "private_heads_up": "你的可花余地越来越紧。下次消费前请查看预算。",
+    "private_payday": "今天有一笔预定收入。打开 Budget Geek 查看。"
   }
 }
