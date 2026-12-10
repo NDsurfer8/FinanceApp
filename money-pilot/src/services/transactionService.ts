@@ -7,6 +7,7 @@ import {
   remove as sendRemove,
 } from "firebase/database";
 import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
+import { isPendingId, outboxIdOf, removePending } from "./outbox";
 import { budgetUid } from "./sharedBudget";
 import { db } from "./firebase";
 import { Transaction, RecurringTransaction } from "./userData";
@@ -92,6 +93,10 @@ export const deleteTransaction = async (
   transactionId: string
 ): Promise<void> => {
   if (SAMPLE_BUDGET) return sample.removeTransaction(userId, transactionId);
+  if (isPendingId(transactionId)) {
+    await removePending(userId, outboxIdOf(transactionId));
+    return;
+  }
   try {
     // First, find which month the transaction is in
     const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);

@@ -607,7 +607,8 @@
     "free_left": "本月剩余免费快速添加次数：{{count}}",
     "saved": "已保存 {{name}} {{amount}}",
     "saved_left": "{{name}} {{amount}} · 今天还剩 {{left}}",
-    "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}"
+    "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
+    "kept_on_phone": "已保存在此手机上，恢复联网后会同步。"
   },
   "guest": {
     "continue_without": "不注册，直接使用",

@@ -607,7 +607,8 @@
     "free_left": "الإضافات السريعة المجانية المتبقية هذا الشهر: {{count}}",
     "saved": "تم حفظ {{name}} {{amount}}",
     "saved_left": "{{name}} {{amount}} · المتبقي اليوم {{left}}",
-    "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}"
+    "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}",
+    "kept_on_phone": "تم الحفظ على هذا الهاتف. ستتم المزامنة عند عودة الاتصال."
   },
   "guest": {
     "continue_without": "المتابعة بدون حساب",

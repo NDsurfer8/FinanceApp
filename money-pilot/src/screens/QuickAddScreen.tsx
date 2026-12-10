@@ -41,6 +41,8 @@ import {
   recordQuickAddUse,
   toIsoDate,
 } from "../services/aiEntry";
+import { quickParse } from "../services/quickParse";
+import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel } from "../utils/categories";
 import {
   entriesOfMonth,
@@ -177,6 +179,35 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
   const read = async (input: { text?: string; imageBase64?: string }) => {
     if (!user?.uid) return;
+
+    // Something simple that has been entered before ("coffee 4.50") is
+    // read on the phone and saved at once: no waiting for the server, and
+    // no use of the free monthly allowance.
+    const instant =
+      input.text && !input.imageBase64
+        ? quickParse(input.text, {
+            history: getTransactions(),
+            today: defaultDate(),
+            ignoreWords: ["credit", "debit", t("home.credit"), t("home.debit")],
+          })
+        : null;
+    if (instant) {
+      setProblem(null);
+      const said = paymentFromWords(input.text);
+      if (said) choosePaidWith(said);
+      const list = instant.map((item) => ({
+        ...item,
+        amountText: String(item.amount),
+      }));
+      setItems(list);
+      if (list.length === 1) {
+        await save(list, said ?? paidWith);
+        return;
+      }
+      tapFeedback();
+      setPhase("review");
+      return;
+    }
 
     if (!hasPremiumAccess()) {
       const used = await getQuickAddUsage(user.uid);
@@ -319,7 +350,10 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   const { goal } = useSavingsGoal();
 
   // After one entry is saved: what it was, what it did to today, and Undo.
-  const tellSaved = (entry: any, pay: "debit" | "credit") => {
+  const tellSaved = (
+    entry: any,
+    pay: "debit" | "credit"
+  ) => {
     const uid = user?.uid;
     if (!uid) return;
     const now = new Date();
@@ -361,10 +395,20 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       actionLabel: t("common.undo"),
       onAction: async () => {
         try {
-          updateTransactionsOptimistically((current) =>
-            current.filter((item) => item.id !== entry.id)
+          // Deleting works whether it has been sent yet or not: one still
+          // in the outbox is dropped there (and anything already on its way
+          // is removed when it lands).
+          const shown = getTransactions().find(
+            (item) =>
+              item.createdAt === entry.createdAt &&
+              item.description === entry.description &&
+              item.amount === entry.amount
           );
-          await removeTransaction(uid, entry.id);
+          const id = shown?.id ?? entry.id;
+          updateTransactionsOptimistically((current) =>
+            current.filter((item) => item.id !== id)
+          );
+          await removeTransaction(uid, id);
           await refreshTransactions();
         } catch (error) {
           console.error("Error undoing quick add:", error);
@@ -473,6 +517,59 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
             ...(item.type === "expense" ? { paymentType: pay } : {}),
             ...(item.calories ? { calories: item.calories } : {}),
           };
+          // One entry on its own is shown as saved straight away: the
+          // screen closes and the number on the Budget card moves while
+          // the write happens behind it. If the write fails it is taken
+          // back out and said so.
+          if (entries.length === 1) {
+            const uid = user.uid;
+            // Kept on the phone first, so closing the app or losing signal
+            // now cannot lose it: see services/outbox.
+            const { outboxId, stored } = queuePending(uid, transaction);
+            const tempId = tempIdOf(outboxId);
+            updateTransactionsOptimistically((current) => [
+              ...current,
+              { ...transaction, id: tempId },
+            ]);
+            const saved = sendPending(
+              uid,
+              { outboxId, tx: transaction },
+              { save: saveTransaction, remove: removeTransaction },
+              stored
+            );
+            saved
+              .then((id) => {
+                updateTransactionsOptimistically((current) =>
+                  id
+                    ? current.map((entry) =>
+                        entry.id === tempId ? { ...entry, id } : entry
+                      )
+                    : current.filter((entry) => entry.id !== tempId)
+                );
+                if (!id) return;
+                AsyncStorage.getItem("notification_bill-reminders")
+                  .then((enabled) =>
+                    enabled === "true"
+                      ? billReminderService.scheduleAllBillReminders(uid)
+                      : undefined
+                  )
+                  .catch(() => {});
+              })
+              .catch((error) => {
+                // Not lost: it stays in the list and in the outbox, and is
+                // sent again when the app is next opened or returned to.
+                console.error("Quick add not sent yet:", error);
+                showToast({ message: t("quick.kept_on_phone") });
+              });
+            successFeedback();
+            navigation.goBack();
+            if (bill) {
+              showToast({ message: t("home.marked_paid", { name: bill.name }) });
+            } else {
+              tellSaved({ ...transaction, id: tempId }, pay);
+            }
+            return;
+          }
           const id = await saveTransaction(transaction);
           added.push({ ...transaction, id });
           // Counted straight away, on top of whatever else has changed.
@@ -571,6 +668,14 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
               placeholderTextColor={colors.textTertiary}
               multiline
               maxLength={500}
+              // Ready to type the moment the sheet opens (unless it was
+              // opened for the camera), and Return sends it.
+              autoFocus={route.params?.start !== "camera"}
+              returnKeyType="send"
+              submitBehavior="submit"
+              onSubmitEditing={() => {
+                if (text.trim()) read({ text: text.trim() });
+              }}
               style={styles.composerInput}
             />
             <View style={styles.composerBar}>

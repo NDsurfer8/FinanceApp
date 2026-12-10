@@ -607,7 +607,8 @@
     "free_left": "इस महीने शेष मुफ़्त क्विक ऐड: {{count}}",
     "saved": "{{name}} {{amount}} सहेजा गया",
     "saved_left": "{{name}} {{amount}} · आज {{left}} बचे",
-    "saved_over": "{{name}} {{amount}} · आज {{over}} ज़्यादा"
+    "saved_over": "{{name}} {{amount}} · आज {{over}} ज़्यादा",
+    "kept_on_phone": "इस फ़ोन पर सहेजा गया। ऑनलाइन होने पर सिंक हो जाएगा।"
   },
   "guest": {
     "continue_without": "बिना खाते के जारी रखें",

@@ -607,7 +607,8 @@
     "free_left": "今月の無料クイック追加の残り：{{count}}",
     "saved": "{{name}} {{amount}} を保存しました",
     "saved_left": "{{name}} {{amount}} · 今日の残り {{left}}",
-    "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過"
+    "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
+    "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。"
   },
   "guest": {
     "continue_without": "アカウントなしで続ける",

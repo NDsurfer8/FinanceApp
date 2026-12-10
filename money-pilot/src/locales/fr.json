@@ -607,7 +607,8 @@
     "free_left": "Ajouts rapides gratuits restants ce mois-ci : {{count}}",
     "saved": "{{name}} {{amount}} enregistré",
     "saved_left": "{{name}} {{amount}} · reste {{left}} aujourd’hui",
-    "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui"
+    "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui",
+    "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion."
   },
   "guest": {
     "continue_without": "Continuer sans compte",

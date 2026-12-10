@@ -607,7 +607,8 @@
     "free_left": "Free quick adds left this month: {{count}}",
     "saved": "{{name}} {{amount}} saved",
     "saved_left": "{{name}} {{amount}} · {{left}} left today",
-    "saved_over": "{{name}} {{amount}} · over today by {{over}}"
+    "saved_over": "{{name}} {{amount}} · over today by {{over}}",
+    "kept_on_phone": "Saved on this phone. It will sync when you're back online."
   },
   "guest": {
     "continue_without": "Continue without an account",

@@ -7,6 +7,12 @@ import {
   remove as sendRemove,
 } from "firebase/database";
 import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
+import {
+  isPendingId,
+  outboxIdOf,
+  removePending,
+  replacePending,
+} from "./outbox";
 import { budgetUid } from "./sharedBudget";
 import { db, auth } from "./firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -308,6 +314,11 @@ export const removeTransaction = async (
   transactionId: string
 ): Promise<void> => {
   if (SAMPLE_BUDGET) return sample.removeTransaction(userId, transactionId);
+  // Still waiting to be sent: dropping it from the outbox is the delete.
+  if (isPendingId(transactionId)) {
+    await removePending(userId, outboxIdOf(transactionId));
+    return;
+  }
   try {
     // First, find which month the transaction is in
     const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
@@ -361,6 +372,12 @@ export const updateTransaction = async (
   transaction: Transaction
 ): Promise<void> => {
   if (SAMPLE_BUDGET) return sample.updateTransaction(transaction);
+  // Still waiting to be sent: the waiting copy is changed, and is sent so.
+  if (isPendingId(transaction.id)) {
+    const { id, ...fields } = transaction;
+    await replacePending(transaction.userId, outboxIdOf(String(id)), fields);
+    return;
+  }
   try {
     const { encryptTransaction } = await import("./encryption");
     const encryptedTransaction = await encryptTransaction(transaction);

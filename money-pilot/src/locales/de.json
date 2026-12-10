@@ -607,7 +607,8 @@
     "free_left": "Kostenlose Schnelleinträge in diesem Monat übrig: {{count}}",
     "saved": "{{name}} {{amount}} gespeichert",
     "saved_left": "{{name}} {{amount}} · heute noch {{left}}",
-    "saved_over": "{{name}} {{amount}} · heute {{over}} drüber"
+    "saved_over": "{{name}} {{amount}} · heute {{over}} drüber",
+    "kept_on_phone": "Auf diesem Telefon gespeichert. Wird synchronisiert, sobald du wieder online bist."
   },
   "guest": {
     "continue_without": "Ohne Konto fortfahren",
