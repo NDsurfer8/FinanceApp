@@ -1,7 +1,22 @@
-import { ref, set, get, push, update, remove } from "firebase/database";
+import {
+  ref,
+  get,
+  set as sendSet,
+  push as sendPush,
+  update as sendUpdate,
+  remove as sendRemove,
+} from "firebase/database";
+import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
 import { budgetUid } from "./sharedBudget";
 import { db } from "./firebase";
 import { Transaction, RecurringTransaction } from "./userData";
+
+// See src/dev/sampleBudget.ts: plain Firebase functions unless the
+// development sample budget is on.
+const set = guardedWrite("set", sendSet);
+const push = guardedWrite("push", sendPush);
+const update = guardedWrite("update", sendUpdate);
+const remove = guardedWrite("remove", sendRemove);
 
 // ===== REGULAR TRANSACTIONS CRUD =====
 
@@ -76,6 +91,7 @@ export const deleteTransaction = async (
   userId: string,
   transactionId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.removeTransaction(userId, transactionId);
   try {
     // First, find which month the transaction is in
     const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
@@ -308,6 +324,7 @@ export const deleteRecurringTransaction = async (
   recurringTransactionId: string,
   userId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.deleteRecurring(userId, recurringTransactionId);
   try {
     console.log(
       `Attempting to delete recurring transaction: ${recurringTransactionId} for user: ${userId}`

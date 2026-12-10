@@ -576,7 +576,10 @@
     "balance": "Balance",
     "catch_up_balance_question": "What's your balance right now?",
     "catch_up_balance_note": "Type what your bank shows. Bills still to come out are taken off for you. Saving adds one correction, so everything is right from now.",
-    "correction_balance": "You set your balance to {{amount}}"
+    "correction_balance": "You set your balance to {{amount}}",
+    "each_day": "Each day",
+    "rolled_over": "Carried over from previous days",
+    "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days"
   },
   "quick": {
     "title": "Quick add",

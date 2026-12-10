@@ -576,7 +576,10 @@
     "balance": "शेष राशि",
     "catch_up_balance_question": "अभी आपका बैलेंस कितना है?",
     "catch_up_balance_note": "जो आपका बैंक दिखाता है वही लिखें। अभी चुकाए जाने वाले बिल अपने आप घटा दिए जाते हैं। सेव करने पर एक सुधार जुड़ता है, ताकि अब से सब सही रहे।",
-    "correction_balance": "आपने बैलेंस {{amount}} तय किया"
+    "correction_balance": "आपने बैलेंस {{amount}} तय किया",
+    "each_day": "हर दिन",
+    "rolled_over": "पिछले दिनों से बचा",
+    "rolled_note": "आज {{perDay}} में से {{spent}} खर्च · {{rolled}} पिछला बचा"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

@@ -404,7 +404,8 @@ export class NotificationService {
         reminderType,
         remainingBudget,
         daysLeft,
-        totalIncome
+        totalIncome,
+        budgetStatus.todayAmount
       );
 
       // Send the actual notification with current values

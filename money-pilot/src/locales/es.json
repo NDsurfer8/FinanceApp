@@ -576,7 +576,10 @@
     "balance": "Saldo",
     "catch_up_balance_question": "¿Cuál es tu saldo ahora mismo?",
     "catch_up_balance_note": "Escribe lo que muestra tu banco. Las facturas pendientes se descuentan por ti. Al guardar se añade una corrección, para que todo sea correcto desde ahora.",
-    "correction_balance": "Fijaste tu saldo en {{amount}}"
+    "correction_balance": "Fijaste tu saldo en {{amount}}",
+    "each_day": "Cada día",
+    "rolled_over": "Sobrante de días anteriores",
+    "rolled_note": "{{spent}} de {{perDay}} gastado hoy · {{rolled}} de sobrante"
   },
   "quick": {
     "title": "Añadir rápido",

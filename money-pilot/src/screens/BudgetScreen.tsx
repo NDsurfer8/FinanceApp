@@ -14,7 +14,7 @@ import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
-import { spendableToday } from "../services/monthSummary";
+import { readingOn, spendableToday } from "../services/monthSummary";
 import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useTodayWidget } from "../hooks/useTodayWidget";
@@ -116,16 +116,16 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     recurringTransactions.length === 0;
 
   // The last seven days for the strip on the headline card: what was spent
-  // each day against what that day's amount was at the time (what the month
-  // still had that morning, spread over the days it had left). A day with
-  // nothing entered is shown as blank, not as a good day.
+  // each day against the amount there was for that day, with whatever had
+  // rolled over by then. Each is read by the same sum as today's number, as
+  // it stood at the end of that day. A day with nothing entered is shown as
+  // blank, not as a good day.
   const lastWeek = useMemo(() => {
     const now = new Date();
     const thisMonth = now.getFullYear() * 12 + now.getMonth();
-    const amountOf = (tx: any) => Number(tx.amount) || 0;
     const months = new Map<
       number,
-      { spendable: number; everyday: any[]; days: number }
+      { income: any[]; expenses: any[]; left: number }
     >();
     const monthOf = (year: number, monthIndex: number) => {
       const key = year * 12 + monthIndex;
@@ -137,16 +137,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           year,
           monthIndex
         );
-        const fixed = (tx: any) => tx.recurringTransactionId || tx.isAdjustment;
         const keptBack =
           key === thisMonth && summary.totalIncome > 0 ? goal : 0;
         info = {
-          spendable:
-            summary.totalIncome -
-            summary.expenses.filter(fixed).reduce((t, tx) => t + amountOf(tx), 0) -
-            keptBack,
-          everyday: summary.expenses.filter((tx) => !fixed(tx)),
-          days: new Date(year, monthIndex + 1, 0).getDate(),
+          income: summary.income,
+          expenses: summary.expenses,
+          left: toCents(
+            summary.totalIncome - summary.totalExpenses - keptBack
+          ),
         };
         months.set(key, info);
       }
@@ -160,27 +158,16 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         now.getDate() - (6 - index)
       );
       const info = monthOf(day.getFullYear(), day.getMonth());
-      const number = day.getDate();
-      const onDay = info.everyday.filter(
-        (tx) => new Date(tx.date).getDate() === number
-      );
-      const spent = onDay.reduce((t, tx) => t + amountOf(tx), 0);
-      const before = info.everyday
-        .filter((tx) => new Date(tx.date).getDate() < number)
-        .reduce((t, tx) => t + amountOf(tx), 0);
-      const allowance = Math.max(
-        (info.spendable - before) / (info.days - number + 1),
-        0
-      );
+      const reading = readingOn(info.income, info.expenses, info.left, day);
       return {
         key: day.getTime(),
         letter: day
           .toLocaleDateString(i18n.language, { weekday: "narrow" })
           .toUpperCase(),
         label: day.toLocaleDateString(i18n.language, { weekday: "long" }),
-        spent,
-        allowance,
-        logged: onDay.length > 0,
+        spent: reading.spent,
+        allowance: reading.allowance,
+        logged: reading.logged,
         isToday: index === 6,
       };
     });
@@ -372,6 +359,16 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           date: payday,
         }),
         formatCurrency(waiting.short),
+        true
+      );
+    } else if (why === "today" && today.roll) {
+      // Keeping under the daily amount: the unspent part came with you.
+      row(t("home.each_day"), formatCurrency(today.roll.each));
+      row(t("home.rolled_over"), signed(today.roll.rolledOver));
+      row(t("home.spent_today"), minus(today.spentToday));
+      row(
+        t(today.left < 0 ? "home.today_over" : "home.today"),
+        formatCurrency(Math.abs(today.left)),
         true
       );
     } else if (why === "today") {
@@ -735,6 +732,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                       i18n.language,
                       { weekday: "short", month: "short", day: "numeric" }
                     ),
+                  })
+                : today.roll
+                ? t("home.rolled_note", {
+                    spent: formatCurrency(today.spentToday),
+                    perDay: formatCurrency(today.perDay),
+                    rolled: formatCurrency(today.roll.rolledOver),
                   })
                 : t("home.spent_today_of", {
                     spent: formatCurrency(today.spentToday),

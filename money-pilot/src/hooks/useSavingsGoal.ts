@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "./useAuth";
+import { SAMPLE_BUDGET, SAMPLE_GOAL } from "../dev/sampleBudget";
 
 // The amount the user wants to keep back every month. Zero means no goal.
 // It is set aside before the daily number is worked out, the same way bills
@@ -32,7 +33,16 @@ export const useSavingsGoal = () => {
     if (!userId || loadedFor === userId) return;
     loadedFor = userId;
     AsyncStorage.getItem(storageKey(userId))
-      .then((stored) => setAmount(stored ? parseFloat(stored) || 0 : 0))
+      .then((stored) =>
+        setAmount(
+          stored
+            ? parseFloat(stored) || 0
+            : // The development sample budget comes with a monthly saving.
+            SAMPLE_BUDGET
+            ? SAMPLE_GOAL
+            : 0
+        )
+      )
       .catch(() => setAmount(0));
   }, [userId]);
 

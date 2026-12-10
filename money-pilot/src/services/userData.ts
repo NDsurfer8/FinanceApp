@@ -1,7 +1,23 @@
-import { ref, set, get, push, update, remove } from "firebase/database";
+import {
+  ref,
+  get,
+  set as sendSet,
+  push as sendPush,
+  update as sendUpdate,
+  remove as sendRemove,
+} from "firebase/database";
+import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
 import { budgetUid } from "./sharedBudget";
 import { db, auth } from "./firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// In development the sample budget can stand in for the real one (see
+// src/dev/sampleBudget.ts). These are the plain Firebase functions in every
+// other case.
+const set = guardedWrite("set", sendSet);
+const push = guardedWrite("push", sendPush);
+const update = guardedWrite("update", sendUpdate);
+const remove = guardedWrite("remove", sendRemove);
 
 export interface UserProfile {
   uid: string;
@@ -165,6 +181,7 @@ export const getUserProfile = async (
 export const saveTransaction = async (
   transaction: Transaction
 ): Promise<string> => {
+  if (SAMPLE_BUDGET) return sample.saveTransaction(transaction);
   try {
     const { encryptTransaction } = await import("./encryption");
     const encryptedTransaction = await encryptTransaction(transaction);
@@ -236,6 +253,7 @@ export const getUserTransactions = async (
   userId: string,
   month?: string // Optional month filter (YYYY-MM format)
 ): Promise<Transaction[]> => {
+  if (SAMPLE_BUDGET) return sample.transactions(userId, month);
   try {
     const { decryptTransactions } = await import("./encryption");
 
@@ -289,6 +307,7 @@ export const removeTransaction = async (
   userId: string,
   transactionId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.removeTransaction(userId, transactionId);
   try {
     // First, find which month the transaction is in
     const transactionsRef = ref(db, `users/${budgetUid(userId)}/transactions`);
@@ -341,6 +360,7 @@ export const removeTransaction = async (
 export const updateTransaction = async (
   transaction: Transaction
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.updateTransaction(transaction);
   try {
     const { encryptTransaction } = await import("./encryption");
     const encryptedTransaction = await encryptTransaction(transaction);
@@ -424,6 +444,7 @@ export const updateTransaction = async (
  * are kept. There is no way back from this.
  */
 export const resetUserData = async (userId: string): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.reset();
   await Promise.all([
     remove(ref(db, `users/${userId}/transactions`)),
     remove(ref(db, `users/${userId}/recurringTransactions`)),
@@ -465,6 +486,7 @@ export const deleteUserAccount = async (userId: string): Promise<void> => {
 export const saveRecurringTransaction = async (
   recurringTransaction: RecurringTransaction
 ): Promise<string> => {
+  if (SAMPLE_BUDGET) return sample.saveRecurring(recurringTransaction);
   try {
     const { encryptRecurringTransaction } = await import("./encryption");
     const encryptedTransaction = await encryptRecurringTransaction(
@@ -506,6 +528,7 @@ export const saveRecurringTransaction = async (
 export const getUserRecurringTransactions = async (
   userId: string
 ): Promise<RecurringTransaction[]> => {
+  if (SAMPLE_BUDGET) return sample.recurring(userId);
   try {
     const { decryptRecurringTransactions } = await import("./encryption");
     // Get from user's collection for proper data isolation
@@ -538,6 +561,7 @@ export const getUserRecurringTransactions = async (
 export const updateRecurringTransaction = async (
   recurringTransaction: RecurringTransaction
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.updateRecurring(recurringTransaction);
   try {
     const { encryptRecurringTransaction } = await import("./encryption");
     const encryptedTransaction = await encryptRecurringTransaction(
@@ -574,6 +598,7 @@ export const deleteRecurringTransaction = async (
   recurringTransactionId: string,
   userId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.deleteRecurring(userId, recurringTransactionId);
   try {
     console.log(
       `[userData] Attempting to delete recurring transaction: ${recurringTransactionId} for user: ${userId}`
@@ -662,6 +687,7 @@ export const skipRecurringTransactionForMonth = async (
   monthKey: string,
   userId: string
 ): Promise<void> => {
+  if (SAMPLE_BUDGET) return sample.skipMonth(userId, recurringTransactionId, monthKey);
   try {
     // Get the recurring transaction from the user's collection
     const recurringTransactionRef = ref(

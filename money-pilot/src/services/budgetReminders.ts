@@ -5,51 +5,12 @@ import {
   getUserRecurringTransactions,
 } from "./userData";
 import * as Notifications from "expo-notifications";
-import { summarizeMonth } from "./monthSummary";
+import { budgetMessage, budgetStatusOf } from "./budgetStatus";
 import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Shared utility for creating budget notification content
-export const createBudgetNotificationContent = (
-  reminderType: "urgent" | "weekly" | "monthly",
-  remainingBudget: number,
-  daysLeft: number,
-  totalIncome: number
-): { title: string; body: string } => {
-  let title = "💰 Budget Update";
-  let body = "";
-
-  if (reminderType === "urgent") {
-    const isOverBudget = remainingBudget < 0;
-    const isLowBudget = remainingBudget < totalIncome * 0.1;
-
-    if (isOverBudget) {
-      title = "⚠️ Budget Alert";
-      body = `You're $${Math.abs(remainingBudget).toFixed(
-        2
-      )} over budget this month. Consider reducing expenses.`;
-    } else {
-      title = "⚠️ Low Budget Warning";
-      body = `Only $${remainingBudget.toFixed(
-        2
-      )} left in your budget this month (${daysLeft} days remaining).`;
-    }
-  } else if (reminderType === "weekly") {
-    const dailyBudget = remainingBudget / daysLeft;
-    title = "📊 End of Month Budget Check";
-    body = `You have $${remainingBudget.toFixed(
-      2
-    )} remaining this month. Daily budget: $${dailyBudget.toFixed(2)}`;
-  } else if (reminderType === "monthly") {
-    const weeklyBudget = remainingBudget / Math.ceil(daysLeft / 7);
-    title = "💰 Monthly Budget Update";
-    body = `You have $${remainingBudget.toFixed(
-      2
-    )} remaining this month. Weekly budget: $${weeklyBudget.toFixed(2)}`;
-  }
-
-  return { title, body };
-};
+// The words of a budget reminder: see budgetStatus.ts.
+export const createBudgetNotificationContent = budgetMessage;
 
 // Shared utility for checking notification permissions
 export const checkNotificationPermission = async (
@@ -108,32 +69,6 @@ export class BudgetReminderService {
 
       // Cancel existing budget reminders
       await this.cancelAllBudgetReminders();
-
-      // Calculate current month's budget status
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-
-      const monthlyTransactions = transactions.filter((transaction) => {
-        const transactionDate = new Date(transaction.date);
-        return (
-          transactionDate.getMonth() === currentMonth &&
-          transactionDate.getFullYear() === currentYear
-        );
-      });
-
-      // The same totals the Budget screen shows: entries of the month plus
-      // the repeating items that apply to it (respecting end dates, skipped
-      // months, per-month amounts and bills already paid).
-      const { totalIncome, totalExpenses } = summarizeMonth(
-        transactions,
-        recurringTransactions,
-        currentYear,
-        currentMonth
-      );
-
-      // Calculate remaining balance like in budget summary
-      // What is left this month: income minus spending.
-      const remainingBalance = totalIncome - totalExpenses;
 
       // Schedule different types of budget reminders using dynamic calculation
       await this.scheduleDynamicBudgetReminders(userId);
@@ -396,7 +331,8 @@ export class BudgetReminderService {
         reminderType,
         remainingBudget,
         daysLeft,
-        totalIncome
+        totalIncome,
+        budgetStatus.todayAmount
       );
 
       // Schedule the single, smart reminder with dynamic calculation flag
@@ -641,49 +577,24 @@ export class BudgetReminderService {
     remainingBudget: number;
     budgetLimit: number;
     daysLeft: number;
+    todayAmount: number;
   }> {
     try {
-      const [transactions, recurringTransactions] =
+      const [transactions, recurringTransactions, storedGoal] =
         await Promise.all([
           getUserTransactions(userId),
           getUserRecurringTransactions(userId),
+          AsyncStorage.getItem(`savings_goal_${userId}`).catch(() => null),
         ]);
-
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-
-      const monthlyTransactions = transactions.filter((transaction: any) => {
-        const transactionDate = new Date(transaction.date);
-        return (
-          transactionDate.getMonth() === currentMonth &&
-          transactionDate.getFullYear() === currentYear
-        );
-      });
-
-      // The same totals the Budget screen shows: entries of the month plus
-      // the repeating items that apply to it (respecting end dates, skipped
-      // months, per-month amounts and bills already paid).
-      const { totalIncome, totalExpenses } = summarizeMonth(
+      // The same figures as the Budget card: the monthly saving kept back,
+      // corrections apart from income and spending, and today's amount with
+      // what has rolled over.
+      return budgetStatusOf(
         transactions,
         recurringTransactions,
-        currentYear,
-        currentMonth
+        storedGoal ? parseFloat(storedGoal) || 0 : 0,
+        new Date()
       );
-
-      // Calculate remaining balance like in budget summary
-      // What is left this month: income minus spending.
-      const remainingBalance = totalIncome - totalExpenses;
-
-      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-      const daysLeft = daysInMonth - new Date().getDate();
-
-      return {
-        totalIncome,
-        totalExpenses,
-        remainingBudget: remainingBalance,
-        budgetLimit: totalIncome,
-        daysLeft: Math.max(0, daysLeft),
-      };
     } catch (error) {
       console.error("Error getting budget status:", error);
       return {
@@ -692,6 +603,7 @@ export class BudgetReminderService {
         remainingBudget: 0,
         budgetLimit: 0,
         daysLeft: 0,
+        todayAmount: 0,
       };
     }
   }

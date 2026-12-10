@@ -576,7 +576,10 @@
     "balance": "الرصيد",
     "catch_up_balance_question": "كم رصيدك الآن؟",
     "catch_up_balance_note": "اكتب ما يعرضه بنكك. الفواتير التي لم تُدفع بعد تُخصم تلقائيًا. عند الحفظ يُضاف تصحيح واحد ليصبح كل شيء صحيحًا من الآن.",
-    "correction_balance": "حددت رصيدك بمبلغ {{amount}}"
+    "correction_balance": "حددت رصيدك بمبلغ {{amount}}",
+    "each_day": "كل يوم",
+    "rolled_over": "مُرحّل من الأيام السابقة",
+    "rolled_note": "أُنفق اليوم {{spent}} من {{perDay}} · {{rolled}} مُرحّل"
   },
   "quick": {
     "title": "إضافة سريعة",

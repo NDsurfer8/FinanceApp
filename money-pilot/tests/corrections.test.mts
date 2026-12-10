@@ -369,3 +369,89 @@ test("the lines of each breakdown add up to the figure shown", () => {
     left
   );
 });
+
+// --- Rolling over: what is not spent one day goes to the next -------------
+
+test("money not spent yesterday is added to today", () => {
+  // 3100 for a 31-day month, entered on the 1st: 100 a day.
+  const txs = [entry("income", 3100, at(DEC, 1))];
+  const first = reading(txs, [], 0, clock(1)).today!;
+  assert.equal(toCents(first.perDay), 100);
+  assert.equal(first.roll, null);
+  // Nothing spent on the 1st: the 2nd has two days' worth.
+  const second = reading(txs, [], 0, clock(2)).today!;
+  assert.equal(toCents(second.perDay), 200);
+  assert.equal(toCents(second.roll!.each), 100);
+  assert.equal(toCents(second.roll!.rolledOver), 100);
+  // 30 spent on the 1st: 70 comes over.
+  const spent = [...txs, entry("expense", 30, at(DEC, 1))];
+  const then = reading(spent, [], 0, clock(2)).today!;
+  assert.equal(toCents(then.perDay), 170);
+  assert.equal(toCents(then.roll!.rolledOver), 70);
+  // And it keeps rolling, day after day.
+  assert.equal(toCents(reading(spent, [], 0, clock(4)).today!.perDay), 370);
+  // Spending today comes off today's amount.
+  const today = [...spent, entry("expense", 50, at(DEC, 2))];
+  const now = reading(today, [], 0, clock(2)).today!;
+  assert.equal(toCents(now.perDay), 170);
+  assert.equal(toCents(now.left), 120);
+});
+
+test("overspending is shared over the days left, never a day below zero", () => {
+  const txs = [
+    entry("income", 3100, at(DEC, 1)),
+    entry("expense", 700, at(DEC, 1)),
+  ];
+  const next = reading(txs, [], 0, clock(2)).today!;
+  // 2400 left over 30 days, not 100 − 600.
+  assert.equal(toCents(next.perDay), 80);
+  assert.equal(next.roll, null);
+});
+
+test("today's amount is never more than the money left", () => {
+  const txs = [entry("income", 3100, at(DEC, 1)), entry("expense", 2900, at(DEC, 20))];
+  const late = reading(txs, [], 0, clock(31));
+  assert.equal(late.left, 200);
+  assert.ok(late.today!.perDay <= 200.001);
+});
+
+test("a correction starts the count again, and it rolls on from there", () => {
+  let txs: any[] = [entry("income", 3100, at(DEC, 1))];
+  // On the 10th nine quiet days have rolled up; then the balance is set.
+  assert.equal(toCents(reading(txs, [], 0, clock(10)).today!.perDay), 1000);
+  txs = setBalance(txs, [], 0, clock(10), 2200).txs;
+  const same = reading(txs, [], 0, clock(10, 11)).today!;
+  // 2200 over the 22 days from the 10th to the 31st.
+  assert.equal(toCents(same.perDay), 100);
+  assert.equal(same.roll, null);
+  const next = reading(txs, [], 0, clock(11)).today!;
+  assert.equal(toCents(next.perDay), 200);
+});
+
+test("starting to use the app mid-month does not hand out the days before", () => {
+  const txs = [
+    entry("income", 3100, at(DEC, 20), { createdAt: clock(20, 9).getTime() }),
+  ];
+  const first = reading(txs, [], 0, clock(20)).today!;
+  // 3100 over the 12 days from the 20th, not twenty days' worth at once.
+  assert.equal(toCents(first.perDay), toCents(3100 / 12));
+  assert.equal(first.roll, null);
+  const next = reading(txs, [], 0, clock(21)).today!;
+  assert.equal(toCents(next.perDay), toCents((3100 / 12) * 2));
+});
+
+test("before a payday, money in hand rolls over too and is never outrun", () => {
+  const rec = [repeating("income", 5000, at(DEC, 16)), repeating("expense", 400, at(DEC, 12))];
+  const txs = [entry("income", 1900, at(DEC, 1))];
+  // 1500 in hand for the 15 days before the 16th: 100 a day.
+  const first = reading(txs, rec, 0, clock(1)).today!;
+  assert.equal(toCents(first.perDay), 100);
+  const third = reading(txs, rec, 0, clock(3)).today!;
+  assert.equal(toCents(third.perDay), 300);
+  assert.equal(third.basis.kind, "hand");
+  assert.equal(toCents(third.roll!.rolledOver), 200);
+  // Never more than is in hand, however much pay is on its way.
+  const last = reading(txs, rec, 0, clock(15)).today!;
+  assert.equal(toCents(last.perDay), 1500);
+  assert.equal(last.waiting!.inHand, 1500);
+});

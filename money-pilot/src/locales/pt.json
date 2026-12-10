@@ -576,7 +576,10 @@
     "balance": "Saldo",
     "catch_up_balance_question": "Qual é o seu saldo agora?",
     "catch_up_balance_note": "Digite o que seu banco mostra. As contas ainda a pagar são descontadas para você. Salvar adiciona uma correção, para que tudo fique certo a partir de agora.",
-    "correction_balance": "Você definiu seu saldo em {{amount}}"
+    "correction_balance": "Você definiu seu saldo em {{amount}}",
+    "each_day": "Cada dia",
+    "rolled_over": "Sobra de dias anteriores",
+    "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra"
   },
   "quick": {
     "title": "Adição rápida",

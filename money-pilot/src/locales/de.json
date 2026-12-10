@@ -576,7 +576,10 @@
     "balance": "Kontostand",
     "catch_up_balance_question": "Wie hoch ist dein Kontostand gerade?",
     "catch_up_balance_note": "Gib ein, was deine Bank anzeigt. Noch offene Rechnungen werden für dich abgezogen. Beim Speichern wird eine Korrektur hinzugefügt, damit ab jetzt alles stimmt.",
-    "correction_balance": "Du hast deinen Kontostand auf {{amount}} gesetzt"
+    "correction_balance": "Du hast deinen Kontostand auf {{amount}} gesetzt",
+    "each_day": "Jeden Tag",
+    "rolled_over": "Übertrag aus den Vortagen",
+    "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag"
   },
   "quick": {
     "title": "Schnell hinzufügen",

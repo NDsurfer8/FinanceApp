@@ -576,7 +576,10 @@
     "balance": "Solde",
     "catch_up_balance_question": "Quel est votre solde en ce moment ?",
     "catch_up_balance_note": "Saisissez ce qu'affiche votre banque. Les factures encore à payer sont déduites pour vous. L'enregistrement ajoute une correction, afin que tout soit juste dès maintenant.",
-    "correction_balance": "Vous avez fixé votre solde à {{amount}}"
+    "correction_balance": "Vous avez fixé votre solde à {{amount}}",
+    "each_day": "Chaque jour",
+    "rolled_over": "Reporté des jours précédents",
+    "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté"
   },
   "quick": {
     "title": "Ajout rapide",

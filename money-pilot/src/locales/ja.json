@@ -576,7 +576,10 @@
     "balance": "残高",
     "catch_up_balance_question": "今の残高はいくらですか？",
     "catch_up_balance_note": "銀行の残高を入力してください。これから引き落とされる請求は自動で差し引かれます。保存すると修正が1件追加され、今から正しい状態になります。",
-    "correction_balance": "残高を{{amount}}に設定"
+    "correction_balance": "残高を{{amount}}に設定",
+    "each_day": "1日ごと",
+    "rolled_over": "前日までの繰り越し",
+    "rolled_note": "今日 {{spent}} / {{perDay}} 使用 · 繰り越し {{rolled}}"
   },
   "quick": {
     "title": "クイック追加",
