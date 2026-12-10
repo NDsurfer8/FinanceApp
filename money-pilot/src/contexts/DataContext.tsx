@@ -43,10 +43,17 @@ import { Alert } from "react-native";
 import i18next from "i18next";
 import {
   budgetUid,
+  joinedBudget,
   loadSharedBudget,
   onSharedBudgetChange,
+  sharesOwnBudget,
   takeEndedByOwner,
 } from "../services/sharedBudget";
+import { watchSharedBudget } from "../services/liveBudget";
+import {
+  withMonthFromServer,
+  withRecurringFromServer,
+} from "../services/liveMerge";
 
 // Said once when a partner has stopped sharing, so the change of budget on
 // screen does not come as a surprise.
@@ -226,6 +233,55 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       subscription.remove();
     };
   }, [user?.uid]);
+
+  // A shared budget, while the app is open: changes made on the other
+  // phone arrive as they happen (see services/liveBudget). Not for a
+  // budget nobody else is on, and not in the background.
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid || !hasLoadedOnce) return;
+    let cancelled = false;
+    let stop: (() => void) | null = null;
+    let attempt = 0;
+    const end = () => {
+      attempt++;
+      stop?.();
+      stop = null;
+    };
+    const start = async () => {
+      if (stop || AppState.currentState !== "active") return;
+      const mine = ++attempt;
+      const shared = !!joinedBudget() || (await sharesOwnBudget(uid));
+      // Stopped, or started again, while that was being looked up.
+      if (cancelled || !shared || stop || mine !== attempt) return;
+      stop = watchSharedBudget(uid, {
+        onPlan: (plan) => setBudgetPlan(plan),
+        onMonth: (entries, seenBefore) =>
+          setTransactions((current) =>
+            withMonthFromServer(current, seenBefore, entries)
+          ),
+        onRecurring: (items) =>
+          setRecurringTransactions((current) =>
+            withRecurringFromServer(current, items)
+          ),
+      });
+    };
+    start();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") start();
+      else end();
+    });
+    const stopListening = onSharedBudgetChange(() => {
+      end();
+      start();
+    });
+    return () => {
+      cancelled = true;
+      end();
+      subscription.remove();
+      stopListening();
+    };
+  }, [user?.uid, hasLoadedOnce]);
 
   // Refresh functions
   const refreshData = useCallback(async () => {

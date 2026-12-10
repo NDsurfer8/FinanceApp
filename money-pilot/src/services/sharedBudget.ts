@@ -290,6 +290,21 @@ export const leaveBudget = async (): Promise<void> => {
   notify();
 };
 
+/**
+ * Whether this person shares their own budget with anyone at the moment.
+ * One small read; false when it cannot be found out.
+ */
+export const sharesOwnBudget = async (uid: string): Promise<boolean> => {
+  if (!uid || auth.currentUser?.uid !== uid || auth.currentUser?.isAnonymous) {
+    return false;
+  }
+  try {
+    return (await withTimeout(get(ref(db, `users/${uid}/sharedWith`)))).exists();
+  } catch {
+    return false;
+  }
+};
+
 /** What the store last confirmed about this person's Premium, if anything. */
 let lastPublished: boolean | null = null;
 
