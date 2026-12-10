@@ -42,7 +42,7 @@ import {
   recordQuickAddUse,
   toIsoDate,
 } from "../services/aiEntry";
-import { quickParse } from "../services/quickParse";
+import { quickParse, typedStart } from "../services/quickParse";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel } from "../utils/categories";
 import {
@@ -93,12 +93,18 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   // "Enter manually" shows the full form in this same sheet: the content
   // changes, and no second sheet slides up over the first.
   const [manual, setManual] = useState(false);
+  // What had been typed or read so far goes along, so it is not lost.
+  const [start, setStart] = useState<ManualStart>({});
   const manualRoute = useMemo(
     () => ({
       ...route,
-      params: { type: "expense", selectedMonth: route.params?.selectedMonth },
+      params: {
+        type: "expense",
+        selectedMonth: route.params?.selectedMonth,
+        ...start,
+      },
     }),
-    [route]
+    [route, start]
   );
   if (manual) {
     return <AddTransactionScreen navigation={navigation} route={manualRoute} />;
@@ -107,17 +113,25 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     <QuickAddForm
       navigation={navigation}
       route={route}
-      onManual={() => {
+      onManual={(filled) => {
         // The form has its own heading; the bar keeps only its buttons.
         navigation.setOptions({ title: "" });
+        setStart(filled);
         setManual(true);
       }}
     />
   );
 };
 
+type ManualStart = {
+  type?: "income" | "expense";
+  description?: string;
+  amount?: string;
+  category?: string;
+};
+
 const QuickAddForm: React.FC<
-  QuickAddScreenProps & { onManual: () => void }
+  QuickAddScreenProps & { onManual: (start: ManualStart) => void }
 > = ({ navigation, route, onManual }) => {
   const { user } = useAuth();
   const { colors } = useTheme();
@@ -180,7 +194,23 @@ const QuickAddForm: React.FC<
     [t]
   );
 
-  const enterManually = onManual;
+  // One entry already understood goes into the form as it is; otherwise
+  // whatever has been typed does.
+  const enterManually = () => {
+    if (phase === "review" && items.length === 1) {
+      const [item] = items;
+      onManual({
+        type: item.type === "income" ? "income" : "expense",
+        description: item.description || "",
+        amount: item.amountText || "",
+        category: item.category || "",
+      });
+    } else if (phase === "compose" && text.trim()) {
+      onManual(typedStart(text));
+    } else {
+      onManual({});
+    }
+  };
 
   // Entries default to today; when another month is open, to that month.
   const defaultDate = () => {

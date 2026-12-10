@@ -49,3 +49,16 @@ test("anything uncertain is left for the full reading", () => {
   // No history: nothing is known.
   assert.equal(quickParse("coffee 4.50", { history: [], today: "2026-12-09" }), null);
 });
+
+import { typedStart } from "../src/services/quickParse";
+
+test("what was typed goes into the full form, and nothing is thrown away", () => {
+  assert.deepEqual(typedStart("coffee 4.50"), { description: "coffee", amount: "4.50" });
+  assert.deepEqual(typedStart("  $12 lunch with Sam "), { description: "lunch with Sam", amount: "12" });
+  assert.deepEqual(typedStart("taxi 7,5"), { description: "taxi", amount: "7.5" });
+  assert.deepEqual(typedStart("40"), { description: "", amount: "40" });
+  // No amount, or several: the words are kept, the amount is left open.
+  assert.deepEqual(typedStart("new shoes"), { description: "new shoes", amount: "" });
+  assert.deepEqual(typedStart("coffee 4.50, gas 40"), { description: "coffee 4.50, gas 40", amount: "" });
+  assert.deepEqual(typedStart("   "), { description: "", amount: "" });
+});

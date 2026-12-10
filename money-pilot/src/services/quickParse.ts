@@ -70,3 +70,22 @@ export const quickParse = (
   }
   return found;
 };
+
+/**
+ * What was typed, as a start for the full form: the one amount in it and
+ * the words around it. With no amount, or more than one, the words are kept
+ * and the amount is left to fill in, so nothing typed is thrown away.
+ */
+export const typedStart = (
+  text: string
+): { description: string; amount: string } => {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const numbers = clean.match(/\d+(?:[.,]\d{1,2})?(?!\d)/g) || [];
+  if (numbers.length !== 1) return { description: clean, amount: "" };
+  const description = clean
+    .replace(numbers[0], " ")
+    .replace(/[$€£¥₹₽]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,;:.-]+|[\s,;:.-]+$/g, "");
+  return { description, amount: numbers[0].replace(",", ".") };
+};
