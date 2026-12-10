@@ -303,7 +303,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           accessibilityRole="button"
           style={({ pressed }) => [styles.reset, pressed && { opacity: 0.6 }]}
         >
-          <Ionicons name="refresh" size={18} color={colors.primary} />
+          <Ionicons name="arrow-undo" size={18} color={colors.primary} />
           <Text style={styles.resetText}>
             {t("home.catch_up_reset", {
               left: formatCurrency(Math.max(plan.calculated, 0)),

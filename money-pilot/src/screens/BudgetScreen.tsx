@@ -582,7 +582,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               accessibilityLabel={t("home.catch_up_title")}
               style={({ pressed }) => pressed && { opacity: 0.5 }}
             >
-              <Ionicons name="pencil" size={16} color="rgba(255,255,255,0.8)" />
+              <Ionicons name="sync" size={18} color="rgba(255,255,255,0.85)" />
             </Pressable>
           </View>
           {/* The two answers side by side: what is left for today, and what
@@ -847,7 +847,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 pressed && { opacity: 0.5 },
               ]}
             >
-              <Ionicons name="pencil" size={14} color={colors.primary} />
+              <Ionicons name="sync" size={15} color={colors.primary} />
               <Text style={styles.linkText}>{t("home.catch_up_title")}</Text>
             </Pressable>
           )}

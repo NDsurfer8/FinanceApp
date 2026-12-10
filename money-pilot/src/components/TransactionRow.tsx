@@ -52,7 +52,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   const isCorrection = !!transaction.isAdjustment;
   const tint = isIncome && !isCorrection ? colors.success : colors.text;
   const visual = isCorrection
-    ? { icon: "create" as const, color: colors.textSecondary }
+    ? { icon: "sync" as const, color: colors.textSecondary }
     : isIncome
     ? { icon: "cash" as const, color: colors.success }
     : categoryVisual(transaction.category, t);
