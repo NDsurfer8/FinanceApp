@@ -1,5 +1,6 @@
 // The budget as reminders describe it, from the same sums as the Budget
 // card. No React and no device APIs here, so it can be tested.
+import type { GoalSource } from "./savingsPlan";
 import { monthFigures, shortfallOf } from "./monthSummary";
 
 export type BudgetStatus = {
@@ -26,7 +27,7 @@ export type BudgetStatus = {
 export const budgetStatusOf = (
   transactions: any[],
   recurringTransactions: any[],
-  goal: number,
+  goal: GoalSource,
   now: Date
 ): BudgetStatus => {
   const { month, left, saving, today } = monthFigures(

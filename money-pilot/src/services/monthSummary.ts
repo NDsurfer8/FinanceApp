@@ -2,6 +2,8 @@
 // use this, so they can never disagree. No React here: it must be usable
 // from background services.
 import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
+import { goalIn } from "./savingsPlan";
+import type { GoalSource } from "./savingsPlan";
 
 /** Rounds a money amount to whole cents. */
 export const toCents = (value: number) => Math.round(value * 100) / 100;
@@ -391,8 +393,17 @@ export const spendableToday = (
     saving > 0 && monthPay > 0
       ? toCents(saving * Math.min(paidIn / monthPay, 1))
       : 0;
-  const savingNow = savingShare(Math.max(received, 0));
-  const savingAfter = savingShare(Math.max(received + arriving, 0));
+  // Never more than is in hand (as it stood this morning): a saving the pay
+  // so far cannot cover yet is planned from the pay still to come, rather
+  // than shown as being short. The month's plan keeps all of it either way.
+  const savingNow = Math.min(
+    savingShare(Math.max(received, 0)),
+    Math.max(toCents(cash.untilPayday + spentToday), 0)
+  );
+  const savingAfter = Math.max(
+    savingShare(Math.max(received + arriving, 0)),
+    savingNow
+  );
   // As it stood this morning: today's spending is taken off further down.
   const inHand = toCents(cash.untilPayday + spentToday - savingNow);
   // The money in hand is counted over the same days as the month's, up
@@ -485,7 +496,8 @@ export const shortfallOf = (left: number, saving: number) => {
 export const monthFigures = (
   transactions: any[],
   recurringTransactions: any[],
-  goal: number,
+  /** The monthly saving: one amount, or the budget's plan by month. */
+  goal: GoalSource,
   now: Date
 ) => {
   const month = summarizeMonth(
@@ -495,7 +507,8 @@ export const monthFigures = (
     now.getMonth()
   );
   // The monthly saving is kept back first, like a bill.
-  const saving = goal > 0 && month.totalIncome > 0 ? goal : 0;
+  const amount = goalIn(goal, now);
+  const saving = amount > 0 && month.totalIncome > 0 ? amount : 0;
   const left = toCents(month.totalIncome - month.totalExpenses - saving);
   return {
     month,

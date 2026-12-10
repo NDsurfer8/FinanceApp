@@ -2,6 +2,7 @@
 // today, and on a payday that the pay has been counted. The words are
 // worked out here from the same sums as the Budget card. No React and no
 // device APIs, so it can be tested.
+import type { GoalSource } from "./savingsPlan";
 import { budgetStatusOf } from "./budgetStatus";
 import type { BudgetStatus } from "./budgetStatus";
 import { summarizeMonth } from "./monthSummary";
@@ -122,7 +123,7 @@ export const checkInBody = (
 export const planCheckIns = (options: {
   transactions: any[];
   recurringTransactions: any[];
-  goal: number;
+  goal: GoalSource;
   now: Date;
   hour: number;
   minute: number;
