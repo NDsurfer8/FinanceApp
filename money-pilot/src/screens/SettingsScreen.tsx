@@ -18,7 +18,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
-import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { usePaywall } from "../hooks/usePaywall";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import {
@@ -79,7 +78,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setGlass,
     glassAvailable,
   } = useTheme();
-  const { showCalories, toggleCalories } = useCaloriesSetting();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] =
@@ -479,12 +477,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               }
               setGlass(!glass);
             })}
-          {switchRow(
-            "flame-outline",
-            t("settings.calories_title"),
-            showCalories,
-            toggleCalories
-          )}
           {switchRow(
             "arrow-redo-outline",
             t("settings.carry_over_title"),

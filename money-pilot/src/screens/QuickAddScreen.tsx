@@ -16,7 +16,6 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useAuth } from "../hooks/useAuth";
 import { usePaywall } from "../hooks/usePaywall";
-import { useCaloriesSetting } from "../hooks/useCaloriesSetting";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
@@ -147,7 +146,6 @@ const QuickAddForm: React.FC<
   } = useData();
   const { hasPremiumAccess } = useSubscription();
   const { presentPaywall } = usePaywall();
-  const { showCalories } = useCaloriesSetting();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const selectedMonth: number | undefined = route.params?.selectedMonth;
@@ -286,7 +284,6 @@ const QuickAddForm: React.FC<
         currency: selectedCurrency,
         expenseCategories,
         incomeCategories,
-        includeCalories: showCalories,
       });
       if (found.length === 0) {
         warningFeedback();
@@ -574,7 +571,6 @@ const QuickAddForm: React.FC<
             updatedAt: Date.now(),
             isManual: true,
             ...(item.type === "expense" ? { paymentType: pay } : {}),
-            ...(item.calories ? { calories: item.calories } : {}),
           };
           // One entry on its own is shown as saved straight away: the
           // screen closes and the number on the Budget card moves while
@@ -825,35 +821,6 @@ const QuickAddForm: React.FC<
                     </Text>
                     {item.estimated && (
                       <Text style={styles.estimate}>{t("quick.estimated")}</Text>
-                    )}
-                    {!!item.calories && item.repeats === "none" && (
-                      <Pressable
-                        hitSlop={6}
-                        onPress={() => {
-                          tapFeedback();
-                          setItems((current) =>
-                            current.map((entry, i) =>
-                              i === index ? { ...entry, calories: null } : entry
-                            )
-                          );
-                        }}
-                        style={styles.calories}
-                        accessibilityRole="button"
-                      >
-                        <Ionicons
-                          name="flame-outline"
-                          size={13}
-                          color={colors.textSecondary}
-                        />
-                        <Text style={styles.caloriesText}>
-                          {t("home.calories_about", { count: item.calories })}
-                        </Text>
-                        <Ionicons
-                          name="close"
-                          size={13}
-                          color={colors.textTertiary}
-                        />
-                      </Pressable>
                     )}
                   </View>
                   <View style={styles.amountBox}>
@@ -1174,18 +1141,6 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.warning,
       marginTop: 3,
     },
-    calories: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      gap: 4,
-      marginTop: 6,
-      backgroundColor: colors.surfaceSecondary,
-      borderRadius: 10,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-    },
-    caloriesText: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
     remove: { marginLeft: 10 },
     problem: {
       marginTop: 18,
