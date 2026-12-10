@@ -309,9 +309,11 @@
     "daily_checkin": "Morgen-Check-in",
     "daily_checkin_description": "Jeden Morgen eine Mitteilung, was du heute ausgeben kannst",
     "payday": "Zahltag",
-    "payday_description": "Erfahre, wenn ein wiederkehrendes Gehalt gezählt wurde",
+    "payday_description": "Eine Erinnerung an dem Tag, an dem ein wiederkehrendes Gehalt geplant ist",
     "checkin_time": "Uhrzeit",
-    "checkin_time_description": "Nach der Uhr deines Telefons, egal wo du bist"
+    "checkin_time_description": "Nach der Uhr deines Telefons, egal wo du bist",
+    "hide_amounts": "Beträge ausblenden",
+    "hide_amounts_description": "Keine Geldbeträge in Mitteilungen auf dem Sperrbildschirm anzeigen"
   },
   "privacy_security": {
     "title": "Datenschutz und Sicherheit",
@@ -714,14 +716,21 @@
     "add_income": "Füge deine Einnahmen hinzu, um zu starten"
   },
   "checkin": {
-    "title": "Budget für heute",
-    "payday_title": "Zahltag",
-    "today": "Heute kannst du {{amount}} ausgeben.",
-    "carried": "Darin sind {{amount}} Übertrag enthalten.",
-    "until_payday": "Du hast {{amount}} bis zum {{date}}.",
-    "over": "Du liegst diesen Monat {{amount}} drüber.",
+    "title": "Guten Morgen ☀️",
+    "payday_title": "Zahltag! 💰",
+    "heads_up_title": "Ein kleiner Hinweis",
+    "today": "Du kannst heute bis zu {{amount}} ausgeben.",
+    "today_carried": "Du kannst heute bis zu {{amount}} ausgeben, davon {{carried}} Übertrag.",
+    "estimate": "Schätzung: etwa {{amount}} für heute, nach deinen bisherigen Einträgen. Öffne Budget Geek, um sie zu aktualisieren.",
+    "until_payday": "Du hast {{amount}} bis zu deinem nächsten geplanten Gehalt am {{date}}.",
+    "nothing_today": "Für heute ist nichts mehr übrig. Prüfe dein Budget vor dem nächsten Einkauf.",
+    "over": "Du liegst diesen Monat {{amount}} drüber. Prüfe dein Budget vor dem nächsten Einkauf.",
     "into_savings": "Dieser Monat greift mit {{amount}} auf dein Erspartes zu.",
-    "payday_counted": "{{name}} gezählt: {{amount}}.",
-    "payday_counted_plain": "Einkommen gezählt: {{amount}}."
+    "payday": "{{name}}: {{amount}} ist für heute geplant und zählt jetzt in deinem Budget. Wenn es später kommt oder der Betrag abweicht, ändere es in der App.",
+    "payday_plain": "Ein Einkommen von {{amount}} ist für heute geplant und zählt jetzt in deinem Budget. Wenn es später kommt oder der Betrag abweicht, ändere es in der App.",
+    "payday_today": "Damit kannst du heute bis zu {{amount}} ausgeben.",
+    "private_today": "Dein Betrag für heute steht bereit. Öffne Budget Geek, um ihn zu sehen.",
+    "private_heads_up": "Dein Spielraum wird knapp. Prüfe dein Budget vor dem nächsten Einkauf.",
+    "private_payday": "Für heute ist ein Gehalt geplant. Öffne Budget Geek, um es zu prüfen."
   }
 }

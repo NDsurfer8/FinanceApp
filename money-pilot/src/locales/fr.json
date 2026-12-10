@@ -309,9 +309,11 @@
     "daily_checkin": "Point du matin",
     "daily_checkin_description": "Une notification chaque matin avec ce que vous pouvez dépenser aujourd’hui",
     "payday": "Jour de paie",
-    "payday_description": "Soyez averti quand un revenu récurrent est comptabilisé",
+    "payday_description": "Un rappel le jour où un revenu récurrent est prévu",
     "checkin_time": "Heure",
-    "checkin_time_description": "À l’heure de votre téléphone, où que vous soyez"
+    "checkin_time_description": "À l’heure de votre téléphone, où que vous soyez",
+    "hide_amounts": "Masquer les montants",
+    "hide_amounts_description": "Ne pas afficher de montants dans les notifications sur l’écran verrouillé"
   },
   "privacy_security": {
     "title": "Confidentialité et Sécurité",
@@ -714,14 +716,21 @@
     "add_income": "Ajoutez vos revenus pour commencer"
   },
   "checkin": {
-    "title": "Budget du jour",
-    "payday_title": "Jour de paie",
-    "today": "Aujourd’hui, vous pouvez dépenser {{amount}}.",
-    "carried": "Dont {{amount}} reportés des jours précédents.",
-    "until_payday": "Vous avez {{amount}} jusqu’au {{date}}.",
-    "over": "Vous avez dépassé de {{amount}} ce mois-ci.",
+    "title": "Bonjour ☀️",
+    "payday_title": "C’est jour de paie ! 💰",
+    "heads_up_title": "Un petit rappel",
+    "today": "Vous pouvez dépenser jusqu’à {{amount}} aujourd’hui.",
+    "today_carried": "Vous pouvez dépenser jusqu’à {{amount}} aujourd’hui, dont {{carried}} reportés.",
+    "estimate": "Estimation : environ {{amount}} à dépenser aujourd’hui, d’après ce que vous avez saisi. Ouvrez Budget Geek pour mettre à jour.",
+    "until_payday": "Vous avez {{amount}} pour tenir jusqu’à votre prochaine paie prévue le {{date}}.",
+    "nothing_today": "Il ne reste rien à dépenser aujourd’hui. Vérifiez votre budget avant votre prochain achat.",
+    "over": "Vous avez dépassé de {{amount}} ce mois-ci. Vérifiez votre budget avant votre prochain achat.",
     "into_savings": "Ce mois-ci, vous avez puisé {{amount}} dans votre épargne.",
-    "payday_counted": "{{name}} comptabilisé : {{amount}}.",
-    "payday_counted_plain": "Revenu comptabilisé : {{amount}}."
+    "payday": "{{name}} : {{amount}} est prévu aujourd’hui et compte désormais dans votre budget. En cas de retard ou de montant différent, modifiez-le dans l’app.",
+    "payday_plain": "Un revenu de {{amount}} est prévu aujourd’hui et compte désormais dans votre budget. En cas de retard ou de montant différent, modifiez-le dans l’app.",
+    "payday_today": "Avec lui, vous pouvez dépenser jusqu’à {{amount}} aujourd’hui.",
+    "private_today": "Votre montant à dépenser aujourd’hui est prêt. Ouvrez Budget Geek pour le voir.",
+    "private_heads_up": "Votre marge de dépenses se réduit. Vérifiez votre budget avant votre prochain achat.",
+    "private_payday": "Une paie est prévue aujourd’hui. Ouvrez Budget Geek pour vérifier."
   }
 }

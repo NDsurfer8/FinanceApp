@@ -13,6 +13,7 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import {
   DEFAULT_CHECK_IN_TIME,
+  applyCheckIns,
   checkInSettingsChanged,
   readCheckInSettings,
   saveCheckInTime,
@@ -155,6 +156,14 @@ export const NotificationSettingsScreen: React.FC<
           enabled: false,
           type: "checkin",
         },
+        {
+          id: "hide-amounts",
+          title: t("notification_settings.hide_amounts"),
+          description: t("notification_settings.hide_amounts_description"),
+          icon: "eye-off",
+          enabled: false,
+          type: "privacy",
+        },
       ];
 
       const savedSettings = await Promise.all(
@@ -294,8 +303,32 @@ export const NotificationSettingsScreen: React.FC<
     // The morning notifications are written by the app itself whenever a
     // setting or the budget changes (see useCheckInSchedule).
     if (setting?.type === "checkin" || settingId === "notifications_enabled") {
+      // Switched off: taken off the phone now, not at the next refresh.
+      // Whatever is still switched on is written again right after.
+      if (!setting?.enabled) await applyCheckIns([]);
       checkInSettingsChanged();
       if (setting?.type === "checkin") return;
+    }
+
+    // Amounts shown or hidden: every reminder already on the phone is
+    // written again in the new wording.
+    if (settingId === "hide-amounts") {
+      checkInSettingsChanged();
+      if (user) {
+        const [bills, budget] = await Promise.all([
+          AsyncStorage.getItem("notification_bill-reminders"),
+          AsyncStorage.getItem("notification_budget-reminders"),
+        ]);
+        if (bills === "true") {
+          billReminderService.scheduleAllBillReminders(user.uid).catch(() => {});
+        }
+        if (budget === "true") {
+          budgetReminderService
+            .scheduleAllBudgetReminders(user.uid)
+            .catch(() => {});
+        }
+      }
+      return;
     }
 
     // Special handling for global notifications toggle

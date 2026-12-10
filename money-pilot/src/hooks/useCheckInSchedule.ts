@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
@@ -41,6 +41,17 @@ export const useCheckInSchedule = () => {
     };
   }, []);
 
+  // Another account, or none: the mornings written for the budget that
+  // was on screen are taken off the phone at once.
+  const lastUser = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const uid = user?.uid ?? null;
+    if (lastUser.current !== undefined && lastUser.current !== uid) {
+      applyCheckIns([]);
+    }
+    lastUser.current = uid;
+  }, [user?.uid]);
+
   useEffect(() => {
     if (!user?.uid || isLoading || SAMPLE_BUDGET) return;
     const timer = setTimeout(async () => {
@@ -73,16 +84,24 @@ export const useCheckInSchedule = () => {
                 }),
               title: t("checkin.title"),
               paydayTitle: t("checkin.payday_title"),
+              headsUpTitle: t("checkin.heads_up_title"),
               today: (amount) => t("checkin.today", { amount }),
-              carried: (amount) => t("checkin.carried", { amount }),
+              todayCarried: (amount, carried) =>
+                t("checkin.today_carried", { amount, carried }),
+              estimate: (amount) => t("checkin.estimate", { amount }),
               untilPayday: (amount, date) =>
                 t("checkin.until_payday", { amount, date }),
+              nothingToday: t("checkin.nothing_today"),
               over: (amount) => t("checkin.over", { amount }),
               intoSavings: (amount) => t("checkin.into_savings", { amount }),
-              paydayCounted: (name, amount) =>
+              payday: (name, amount) =>
                 name
-                  ? t("checkin.payday_counted", { name, amount })
-                  : t("checkin.payday_counted_plain", { amount }),
+                  ? t("checkin.payday", { name, amount })
+                  : t("checkin.payday_plain", { amount }),
+              paydayToday: (amount) => t("checkin.payday_today", { amount }),
+              privateToday: t("checkin.private_today"),
+              privateHeadsUp: t("checkin.private_heads_up"),
+              privatePayday: t("checkin.private_payday"),
             },
           })
         );

@@ -266,9 +266,11 @@
     "daily_checkin": "Morning check-in",
     "daily_checkin_description": "One notification each morning with what you can spend today",
     "payday": "Payday",
-    "payday_description": "Know when a repeating paycheck has been counted",
+    "payday_description": "A reminder on the day a repeating paycheck is planned",
     "checkin_time": "Time",
-    "checkin_time_description": "On your phone’s clock, wherever you are"
+    "checkin_time_description": "On your phone’s clock, wherever you are",
+    "hide_amounts": "Hide amounts",
+    "hide_amounts_description": "Keep money amounts out of notifications on your lock screen"
   },
   "privacy_security": {
     "title": "Privacy & Security",
@@ -714,14 +716,21 @@
     "add_income": "Add your income to get started"
   },
   "checkin": {
-    "title": "Today’s budget",
-    "payday_title": "Payday",
-    "today": "Today you can spend {{amount}}.",
-    "carried": "That includes {{amount}} carried over.",
-    "until_payday": "You have {{amount}} until {{date}}.",
-    "over": "You’re {{amount}} over this month.",
+    "title": "Good morning ☀️",
+    "payday_title": "It’s payday! 💰",
+    "heads_up_title": "A little heads-up",
+    "today": "You can spend up to {{amount}} today.",
+    "today_carried": "You can spend up to {{amount}} today, including {{carried}} carried over.",
+    "estimate": "Estimate: about {{amount}} to spend today, based on what you’ve entered. Open Budget Geek to update it.",
+    "until_payday": "You have {{amount}} to last until your next planned pay on {{date}}.",
+    "nothing_today": "Nothing left to spend today. Check your budget before your next purchase.",
+    "over": "You’re {{amount}} over this month. Check your budget before your next purchase.",
     "into_savings": "This month is {{amount}} into your savings.",
-    "payday_counted": "{{name}} counted: {{amount}}.",
-    "payday_counted_plain": "Pay counted: {{amount}}."
+    "payday": "{{name}}: {{amount}} is planned for today and now counts in your budget. If it’s late or a different amount, update it in the app.",
+    "payday_plain": "Pay of {{amount}} is planned for today and now counts in your budget. If it’s late or a different amount, update it in the app.",
+    "payday_today": "With it, you can spend up to {{amount}} today.",
+    "private_today": "Your spending amount for today is ready. Open Budget Geek to see it.",
+    "private_heads_up": "Your spending cushion is getting tight. Check your budget before your next purchase.",
+    "private_payday": "A paycheck is planned for today. Open Budget Geek to check it."
   }
 }

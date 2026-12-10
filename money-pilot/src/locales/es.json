@@ -309,9 +309,11 @@
     "daily_checkin": "Resumen de la mañana",
     "daily_checkin_description": "Una notificación cada mañana con lo que puedes gastar hoy",
     "payday": "Día de cobro",
-    "payday_description": "Entérate cuando se cuente un ingreso periódico",
+    "payday_description": "Un aviso el día en que está previsto un ingreso periódico",
     "checkin_time": "Hora",
-    "checkin_time_description": "Según el reloj de tu teléfono, estés donde estés"
+    "checkin_time_description": "Según el reloj de tu teléfono, estés donde estés",
+    "hide_amounts": "Ocultar importes",
+    "hide_amounts_description": "No mostrar cantidades de dinero en las notificaciones de la pantalla de bloqueo"
   },
   "privacy_security": {
     "title": "Privacidad y Seguridad",
@@ -714,14 +716,21 @@
     "add_income": "Añade tus ingresos para empezar"
   },
   "checkin": {
-    "title": "Presupuesto de hoy",
-    "payday_title": "Día de cobro",
-    "today": "Hoy puedes gastar {{amount}}.",
-    "carried": "Incluye {{amount}} acumulados de días anteriores.",
-    "until_payday": "Tienes {{amount}} hasta el {{date}}.",
-    "over": "Te has pasado {{amount}} este mes.",
+    "title": "Buenos días ☀️",
+    "payday_title": "¡Es día de cobro! 💰",
+    "heads_up_title": "Un pequeño aviso",
+    "today": "Hoy puedes gastar hasta {{amount}}.",
+    "today_carried": "Hoy puedes gastar hasta {{amount}}, incluidos {{carried}} acumulados.",
+    "estimate": "Estimación: unos {{amount}} para gastar hoy, según lo que has anotado. Abre Budget Geek para actualizarlo.",
+    "until_payday": "Tienes {{amount}} hasta tu próximo cobro previsto el {{date}}.",
+    "nothing_today": "Hoy no queda nada para gastar. Revisa tu presupuesto antes de tu próxima compra.",
+    "over": "Te has pasado {{amount}} este mes. Revisa tu presupuesto antes de tu próxima compra.",
     "into_savings": "Este mes llevas {{amount}} tomados de tus ahorros.",
-    "payday_counted": "{{name}} contabilizado: {{amount}}.",
-    "payday_counted_plain": "Ingreso contabilizado: {{amount}}."
+    "payday": "{{name}}: {{amount}} está previsto para hoy y ya cuenta en tu presupuesto. Si se retrasa o el importe es distinto, actualízalo en la app.",
+    "payday_plain": "Un cobro de {{amount}} está previsto para hoy y ya cuenta en tu presupuesto. Si se retrasa o el importe es distinto, actualízalo en la app.",
+    "payday_today": "Con él, hoy puedes gastar hasta {{amount}}.",
+    "private_today": "Tu importe para gastar hoy está listo. Abre Budget Geek para verlo.",
+    "private_heads_up": "Tu margen de gasto se está agotando. Revisa tu presupuesto antes de tu próxima compra.",
+    "private_payday": "Hay un cobro previsto para hoy. Abre Budget Geek para comprobarlo."
   }
 }

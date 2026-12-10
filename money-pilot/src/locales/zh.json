@@ -309,9 +309,11 @@
     "daily_checkin": "早间提醒",
     "daily_checkin_description": "每天早上一条通知，告诉你今天可以花多少",
     "payday": "发薪日",
-    "payday_description": "定期收入计入时通知你",
+    "payday_description": "在定期收入预定到账的当天提醒你",
     "checkin_time": "时间",
-    "checkin_time_description": "以手机上的时间为准，无论你在哪里"
+    "checkin_time_description": "以手机上的时间为准，无论你在哪里",
+    "hide_amounts": "隐藏金额",
+    "hide_amounts_description": "锁屏通知中不显示金额"
   },
   "privacy_security": {
     "title": "隐私和安全",
@@ -714,14 +716,21 @@
     "add_income": "添加收入即可开始"
   },
   "checkin": {
-    "title": "今日预算",
-    "payday_title": "发薪日",
-    "today": "今天可以花 {{amount}}。",
-    "carried": "其中 {{amount}} 是前几天结转的。",
-    "until_payday": "到 {{date}} 之前你有 {{amount}}。",
-    "over": "本月已超支 {{amount}}。",
+    "title": "早上好 ☀️",
+    "payday_title": "发薪日到了！💰",
+    "heads_up_title": "温馨提示",
+    "today": "今天最多可以花 {{amount}}。",
+    "today_carried": "今天最多可以花 {{amount}}，其中 {{carried}} 为结转。",
+    "estimate": "估算：根据你已记录的内容，今天大约可花 {{amount}}。打开 Budget Geek 更新。",
+    "until_payday": "到下次预定发薪日 {{date}} 之前，你有 {{amount}}。",
+    "nothing_today": "今天已没有可花的钱。下次消费前请查看预算。",
+    "over": "本月已超支 {{amount}}。下次消费前请查看预算。",
     "into_savings": "本月已动用储蓄 {{amount}}。",
-    "payday_counted": "{{name}}已计入：{{amount}}。",
-    "payday_counted_plain": "收入已计入：{{amount}}。"
+    "payday": "{{name}}：{{amount}} 预定今天到账，现已计入预算。如果延迟或金额不同，请在应用中修改。",
+    "payday_plain": "一笔 {{amount}} 的收入预定今天到账，现已计入预算。如果延迟或金额不同，请在应用中修改。",
+    "payday_today": "计入后，今天最多可以花 {{amount}}。",
+    "private_today": "今天的可花金额已准备好。打开 Budget Geek 查看。",
+    "private_heads_up": "你的可花余地越来越紧。下次消费前请查看预算。",
+    "private_payday": "今天有一笔预定收入。打开 Budget Geek 查看。"
   }
 }

@@ -60,8 +60,21 @@ export const budgetStatusOf = (
  */
 export const budgetMessage = (
   reminderType: "urgent" | "weekly" | "monthly",
-  status: BudgetStatus
+  status: BudgetStatus,
+  /** Leaves the amounts out, for a lock screen others can see. */
+  hideAmounts = false
 ): { title: string; body: string } => {
+  if (hideAmounts) {
+    return status.shortfall
+      ? {
+          title: "⚠️ Budget Alert",
+          body: "Your spending cushion is getting tight. Check your budget before your next purchase.",
+        }
+      : {
+          title: "💰 Budget Update",
+          body: "Your budget update is ready. Open Budget Geek to see it.",
+        };
+  }
   const money = (value: number) => `$${Math.abs(value).toFixed(2)}`;
   if (status.shortfall) {
     return status.shortfall.intoSavings

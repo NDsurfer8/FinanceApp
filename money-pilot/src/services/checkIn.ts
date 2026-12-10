@@ -17,12 +17,29 @@ export type CheckInWords = {
   day: (timestamp: number) => string;
   title: string;
   paydayTitle: string;
+  /** For a morning with nothing to spend, or a month that has gone over. */
+  headsUpTitle: string;
   today: (amount: string) => string;
-  carried: (amount: string) => string;
+  todayCarried: (amount: string, carried: string) => string;
+  /**
+   * A morning written days ahead: nobody has opened the app since, so the
+   * figure is what the entries add up to, and is said to be an estimate.
+   */
+  estimate: (amount: string) => string;
   untilPayday: (amount: string, day: string) => string;
+  nothingToday: string;
   over: (amount: string) => string;
   intoSavings: (amount: string) => string;
-  paydayCounted: (name: string, amount: string) => string;
+  /**
+   * Pay that is planned for today. The app has no way of seeing a bank
+   * account, so this never says the money has arrived.
+   */
+  payday: (name: string, amount: string) => string;
+  paydayToday: (amount: string) => string;
+  /** The same messages with no amounts in them, for a private lock screen. */
+  privateToday: string;
+  privateHeadsUp: string;
+  privatePayday: string;
 };
 
 export type CheckIn = {
@@ -64,24 +81,37 @@ const payOn = (transactions: any[], recurring: any[], at: Date) => {
   };
 };
 
+/** True when the morning is a warning, not an amount to spend. */
+const isTight = (status: BudgetStatus) =>
+  !!status.shortfall || status.todayAmount < 0.01;
+
 /** What the morning says about the budget itself. */
-export const checkInBody = (status: BudgetStatus, words: CheckInWords) => {
+export const checkInBody = (
+  status: BudgetStatus,
+  words: CheckInWords,
+  options: { hideAmounts?: boolean; estimate?: boolean } = {}
+) => {
+  if (options.hideAmounts) {
+    return isTight(status) ? words.privateHeadsUp : words.privateToday;
+  }
   if (status.shortfall) {
     const amount = words.money(status.shortfall.amount);
     return status.shortfall.intoSavings
       ? words.intoSavings(amount)
       : words.over(amount);
   }
-  const today = words.today(words.money(status.todayAmount));
+  if (status.todayAmount < 0.01) return words.nothingToday;
+  const amount = words.money(status.todayAmount);
+  if (options.estimate) return words.estimate(amount);
   if (status.untilPayday) {
     return `${words.untilPayday(
       words.money(status.untilPayday.amount),
       words.day(status.untilPayday.date)
-    )} ${today}`;
+    )} ${words.today(amount)}`;
   }
   return status.rolledOver >= 0.01 && status.todayAmount >= status.rolledOver
-    ? `${today} ${words.carried(words.money(status.rolledOver))}`
-    : today;
+    ? words.todayCarried(amount, words.money(status.rolledOver))
+    : words.today(amount);
 };
 
 /**
@@ -98,8 +128,10 @@ export const planCheckIns = (options: {
   minute: number;
   /** A notification every morning. */
   daily: boolean;
-  /** A notification on the mornings pay is counted. */
+  /** A notification on the mornings pay is planned for. */
   payday: boolean;
+  /** Leaves every amount out, for a lock screen others can see. */
+  hideAmounts?: boolean;
   words: CheckInWords;
   days?: number;
 }): CheckIn[] => {
@@ -134,18 +166,35 @@ export const planCheckIns = (options: {
       if (ahead > 31) break;
       continue;
     }
-    const body = checkInBody(status, words);
+    // Only the first morning is the figure as it stood when the app was
+    // last used; the ones after it are worked out ahead and say so.
+    const estimate = plan.length > 0;
+    const hideAmounts = !!options.hideAmounts;
+    let title = isTight(status) ? words.headsUpTitle : words.title;
+    let body = checkInBody(status, words, { hideAmounts, estimate });
+    if (isPayday && pay) {
+      title = words.paydayTitle;
+      if (hideAmounts) {
+        body = words.privatePayday;
+      } else {
+        const planned = words.payday(pay.name, words.money(pay.amount));
+        // With the daily check-in on, this is also that morning's figure.
+        body =
+          options.daily && !isTight(status)
+            ? `${planned} ${words.paydayToday(words.money(status.todayAmount))}`
+            : options.daily
+            ? `${planned} ${body}`
+            : planned;
+      }
+    }
     plan.push({
       year: at.getFullYear(),
       month: at.getMonth() + 1,
       day: at.getDate(),
       hour: options.hour,
       minute: options.minute,
-      title: isPayday ? words.paydayTitle : words.title,
-      body:
-        isPayday && pay
-          ? `${words.paydayCounted(pay.name, words.money(pay.amount))} ${body}`
-          : body,
+      title,
+      body,
       payday: isPayday,
     });
   }

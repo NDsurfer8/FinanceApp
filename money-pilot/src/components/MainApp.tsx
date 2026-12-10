@@ -37,6 +37,7 @@ import { signOutUser } from "../services/auth";
 import { continueAsGuest } from "../services/guest";
 import { UserProvider } from "../context/UserContext";
 import { DataProvider } from "../contexts/DataContext";
+import * as Notifications from "expo-notifications";
 import { useCheckInSchedule } from "../hooks/useCheckInSchedule";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -319,6 +320,8 @@ export const MainApp: React.FC = () => {
     } catch (error) {
       console.error("Error signing out:", error);
     } finally {
+      // Reminders were written from the budget that has just been left.
+      Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
       isLocked.current = false;
       setShowBiometricOverlay(false);
       setBiometricAuthenticated(false);
@@ -395,6 +398,7 @@ export const MainApp: React.FC = () => {
                     <NavigationContainer theme={navigationTheme}>
                       <RootNavigator onLogout={handleSignOut} />
                       <WidgetLinks />
+                      <NotificationLinks />
                     </NavigationContainer>
                   </DataPreloader>
                   <ToastHost />
@@ -454,6 +458,29 @@ let openedWithLinkHandled = false;
 /** Keeps the morning notifications in step with the budget. */
 const CheckIns: React.FC = () => {
   useCheckInSchedule();
+  return null;
+};
+
+/**
+ * Tapping a notification opens the Budget screen: every one of them is
+ * about today's money or a bill, and that is where both are.
+ */
+const NotificationLinks: React.FC = () => {
+  const navigation = useNavigation<any>();
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    const id = response?.notification.request.identifier;
+    if (
+      !id ||
+      handled.current === id ||
+      response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER
+    ) {
+      return;
+    }
+    handled.current = id;
+    navigation.navigate("MainTabs", { screen: "Budget" });
+  }, [response, navigation]);
   return null;
 };
 

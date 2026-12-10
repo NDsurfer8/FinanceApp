@@ -10,10 +10,16 @@ export const CHECK_IN_TYPE = "daily-checkin";
 const DAILY_KEY = "notification_daily-checkin";
 const PAYDAY_KEY = "notification_payday";
 const TIME_KEY = "checkin_time";
+const HIDE_KEY = "notification_hide-amounts";
+
+/** True when amounts are to be kept out of every notification. */
+export const amountsHidden = async () =>
+  (await AsyncStorage.getItem(HIDE_KEY).catch(() => null)) === "true";
 
 export type CheckInSettings = {
   daily: boolean;
   payday: boolean;
+  hideAmounts: boolean;
   /** The time of the morning notification, on the phone's own clock. */
   hour: number;
   minute: number;
@@ -33,12 +39,13 @@ export const checkInSettingsChanged = () =>
   listeners.forEach((listener) => listener());
 
 export const readCheckInSettings = async (): Promise<CheckInSettings> => {
-  const [daily, payday, time, all, allSwitch] = await Promise.all([
+  const [daily, payday, time, all, allSwitch, hide] = await Promise.all([
     AsyncStorage.getItem(DAILY_KEY),
     AsyncStorage.getItem(PAYDAY_KEY),
     AsyncStorage.getItem(TIME_KEY),
     AsyncStorage.getItem("notifications_enabled"),
     AsyncStorage.getItem("notification_notifications_enabled"),
+    AsyncStorage.getItem(HIDE_KEY),
   ]);
   const [hour, minute] = String(time || "").split(":").map(Number);
   const valid =
@@ -53,6 +60,7 @@ export const readCheckInSettings = async (): Promise<CheckInSettings> => {
   return {
     daily: allowed && daily === "true",
     payday: allowed && payday === "true",
+    hideAmounts: hide === "true",
     ...(valid ? { hour, minute } : DEFAULT_CHECK_IN_TIME),
   };
 };

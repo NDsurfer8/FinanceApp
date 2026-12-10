@@ -8,6 +8,7 @@ import * as Notifications from "expo-notifications";
 import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
 import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { amountsHidden } from "./checkInSchedule";
 
 // The words of a budget reminder: see budgetStatus.ts.
 export const createBudgetNotificationContent = budgetMessage;
@@ -247,6 +248,13 @@ export class BudgetReminderService {
         } categories by $${totalOverBudget.toFixed(2)} total.`;
       }
 
+      if (await amountsHidden()) {
+        body =
+          overBudgetCategories.length === 1
+            ? `${overBudgetCategories[0].categoryName} is over budget.`
+            : `You're over budget in ${overBudgetCategories.length} categories.`;
+      }
+
       // Use a consistent ID to prevent duplicates
       await notificationService.scheduleNotification(
         {
@@ -329,7 +337,8 @@ export class BudgetReminderService {
       const statusThen = await this.getCurrentBudgetStatus(userId, triggerTime);
       const { title, body } = createBudgetNotificationContent(
         reminderType,
-        statusThen
+        statusThen,
+        await amountsHidden()
       );
 
       await notificationService.scheduleNotification(

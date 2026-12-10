@@ -309,9 +309,11 @@
     "daily_checkin": "Resumo da manhã",
     "daily_checkin_description": "Uma notificação por manhã com o que você pode gastar hoje",
     "payday": "Dia de pagamento",
-    "payday_description": "Saiba quando uma renda recorrente foi contabilizada",
+    "payday_description": "Um lembrete no dia em que uma renda recorrente está prevista",
     "checkin_time": "Horário",
-    "checkin_time_description": "Pelo relógio do seu telefone, onde você estiver"
+    "checkin_time_description": "Pelo relógio do seu telefone, onde você estiver",
+    "hide_amounts": "Ocultar valores",
+    "hide_amounts_description": "Não mostrar valores em dinheiro nas notificações da tela de bloqueio"
   },
   "privacy_security": {
     "title": "Privacidade e Segurança",
@@ -714,14 +716,21 @@
     "add_income": "Adicione sua renda para começar"
   },
   "checkin": {
-    "title": "Orçamento de hoje",
-    "payday_title": "Dia de pagamento",
-    "today": "Hoje você pode gastar {{amount}}.",
-    "carried": "Isso inclui {{amount}} acumulados dos dias anteriores.",
-    "until_payday": "Você tem {{amount}} até {{date}}.",
-    "over": "Você passou {{amount}} do orçamento este mês.",
+    "title": "Bom dia ☀️",
+    "payday_title": "É dia de pagamento! 💰",
+    "heads_up_title": "Um pequeno aviso",
+    "today": "Você pode gastar até {{amount}} hoje.",
+    "today_carried": "Você pode gastar até {{amount}} hoje, incluindo {{carried}} acumulados.",
+    "estimate": "Estimativa: cerca de {{amount}} para gastar hoje, com base no que você registrou. Abra o Budget Geek para atualizar.",
+    "until_payday": "Você tem {{amount}} até seu próximo pagamento previsto em {{date}}.",
+    "nothing_today": "Não sobrou nada para gastar hoje. Confira seu orçamento antes da próxima compra.",
+    "over": "Você passou {{amount}} do orçamento este mês. Confira seu orçamento antes da próxima compra.",
     "into_savings": "Este mês já usou {{amount}} das suas economias.",
-    "payday_counted": "{{name}} contabilizado: {{amount}}.",
-    "payday_counted_plain": "Renda contabilizada: {{amount}}."
+    "payday": "{{name}}: {{amount}} está previsto para hoje e já conta no seu orçamento. Se atrasar ou o valor for diferente, atualize no app.",
+    "payday_plain": "Um pagamento de {{amount}} está previsto para hoje e já conta no seu orçamento. Se atrasar ou o valor for diferente, atualize no app.",
+    "payday_today": "Com ele, você pode gastar até {{amount}} hoje.",
+    "private_today": "Seu valor para gastar hoje está pronto. Abra o Budget Geek para ver.",
+    "private_heads_up": "Sua margem de gastos está ficando apertada. Confira seu orçamento antes da próxima compra.",
+    "private_payday": "Há um pagamento previsto para hoje. Abra o Budget Geek para conferir."
   }
 }
