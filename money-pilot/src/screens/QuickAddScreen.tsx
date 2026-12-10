@@ -1,3 +1,4 @@
+import { AddTransactionScreen } from "./AddTransactionScreen";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -89,6 +90,35 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
   navigation,
   route,
 }) => {
+  // "Enter manually" shows the full form in this same sheet: the content
+  // changes, and no second sheet slides up over the first.
+  const [manual, setManual] = useState(false);
+  const manualRoute = useMemo(
+    () => ({
+      ...route,
+      params: { type: "expense", selectedMonth: route.params?.selectedMonth },
+    }),
+    [route]
+  );
+  if (manual) {
+    return <AddTransactionScreen navigation={navigation} route={manualRoute} />;
+  }
+  return (
+    <QuickAddForm
+      navigation={navigation}
+      route={route}
+      onManual={() => {
+        // The form has its own heading; the bar keeps only its buttons.
+        navigation.setOptions({ title: "" });
+        setManual(true);
+      }}
+    />
+  );
+};
+
+const QuickAddForm: React.FC<
+  QuickAddScreenProps & { onManual: () => void }
+> = ({ navigation, route, onManual }) => {
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
@@ -150,8 +180,7 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
     [t]
   );
 
-  const enterManually = () =>
-    navigation.replace("AddTransaction", { type: "expense", selectedMonth });
+  const enterManually = onManual;
 
   // Entries default to today; when another month is open, to that month.
   const defaultDate = () => {
