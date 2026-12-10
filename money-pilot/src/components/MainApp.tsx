@@ -42,8 +42,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { CurrencyProvider } from "../contexts/CurrencyContext";
+import { ScreenSkeleton } from "./ui/Skeleton";
 import { DataPreloader } from "./DataPreloader";
-import { LoadingBills } from "./LoadingBills";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
@@ -73,8 +73,9 @@ import {
   TermsOfServiceScreen,
 } from "../screens";
 
-// Keep the native launch screen up only until the fonts are ready; the
-// falling-money screen takes over from there.
+// The native launch screen is the only loading screen. It stays up until
+// the fonts are ready and it is known whether someone is signed in; data
+// still on its way after that is shown as shimmering placeholders.
 NativeSplash.preventAutoHideAsync().catch(() => {});
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -100,6 +101,8 @@ export const MainApp: React.FC = () => {
   } = useBiometricAuth();
 
   const [isReady, setIsReady] = useState(false);
+  // Sign-in has taken unusually long: stop holding the launch screen.
+  const [waitedLong, setWaitedLong] = useState(false);
   const [authScreen, setAuthScreen] = useState<AuthScreen>("login");
   const [showBiometricOverlay, setShowBiometricOverlay] = useState(false);
 
@@ -132,7 +135,10 @@ export const MainApp: React.FC = () => {
     prepare();
 
     // Never leave the user stuck on the splash screen.
-    const fallback = setTimeout(() => setIsReady(true), 8000);
+    const fallback = setTimeout(() => {
+      setIsReady(true);
+      setWaitedLong(true);
+    }, 8000);
 
     return () => {
       cancelled = true;
@@ -142,13 +148,12 @@ export const MainApp: React.FC = () => {
 
   const appIsVisible = isReady && !authLoading;
 
-  // The native launch screen is a still picture, so it is taken down the
-  // moment the fonts are in and the money-falling screen can be drawn.
+  // The launch screen comes down once there is a real screen to show.
   useEffect(() => {
-    if (isReady) {
+    if (appIsVisible || waitedLong) {
       NativeSplash.hideAsync().catch(() => {});
     }
-  }, [isReady]);
+  }, [appIsVisible, waitedLong]);
 
   // Paint the native window behind the app in the theme colour so screen
   // transitions and the keyboard never flash white.
@@ -341,14 +346,10 @@ export const MainApp: React.FC = () => {
     };
   }, [isDark, colors]);
 
-  // Until the fonts are in, the native launch screen is still up.
-  if (!isReady) {
-    return null;
-  }
-  // Still finding out whether someone is signed in: the same falling-money
-  // screen that data loading uses, so the wait looks like one screen.
+  // Until the fonts are in and sign-in is known, the native launch screen
+  // is still up.
   if (!appIsVisible) {
-    return <LoadingBills />;
+    return waitedLong ? <ScreenSkeleton /> : null;
   }
 
   const statusBar = <StatusBar style={isDark ? "light" : "dark"} />;
