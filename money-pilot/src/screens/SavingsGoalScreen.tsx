@@ -9,6 +9,7 @@ import { SavingsJar } from "../components/ui/SavingsJar";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { summarizeMonth } from "../hooks/useMonthData";
+import { spentTodayOf } from "../services/monthSummary";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";

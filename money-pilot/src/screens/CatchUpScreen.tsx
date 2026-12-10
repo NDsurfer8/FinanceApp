@@ -281,6 +281,22 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         </View>
       )}
       <Text style={styles.note}>{t("home.catch_up_balance_note")}</Text>
+      {/* The correction in force, said once and quietly, with the way to
+          take it back right under it. */}
+      {replaced.length > 0 &&
+        typeof replaced[0].adjustmentTo === "number" &&
+        replaced[0].adjustmentBasis === "balance" && (
+          <Text style={styles.note}>
+            {t("home.correction_balance", {
+              amount: formatCurrency(replaced[0].adjustmentTo),
+            })}
+            {" · "}
+            {new Date(replaced[0].date).toLocaleDateString(i18n.language, {
+              month: "short",
+              day: "numeric",
+            })}
+          </Text>
+        )}
       {replaced.length > 0 && (
         <Pressable
           onPress={reset}

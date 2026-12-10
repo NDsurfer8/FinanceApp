@@ -857,23 +857,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       {/* For a guest with a budget worth keeping, now and then. */}
       <BackupNudge />
 
-      {/* A correction is shown for what it is, apart from income and
-          spending. Tapping it changes it (or takes it back); swiping
-          deletes it. */}
-      {month.adjustments.length > 0 && (
-        <Card style={styles.card}>
-          {month.adjustments.map((transaction, index) => (
-            <TransactionRow
-              key={transaction.id || index}
-              transaction={transaction}
-              isLast={index === month.adjustments.length - 1}
-              onDelete={() => deleteTransaction(transaction)}
-              onPress={isThisMonth ? catchUp : undefined}
-            />
-          ))}
-        </Card>
-      )}
-
       {/* A brand-new account sees only the one first step above. The
           sections appear once there is something to put in them. */}
       {!isNew && (
