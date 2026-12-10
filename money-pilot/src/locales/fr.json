@@ -50,7 +50,7 @@
     "app_tagline": "Prenez le contrôle de vos finances",
     "by_continuing": "En continuant, vous acceptez nos",
     "creating_account": "Création du Compte...",
-    "join_vectorfi": "Rejoignez Hang Loose pour commencer à suivre vos finances"
+    "join_vectorfi": "Rejoignez Betr Budget pour commencer à suivre vos finances"
   },
   "navigation": {
     "budget": "Budget",
@@ -389,11 +389,11 @@
   },
   "about": {
     "title": "À propos",
-    "subtitle": "En savoir plus sur Hang Loose",
+    "subtitle": "En savoir plus sur Betr Budget",
     "app_tagline": "Prenez le contrôle de votre avenir financier",
     "version": "Version",
-    "about_vectorfi": "À propos de Hang Loose",
-    "description_1": "Hang Loose est une app de budget simple : ajoutez vos revenus, suivez vos dépenses et sachez toujours ce qu’il vous reste à dépenser.",
+    "about_vectorfi": "À propos de Betr Budget",
+    "description_1": "Betr Budget est une app de budget simple : ajoutez vos revenus, suivez vos dépenses et sachez toujours ce qu’il vous reste à dépenser.",
     "description_2": "Construit avec une technologie moderne et la sécurité à l'esprit, nous priorisons la confidentialité de vos données financières tout en fournissant des outils puissants pour réaliser vos rêves financiers.",
     "key_features": "Fonctionnalités Clés",
     "feature_expense_tracking": "Suivi des Dépenses et Revenus",
@@ -409,19 +409,19 @@
     "privacy_policy": "Politique de Confidentialité",
     "terms_of_service": "Conditions d'Utilisation",
     "developer": "Développeur",
-    "developer_name": "Équipe Hang Loose",
+    "developer_name": "Équipe Betr Budget",
     "developer_description": "Construit avec ❤️ en utilisant React Native et Expo",
     "developer_tech": "React Native • Expo • TypeScript • Firebase",
-    "copyright": "© {{year}} Hang Loose Tous droits réservés.",
+    "copyright": "© {{year}} Betr Budget Tous droits réservés.",
     "copyright_message": "Fait avec passion pour l'autonomisation financière.",
     "email_not_available": "Email Non Disponible",
     "email_not_available_message": "Aucune app email n'est configurée sur cet appareil. Veuillez configurer un compte email dans les paramètres de votre appareil.",
     "email_sent": "Email Envoyé",
     "email_sent_message": "Merci de nous avoir contactés. Nous vous répondrons dès que possible.",
     "email_composer_error": "Impossible d'ouvrir le composeur d'email. Veuillez réessayer ou nous contacter par d'autres moyens.",
-    "email_subject": "Demande de Support Hang Loose",
-    "email_greeting": "Bonjour Équipe Support Hang Loose,",
-    "email_body": "J'ai besoin d'aide avec l'app Hang Loose. Veuillez fournir une assistance pour mon problème.",
+    "email_subject": "Demande de Support Betr Budget",
+    "email_greeting": "Bonjour Équipe Support Betr Budget,",
+    "email_body": "J'ai besoin d'aide avec l'app Betr Budget. Veuillez fournir une assistance pour mon problème.",
     "email_issue_description": "Description du Problème",
     "email_issue_placeholder": "Veuillez décrire votre problème ici",
     "email_device_info": "Informations sur l'Appareil",
@@ -430,23 +430,23 @@
     "email_device": "Appareil",
     "email_thanks": "Merci pour votre aide !",
     "email_best_regards": "Cordialement",
-    "email_user": "Utilisateur Hang Loose",
+    "email_user": "Utilisateur Betr Budget",
     "share_error": "Impossible de partager l'app. Veuillez réessayer plus tard.",
     "sharing_unavailable": "Partage Non Disponible",
     "sharing_unavailable_message": "Le partage n'est pas disponible sur cet appareil. Vous pouvez copier le lien manuellement : https://vectorfi.ai/",
-    "share_title": "Hang Loose - Prenez le Contrôle de vos Finances",
-    "share_message": "Découvrez Hang Loose, l’app toute simple pour suivre ses dépenses et tenir son budget !",
+    "share_title": "Betr Budget - Prenez le Contrôle de vos Finances",
+    "share_message": "Découvrez Betr Budget, l’app toute simple pour suivre ses dépenses et tenir son budget !",
     "share_download": "Téléchargez maintenant et commencez votre parcours financier",
-    "share_simple": "Découvrez Hang Loose - l'app financière intelligente !",
+    "share_simple": "Découvrez Betr Budget - l'app financière intelligente !",
     "rating_not_available": "Note Non Disponible",
     "rating_not_available_message": "La note de l'app n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
     "thank_you": "Merci !",
-    "thank_you_message": "Merci d'avoir pris le temps de noter Hang Loose ! Vos commentaires nous aident à améliorer l'app.",
+    "thank_you_message": "Merci d'avoir pris le temps de noter Betr Budget ! Vos commentaires nous aident à améliorer l'app.",
     "rating_error": "Impossible d'ouvrir la note de l'app. Veuillez réessayer plus tard."
   },
   "intro": {
     "slide1": {
-      "title": "Bienvenue sur Hang Loose",
+      "title": "Bienvenue sur Betr Budget",
       "text": "La façon la plus simple de voir où va votre argent. Ajoutez vos revenus, suivez vos dépenses et sachez ce qu’il vous reste."
     },
     "slide4": {
@@ -455,7 +455,7 @@
     },
     "slide5": {
       "title": "Dites-le simplement",
-      "text": "Écrivez « café 4,50 » ou photographiez un reçu. Hang Loose s’occupe du reste."
+      "text": "Écrivez « café 4,50 » ou photographiez un reçu. Betr Budget s’occupe du reste."
     },
     "slide6": {
       "title": "Votre Sécurité en Premier",
@@ -652,7 +652,7 @@
     "code_caption": "Votre code d’invitation",
     "code_note": "Valable 24 heures, pour une personne.",
     "send_code": "Envoyer le code",
-    "invite_message": "Rejoins mon budget sur Hang Loose. Ouvre Réglages → Partager avec votre partenaire et saisis ce code : {{code}}",
+    "invite_message": "Rejoins mon budget sur Betr Budget. Ouvre Réglages → Partager avec votre partenaire et saisis ce code : {{code}}",
     "have_code": "Vous avez un code de votre partenaire ?",
     "join": "Rejoindre",
     "join_title": "Rejoindre ce budget ?",
@@ -679,7 +679,7 @@
     "premium_note": "L’invitation fait partie de Premium. Votre partenaire rejoint gratuitement."
   },
   "widget": {
-    "app_name": "Hang Loose",
+    "app_name": "Betr Budget",
     "caption": "À dépenser aujourd’hui",
     "open_app": "Ouvrez l’app pour voir le montant du jour",
     "add_income": "Ajoutez vos revenus pour commencer"

@@ -110,10 +110,10 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "Hang Loose Support Request",
-        body: `Hello Hang Loose Support Team,
+        subject: "Betr Budget Support Request",
+        body: `Hello Betr Budget Support Team,
 
-I need help with the Hang Loose app. Please provide assistance with my issue.
+I need help with the Betr Budget app. Please provide assistance with my issue.
 
 ${userInfo}
 
@@ -128,7 +128,7 @@ Device Information:
 Thank you for your help!
 
 Best regards,
-${user?.displayName || "Hang Loose User"}`,
+${user?.displayName || "Betr Budget User"}`,
         isHtml: false,
       };
 
@@ -199,10 +199,10 @@ ${user?.displayName || "Hang Loose User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "Hang Loose Bug Report",
-        body: `Hello Hang Loose Team,
+        subject: "Betr Budget Bug Report",
+        body: `Hello Betr Budget Team,
 
-I found a bug in the Hang Loose app. Here are the details:
+I found a bug in the Betr Budget app. Here are the details:
 
 ${userInfo}
 
@@ -228,7 +228,7 @@ Device Information:
 Thank you for your attention to this issue!
 
 Best regards,
-${user?.displayName || "Hang Loose User"}`,
+${user?.displayName || "Betr Budget User"}`,
         isHtml: false,
       };
 
@@ -270,10 +270,10 @@ ${user?.displayName || "Hang Loose User"}`,
 
       const emailContent = {
         recipients: ["support@vectorfi.ai"],
-        subject: "Hang Loose Feature Request",
-        body: `Hello Hang Loose Team,
+        subject: "Betr Budget Feature Request",
+        body: `Hello Betr Budget Team,
 
-I have a feature request for the Hang Loose app. Here are the details:
+I have a feature request for the Betr Budget app. Here are the details:
 
 ${userInfo}
 
@@ -297,7 +297,7 @@ Device Information:
 Thank you for considering this feature request!
 
 Best regards,
-${user?.displayName || "Hang Loose User"}`,
+${user?.displayName || "Betr Budget User"}`,
         isHtml: false,
       };
 

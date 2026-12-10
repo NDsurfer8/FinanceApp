@@ -80,7 +80,7 @@ export const useExportData = () => {
       const today = new Date();
       const file = new File(
         Paths.cache,
-        `HangLoose-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(
+        `BetrBudget-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(
           today.getDate()
         )}.xlsx`
       );

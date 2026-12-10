@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Hang Loose",
+    "name": "Betr Budget",
     "slug": "money-pilot",
     "scheme": "hangloose",
     "version": "1.0.19",
@@ -14,7 +14,7 @@
       "icon": "./assets/ios/icon-1024.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSFaceIDUsageDescription": "Hang Loose uses Face ID to securely log you into your account and protect your financial information.",
+        "NSFaceIDUsageDescription": "Betr Budget uses Face ID to securely log you into your account and protect your financial information.",
         "UIDeviceFamily": [
           1
         ]
@@ -48,8 +48,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Hang Loose uses your photos so you can add a receipt or choose a profile picture.",
-          "cameraPermission": "Hang Loose uses your camera so you can scan a receipt or take a profile picture."
+          "photosPermission": "Betr Budget uses your photos so you can add a receipt or choose a profile picture.",
+          "cameraPermission": "Betr Budget uses your camera so you can scan a receipt or take a profile picture."
         }
       ],
       [

@@ -1,5 +1,5 @@
 /**
- * Hang Loose cloud functions.
+ * Betr Budget cloud functions.
  *
  * parseEntry turns something a person typed ("coffee 4.50, rent 1200 every
  * month") or a photo of a receipt into structured income/expense entries.

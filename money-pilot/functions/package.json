@@ -1,6 +1,6 @@
 {
   "name": "functions",
-  "description": "Hang Loose cloud functions",
+  "description": "Betr Budget cloud functions",
   "private": true,
   "main": "index.js",
   "engines": {
