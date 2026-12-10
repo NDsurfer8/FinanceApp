@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -164,7 +164,14 @@ export const LoadingBills: React.FC = () => {
         />
       ))}
       <View style={[styles.badge, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.name, { color: colors.text }]}>Budget Geek</Text>
+        <Image
+          source={require("../../assets/logo-mark.png")}
+          style={[styles.mark, { tintColor: colors.primary }]}
+          resizeMode="contain"
+        />
+        <Text style={[styles.name, { color: colors.text }]}>
+          Budget<Text style={{ color: colors.primary }}>Geek</Text>
+        </Text>
       </View>
     </View>
   );
@@ -227,9 +234,12 @@ const styles = StyleSheet.create({
     color: GOLD_INK,
   },
   badge: {
-    paddingVertical: 14,
+    alignItems: "center",
+    paddingVertical: 18,
     paddingHorizontal: 26,
     borderRadius: 22,
   },
+  // The shape of the glasses-and-smile mark.
+  mark: { width: 96, height: 51, marginBottom: 10 },
   name: { fontSize: 30, fontWeight: "800" },
 });

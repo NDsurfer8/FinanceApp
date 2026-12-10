@@ -23,7 +23,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#010c23"
       },
       "package": "com.ndsurf888.vectorfii"
     },
@@ -35,7 +35,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-budget-geek.png",
-          "imageWidth": 209,
+          "imageWidth": 220,
           "resizeMode": "contain",
           "backgroundColor": "#f5f1fb",
           "dark": {
