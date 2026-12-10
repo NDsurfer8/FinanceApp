@@ -9,7 +9,8 @@ import { SavingsJar } from "../components/ui/SavingsJar";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { summarizeMonth } from "../hooks/useMonthData";
-import { monthFigures } from "../services/monthSummary";
+import { monthFigures, toCents } from "../services/monthSummary";
+import { monthIndexOf } from "../services/savingsPlan";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -20,40 +21,59 @@ const SHARES = [0.05, 0.1, 0.2];
 /**
  * One number: how much to keep back each month. It is taken out before the
  * daily amount is worked out, so the preview shows what the choice costs
- * per day before it is saved.
+ * per day before it is saved. It is changed from the month the Budget
+ * screen was showing on (this month at the earliest); months before keep
+ * what they had.
  */
-export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
+export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
   navigation,
+  route,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
   const { transactions, recurringTransactions } = useData();
-  const { goal, setGoal } = useSavingsGoal();
+  const { goalIn, setGoal } = useSavingsGoal();
+  const thisMonth = monthIndexOf(new Date());
+  const month = Math.max(Number(route?.params?.month) || thisMonth, thisMonth);
+  const monthDate = useMemo(
+    () => new Date(Math.floor(month / 12), month % 12, 1),
+    [month]
+  );
+  const isThisMonth = month === thisMonth;
+  const goal = goalIn(monthDate);
   const { carryStart, setCarryStart } = useCarryOverSetting();
   const [amount, setAmount] = useState(goal > 0 ? String(goal) : "");
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
   const { income, left } = useMemo(() => {
-    const now = new Date();
     const { totalIncome, totalExpenses } = summarizeMonth(
       transactions,
       recurringTransactions,
-      now.getFullYear(),
-      now.getMonth()
+      monthDate.getFullYear(),
+      monthDate.getMonth()
     );
     return { income: totalIncome, left: totalIncome - totalExpenses };
-  }, [transactions, recurringTransactions]);
+  }, [transactions, recurringTransactions, monthDate]);
 
   const value = parseFloat(amount) || 0;
   const canSave = value !== goal;
   const afterSaving = left - value;
-  // Today's amount with this saving, worked out exactly as the Budget card
-  // does, so the preview and the card show the same figure.
+  // This month: today's amount with this saving, worked out exactly as the
+  // Budget card does, so the preview and the card show the same figure. A
+  // month ahead: what it leaves for each of its days.
   const perDay = useMemo(() => {
     if (value <= 0 || afterSaving < 0) return 0;
+    if (!isThisMonth) {
+      const days = new Date(
+        monthDate.getFullYear(),
+        monthDate.getMonth() + 1,
+        0
+      ).getDate();
+      return toCents(afterSaving / days);
+    }
     const { today } = monthFigures(
       transactions,
       recurringTransactions,
@@ -61,10 +81,12 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
       new Date()
     );
     return today ? today.perDay : 0;
-  }, [transactions, recurringTransactions, value, afterSaving]);
+  }, [transactions, recurringTransactions, value, afterSaving, isThisMonth, monthDate]);
 
   const save = (next: number) => {
-    setGoal(next);
+    setGoal(next, monthDate).catch((error) =>
+      console.error("Error saving the monthly saving:", error)
+    );
     // Saving towards something means keeping count of it: leftover starts
     // adding up in Savings from this month if it was not already.
     if (next > 0 && carryStart === null) {

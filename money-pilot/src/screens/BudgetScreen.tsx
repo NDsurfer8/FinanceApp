@@ -19,6 +19,7 @@ import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
@@ -48,7 +49,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // there is to spend now.
   const savings = useCarryInto(selectedMonth);
   const { setCarryStart } = useCarryOverSetting();
-  const { goal } = useSavingsGoal();
+  // The monthly saving, as it is for each month: a change applies from its
+  // month on, and months gone by keep what they had.
+  const { plan: savingsPlan, goalIn } = useSavingsGoal();
+  const goal = goalIn(selectedMonth);
   // How the number was reached, folded away until the card is tapped.
   const [why, setWhy] = useState<null | "today" | "other">(null);
   // A day of the week strip that was tapped, to read its figures.
@@ -143,8 +147,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           year,
           monthIndex
         );
-        // The saving was kept back on those days too, last month's included.
-        const keptBack = goal > 0 && summary.totalIncome > 0 ? goal : 0;
+        // The saving was kept back on those days too, last month's included,
+        // at the amount that month had.
+        const monthGoal = goalFor(savingsPlan, key);
+        const keptBack = monthGoal > 0 && summary.totalIncome > 0 ? monthGoal : 0;
         info = {
           income: summary.income,
           expenses: summary.expenses,
@@ -187,7 +193,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, recurringTransactions, goal, i18n.language, todayKey]);
+  }, [transactions, recurringTransactions, savingsPlan, i18n.language, todayKey]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -274,7 +280,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   );
   const current = useMonthData(thisMonthDate);
   const widgetMonth = useMemo(() => {
-    const kept = goal > 0 && current.totalIncome > 0 ? goal : 0;
+    const currentGoal = goalFor(savingsPlan, monthIndexOf(thisMonthDate));
+    const kept =
+      currentGoal > 0 && current.totalIncome > 0 ? currentGoal : 0;
     return {
       income: current.income,
       expenses: current.expenses,
@@ -283,7 +291,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       usedBefore: current.usedBefore,
       hasIncome: current.totalIncome > 0,
     };
-  }, [current, goal]);
+  }, [current, savingsPlan, thisMonthDate]);
   useTodayWidget(widgetMonth, String(todayKey));
 
   // Income of the current month that is still to come (a paycheck later
@@ -979,8 +987,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       </View>
       <Card style={styles.card}>
         <Pressable
-          onPress={() => navigation.navigate("SavingsGoal")}
-          accessibilityRole="button"
+          // A month gone by keeps the saving it had; this month and the
+          // ones ahead can be changed, from the month on screen on.
+          onPress={
+            isPastMonth
+              ? undefined
+              : () =>
+                  navigation.navigate("SavingsGoal", {
+                    month: monthIndexOf(selectedMonth),
+                  })
+          }
+          disabled={isPastMonth}
+          accessibilityRole={isPastMonth ? undefined : "button"}
           style={({ pressed }) => [
             styles.jarRow,
             savings !== 0 && styles.divider,
@@ -1026,11 +1044,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 : t("home.saving_safe")}
             </Text>
           </View>
-          <Ionicons
-            name="chevron-forward"
-            size={16}
-            color={colors.textTertiary}
-          />
+          {!isPastMonth && (
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={colors.textTertiary}
+            />
+          )}
         </Pressable>
         {savings !== 0 && (
           <Pressable
