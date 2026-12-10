@@ -594,7 +594,7 @@
     "hint": "Écrivez-le comme vous le diriez, ou photographiez un reçu ou ce que vous avez acheté.",
     "scan_receipt": "Prendre une photo",
     "choose_photo": "Choisir une photo",
-    "reading": "Lecture…",
+    "reading": "Analyse en cours…",
     "nothing_found": "Je n’ai trouvé aucun montant. Réessayez ou saisissez-le manuellement.",
     "failed": "Lecture impossible pour le moment. Vérifiez votre connexion ou saisissez-le manuellement.",
     "camera_denied": "Autorisez l’accès à l’appareil photo dans Réglages pour scanner un reçu.",
@@ -613,7 +613,8 @@
     "saved": "{{name}} {{amount}} enregistré",
     "saved_left": "{{name}} {{amount}} · reste {{left}} aujourd’hui",
     "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui",
-    "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion."
+    "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion.",
+    "check_photo": "Vérifiez avec votre photo"
   },
   "guest": {
     "continue_without": "Continuer sans compte",

@@ -6,7 +6,17 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CloseButton } from "../components/ui/SheetHeader";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
@@ -84,6 +94,51 @@ type Phase = "compose" | "reading" | "review";
 type Problem = "nothing_found" | "failed" | "limit" | "camera_denied" | null;
 
 /**
+ * "Analyzing…" with a magnifying glass that moves in a small circle, the
+ * way one is passed over a page: something is being looked at closely.
+ */
+const Analyzing: React.FC<{ label: string }> = ({ label }) => {
+  const { colors } = useTheme();
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    turn.value = withRepeat(
+      withTiming(1, { duration: 1500, easing: Easing.linear }),
+      -1
+    );
+  }, [turn]);
+  const glass = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: Math.cos(turn.value * 2 * Math.PI) * 5 },
+      { translateY: Math.sin(turn.value * 2 * Math.PI) * 5 },
+    ],
+  }));
+  return (
+    <View style={analyzingStyles.row} accessibilityLiveRegion="polite">
+      <View
+        style={[analyzingStyles.badge, { backgroundColor: colors.primary + "1F" }]}
+      >
+        <Animated.View style={glass}>
+          <Ionicons name="search" size={20} color={colors.primary} />
+        </Animated.View>
+      </View>
+      <Text style={[analyzingStyles.label, { color: colors.text }]}>{label}</Text>
+    </View>
+  );
+};
+
+const analyzingStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  label: { fontSize: 17, fontWeight: "700" },
+});
+
+/**
  * Add expenses the way you'd say them: type "coffee 4.50, gas 40" or snap a
  * receipt, check what was understood, and confirm.
  */
@@ -153,6 +208,10 @@ const QuickAddForm: React.FC<
   const selectedMonth: number | undefined = route.params?.selectedMonth;
 
   const [phase, setPhase] = useState<Phase>("compose");
+  // The photo being read, shown on the review screen to check against.
+  const [photoShown, setPhotoShown] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [problem, setProblem] = useState<Problem>(null);
@@ -243,6 +302,8 @@ const QuickAddForm: React.FC<
 
   const read = async (input: { text?: string; imageBase64?: string }) => {
     if (!user?.uid) return;
+    // Read from words alone: an earlier photo has nothing to do with it.
+    if (!input.imageBase64) setPhotoShown(null);
 
     // Something simple that has been entered before ("coffee 4.50") is
     // read on the phone and saved at once: no waiting for the server, and
@@ -311,9 +372,12 @@ const QuickAddForm: React.FC<
       if (said) choosePaidWith(said);
       setItems(list);
       // One clear entry needs no review: save it and say what it did to
-      // today. Anything uncertain, repeating or plural is shown first.
+      // today. Anything uncertain, repeating or plural is shown first, and
+      // so is everything read from a photo: small print can be misread, so
+      // it is always checked against the picture before it is saved.
       const only = list[0];
       if (
+        !input.imageBase64 &&
         list.length === 1 &&
         only.repeats === "none" &&
         !only.estimated &&
@@ -342,7 +406,8 @@ const QuickAddForm: React.FC<
       }
       const options: ImagePicker.ImagePickerOptions = {
         mediaTypes: ["images"],
-        quality: 0.3,
+        // Sharp enough for small print on a receipt to be read reliably.
+        quality: 0.5,
         base64: true,
       };
       const result =
@@ -351,6 +416,8 @@ const QuickAddForm: React.FC<
           : await ImagePicker.launchImageLibraryAsync(options);
       const base64 = result.canceled ? null : result.assets[0]?.base64;
       if (base64) {
+        // Shown next to what was read, to check one against the other.
+        setPhotoShown(result.assets?.[0]?.uri || null);
         await read({ imageBase64: base64, text: text.trim() || undefined });
       }
     } catch (error) {
@@ -791,7 +858,7 @@ const QuickAddForm: React.FC<
 
       {phase === "reading" && (
         <View style={styles.card}>
-          <Text style={styles.reading}>{t("quick.reading")}</Text>
+          <Analyzing label={t("quick.reading")} />
           {[0, 1, 2].map((index) => (
             <View key={index} style={styles.skeletonRow}>
               <View style={{ flex: 1 }}>
@@ -806,6 +873,52 @@ const QuickAddForm: React.FC<
 
       {phase === "review" && (
         <>
+          {photoShown && (
+            <>
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setPhotoOpen(true);
+                }}
+                accessibilityRole="button"
+                style={styles.checkPhoto}
+              >
+                <Image
+                  source={{ uri: photoShown }}
+                  style={styles.checkPhotoThumb}
+                  contentFit="cover"
+                />
+                <Text style={styles.checkPhotoText}>
+                  {t("quick.check_photo")}
+                </Text>
+                <Ionicons
+                  name="expand-outline"
+                  size={18}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+              <Modal
+                visible={photoOpen}
+                animationType="fade"
+                presentationStyle="fullScreen"
+                onRequestClose={() => setPhotoOpen(false)}
+              >
+                <View style={styles.photoViewer}>
+                  <Image
+                    source={{ uri: photoShown }}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="contain"
+                  />
+                  <View style={[styles.photoClose, { top: insets.top + 8 }]}>
+                    <CloseButton
+                      onPress={() => setPhotoOpen(false)}
+                      accessibilityLabel={t("common.close")}
+                    />
+                  </View>
+                </View>
+              </Modal>
+            </>
+          )}
           <View style={styles.card}>
             {items.map((item, index) => {
               const repeats = repeatLabel(item.repeats);
@@ -1195,6 +1308,19 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.text,
       textAlign: "center",
     },
+    checkPhoto: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      padding: 10,
+      marginBottom: 12,
+    },
+    checkPhotoThumb: { width: 52, height: 52, borderRadius: 12 },
+    checkPhotoText: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
+    photoViewer: { flex: 1, backgroundColor: "#000" },
+    photoClose: { position: "absolute", left: 16 },
     manual: {
       flexDirection: "row",
       alignItems: "center",

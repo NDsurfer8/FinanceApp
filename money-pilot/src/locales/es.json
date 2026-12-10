@@ -594,7 +594,7 @@
     "hint": "Escríbelo como lo dirías, o haz una foto del recibo o de lo que compraste.",
     "scan_receipt": "Hacer foto",
     "choose_photo": "Elegir foto",
-    "reading": "Leyendo…",
+    "reading": "Analizando…",
     "nothing_found": "No encontré ningún importe. Inténtalo de nuevo o introdúcelo manualmente.",
     "failed": "No se pudo leer ahora. Revisa tu conexión o introdúcelo manualmente.",
     "camera_denied": "Permite el acceso a la cámara en Ajustes para escanear un recibo.",
@@ -613,7 +613,8 @@
     "saved": "{{name}} {{amount}} guardado",
     "saved_left": "{{name}} {{amount}} · quedan {{left}} hoy",
     "saved_over": "{{name}} {{amount}} · hoy te pasaste por {{over}}",
-    "kept_on_phone": "Guardado en este teléfono. Se sincronizará cuando vuelvas a tener conexión."
+    "kept_on_phone": "Guardado en este teléfono. Se sincronizará cuando vuelvas a tener conexión.",
+    "check_photo": "Compruébalo con tu foto"
   },
   "guest": {
     "continue_without": "Continuar sin cuenta",

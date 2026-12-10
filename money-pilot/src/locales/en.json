@@ -594,7 +594,7 @@
     "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
     "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",
-    "reading": "Reading…",
+    "reading": "Analyzing…",
     "nothing_found": "I couldn’t find an amount in that. Try again or enter it manually.",
     "failed": "Couldn’t read that right now. Check your connection or enter it manually.",
     "camera_denied": "Allow camera access in Settings to scan a receipt.",
@@ -613,7 +613,8 @@
     "saved": "{{name}} {{amount}} saved",
     "saved_left": "{{name}} {{amount}} · {{left}} left today",
     "saved_over": "{{name}} {{amount}} · over today by {{over}}",
-    "kept_on_phone": "Saved on this phone. It will sync when you're back online."
+    "kept_on_phone": "Saved on this phone. It will sync when you're back online.",
+    "check_photo": "Check this against your photo"
   },
   "guest": {
     "continue_without": "Continue without an account",

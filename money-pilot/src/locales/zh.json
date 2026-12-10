@@ -594,7 +594,7 @@
     "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
     "scan_receipt": "拍照",
     "choose_photo": "选择照片",
-    "reading": "正在识别…",
+    "reading": "正在分析…",
     "nothing_found": "没有找到金额。请重试或手动输入。",
     "failed": "暂时无法识别。请检查网络连接或手动输入。",
     "camera_denied": "请在“设置”中允许使用相机以扫描小票。",
@@ -613,7 +613,8 @@
     "saved": "已保存 {{name}} {{amount}}",
     "saved_left": "{{name}} {{amount}} · 今天还剩 {{left}}",
     "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
-    "kept_on_phone": "已保存在此手机上，恢复联网后会同步。"
+    "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
+    "check_photo": "请对照照片核对"
   },
   "guest": {
     "continue_without": "不注册，直接使用",

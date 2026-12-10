@@ -594,7 +594,7 @@
     "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",
     "scan_receipt": "Foto aufnehmen",
     "choose_photo": "Foto auswählen",
-    "reading": "Wird gelesen…",
+    "reading": "Wird analysiert…",
     "nothing_found": "Ich habe keinen Betrag gefunden. Versuch es noch einmal oder gib es manuell ein.",
     "failed": "Das konnte gerade nicht gelesen werden. Prüfe deine Verbindung oder gib es manuell ein.",
     "camera_denied": "Erlaube den Kamerazugriff in den Einstellungen, um einen Beleg zu scannen.",
@@ -613,7 +613,8 @@
     "saved": "{{name}} {{amount}} gespeichert",
     "saved_left": "{{name}} {{amount}} · heute noch {{left}}",
     "saved_over": "{{name}} {{amount}} · heute {{over}} drüber",
-    "kept_on_phone": "Auf diesem Telefon gespeichert. Wird synchronisiert, sobald du wieder online bist."
+    "kept_on_phone": "Auf diesem Telefon gespeichert. Wird synchronisiert, sobald du wieder online bist.",
+    "check_photo": "Mit deinem Foto vergleichen"
   },
   "guest": {
     "continue_without": "Ohne Konto fortfahren",
