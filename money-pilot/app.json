@@ -34,12 +34,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-hang-loose.png",
+          "image": "./assets/splash-betr-budget.png",
           "imageWidth": 209,
           "resizeMode": "contain",
           "backgroundColor": "#f5f1fb",
           "dark": {
-            "image": "./assets/splash-hang-loose-dark.png",
+            "image": "./assets/splash-betr-budget-dark.png",
             "backgroundColor": "#15131f"
           }
         }
