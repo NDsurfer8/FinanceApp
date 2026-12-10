@@ -40,3 +40,6 @@ yarn-error.*
 # Firebase
 firebase-debug.log
 firebase-debug.*.log
+
+# Firebase emulator logs
+*-debug.log

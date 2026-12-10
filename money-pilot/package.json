@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --no-warnings --import ./tests/ts-loader.mjs --test tests/*.test.mts"
+    "test": "node --no-warnings --import ./tests/ts-loader.mjs --test tests/*.test.mts",
+    "test:rules": "firebase emulators:exec --only database --project demo-budgetgeek \"node --test tests/rules/rules.emulator.mjs\""
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
