@@ -46,7 +46,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const months = useMemo(
     () =>
       Array.from({ length: 12 }, (_, monthIndex) => {
-        const { totalIncome, totalExpenses } = summarizeMonth(
+        const { totalIncome, totalExpenses, earned, spent } = summarizeMonth(
           transactions,
           recurringTransactions,
           year,
@@ -59,8 +59,10 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
           initial: date
             .toLocaleDateString(i18n.language, { month: "narrow" })
             .toUpperCase(),
-          moneyIn: totalIncome,
-          moneyOut: totalExpenses,
+          // Corrections are neither earned nor spent; they still count in
+          // what the month left over.
+          moneyIn: earned,
+          moneyOut: spent,
           left: totalIncome - totalExpenses,
           empty: totalIncome === 0 && totalExpenses === 0,
         };
@@ -70,7 +72,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
 
   const totalIn = months.reduce((sum, month) => sum + month.moneyIn, 0);
   const totalOut = months.reduce((sum, month) => sum + month.moneyOut, 0);
-  const yearLeft = totalIn - totalOut;
+  const yearLeft = months.reduce((sum, month) => sum + month.left, 0);
 
   // Chart scale: the space above and below the line is shared out in
   // proportion to the best and the worst month.

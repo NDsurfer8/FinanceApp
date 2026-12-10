@@ -538,7 +538,7 @@
     "last_7_days": "Last 7 days",
     "catch_up_title": "Update what's left",
     "catch_up_question": "How much do you have left to spend this month?",
-    "catch_up_note": "The app shows {{left}}. Saving adds one entry for the difference, so everything is right from today.",
+    "catch_up_note": "The app shows {{left}}. Saving adds one correction for the difference, so everything is right from today.",
     "catch_up_expense": "Spending not tracked",
     "catch_up_income": "Balance adjustment",
     "catch_up_done": "Updated",
@@ -569,7 +569,12 @@
     "days_until": "Days until {{date}}",
     "arriving_on": "Arriving {{date}}",
     "spent_paid": "Spent and paid",
-    "bills_to_pay": "Bills still to pay"
+    "bills_to_pay": "Bills still to pay",
+    "correction": "Correction",
+    "correction_month": "You set this month to {{amount}}",
+    "correction_until": "You set until {{date}} to {{amount}}",
+    "catch_up_question_until": "How much do you have until {{date}}?",
+    "catch_up_note_until": "The app shows {{left}}, after the bills due before {{date}}. Pay that hasn't arrived isn't counted. Saving adds one correction for the difference, so everything is right from today."
   },
   "quick": {
     "title": "Quick add",

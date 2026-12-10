@@ -569,7 +569,12 @@
     "days_until": "Tage bis {{date}}",
     "arriving_on": "Kommt am {{date}}",
     "spent_paid": "Ausgegeben und bezahlt",
-    "bills_to_pay": "Noch offene Rechnungen"
+    "bills_to_pay": "Noch offene Rechnungen",
+    "correction": "Korrektur",
+    "correction_month": "Du hast diesen Monat auf {{amount}} gesetzt",
+    "correction_until": "Du hast bis {{date}} auf {{amount}} gesetzt",
+    "catch_up_question_until": "Wie viel hast du bis {{date}}?",
+    "catch_up_note_until": "Die App zeigt {{left}}, nach den Rechnungen, die vor dem {{date}} fällig sind. Noch nicht eingegangenes Einkommen zählt nicht. Beim Speichern wird eine Korrektur für die Differenz hinzugefügt, damit ab heute alles stimmt."
   },
   "quick": {
     "title": "Schnell hinzufügen",

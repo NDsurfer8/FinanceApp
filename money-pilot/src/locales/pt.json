@@ -569,7 +569,12 @@
     "days_until": "Dias até {{date}}",
     "arriving_on": "Chega em {{date}}",
     "spent_paid": "Gasto e pago",
-    "bills_to_pay": "Contas ainda por pagar"
+    "bills_to_pay": "Contas ainda por pagar",
+    "correction": "Correção",
+    "correction_month": "Você definiu este mês em {{amount}}",
+    "correction_until": "Você definiu até {{date}} em {{amount}}",
+    "catch_up_question_until": "Quanto você tem até {{date}}?",
+    "catch_up_note_until": "O app mostra {{left}}, depois das contas que vencem antes de {{date}}. Renda que ainda não chegou não é contada. Salvar adiciona uma correção pela diferença, para que tudo fique certo a partir de hoje."
   },
   "quick": {
     "title": "Adição rápida",

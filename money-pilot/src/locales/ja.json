@@ -569,7 +569,12 @@
     "days_until": "{{date}}までの日数",
     "arriving_on": "{{date}}に入金",
     "spent_paid": "支出と支払い",
-    "bills_to_pay": "未払いの請求"
+    "bills_to_pay": "未払いの請求",
+    "correction": "修正",
+    "correction_month": "今月の残りを{{amount}}に設定",
+    "correction_until": "{{date}}までの残りを{{amount}}に設定",
+    "catch_up_question_until": "{{date}}までに使えるお金はいくらですか？",
+    "catch_up_note_until": "アプリの表示は{{left}}です（{{date}}までに期限が来る請求を差し引いた額）。まだ入金されていない収入は含みません。保存すると差額分の修正が1件追加され、今日から正しい状態になります。"
   },
   "quick": {
     "title": "クイック追加",

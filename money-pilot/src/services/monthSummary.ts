@@ -37,6 +37,13 @@ export const summarizeMonth = (
   const sum = (items: any[]) =>
     items.reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
 
+  // Corrections ("I really have this much left") are kept as entries, so
+  // the totals above include them and what is left comes out right. They
+  // are not money earned or money spent, though, so they are also given
+  // on their own for anything that reports income or spending.
+  const adjustments = all.filter(isCorrection).sort(byNewest);
+  const adjustment = toCents(correctionOf(income, expenses));
+
   // Totals are rounded to cents so that adding decimals never leaves a
   // sliver such as -0.00000000001 that would read as "over".
   return {
@@ -44,6 +51,14 @@ export const summarizeMonth = (
     expenses,
     totalIncome: toCents(sum(income)),
     totalExpenses: toCents(sum(expenses)),
+    /** The month's corrections, newest first (normally none or one). */
+    adjustments,
+    /** Their net effect on what is left: more (+) or less (−). */
+    adjustment,
+    /** Income without corrections. */
+    earned: toCents(sum(income.filter((tx) => !isCorrection(tx)))),
+    /** Expenses without corrections. */
+    spent: toCents(sum(expenses.filter((tx) => !isCorrection(tx)))),
   };
 };
 
@@ -52,6 +67,76 @@ const sumOf = (items: any[]) =>
 
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/** A correction entry: not income earned, not money spent. */
+export const isCorrection = (tx: any) => !!tx?.isAdjustment;
+
+/** The net effect of the corrections among these entries. */
+export const correctionOf = (income: any[], expenses: any[]) =>
+  toCents(
+    sumOf(income.filter(isCorrection)) - sumOf(expenses.filter(isCorrection))
+  );
+
+/**
+ * The money actually in hand while more income is still on its way this
+ * month, or null when that is not the situation (no pay still to come, or
+ * none received yet).
+ *
+ * Income that has not arrived is never part of it. A correction is: it
+ * says the real balance is higher or lower than the entries add up to. It
+ * is not income, though, so a correction alone never counts as pay having
+ * arrived.
+ */
+export const cashInHand = (income: any[], expenses: any[], now: Date) => {
+  const today = startOfDay(now);
+  const tomorrow = startOfDay(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  );
+  const expected = income
+    .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
+    .sort((a, b) => a.date - b.date);
+  const received = sumOf(
+    income.filter((tx) => !expected.includes(tx) && !isCorrection(tx))
+  );
+  const next = expected[0];
+  if (!next || received <= 0) return null;
+
+  const payday = startOfDay(new Date(next.date));
+  const paid = sumOf(
+    expenses.filter((tx) => !isOccurrence(tx) && !isCorrection(tx))
+  );
+  const dueFirst = sumOf(
+    expenses.filter((tx) => isOccurrence(tx) && tx.date < payday)
+  );
+  const correction = correctionOf(income, expenses);
+  // Once that pay arrives: any income expected later still (a third payday)
+  // is not part of it, and the bills due before that later payday are.
+  const later = expected.find((tx) => startOfDay(new Date(tx.date)) > payday);
+  const horizon = later ? startOfDay(new Date(later.date)) : Infinity;
+  const arriving = sumOf(
+    expected.filter((tx) => startOfDay(new Date(tx.date)) === payday)
+  );
+  const dueByThen = sumOf(
+    expenses.filter((tx) => isOccurrence(tx) && tx.date < horizon)
+  );
+  return {
+    next,
+    payday,
+    days: Math.max(1, Math.round((payday - today) / 86400000)),
+    received: toCents(received),
+    paid: toCents(paid),
+    dueFirst: toCents(dueFirst),
+    correction,
+    arriving: toCents(arriving),
+    dueByThen: toCents(dueByThen),
+    laterDate: later ? (later.date as number) : null,
+    /** In hand until that payday, after the bills due before it. May be
+     * below zero when spending has run ahead of the money. */
+    untilPayday: toCents(received + correction - paid - dueFirst),
+    /** In hand once that pay has arrived. */
+    afterPayday: toCents(received + arriving + correction - paid - dueByThen),
+  };
+};
 
 /**
  * What can be spent today in the current month.
@@ -97,12 +182,8 @@ export const spendableToday = (
   // How the day's amount is reached, for the screen to spell out.
   const fromMonth = { kind: "month" as const, pool, days: daysLeft };
 
-  const expected = income
-    .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
-    .sort((a, b) => a.date - b.date);
-  const received = sumOf(income.filter((tx) => !expected.includes(tx)));
-  const next = expected[0];
-  if (!next || received <= 0) {
+  const cash = cashInHand(income, expenses, now);
+  if (!cash) {
     return {
       perDay: plan,
       spentToday,
@@ -112,32 +193,17 @@ export const spendableToday = (
     };
   }
 
-  const payday = startOfDay(new Date(next.date));
-  const paid = sumOf(expenses.filter((tx) => !isOccurrence(tx)));
-  const dueFirst = sumOf(
-    expenses.filter((tx) => isOccurrence(tx) && tx.date < payday)
-  );
-  const inHand = toCents(received - paid - dueFirst + spentToday);
-  const days = Math.max(1, Math.round((payday - today) / 86400000));
+  const { next, received, paid, dueFirst, arriving, dueByThen, days } = cash;
+  // As it stood this morning: today's spending is taken off further down.
+  const inHand = toCents(cash.untilPayday + spentToday);
   const limit = Math.max(inHand, 0) / days;
   // The lower of the two; either way the screen shows what is in hand
   // rather than a month total that includes money still to come.
   const perDay = Math.min(plan, limit);
 
-  // What will be in hand once that pay arrives. Any income expected later
-  // still (a third payday) is not part of it, and the bills due before that
-  // later payday are already taken out. Never more than the month's plan.
-  const later = expected.find(
-    (tx) => startOfDay(new Date(tx.date)) > payday
-  );
-  const horizon = later ? startOfDay(new Date(later.date)) : Infinity;
-  const arriving = sumOf(
-    expected.filter((tx) => startOfDay(new Date(tx.date)) === payday)
-  );
-  const dueByThen = sumOf(
-    expenses.filter((tx) => isOccurrence(tx) && tx.date < horizon)
-  );
-  const afterPayInHand = toCents(received + arriving - paid - dueByThen);
+  // What will be in hand once that pay arrives. Never more than the
+  // month's plan.
+  const afterPayInHand = cash.afterPayday;
   const afterPay = Math.max(toCents(Math.min(afterPayInHand, left)), 0);
   return {
     perDay,
@@ -153,6 +219,7 @@ export const spendableToday = (
             received: toCents(received),
             paidBefore: toCents(paid - spentToday),
             dueFirst: toCents(dueFirst),
+            correction: cash.correction,
           }
         : fromMonth,
     waiting: {
@@ -167,10 +234,11 @@ export const spendableToday = (
       dueFirst: toCents(dueFirst),
       arriving: toCents(arriving),
       dueByThen: toCents(dueByThen),
+      correction: cash.correction,
       // The month's plan is the lower limit on what is left after that pay.
       afterPayCapped: afterPayInHand > left,
       // The payday after that one, when there is one.
-      laterDate: later ? (later.date as number) : null,
+      laterDate: cash.laterDate,
       name: next.description as string,
       amount: Number(next.amount) || 0,
       date: next.date as number,

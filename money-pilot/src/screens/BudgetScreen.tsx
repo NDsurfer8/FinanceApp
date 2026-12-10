@@ -104,7 +104,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     return Date.now() - latest > 7 * 24 * 60 * 60 * 1000;
   }, [transactions]);
 
-  const catchUp = () => navigation.navigate("CatchUp");
+  // The pencil puts right the figure the card is showing: what is in hand
+  // until payday while more pay is still to come, otherwise the month.
+  const catchUp = () =>
+    navigation.navigate("CatchUp", {
+      basis: today?.waiting ? "hand" : "month",
+    });
 
   // Nothing has ever been entered: show a single first step, nothing else.
   // (Only once loading has finished, so someone with data never sees it.)
@@ -261,16 +266,23 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     : "";
 
   // The home-screen widget shows the same number, from the same figures.
-  const widgetMonth = useMemo(() => {
-    const now = new Date();
-    const isCurrentMonth =
-      selectedMonth.getFullYear() === now.getFullYear() &&
-      selectedMonth.getMonth() === now.getMonth();
-    return isCurrentMonth
-      ? { income, expenses, left, hasIncome: totalIncome > 0 }
-      : null;
+  // It always follows the current month, whichever month is on screen, so
+  // a change made anywhere in the app reaches it straight away.
+  const thisMonthDate = useMemo(
+    () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
+    [todayKey]
+  );
+  const current = useMonthData(thisMonthDate);
+  const widgetMonth = useMemo(() => {
+    const kept = goal > 0 && current.totalIncome > 0 ? goal : 0;
+    return {
+      income: current.income,
+      expenses: current.expenses,
+      left: toCents(current.totalIncome - current.totalExpenses - kept),
+      hasIncome: current.totalIncome > 0,
+    };
+  }, [current, goal]);
   useTodayWidget(widgetMonth, String(todayKey));
 
   // Income of the current month that is still to come (a paycheck later
@@ -291,8 +303,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     return income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, income, todayKey]);
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment);
+  // A correction is shown on its own: more (+) or less (−) than the
+  // entries add up to.
+  const signed = (value: number) =>
+    `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
   const receivedIncome = toCents(
-    totalIncome -
+    month.earned -
       expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
 
@@ -331,9 +348,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     const row = (label: string, value: string, strong?: boolean) =>
       whyRows.push({ label, value, strong });
     const monthRows = () => {
-      row(t("home.money_in"), formatCurrency(totalIncome));
+      row(t("home.money_in"), formatCurrency(month.earned));
       row(t("home.bills"), minus(billsTotal));
       if (setAside > 0) row(t("home.savings"), minus(setAside));
+    };
+    const correction = (value: number) => {
+      if (toCents(value) !== 0) row(t("home.correction"), signed(value));
     };
     const laterDate = waiting?.laterDate
       ? new Date(waiting.laterDate).toLocaleDateString(i18n.language, {
@@ -347,6 +367,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       row(t("home.money_in_so_far"), formatCurrency(basis.received));
       row(t("home.spent_and_paid"), minus(basis.paidBefore));
       row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
+      correction(basis.correction);
       row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
       row(t("home.spent_today"), minus(today.spentToday));
       row(
@@ -361,14 +382,16 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         row(t("home.money_in_so_far"), formatCurrency(basis.received));
         row(t("home.spent_and_paid"), minus(basis.paidBefore));
         row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
+        correction(basis.correction);
         row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
         row(t("home.days_until", { date: payday }), String(basis.days));
       } else {
         monthRows();
         row(
           t("home.spent_before_today"),
-          minus(totalExpenses - billsTotal - today.spentToday)
+          minus(month.spent - billsTotal - today.spentToday)
         );
+        correction(month.adjustment);
         row(t("home.left_rest"), formatCurrency(basis.pool), true);
         row(t("home.days_left"), String(basis.days));
       }
@@ -393,6 +416,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           : t("home.bills_to_pay"),
         minus(waiting.dueByThen)
       );
+      correction(waiting.correction);
       row(
         t("home.after_date", { date: payday }),
         formatCurrency(waiting.afterPay),
@@ -403,6 +427,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       row(t("home.money_in_so_far"), formatCurrency(waiting.received));
       row(t("home.spent_paid"), minus(waiting.paid));
       row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
+      correction(waiting.correction);
       row(
         t("home.until_date", { date: payday }),
         formatCurrency(waiting.inHand),
@@ -411,7 +436,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     } else {
       // The whole month.
       monthRows();
-      row(t("budget.spent"), minus(totalExpenses - billsTotal));
+      row(t("budget.spent"), minus(month.spent - billsTotal));
+      correction(month.adjustment);
       row(
         tight ? t("home.after_date", { date: payday }) : t("home.this_month"),
         formatCurrency(tight && waiting ? waiting.afterPay : left),
@@ -802,7 +828,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             <View style={{ flex: 1 }}>
               <Text style={styles.caption}>{t("budget.income")}</Text>
               <Text style={[styles.total, { color: colors.success }]}>
-                {formatCurrency(totalIncome)}
+                {formatCurrency(month.earned)}
               </Text>
             </View>
             <View style={{ flex: 1, alignItems: "flex-end" }}>
@@ -811,7 +837,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   paid bills, the same figure as on the Expenses tab. Bills
                   still to pay are in the Bills section. */}
               <Text style={styles.total}>
-                {formatCurrency(toCents(totalExpenses - unpaidTotal))}
+                {formatCurrency(toCents(month.spent - unpaidTotal))}
               </Text>
             </View>
           </View>
@@ -833,6 +859,23 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
       {/* For a guest with a budget worth keeping, now and then. */}
       <BackupNudge />
+
+      {/* A correction is shown for what it is, apart from income and
+          spending. Tapping it changes it (or takes it back); swiping
+          deletes it. */}
+      {month.adjustments.length > 0 && (
+        <Card style={styles.card}>
+          {month.adjustments.map((transaction, index) => (
+            <TransactionRow
+              key={transaction.id || index}
+              transaction={transaction}
+              isLast={index === month.adjustments.length - 1}
+              onDelete={() => deleteTransaction(transaction)}
+              onPress={isThisMonth ? catchUp : undefined}
+            />
+          ))}
+        </Card>
+      )}
 
       {/* A brand-new account sees only the one first step above. The
           sections appear once there is something to put in them. */}
@@ -1027,7 +1070,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </Pressable>
       </View>
       <Card style={styles.card}>
-        {income.length === 0 ? (
+        {earnedIncome.length === 0 ? (
           <Pressable
             onPress={() => addTransaction("income")}
             style={styles.empty}
@@ -1037,7 +1080,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Text>
           </Pressable>
         ) : (
-          income.map((transaction, index) => (
+          earnedIncome.map((transaction, index) => (
             <TransactionRow
               key={transaction.id || index}
               transaction={transaction}
@@ -1054,7 +1097,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   : undefined
               }
               isLast={
-                index === income.length - 1 && expectedIncome.length === 0
+                index === earnedIncome.length - 1 &&
+                expectedIncome.length === 0
               }
               onDelete={() => deleteTransaction(transaction)}
               onPress={() => editTransaction(transaction)}

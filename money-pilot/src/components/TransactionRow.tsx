@@ -38,7 +38,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   paid,
   onTogglePaid,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const swipeable = useRef<SwipeableMethods>(null);
   const { colors, glass } = useTheme();
   const { formatCurrency } = useCurrency();
@@ -47,17 +47,38 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   const repeats =
     !!transaction.recurringTransactionId ||
     String(transaction.id || "").startsWith("projected-");
-  const tint = isIncome ? colors.success : colors.text;
-  const visual = isIncome
+  // A correction ("I really have this much") is neither income nor
+  // spending, so it has its own name, icon and a signed amount.
+  const isCorrection = !!transaction.isAdjustment;
+  const tint = isIncome && !isCorrection ? colors.success : colors.text;
+  const visual = isCorrection
+    ? { icon: "create" as const, color: colors.textSecondary }
+    : isIncome
     ? { icon: "cash" as const, color: colors.success }
     : categoryVisual(transaction.category, t);
+  // What was asked and answered when it was made, when that was recorded.
+  const correctionNote = !isCorrection
+    ? undefined
+    : typeof transaction.adjustmentTo !== "number"
+    ? undefined
+    : transaction.adjustmentBasis === "hand" && transaction.adjustmentUntil
+    ? t("home.correction_until", {
+        amount: formatCurrency(transaction.adjustmentTo),
+        date: new Date(transaction.adjustmentUntil).toLocaleDateString(
+          i18n.language,
+          { month: "short", day: "numeric" }
+        ),
+      })
+    : t("home.correction_month", {
+        amount: formatCurrency(transaction.adjustmentTo),
+      });
 
   // Credit is the exception worth seeing in a list; debit is the default
   // and stays unmarked.
   const note =
     transaction.paymentType === "credit" && !isIncome
       ? [subtitle, t("home.credit")].filter(Boolean).join(" · ")
-      : subtitle;
+      : subtitle ?? correctionNote;
 
   const row = (
     <Pressable
@@ -98,7 +119,9 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           numberOfLines={1}
           style={[styles.title, { color: colors.text }]}
         >
-          {transaction.description || transaction.category}
+          {isCorrection
+            ? t("home.correction")
+            : transaction.description || transaction.category}
         </Text>
         {!!note && (
           <View style={styles.subtitleRow}>
@@ -118,7 +141,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         )}
       </View>
       <Text style={[styles.amount, { color: tint }]}>
-        {isIncome ? "+" : ""}
+        {isIncome ? "+" : isCorrection ? "−" : ""}
         {formatCurrency(Number(transaction.amount) || 0)}
       </Text>
       {!!onTogglePaid && (

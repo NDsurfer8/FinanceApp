@@ -569,7 +569,12 @@
     "days_until": "{{date}} तक दिन",
     "arriving_on": "{{date}} को आएगा",
     "spent_paid": "खर्च और भुगतान",
-    "bills_to_pay": "अभी चुकाने वाले बिल"
+    "bills_to_pay": "अभी चुकाने वाले बिल",
+    "correction": "सुधार",
+    "correction_month": "आपने इस महीने के लिए {{amount}} तय किया",
+    "correction_until": "आपने {{date}} तक के लिए {{amount}} तय किया",
+    "catch_up_question_until": "{{date}} तक आपके पास कितना है?",
+    "catch_up_note_until": "ऐप {{left}} दिखाता है, {{date}} से पहले देय बिलों के बाद। जो आय अभी नहीं आई है वह नहीं गिनी जाती। सेव करने पर अंतर के लिए एक सुधार जुड़ता है, ताकि आज से सब सही रहे।"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

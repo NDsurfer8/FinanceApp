@@ -7,7 +7,7 @@ import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { summarizeMonth, toCents } from "../hooks/useMonthData";
+import { buildCorrection, correctionBase } from "../services/correction";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -23,14 +23,18 @@ let pending: Promise<void> = Promise.resolve();
 const live = new Set<string>();
 
 /**
- * For coming back after time away: the user says what they really have left
- * to spend this month, and one entry is added for the difference.
+ * Putting the budget right without entering every small thing: the user
+ * says what they really have, and one correction is saved for the
+ * difference. It asks about the figure the Budget card was showing: what is
+ * left this month, or, while more pay is still to come, what is in hand
+ * until that payday.
  */
-export const CatchUpScreen: React.FC<{ navigation: any }> = ({
+export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   navigation,
+  route,
 }) => {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
@@ -47,43 +51,23 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
 
   // This month on its own: nothing carried in, earlier corrections set aside
   // (a new one replaces them).
-  const { base, shown, earned, replaced } = useMemo(() => {
-    const now = new Date();
-    const inThisMonth = (tx: any) => {
-      const date = new Date(tx.date);
-      return (
-        date.getFullYear() === now.getFullYear() &&
-        date.getMonth() === now.getMonth()
-      );
-    };
-    const old = transactions.filter(
-      (tx: any) => tx.isAdjustment && inThisMonth(tx)
-    );
-    const rest = transactions.filter((tx: any) => !old.includes(tx));
-    const { totalIncome, totalExpenses } = summarizeMonth(
-      rest,
-      recurringTransactions,
-      now.getFullYear(),
-      now.getMonth()
-    );
-    // The monthly saving is not spending money, as on the Budget screen.
-    const setAside = totalIncome > 0 ? goal : 0;
-    // What the Budget card shows right now, corrections included.
-    const all = summarizeMonth(
-      transactions,
-      recurringTransactions,
-      now.getFullYear(),
-      now.getMonth()
-    );
-    return {
-      base: toCents(totalIncome - totalExpenses - setAside),
-      shown: toCents(
-        all.totalIncome - all.totalExpenses - (all.totalIncome > 0 ? goal : 0)
-      ),
-      earned: totalIncome,
-      replaced: old,
-    };
-  }, [transactions, recurringTransactions, goal]);
+  const base = useMemo(
+    () => correctionBase(transactions, recurringTransactions, goal, new Date()),
+    [transactions, recurringTransactions, goal]
+  );
+  const { replaced } = base;
+  // The figure being put right. "In hand until payday" only while there is
+  // a payday still to come; otherwise the month.
+  const hand = route?.params?.basis === "hand" ? base.hand : null;
+  const basis = hand ? "hand" : "month";
+  const until = hand
+    ? new Date(hand.until).toLocaleDateString(i18n.language, {
+        month: "short",
+        day: "numeric",
+      })
+    : "";
+  const shown = hand ? hand.shown : base.month.shown;
+  const calculated = hand ? Math.max(hand.base, 0) : base.month.base;
 
   const target = parseFloat(amount);
   const canSave = amount !== "" && !Number.isNaN(target) && !!user?.uid;
@@ -109,33 +93,20 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
     if (!canSave || !user?.uid || busy.current) return;
     busy.current = true;
     const uid = user.uid;
-    let difference = toCents(base - target);
-    // With no income entered, the correction itself becomes the month's
-    // income, which switches the monthly saving on; allow for it so the
-    // month still lands on the amount typed.
-    if (difference < 0 && earned <= 0 && goal > 0) {
-      difference = toCents(difference - goal);
-    }
-    const entry =
-      difference === 0
-        ? null
-        : {
-            description:
-              difference > 0
-                ? t("home.catch_up_expense")
-                : t("home.catch_up_income"),
-            amount: Math.abs(difference),
-            category: difference > 0 ? "Other Expenses" : "Other Income",
-            type: (difference > 0 ? "expense" : "income") as
-              | "income"
-              | "expense",
-            date: atNoon(Date.now()),
-            userId: uid,
-            isManual: true,
-            isAdjustment: true,
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-          };
+    const now = Date.now();
+    const entry = buildCorrection({
+      basis,
+      base,
+      target,
+      goal,
+      uid,
+      at: now,
+      date: atNoon(now),
+      labels: {
+        less: t("home.catch_up_expense"),
+        more: t("home.catch_up_income"),
+      },
+    });
 
     // Show the result at once; the writes follow, one catch-up at a time.
     const tempId = `temp-catchup-${Date.now()}`;
@@ -217,7 +188,11 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
-      <Text style={styles.question}>{t("home.catch_up_question")}</Text>
+      <Text style={styles.question}>
+        {hand
+          ? t("home.catch_up_question_until", { date: until })
+          : t("home.catch_up_question")}
+      </Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
           {!symbolAfter && (
@@ -249,7 +224,12 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
         </View>
       </View>
       <Text style={styles.note}>
-        {t("home.catch_up_note", { left: formatCurrency(shown) })}
+        {hand
+          ? t("home.catch_up_note_until", {
+              left: formatCurrency(shown),
+              date: until,
+            })
+          : t("home.catch_up_note", { left: formatCurrency(shown) })}
       </Text>
       {replaced.length > 0 && (
         <Pressable
@@ -259,7 +239,7 @@ export const CatchUpScreen: React.FC<{ navigation: any }> = ({
         >
           <Ionicons name="refresh" size={18} color={colors.primary} />
           <Text style={styles.resetText}>
-            {t("home.catch_up_reset", { left: formatCurrency(base) })}
+            {t("home.catch_up_reset", { left: formatCurrency(calculated) })}
           </Text>
         </Pressable>
       )}

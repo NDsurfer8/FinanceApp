@@ -569,7 +569,12 @@
     "days_until": "Días hasta el {{date}}",
     "arriving_on": "Llega el {{date}}",
     "spent_paid": "Gastado y pagado",
-    "bills_to_pay": "Facturas por pagar"
+    "bills_to_pay": "Facturas por pagar",
+    "correction": "Corrección",
+    "correction_month": "Fijaste este mes en {{amount}}",
+    "correction_until": "Fijaste hasta el {{date}} en {{amount}}",
+    "catch_up_question_until": "¿Cuánto tienes hasta el {{date}}?",
+    "catch_up_note_until": "La app muestra {{left}}, después de las facturas que vencen antes del {{date}}. Los ingresos que aún no han llegado no cuentan. Al guardar se añade una corrección por la diferencia, para que todo sea correcto desde hoy."
   },
   "quick": {
     "title": "Añadir rápido",

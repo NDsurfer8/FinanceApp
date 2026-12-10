@@ -569,7 +569,12 @@
     "days_until": "الأيام حتى {{date}}",
     "arriving_on": "يصل في {{date}}",
     "spent_paid": "أُنفق ودُفع",
-    "bills_to_pay": "فواتير لم تُدفع بعد"
+    "bills_to_pay": "فواتير لم تُدفع بعد",
+    "correction": "تصحيح",
+    "correction_month": "حددت لهذا الشهر {{amount}}",
+    "correction_until": "حددت حتى {{date}} مبلغ {{amount}}",
+    "catch_up_question_until": "كم لديك حتى {{date}}؟",
+    "catch_up_note_until": "يعرض التطبيق {{left}} بعد الفواتير المستحقة قبل {{date}}. الدخل الذي لم يصل بعد لا يُحتسب. عند الحفظ يُضاف تصحيح واحد للفرق ليصبح كل شيء صحيحًا من اليوم."
   },
   "quick": {
     "title": "إضافة سريعة",

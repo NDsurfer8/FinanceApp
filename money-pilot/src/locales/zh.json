@@ -569,7 +569,12 @@
     "days_until": "距{{date}}的天数",
     "arriving_on": "{{date}}到账",
     "spent_paid": "已花和已付",
-    "bills_to_pay": "待付账单"
+    "bills_to_pay": "待付账单",
+    "correction": "校正",
+    "correction_month": "你将本月剩余设为{{amount}}",
+    "correction_until": "你将{{date}}前的可用金额设为{{amount}}",
+    "catch_up_question_until": "到{{date}}之前你还有多少钱？",
+    "catch_up_note_until": "应用显示{{left}}，已扣除{{date}}前到期的账单。尚未到账的收入不计入。保存后会添加一笔校正来补上差额，从今天起一切就准确了。"
   },
   "quick": {
     "title": "快速添加",

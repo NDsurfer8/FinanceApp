@@ -24,6 +24,15 @@ interface ExpensesScreenProps {
   navigation: any;
 }
 
+const isThisMonth = (date: number) => {
+  const now = new Date();
+  const value = new Date(date);
+  return (
+    value.getFullYear() === now.getFullYear() &&
+    value.getMonth() === now.getMonth()
+  );
+};
+
 const dayKey = (timestamp: number) => {
   const date = new Date(timestamp);
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -40,14 +49,27 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   // Money that has gone out: everyday spending and bills that have been
   // paid, so "Spent" here is the same figure as on the Budget card. Bills
   // still to pay live on Budget.
+  //
+  // A correction ("I really have this much") is listed on its day, so the
+  // history shows it, but it is not spending: it is left out of "Spent" and
+  // of each day's total.
   const expenses = useMemo(
-    () => month.expenses.filter((tx) => !isOccurrence(tx) || isAutoPaid(tx)),
-    [month.expenses]
+    () =>
+      [
+        ...month.expenses.filter(
+          (tx) => !tx.isAdjustment && (!isOccurrence(tx) || isAutoPaid(tx))
+        ),
+        ...month.adjustments,
+      ].sort(
+        (a, b) =>
+          (b.date || 0) - (a.date || 0) ||
+          (b.createdAt || 0) - (a.createdAt || 0)
+      ),
+    [month.expenses, month.adjustments]
   );
-  const totalExpenses = expenses.reduce(
-    (total, tx) => total + (Number(tx.amount) || 0),
-    0
-  );
+  const totalExpenses = expenses
+    .filter((tx) => !tx.isAdjustment)
+    .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
   const { showCalories } = useCaloriesSetting();
 
   // Search looks through everything that has happened, in every month:
@@ -70,10 +92,10 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       .reverse();
   }, [needle, transactions, recurringTransactions, t]);
   const foundSpent = found
-    .filter((entry) => entry.type === "expense")
+    .filter((entry) => entry.type === "expense" && !entry.isAdjustment)
     .reduce((total, entry) => total + (Number(entry.amount) || 0), 0);
   const foundReceived = found
-    .filter((entry) => entry.type === "income")
+    .filter((entry) => entry.type === "income" && !entry.isAdjustment)
     .reduce((total, entry) => total + (Number(entry.amount) || 0), 0);
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -108,7 +130,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         groups.push(group);
       }
       group.items.push(transaction);
-      group.total += Number(transaction.amount) || 0;
+      if (!transaction.isAdjustment) {
+        group.total += Number(transaction.amount) || 0;
+      }
       group.calories += Number(transaction.calories) || 0;
     });
 
@@ -202,11 +226,16 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                     .join(" · ")}
                   isLast={index === found.length - 1}
                   onPress={() =>
-                    navigation.navigate("AddTransaction", {
-                      type: transaction.type,
-                      editMode: true,
-                      transaction,
-                    })
+                    transaction.isAdjustment
+                      ? isThisMonth(transaction.date) &&
+                        navigation.navigate("CatchUp", {
+                          basis: transaction.adjustmentBasis,
+                        })
+                      : navigation.navigate("AddTransaction", {
+                          type: transaction.type,
+                          editMode: true,
+                          transaction,
+                        })
                   }
                 />
               ))}
@@ -246,7 +275,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                     transaction={transaction}
                     subtitle={
                       [
-                        transaction.recurringTransactionId
+                        transaction.isAdjustment
+                          ? undefined
+                          : transaction.recurringTransactionId
                           ? t("home.paid")
                           : transaction.description
                           ? transaction.category
@@ -264,11 +295,18 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                     isLast={index === day.items.length - 1}
                     onDelete={() => deleteTransaction(transaction)}
                     onPress={() =>
-                      navigation.navigate("AddTransaction", {
-                        type: "expense",
-                        editMode: true,
-                        transaction,
-                      })
+                      // A correction is changed where it was made, so it
+                      // stays a correction and is worked out afresh.
+                      transaction.isAdjustment
+                        ? isThisMonth(transaction.date) &&
+                          navigation.navigate("CatchUp", {
+                            basis: transaction.adjustmentBasis,
+                          })
+                        : navigation.navigate("AddTransaction", {
+                            type: "expense",
+                            editMode: true,
+                            transaction,
+                          })
                     }
                   />
                 ))}
