@@ -38,9 +38,11 @@ import {
   getQuickAddUsage,
   isoDateToTimestamp,
   parseEntry,
+  warmParseEntry,
   recordQuickAddUse,
   toIsoDate,
 } from "../services/aiEntry";
+import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 import { quickParse, typedStart } from "../services/quickParse";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel } from "../utils/categories";
@@ -161,6 +163,11 @@ const QuickAddForm: React.FC<
   useLayoutEffect(() => {
     navigation.setOptions({ title: t("quick.title") });
   }, [navigation, t]);
+
+  // Ready before the first word is typed.
+  useEffect(() => {
+    if (user?.uid && !SAMPLE_BUDGET) warmParseEntry();
+  }, [user?.uid]);
 
   useEffect(() => {
     if (!user?.uid) return;

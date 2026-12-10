@@ -38,20 +38,101 @@ export const isoDateToTimestamp = (iso: string): number => {
   return Number.isNaN(date.getTime()) ? Date.now() : date.getTime();
 };
 
-/**
- * Sends a typed note or a receipt photo to the parseEntry cloud function and
- * returns the entries it found. Nothing is saved by this call.
- */
-export const parseEntry = async (
-  request: ParseEntryRequest
-): Promise<ParsedEntry[]> => {
-  const callable = httpsCallable<ParseEntryRequest, { items: ParsedEntry[] }>(
+const callParseEntry = () =>
+  httpsCallable<Record<string, unknown>, { items: ParsedEntry[] }>(
     getFunctions(app, "us-central1"),
     "parseEntry",
     { timeout: 60000 }
   );
-  const result = await callable(request);
-  return Array.isArray(result.data?.items) ? result.data.items : [];
+
+// How long the last request took from being sent to being answered. It
+// goes along with the next call so the whole wait, network included, can
+// be seen in the function's logs. A number of milliseconds and nothing else.
+let lastTotalMs: number | undefined;
+const takeLastTotal = () => {
+  const value = lastTotalMs;
+  lastTotalMs = undefined;
+  return value === undefined ? {} : { lastTotalMs: value };
+};
+
+const newRequestId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+// The request being read, or the last one that failed. Asking for the same
+// thing again while it is being read gets the same answer (a second tap),
+// and trying again after a failure sends the same id, so that if the first
+// try did reach the server it is not read, or counted, a second time.
+let current:
+  | { key: string; id: string; at: number; promise?: Promise<ParsedEntry[]> }
+  | undefined;
+const SAME_REQUEST_MS = 2 * 60 * 1000;
+
+const keyOf = (request: ParseEntryRequest) =>
+  [
+    request.text || "",
+    request.imageBase64
+      ? `${request.imageBase64.length}:${request.imageBase64.slice(0, 48)}`
+      : "",
+    request.today,
+    request.currency,
+  ].join("|");
+
+/**
+ * Sends a typed note or a receipt photo to the parseEntry cloud function and
+ * returns the entries it found. Nothing is saved by this call.
+ */
+export const parseEntry = (
+  request: ParseEntryRequest
+): Promise<ParsedEntry[]> => {
+  const key = keyOf(request);
+  const same =
+    current && current.key === key && Date.now() - current.at < SAME_REQUEST_MS
+      ? current
+      : undefined;
+  if (same?.promise) return same.promise;
+
+  const entry = { key, id: same?.id ?? newRequestId(), at: Date.now() };
+  const sentAt = Date.now();
+  const promise = callParseEntry()({
+    ...request,
+    requestId: entry.id,
+    ...takeLastTotal(),
+  }).then(
+    (result) => {
+      lastTotalMs = Date.now() - sentAt;
+      // Answered: the same words typed again are a new request.
+      if (current === holder) current = undefined;
+      return Array.isArray(result.data?.items) ? result.data.items : [];
+    },
+    (error) => {
+      // Kept without its promise, so a retry reuses the id.
+      if (current === holder) current = { ...entry };
+      throw error;
+    }
+  );
+  const holder = { ...entry, promise };
+  current = holder;
+  return promise;
+};
+
+// A function that has just been woken stays awake for some minutes, so
+// opening the sheet again and again asks only once in that time.
+const WARM_EVERY_MS = 4 * 60 * 1000;
+let lastWarm = 0;
+
+/**
+ * Wakes the cloud function when the Quick add sheet opens, so it is ready
+ * by the time there is something to read: a function that has been idle
+ * takes a few seconds to start. It is the same function that does the
+ * reading. Nothing is read, counted or charged.
+ */
+export const warmParseEntry = () => {
+  const now = Date.now();
+  if (now - lastWarm < WARM_EVERY_MS) return;
+  lastWarm = now;
+  httpsCallable(getFunctions(app, "us-central1"), "parseEntry", {
+    timeout: 20000,
+  })({ warm: true, ...takeLastTotal() }).catch(() => {});
 };
 
 const usageKey = (userId: string) => {
