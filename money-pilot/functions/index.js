@@ -74,7 +74,9 @@ const openaiClient = () => {
 // Cost guard: one signed-in user can make this many requests per day.
 const DAILY_LIMIT = 60;
 const MAX_TEXT_LENGTH = 600;
-const MAX_IMAGE_BASE64_LENGTH = 6 * 1024 * 1024;
+// A photo of an object is far bigger than one of a mostly white receipt.
+// Callable requests stop at 10 MB in all, so this leaves room for the rest.
+const MAX_IMAGE_BASE64_LENGTH = 9 * 1024 * 1024;
 const MAX_ITEMS = 20;
 
 // Strict schema: the model's reply is guaranteed to match it.
@@ -302,7 +304,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
     content.push({
       type: "text",
       text: `Request details:\n${context}\n\n${
-        text ? `The person's note:\n${text}` : "Read the receipt in the photo."
+        text ? `The person's note:\n${text}` : "Read the photo: a receipt, or the thing they bought."
       }`,
     });
 
