@@ -296,8 +296,17 @@ exports.parseEntry = onCall(
     if (data.warm === true) {
       // Looked up now and remembered, so the read that follows does not
       // wait for it. Not a paid request.
-      entitlements.premiumFor(uid).catch(() => {});
-      logger.info("quick_add_warm", { cold, startupMs });
+      // The log says whether the subscription could be checked and what
+      // came back (no user id), so the check can be seen working.
+      const access = await entitlements
+        .premiumFor(uid)
+        .catch(() => ({ premium: false, verified: false }));
+      logger.info("quick_add_warm", {
+        cold,
+        startupMs,
+        premium: access.premium,
+        premiumVerified: access.verified,
+      });
       return { items: [] };
     }
     const text = typeof data.text === "string" ? data.text.trim() : "";
