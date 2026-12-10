@@ -658,7 +658,13 @@
     "empty_title": "Ainda não há nada para exportar",
     "empty_message": "Adicione primeiro uma receita ou despesa.",
     "failed_title": "Não foi possível exportar",
-    "failed_message": "Algo deu errado ao criar o arquivo. Tente novamente."
+    "failed_message": "Algo deu errado ao criar o arquivo. Tente novamente.",
+    "choose_year": "Qual ano?",
+    "all_years": "Todos os anos",
+    "by_source": "Receitas por origem",
+    "source": "Origem",
+    "sheet_categories": "Por mês",
+    "corrections": "Correções de saldo"
   },
   "share": {
     "title": "Compartilhar com parceiro(a)",

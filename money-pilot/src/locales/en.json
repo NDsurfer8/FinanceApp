@@ -658,7 +658,13 @@
     "empty_title": "Nothing to export yet",
     "empty_message": "Add some income or expenses first.",
     "failed_title": "Couldn’t export",
-    "failed_message": "Something went wrong making the file. Please try again."
+    "failed_message": "Something went wrong making the file. Please try again.",
+    "choose_year": "Which year?",
+    "all_years": "All years",
+    "by_source": "Income by source",
+    "source": "Source",
+    "sheet_categories": "By month",
+    "corrections": "Balance corrections"
   },
   "share": {
     "title": "Share with a partner",

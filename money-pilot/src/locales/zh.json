@@ -658,7 +658,13 @@
     "empty_title": "暂无可导出的内容",
     "empty_message": "请先添加收入或支出。",
     "failed_title": "无法导出",
-    "failed_message": "生成文件时出错，请重试。"
+    "failed_message": "生成文件时出错，请重试。",
+    "choose_year": "导出哪一年？",
+    "all_years": "所有年份",
+    "by_source": "按来源统计收入",
+    "source": "来源",
+    "sheet_categories": "按月",
+    "corrections": "余额修正"
   },
   "share": {
     "title": "与伴侣共享",

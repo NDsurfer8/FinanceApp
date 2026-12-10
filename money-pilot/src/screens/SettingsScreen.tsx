@@ -31,6 +31,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { CurrencySelector } from "../components/CurrencySelector";
+import { ExportYearSelector } from "../components/ExportYearSelector";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useExportData } from "../hooks/useExportData";
@@ -54,7 +55,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const { selectedCurrency, availableCurrencies, formatCurrency } =
     useCurrency();
   const { t } = useTranslation();
-  const { exportNow } = useExportData();
+  const { exportNow, years: exportYears, pickYear, closeYears } =
+    useExportData();
 
   const handlePaywallPress = async () => {
     setLoading(true);
@@ -544,6 +546,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <CurrencySelector
         visible={showCurrencySelector}
         onClose={() => setShowCurrencySelector(false)}
+      />
+      <ExportYearSelector
+        years={exportYears}
+        onPick={pickYear}
+        onClose={closeYears}
       />
     </View>
   );

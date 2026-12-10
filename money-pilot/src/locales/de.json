@@ -658,7 +658,13 @@
     "empty_title": "Noch nichts zu exportieren",
     "empty_message": "Füge zuerst Einnahmen oder Ausgaben hinzu.",
     "failed_title": "Export fehlgeschlagen",
-    "failed_message": "Beim Erstellen der Datei ist etwas schiefgelaufen. Bitte versuche es erneut."
+    "failed_message": "Beim Erstellen der Datei ist etwas schiefgelaufen. Bitte versuche es erneut.",
+    "choose_year": "Welches Jahr?",
+    "all_years": "Alle Jahre",
+    "by_source": "Einnahmen nach Quelle",
+    "source": "Quelle",
+    "sheet_categories": "Nach Monat",
+    "corrections": "Saldokorrekturen"
   },
   "share": {
     "title": "Mit Partner teilen",

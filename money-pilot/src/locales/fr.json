@@ -658,7 +658,13 @@
     "empty_title": "Rien à exporter pour l’instant",
     "empty_message": "Ajoutez d’abord un revenu ou une dépense.",
     "failed_title": "Export impossible",
-    "failed_message": "Un problème est survenu lors de la création du fichier. Veuillez réessayer."
+    "failed_message": "Un problème est survenu lors de la création du fichier. Veuillez réessayer.",
+    "choose_year": "Quelle année ?",
+    "all_years": "Toutes les années",
+    "by_source": "Revenus par source",
+    "source": "Source",
+    "sheet_categories": "Par mois",
+    "corrections": "Corrections de solde"
   },
   "share": {
     "title": "Partager avec votre partenaire",

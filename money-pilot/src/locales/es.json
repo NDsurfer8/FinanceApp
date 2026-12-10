@@ -658,7 +658,13 @@
     "empty_title": "Aún no hay nada que exportar",
     "empty_message": "Añade primero algún ingreso o gasto.",
     "failed_title": "No se pudo exportar",
-    "failed_message": "Algo salió mal al crear el archivo. Inténtalo de nuevo."
+    "failed_message": "Algo salió mal al crear el archivo. Inténtalo de nuevo.",
+    "choose_year": "¿Qué año?",
+    "all_years": "Todos los años",
+    "by_source": "Ingresos por origen",
+    "source": "Origen",
+    "sheet_categories": "Por mes",
+    "corrections": "Correcciones de saldo"
   },
   "share": {
     "title": "Compartir con tu pareja",

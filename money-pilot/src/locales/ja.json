@@ -658,7 +658,13 @@
     "empty_title": "書き出すものがまだありません",
     "empty_message": "先に収入か支出を追加してください。",
     "failed_title": "書き出せませんでした",
-    "failed_message": "ファイルの作成中に問題が発生しました。もう一度お試しください。"
+    "failed_message": "ファイルの作成中に問題が発生しました。もう一度お試しください。",
+    "choose_year": "どの年ですか？",
+    "all_years": "すべての年",
+    "by_source": "収入（入金元別）",
+    "source": "入金元",
+    "sheet_categories": "月別",
+    "corrections": "残高の修正"
   },
   "share": {
     "title": "パートナーと共有",
