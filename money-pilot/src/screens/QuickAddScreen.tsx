@@ -46,6 +46,8 @@ import {
   FREE_QUICK_ADDS_PER_MONTH,
   ParsedEntry,
   getQuickAddUsage,
+  isFreeLimitError,
+  markQuickAddsUsedUp,
   isoDateToTimestamp,
   parseEntry,
   warmParseEntry,
@@ -388,9 +390,17 @@ const QuickAddForm: React.FC<
       }
       setPhase("review");
     } catch (error) {
-      console.error("Quick add failed:", error);
       warningFeedback();
-      setProblem("failed");
+      if (isFreeLimitError(error)) {
+        // The server's count is the one that matters (it is the same on
+        // every phone): show the limit, as when the phone's own says so.
+        markQuickAddsUsedUp(user.uid).catch(() => {});
+        setFreeLeft(0);
+        setProblem("limit");
+      } else {
+        console.error("Quick add failed:", (error as any)?.code || "error");
+        setProblem("failed");
+      }
       setPhase("compose");
     }
   };

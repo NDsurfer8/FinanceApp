@@ -60,6 +60,27 @@ class FakeOpenAI {
 FakeOpenAI.APIError = APIError;
 FakeOpenAI.RateLimitError = RateLimitError;
 
+// RevenueCat as the server sees it: who has Premium, and until when.
+const subscribers = new Map();
+let revenueCatDown = false;
+let revenueCatCalls = 0;
+const premiumUntil = (uid, expires) =>
+  subscribers.set(uid, { entitlements: { premium: { expires_date: expires } } });
+globalThis.fetch = async (url, options) => {
+  revenueCatCalls++;
+  events.push("entitlement");
+  if (revenueCatDown) throw new Error("network");
+  if (options.headers.Authorization !== "Bearer key") return { ok: false, status: 401 };
+  const id = decodeURIComponent(String(url).split("/subscribers/")[1]);
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ subscriber: subscribers.get(id) || { entitlements: {} } }),
+  };
+};
+// The parts of the database the function reads: who is on whose budget.
+const stored = new Map();
+
 const logs = [];
 const stubs = {
   openai: FakeOpenAI,
@@ -72,11 +93,20 @@ const stubs = {
   "firebase-admin/database": {
     getDatabase: () => ({
       ref: (path) => ({
+        get: async () => ({
+          val: () => (stored.has(path) ? stored.get(path) : null),
+          exists: () => stored.has(path),
+        }),
         transaction: async (update) => {
           events.push("count");
-          const next = update(counts.get(path) || 0);
+          const before = counts.get(path) || 0;
+          const next = update(before);
+          // Returning nothing calls the change off.
+          if (next === undefined) {
+            return { committed: false, snapshot: { val: () => before } };
+          }
           counts.set(path, next);
-          return { snapshot: { val: () => next } };
+          return { committed: true, snapshot: { val: () => next } };
         },
       }),
     }),
@@ -87,17 +117,34 @@ Module._load = function (name, ...rest) {
   return name in stubs ? stubs[name] : load.call(this, name, ...rest);
 };
 const { parseEntry } = require("../index.js");
+const { createEntitlements, activeIn } = require("../entitlement.js");
 
 const call = (data, auth = { uid: "u1", token: { firebase: { sign_in_provider: "password" } } }) =>
   parseEntry.run({ data, auth });
 const base = { text: "coffee 4.50", today: "2026-12-10", currency: "USD", expenseCategories: ["Food", "Other"], incomeCategories: ["Salary"] };
-const total = () => [...counts.values()].reduce((sum, value) => sum + value, 0);
+/** Requests counted against the daily guard. */
+const total = () =>
+  [...counts].filter(([path]) => path.startsWith("aiUsage/")).reduce((sum, [, value]) => sum + value, 0);
+const monthly = (uid) =>
+  [...counts].filter(([path]) => path.startsWith(`aiUsageMonthly/${uid}/`)).reduce((sum, [, value]) => sum + value, 0);
+const FAR = "2099-01-01T00:00:00Z";
+const person = (uid, provider = "password") => ({ uid, token: { firebase: { sign_in_provider: provider } } });
+let nextPerson = 1;
+/** Someone new each time: nothing about them is remembered yet. */
+const fresh = (prefix = "p") => `${prefix}${nextPerson++}`;
 
 beforeEach(() => {
   events.length = 0;
   logs.length = 0;
   counts.clear();
+  stored.clear();
+  subscribers.clear();
+  revenueCatDown = false;
+  revenueCatCalls = 0;
   modelCalls = 0;
+  // The person most tests use has Premium.
+  premiumUntil("u1", FAR);
+  premiumUntil("u2", FAR);
 });
 
 test("a signed-out caller is refused before anything is counted or read", async () => {
@@ -109,7 +156,11 @@ test("a signed-out caller is refused before anything is counted or read", async 
 test("the allowance is taken before the model is asked", async () => {
   const result = await call(base);
   assert.equal(result.items.length, 1);
-  assert.deepEqual(events, ["count", "model"]);
+  // Who has Premium is looked up (once, then remembered), the allowance is
+  // taken, and only then is the model asked.
+  const order = events.filter((event) => event !== "entitlement");
+  assert.deepEqual(order, ["count", "model"]);
+  assert.ok(events.indexOf("model") === events.length - 1);
   assert.equal(total(), 1);
 });
 
@@ -119,11 +170,141 @@ test("over the limit: the model is never asked", async () => {
   await assert.rejects(call({ ...base, text: "one more 5" }), /Daily limit/);
   await assert.rejects(call({ ...base, text: "and another 5" }), /Daily limit/);
   assert.equal(modelCalls, 60);
-  // A guest has a smaller allowance.
-  const guest = { uid: "g1", token: { firebase: { sign_in_provider: "anonymous" } } };
+});
+
+test("without Premium: ten reads a month, counted on the server", async () => {
+  const uid = fresh("free");
+  const who = person(uid);
+  let last;
+  for (let i = 0; i < 10; i++) last = await call({ ...base, text: `tea ${i + 1}` }, who);
+  assert.deepEqual(last.free, { used: 10, limit: 10 });
+  assert.equal(modelCalls, 10);
+  const refusal = await call({ ...base, text: "one more 5" }, who).catch((error) => error);
+  assert.match(refusal.message, /Free limit/);
+  assert.equal(refusal.details.reason, "free-limit");
+  assert.equal(modelCalls, 10, "the model is not asked");
+  assert.equal(monthly(uid), 10, "and nothing more is counted");
+  // Someone with Premium is not given a count at all.
+  assert.equal((await call(base)).free, undefined);
+});
+
+test("two requests at once cannot both take the last free read", async () => {
+  const uid = fresh("free");
+  const who = person(uid);
+  for (let i = 0; i < 9; i++) await call({ ...base, text: `tea ${i + 1}` }, who);
+  const results = await Promise.allSettled([
+    call({ ...base, text: "last one 1" }, who),
+    call({ ...base, text: "last one 2" }, who),
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(monthly(uid), 10);
+  assert.equal(modelCalls, 10);
+});
+
+test("a read that finds nothing is not taken from the month's free reads", async () => {
+  const uid = fresh("free");
+  const working = modelBehaviour;
+  modelBehaviour = async () => ({ choices: [{ message: { content: JSON.stringify({ items: [] }) } }], usage: {} });
+  const result = await call({ ...base, text: "hello" }, person(uid));
+  modelBehaviour = working;
+  assert.deepEqual(result, { items: [], free: { used: 0, limit: 10 } });
+  assert.equal(monthly(uid), 0);
+  assert.equal(total(), 1, "the daily guard still counts it");
+});
+
+test("the phone saying it has Premium changes nothing", async () => {
+  const uid = fresh("free");
+  const who = person(uid);
+  for (let i = 0; i < 10; i++) {
+    await call({ ...base, text: `tea ${i + 1}`, isPremium: true, premium: true }, who);
+  }
+  await assert.rejects(call({ ...base, text: "more 5", isPremium: true }, who), /Free limit/);
+});
+
+test("a guest is held to the free allowance", async () => {
+  const uid = fresh("guest");
+  const guest = person(uid, "anonymous");
   for (let i = 0; i < 10; i++) await call({ ...base, text: `tea ${i + 1}` }, guest);
-  await assert.rejects(call(base, guest), /Daily limit/);
-  assert.equal(modelCalls, 70);
+  await assert.rejects(call(base, guest), /limit/i);
+  assert.equal(modelCalls, 10);
+});
+
+test("a partner is covered by the owner's Premium only while on the owner's budget", async () => {
+  const owner = fresh("owner");
+  const partner = fresh("partner");
+  premiumUntil(owner, FAR);
+  stored.set(`users/${partner}/joined/owner`, owner);
+  stored.set(`users/${owner}/sharedWith/${partner}`, { name: "P" });
+  const check = createEntitlements({
+    secret: () => "key",
+    database: () => stubs["firebase-admin/database"].getDatabase(),
+  });
+  assert.deepEqual(await check.premiumFor(partner), { premium: true, through: "owner", verified: true });
+
+  // Claiming to be on a budget is not enough: the owner's list decides.
+  const pretender = fresh("pretender");
+  stored.set(`users/${pretender}/joined/owner`, owner);
+  assert.equal((await check.premiumFor(pretender)).premium, false);
+
+  // Taken off the budget (or having left): no longer covered.
+  stored.delete(`users/${owner}/sharedWith/${partner}`);
+  assert.equal((await check.premiumFor(partner)).premium, false);
+
+  // A made-up owner id cannot be used to read somewhere else.
+  const sneaky = fresh("sneaky");
+  stored.set(`users/${sneaky}/joined/owner`, `${owner}/../x`);
+  assert.equal((await check.premiumFor(sneaky)).premium, false);
+});
+
+test("Premium that has ended, been refunded or revoked stops counting", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const uid = fresh("sub");
+  const check = createEntitlements({
+    secret: () => "key",
+    database: () => stubs["firebase-admin/database"].getDatabase(),
+    now: () => clock,
+  });
+  premiumUntil(uid, "2026-12-10T13:00:00Z");
+  assert.equal((await check.premiumFor(uid)).premium, true);
+  // Remembered for a few minutes...
+  subscribers.delete(uid);
+  clock += 2 * 60 * 1000;
+  assert.equal((await check.premiumFor(uid)).premium, true);
+  // ...then asked again: the refund has removed it.
+  clock += 4 * 60 * 1000;
+  assert.equal((await check.premiumFor(uid)).premium, false);
+  // Bought again: counts within a minute.
+  premiumUntil(uid, null);
+  clock += 61 * 1000;
+  assert.equal((await check.premiumFor(uid)).premium, true);
+
+  const at = Date.parse("2026-12-10T12:00:00Z");
+  assert.equal(activeIn({ entitlements: { premium: { expires_date: "2026-12-09T00:00:00Z" } } }, at), false);
+  assert.equal(activeIn({ entitlements: { premium: { expires_date: "2026-12-09T00:00:00Z", grace_period_expires_date: "2026-12-12T00:00:00Z" } } }, at), true);
+  assert.equal(activeIn({ entitlements: { other: { expires_date: null } } }, at), false);
+  assert.equal(activeIn(undefined, at), false);
+});
+
+test("when the subscription cannot be checked, nobody is given Premium unchecked", async () => {
+  let clock = Date.parse("2026-12-10T12:00:00Z");
+  const check = createEntitlements({
+    secret: () => "key",
+    database: () => stubs["firebase-admin/database"].getDatabase(),
+    now: () => clock,
+  });
+  const known = fresh("known");
+  premiumUntil(known, FAR);
+  assert.equal((await check.premiumFor(known)).premium, true);
+  revenueCatDown = true;
+  clock += 10 * 60 * 1000;
+  // Someone verified earlier today keeps what was last known.
+  assert.equal((await check.premiumFor(known)).premium, true);
+  // Someone never verified is treated as not having it, and it is said so.
+  assert.deepEqual(await check.premiumFor(fresh("unknown")), { premium: false, through: null, verified: false });
+  // With no key configured, nothing can be verified.
+  const keyless = createEntitlements({ secret: () => "", database: () => stubs["firebase-admin/database"].getDatabase() });
+  premiumUntil("keyless1", FAR);
+  assert.equal((await keyless.premiumFor("keyless1")).premium, false);
 });
 
 test("warming up costs nothing: not counted, not read", async () => {

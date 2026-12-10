@@ -384,4 +384,11 @@ test("one account cannot touch another", async () => {
   await refused(put(`users/${PARTNER}/joined`, OWNER, { owner: OWNER }), "writing into the partner's account");
   await refused(read("users", OWNER), "listing accounts");
   await refused(put("anywhere/else", OWNER, true), "outside the known places");
+  // The counts of paid requests are the server's alone: nobody can read
+  // their own, lower it or wipe it.
+  for (const path of [`aiUsage/${OWNER}/2026-12-10`, `aiUsageMonthly/${OWNER}/2026-12`]) {
+    await refused(read(path, OWNER), `reading ${path}`);
+    await refused(put(path, OWNER, 0), `resetting ${path}`);
+    await refused(del(path, OWNER), `deleting ${path}`);
+  }
 });
