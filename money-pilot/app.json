@@ -15,9 +15,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSFaceIDUsageDescription": "Budget Geek uses Face ID to securely log you into your account and protect your financial information.",
-        "UIDeviceFamily": [
-          1
-        ]
+        "UIDeviceFamily": [1]
       }
     },
     "android": {
@@ -27,7 +25,7 @@
         "monochromeImage": "./assets/android/adaptive-monochrome.png",
         "backgroundColor": "#010c23"
       },
-      "package": "com.ndsurf888.vectorfii"
+      "package": "com.ndsurf888.budgetgeek"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -83,10 +81,7 @@
               "displayName": "Left to spend today",
               "description": "What you can safely spend today.",
               "ios": {
-                "supportedFamilies": [
-                  "systemSmall",
-                  "systemMedium"
-                ],
+                "supportedFamilies": ["systemSmall", "systemMedium"],
                 "initialLayout": "widgets/TodayWidget.tsx"
               }
             }

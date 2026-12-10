@@ -182,7 +182,7 @@ class RevenueCatService {
       bundleId:
         Platform.OS === "ios"
           ? "com.ndsurf888.vectorfii"
-          : "com.ndsurf888.vectorfii",
+          : "com.ndsurf888.budgetgeek",
       apiKey:
         Platform.OS === "ios"
           ? `${REVENUECAT_API_KEYS.ios.substring(0, 10)}...`
