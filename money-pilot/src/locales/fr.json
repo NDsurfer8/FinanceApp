@@ -533,6 +533,8 @@
     "save_title": "Épargne mensuelle",
     "save_question": "Combien voulez-vous épargner chaque mois ?",
     "save_preview": "Il reste environ {{perDay}} par jour à dépenser ce mois-ci.",
+    "save_preview_month": "Il reste environ {{perDay}} par jour à dépenser ce mois-là.",
+    "plan_conflict": "Quelqu’un d’autre a modifié les réglages d’épargne du budget avant l’arrivée de votre modification ; la vôtre n’a donc pas été appliquée. Vérifiez les montants et modifiez-les à nouveau si vous le souhaitez toujours.",
     "save_too_much": "C'est plus que ce qu'il reste ce mois-ci ({{left}}).",
     "save_stop": "Arrêter d'épargner chaque mois",
     "save_invite": "Épargnez un peu chaque mois",

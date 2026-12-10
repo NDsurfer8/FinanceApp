@@ -7,8 +7,8 @@ import { Text } from "../components/ui/Text";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { useIsGuest } from "../hooks/useIsGuest";
-import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
+import { EMPTY_PLAN } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 
 interface ManageAccountScreenProps {
@@ -30,9 +30,8 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const { setCarryStart } = useCarryOverSetting();
   const {
-    updateSavingsPlan,
+    updateBudgetPlan,
     updateTransactionsOptimistically,
     updateRecurringTransactionsOptimistically,
     refreshData,
@@ -75,14 +74,11 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
       await resetUserData(user.uid);
       // The monthly saving is part of what is erased ("your savings
       // settings"), in the budget and on this phone.
-      const { clearSavingsPlan } = await import("../services/savingsPlanSync");
-      await clearSavingsPlan(user.uid);
+      const { clearBudgetPlan } = await import("../services/savingsPlanSync");
+      await clearBudgetPlan(user.uid);
       updateTransactionsOptimistically([]);
       updateRecurringTransactionsOptimistically([]);
-      updateSavingsPlan(() => ({}));
-      // Back to the default: rollover on, counting from last month.
-      const now = new Date();
-      setCarryStart(now.getFullYear() * 12 + now.getMonth() - 1);
+      updateBudgetPlan(() => EMPTY_PLAN);
       // Reminders were scheduled from the data that is now gone.
       const Notifications = await import("expo-notifications");
       await Notifications.cancelAllScheduledNotificationsAsync().catch(

@@ -496,8 +496,8 @@ export const deleteUserAccount = async (userId: string): Promise<void> => {
     const userRef = ref(db, `users/${userId}`);
     await remove(userRef);
     // And this phone's copies of the monthly saving.
-    const { forgetSavingsPlan } = await import("./savingsPlanSync");
-    await forgetSavingsPlan(userId);
+    const { forgetBudgetPlan } = await import("./savingsPlanSync");
+    await forgetBudgetPlan(userId);
   } catch (error) {
     console.error("Error deleting user account:", error);
     throw new Error("Failed to delete user account and associated data");

@@ -3,16 +3,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MIGRATED_AT,
-  changeFrom,
+  EMPTY_PLAN,
+  applyEdit,
+  applyEdits,
+  carryStartOf,
+  cleanAmount,
+  cleanPlan,
   goalFor,
   goalIn,
-  mergePlans,
-  migrationOf,
+  migrate,
   monthIndexOf,
-  withChange,
-  type SavingsPlan,
 } from "../src/services/savingsPlan";
+import type { BudgetPlan, SavingsPlan } from "../src/services/savingsPlan";
 import { monthFigures, toCents } from "../src/services/monthSummary";
 import { budgetStatusOf } from "../src/services/budgetStatus";
 import { planCorrection } from "../src/services/correction";
@@ -57,10 +59,16 @@ const isCents = (value: number) => Math.abs(value * 100 - Math.round(value * 100
 // The plan: one saving per month, history kept
 // ---------------------------------------------------------------------------
 
-const change = (month: number, amount: number, at: number): SavingsPlan => {
-  const { key, change } = changeFrom(month, amount, at, "u");
-  return { [key]: change };
-};
+/** A plan after saving changes made in this order: [month, amount]. */
+const planOf = (...changes: [number, number][]): BudgetPlan =>
+  applyEdits(
+    EMPTY_PLAN,
+    changes.map(([month, amount]) => ({ kind: "saving" as const, month, amount })),
+    "u"
+  );
+const change = (month: number, amount: number, seq: number): SavingsPlan => ({
+  [String(month)]: { amount, seq },
+});
 
 test("no plan: no saving", () => {
   assert.equal(goalFor({}, DEC_2026), 0);
@@ -68,81 +76,92 @@ test("no plan: no saving", () => {
 });
 
 test("a change applies from its month on; earlier months keep what they had", () => {
-  let plan: SavingsPlan = { ...change(DEC_2026 - 2, 100, 1000) }; // from October
-  plan = { ...plan, ...change(DEC_2026, 200, 2000) }; // from December
-  assert.equal(goalFor(plan, DEC_2026 - 3), 0); // September: before any saving
-  assert.equal(goalFor(plan, DEC_2026 - 2), 100);
-  assert.equal(goalFor(plan, DEC_2026 - 1), 100); // November unchanged
-  assert.equal(goalFor(plan, DEC_2026), 200);
-  assert.equal(goalFor(plan, DEC_2026 + 5), 200);
+  const { saving } = planOf([DEC_2026 - 2, 100], [DEC_2026, 200]);
+  assert.equal(goalFor(saving, DEC_2026 - 3), 0); // September: before any saving
+  assert.equal(goalFor(saving, DEC_2026 - 2), 100);
+  assert.equal(goalFor(saving, DEC_2026 - 1), 100); // November unchanged
+  assert.equal(goalFor(saving, DEC_2026), 200);
+  assert.equal(goalFor(saving, DEC_2026 + 5), 200);
 });
 
 test("changing a month ahead leaves this month and earlier alone", () => {
-  let plan: SavingsPlan = { ...change(DEC_2026, 200, 1000) };
-  plan = { ...plan, ...change(DEC_2026 + 2, 350, 2000) }; // from February
-  assert.equal(goalFor(plan, DEC_2026), 200);
-  assert.equal(goalFor(plan, DEC_2026 + 1), 200);
-  assert.equal(goalFor(plan, DEC_2026 + 2), 350);
-  assert.equal(goalFor(plan, DEC_2026 + 9), 350);
+  const { saving } = planOf([DEC_2026, 200], [DEC_2026 + 2, 350]);
+  assert.equal(goalFor(saving, DEC_2026), 200);
+  assert.equal(goalFor(saving, DEC_2026 + 1), 200);
+  assert.equal(goalFor(saving, DEC_2026 + 2), 350);
+  assert.equal(goalFor(saving, DEC_2026 + 9), 350);
 });
 
 test("a later change from this month on replaces one planned for later", () => {
-  let plan: SavingsPlan = { ...change(DEC_2026 + 2, 350, 1000) }; // planned first
-  plan = { ...plan, ...change(DEC_2026, 250, 2000) }; // then: from now on
-  assert.equal(goalFor(plan, DEC_2026 + 2), 250);
-  assert.equal(goalFor(plan, DEC_2026 + 1), 250);
+  const { saving } = planOf([DEC_2026 + 2, 350], [DEC_2026, 250]);
+  assert.equal(goalFor(saving, DEC_2026 + 2), 250);
+  assert.equal(goalFor(saving, DEC_2026 + 1), 250);
 });
 
 test("stopping saves nothing from that month on, earlier months unchanged", () => {
-  let plan: SavingsPlan = { ...change(DEC_2026 - 1, 200, 1000) };
-  plan = { ...plan, ...change(DEC_2026, 0, 2000) };
-  assert.equal(goalFor(plan, DEC_2026 - 1), 200);
-  assert.equal(goalFor(plan, DEC_2026), 0);
+  const { saving } = planOf([DEC_2026 - 1, 200], [DEC_2026, 0]);
+  assert.equal(goalFor(saving, DEC_2026 - 1), 200);
+  assert.equal(goalFor(saving, DEC_2026), 0);
 });
 
 test("amounts are kept in whole cents, never below zero", () => {
-  assert.equal(changeFrom(DEC_2026, 199.999, 1).change.amount, 200);
-  assert.equal(changeFrom(DEC_2026, 12.345, 1).change.amount, 12.35);
-  assert.equal(changeFrom(DEC_2026, -5, 1).change.amount, 0);
-  assert.equal(changeFrom(DEC_2026, NaN, 1).change.amount, 0);
+  assert.equal(cleanAmount(199.999), 200);
+  assert.equal(cleanAmount(12.345), 12.35);
+  assert.equal(cleanAmount(-5), 0);
+  assert.equal(cleanAmount(NaN), 0);
+  assert.equal(planOf([DEC_2026, 12.345]).saving[String(DEC_2026)].amount, 12.35);
   assert.equal(goalIn(80.004, new Date()), 80);
 });
 
-test("the same month changed on two phones: the later change wins", () => {
-  const a = change(DEC_2026, 150, 1000)[String(DEC_2026)];
-  const b = change(DEC_2026, 300, 2000)[String(DEC_2026)];
-  assert.equal(goalFor(withChange(withChange({}, String(DEC_2026), a), String(DEC_2026), b), DEC_2026), 300);
-  // Arriving in the other order does not undo the later one.
-  assert.equal(goalFor(withChange(withChange({}, String(DEC_2026), b), String(DEC_2026), a), DEC_2026), 300);
+test("every change raises the revision and is numbered by it, not by a clock", () => {
+  let plan = planOf([DEC_2026, 150]);
+  assert.equal(plan.rev, 1);
+  assert.equal(plan.saving[String(DEC_2026)].seq, 1);
+  plan = applyEdit(plan, { kind: "saving", month: DEC_2026, amount: 300 }, "v");
+  assert.equal(plan.rev, 2);
+  assert.deepEqual(plan.saving[String(DEC_2026)], { amount: 300, seq: 2, by: "v" });
+  plan = applyEdit(plan, { kind: "carry", value: "off" });
+  assert.equal(plan.rev, 3);
+  assert.equal(goalFor(plan.saving, DEC_2026), 300);
 });
 
-test("unsent changes: sent only when newer than what the budget holds", () => {
-  const remote = { ...change(DEC_2026, 300, 5000) }; // a partner, later
-  const pending = { ...change(DEC_2026, 150, 4000), ...change(DEC_2026 + 1, 90, 4000) };
-  const { merged, toSend } = mergePlans(remote, pending);
-  assert.equal(goalFor(merged, DEC_2026), 300); // the partner's later change kept
-  assert.deepEqual(Object.keys(toSend), [String(DEC_2026 + 1)]);
-  // Entries that cannot be read are left out rather than guessed.
-  const broken = mergePlans({ x: { amount: 5, updatedAt: 1 } as any, [String(DEC_2026)]: { amount: NaN, updatedAt: 1 } }, {});
-  assert.deepEqual(broken.merged, {});
-});
-
-test("moving a saving kept only on the phone: only into an empty plan of one's own", () => {
+test("leftover into savings: on from last month until chosen, then as chosen", () => {
   const now = clock(10);
-  const moved = migrationOf({ remote: {}, legacyAmount: 200, ownBudget: true, now, by: "u" })!;
-  assert.equal(moved.key, String(DEC_2026 - 1)); // from last month on
-  assert.equal(moved.change.amount, 200);
-  assert.equal(moved.change.updatedAt, MIGRATED_AT);
-  // A plan already there (another phone, a partner) is newer: kept.
-  assert.equal(migrationOf({ remote: change(DEC_2026, 50, 9), legacyAmount: 200, ownBudget: true, now }), null);
-  // On a partner's budget, one's own old saving is not theirs.
-  assert.equal(migrationOf({ remote: {}, legacyAmount: 200, ownBudget: false, now }), null);
-  assert.equal(migrationOf({ remote: {}, legacyAmount: 0, ownBudget: true, now }), null);
-  assert.equal(migrationOf({ remote: {}, legacyAmount: null, ownBudget: true, now }), null);
-  // Any real change, made anywhere, wins over the moved amount.
-  const plan = withChange(change(DEC_2026, 75, 3), moved.key, moved.change);
-  assert.equal(goalFor(plan, DEC_2026), 75);
-  assert.equal(goalFor(plan, DEC_2026 - 1), 200);
+  assert.equal(carryStartOf(EMPTY_PLAN, now), DEC_2026 - 1);
+  assert.equal(carryStartOf({ ...EMPTY_PLAN, carry: "off" }, now), null);
+  assert.equal(carryStartOf({ ...EMPTY_PLAN, carry: DEC_2026 - 7 }, now), DEC_2026 - 7);
+});
+
+test("a stored plan that cannot be read in part: the unreadable part is left out", () => {
+  const plan = cleanPlan({
+    rev: 4,
+    carry: "soon",
+    incomeFrom: "x",
+    saving: { x: { amount: 5, seq: 1 }, [String(DEC_2026)]: { amount: NaN, seq: 1 }, [String(DEC_2026 + 1)]: { amount: 40, seq: 2 } },
+  });
+  assert.deepEqual(plan, { rev: 4, carry: null, incomeFrom: null, saving: { [String(DEC_2026 + 1)]: { amount: 40, seq: 2 } } });
+  assert.deepEqual(cleanPlan(null), EMPTY_PLAN);
+});
+
+test("moving settings kept only on the phone: only by the owner, only where the budget has none", () => {
+  const now = clock(10);
+  const own = { ownBudget: true, now, by: "u" };
+  const moved = migrate(EMPTY_PLAN, { goal: 200, carry: "off" }, own)!;
+  assert.deepEqual(moved.saving, { [String(DEC_2026 - 1)]: { amount: 200, seq: 0, by: "u" } }); // from last month on
+  assert.equal(moved.carry, "off");
+  assert.equal(moved.rev, 1);
+  // A saving already there (another phone, a partner) is newer: kept.
+  const existing = planOf([DEC_2026, 50]);
+  const kept = migrate({ ...existing, carry: DEC_2026 - 3 }, { goal: 200, carry: "off" }, own);
+  assert.equal(kept, null);
+  // On a partner's budget, one's own old settings are not theirs.
+  assert.equal(migrate(EMPTY_PLAN, { goal: 200, carry: "off" }, { ...own, ownBudget: false }), null);
+  // Nothing on the phone: leftover into savings is fixed at its default.
+  assert.equal(migrate(EMPTY_PLAN, { goal: null, carry: null }, own)!.carry, DEC_2026 - 1);
+  // Any real change, made anywhere, comes after the moved amount.
+  const later = applyEdit(moved, { kind: "saving", month: DEC_2026, amount: 75 });
+  assert.equal(goalFor(later.saving, DEC_2026), 75);
+  assert.equal(goalFor(later.saving, DEC_2026 - 1), 200);
 });
 
 // ---------------------------------------------------------------------------

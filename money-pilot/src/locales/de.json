@@ -533,6 +533,8 @@
     "save_title": "Monatliches Sparen",
     "save_question": "Wie viel möchtest du jeden Monat sparen?",
     "save_preview": "Damit bleiben diesen Monat etwa {{perDay}} pro Tag zum Ausgeben.",
+    "save_preview_month": "Damit bleiben in jenem Monat etwa {{perDay}} pro Tag zum Ausgeben.",
+    "plan_conflict": "Jemand anderes hat die Spareinstellungen des Budgets geändert, bevor deine Änderung ankam. Deine wurde deshalb nicht übernommen. Prüfe die Beträge und ändere sie erneut, wenn du das weiterhin möchtest.",
     "save_too_much": "Das ist mehr, als diesen Monat übrig ist ({{left}}).",
     "save_stop": "Monatliches Sparen beenden",
     "save_invite": "Jeden Monat etwas sparen",

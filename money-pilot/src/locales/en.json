@@ -533,6 +533,8 @@
     "save_title": "Monthly saving",
     "save_question": "How much do you want to save each month?",
     "save_preview": "That leaves about {{perDay}} a day to spend this month.",
+    "save_preview_month": "That leaves about {{perDay}} a day to spend that month.",
+    "plan_conflict": "Someone else changed the budget's saving settings before your change arrived, so yours was not applied. Check the amounts and change them again if you still want to.",
     "save_too_much": "That is more than this month has left ({{left}}).",
     "save_stop": "Stop saving each month",
     "save_invite": "Save a little every month",

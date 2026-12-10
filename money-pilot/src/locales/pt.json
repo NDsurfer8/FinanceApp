@@ -533,6 +533,8 @@
     "save_title": "Poupança mensal",
     "save_question": "Quanto você quer poupar por mês?",
     "save_preview": "Sobra cerca de {{perDay}} por dia para gastar este mês.",
+    "save_preview_month": "Sobra cerca de {{perDay}} por dia para gastar nesse mês.",
+    "plan_conflict": "Outra pessoa alterou as definições de poupança do orçamento antes de a sua alteração chegar, por isso a sua não foi aplicada. Verifique os valores e altere-os novamente se ainda quiser.",
     "save_too_much": "Isso é mais do que resta este mês ({{left}}).",
     "save_stop": "Parar de poupar todo mês",
     "save_invite": "Poupe um pouco todo mês",

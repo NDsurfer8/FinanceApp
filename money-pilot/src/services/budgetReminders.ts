@@ -9,7 +9,7 @@ import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
 import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
-import { readSavingsPlan } from "./savingsPlanSync";
+import { readBudgetPlan } from "./savingsPlanSync";
 
 // The words of a budget reminder: see budgetStatus.ts.
 export const createBudgetNotificationContent = budgetMessage;
@@ -542,7 +542,9 @@ export class BudgetReminderService {
           getUserTransactions(userId),
           getUserRecurringTransactions(userId),
           // The budget's saving (a partner's shared one included), by month.
-          readSavingsPlan(userId).catch(() => ({})),
+          readBudgetPlan(userId)
+            .then((plan) => plan.saving)
+            .catch(() => ({})),
         ]);
       // The same figures as the Budget card: the monthly saving kept back,
       // corrections apart from income and spending, and today's amount with

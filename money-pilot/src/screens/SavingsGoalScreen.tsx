@@ -199,7 +199,7 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
         >
           {afterSaving < 0
             ? t("home.save_too_much", { left: formatCurrency(Math.max(left, 0)) })
-            : t("home.save_preview", {
+            : t(isThisMonth ? "home.save_preview" : "home.save_preview_month", {
                 perDay: formatCurrency(perDay),
               })}
         </Text>

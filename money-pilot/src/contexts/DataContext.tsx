@@ -21,8 +21,18 @@ import {
   tempIdOf,
 } from "../services/outbox";
 import revenueCatService from "../services/revenueCat";
-import { loadSavingsPlan } from "../services/savingsPlanSync";
-import type { SavingsPlan } from "../services/savingsPlan";
+import { loadBudgetPlan } from "../services/savingsPlanSync";
+import { EMPTY_PLAN } from "../services/savingsPlan";
+import type { BudgetPlan, SavingsPlan } from "../services/savingsPlan";
+import type { PlanResult } from "../services/savingsPlanStore";
+
+// Said when a change made offline could not be applied because the plan
+// had been changed on another phone in the meantime.
+const tellIfPlanConflict = (result: PlanResult) => {
+  if (result.conflict) {
+    Alert.alert(i18next.t("home.savings"), i18next.t("home.plan_conflict"));
+  }
+};
 import { AppState } from "react-native";
 import { Alert } from "react-native";
 import i18next from "i18next";
@@ -45,10 +55,11 @@ interface DataContextType {
   // Data
   transactions: any[];
   recurringTransactions: any[];
-  /** The monthly saving, by month (see services/savingsPlan). */
+  /** The budget's financial settings (see services/savingsPlan). */
+  budgetPlan: BudgetPlan;
+  /** The monthly saving, by month: `budgetPlan.saving`. */
   savingsPlan: SavingsPlan;
-  updateSavingsPlan: (update: (current: SavingsPlan) => SavingsPlan) => void;
-  refreshSavingsPlan: () => Promise<void>;
+  updateBudgetPlan: (update: (current: BudgetPlan) => BudgetPlan) => void;
 
   // Loading states
   isLoading: boolean;
@@ -99,7 +110,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   // State for user data
   const [transactions, setTransactions] = useState<any[]>([]);
   const [recurringTransactions, setRecurringTransactions] = useState<any[]>([]);
-  const [savingsPlan, setSavingsPlan] = useState<SavingsPlan>({});
+  const [budgetPlan, setBudgetPlan] = useState<BudgetPlan>(EMPTY_PLAN);
 
   // Loading states
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -150,12 +161,13 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       ] = await Promise.all([
         getUserTransactions(user.uid),
         getUserRecurringTransactions(user.uid),
-        loadSavingsPlan(user.uid),
+        loadBudgetPlan(user.uid),
       ]);
 
       setTransactions(await withOutbox(user.uid, userTransactions));
       setRecurringTransactions(userRecurringTransactions);
-      setSavingsPlan(plan);
+      setBudgetPlan(plan.plan);
+      tellIfPlanConflict(plan);
       setLastUpdated(new Date());
       lastDataRefresh.current = new Date();
     } catch (error) {
@@ -178,12 +190,13 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         const [nextTransactions, nextRecurring, nextPlan] = await Promise.all([
           getUserTransactions(uid),
           getUserRecurringTransactions(uid),
-          loadSavingsPlan(uid),
+          loadBudgetPlan(uid),
         ]);
         if (cancelled) return;
         setTransactions(await withOutbox(uid, nextTransactions));
         setRecurringTransactions(nextRecurring);
-        setSavingsPlan(nextPlan);
+        setBudgetPlan(nextPlan.plan);
+        tellIfPlanConflict(nextPlan);
         lastDataRefresh.current = new Date();
       } catch (error) {
         console.error("Error refreshing budget:", error);
@@ -228,13 +241,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     setRecurringTransactions(userRecurringTransactions);
   }, [user?.uid]);
 
-  const refreshSavingsPlan = useCallback(async () => {
-    if (!user?.uid) return;
-    setSavingsPlan(await loadSavingsPlan(user.uid));
-  }, [user?.uid]);
-
-  const updateSavingsPlan = useCallback(
-    (update: (current: SavingsPlan) => SavingsPlan) => setSavingsPlan(update),
+  const updateBudgetPlan = useCallback(
+    (update: (current: BudgetPlan) => BudgetPlan) => setBudgetPlan(update),
     []
   );
 
@@ -298,7 +306,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       // Clear data when user logs out
       setTransactions([]);
       setRecurringTransactions([]);
-      setSavingsPlan({});
+      setBudgetPlan(EMPTY_PLAN);
       setLastUpdated(null);
       setHasLoadedOnce(false);
     }
@@ -307,9 +315,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const value: DataContextType = {
     transactions,
     recurringTransactions,
-    savingsPlan,
-    updateSavingsPlan,
-    refreshSavingsPlan,
+    budgetPlan,
+    savingsPlan: budgetPlan.saving,
+    updateBudgetPlan,
     isLoading,
     hasLoadedOnce,
     lastUpdated,

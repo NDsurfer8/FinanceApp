@@ -1,44 +1,82 @@
-// How the monthly saving is kept in step between this phone and the
-// budget. The storage itself is handed in (see savingsPlanSync.ts for the
-// real one), so this can be run in tests with several phones and one
-// database.
+// How the budget's plan (see savingsPlan.ts) is kept in step between this
+// phone and the budget. The storage itself is handed in (savingsPlanSync.ts
+// has the real one), so this can be run in tests with several phones and
+// one database.
 //
-// The phone keeps a copy of the plan, so the saving is known offline, and a
-// list of its own changes not yet confirmed. Those are sent the next time
-// the plan is loaded, unless a later change was made elsewhere meanwhile.
-import type { PlanChange, SavingsPlan } from "./savingsPlan";
+// Every change is one atomic step in the database that raises the plan's
+// revision, so the order of changes is the server's, never a phone's clock:
+//
+//   - A change made while connected is applied on top of whatever the
+//     budget holds at that moment.
+//   - A change that could not be sent is kept on the phone together with
+//     the revision it was made against. When the phone is back, it is
+//     applied only if the budget is still at that revision. If someone
+//     changed the plan in the meantime, theirs stands, the unsent change
+//     is dropped, and the app is told so it can say so: a stale change
+//     never silently replaces a newer one.
+import type { BudgetPlan, PlanEdit } from "./savingsPlan";
 import {
-  MIGRATED_AT,
-  changeFrom,
-  mergePlans,
-  migrationOf,
-  monthIndexOf,
-  withChange,
+  EMPTY_PLAN,
+  SERVER_NOW,
+  applyEdits,
+  cleanPlan,
+  migrate,
 } from "./savingsPlan";
 
 /** Where a phone keeps its copy of the plan of the budget of `owner`. */
-export const planCacheKey = (owner: string) => `savings_plan_${owner}`;
+export const planCacheKey = (owner: string) => `budget_plan_${owner}`;
+/** The copy an earlier build kept (never released with a synced plan). */
+export const oldPlanCacheKey = (owner: string) => `savings_plan_${owner}`;
 
 export interface PlanCache {
-  plan: SavingsPlan;
-  /** This phone's changes the budget does not have yet. */
-  pending: SavingsPlan;
+  /** The plan as the budget last had it. */
+  plan: BudgetPlan;
+  /** This phone's changes the budget does not have yet, oldest first. */
+  pending: PlanEdit[];
+  /** The revision those were made against. */
+  baseRev: number;
+}
+
+export interface LegacySettings {
+  goal: number | null;
+  carry: number | "off" | null;
 }
 
 export interface PlanStorage {
-  /** The phone's copy for the budget of `owner`. */
-  readCache(owner: string): Promise<PlanCache>;
+  readCache(owner: string): Promise<PlanCache | null>;
   writeCache(owner: string, cache: PlanCache): Promise<void>;
   clearCache(owner: string): Promise<void>;
-  /** The single amount older versions kept on the phone, per person. */
-  readLegacy(uid: string): Promise<number | null>;
+  /** What older versions kept on the phone, per person. */
+  readLegacy(uid: string): Promise<LegacySettings>;
   removeLegacy(uid: string): Promise<void>;
   /** The budget's plan. Throws when it cannot be reached. */
-  fetchRemote(owner: string): Promise<SavingsPlan>;
-  /** Writes changes to the budget. Throws when it cannot be reached. */
-  send(owner: string, changes: SavingsPlan): Promise<void>;
+  fetchRemote(owner: string): Promise<BudgetPlan>;
+  /**
+   * One atomic change: `change` is given the plan as the database has it
+   * and returns the plan to store, or null to leave it alone. Returns the
+   * plan as it is afterwards, with SERVER_NOW replaced by the server's
+   * time. Throws when the database cannot be reached.
+   */
+  commit(
+    owner: string,
+    change: (current: BudgetPlan) => BudgetPlan | null
+  ): Promise<BudgetPlan>;
   clearRemote(owner: string): Promise<void>;
 }
+
+export interface PlanResult {
+  plan: BudgetPlan;
+  /** Unsent changes that were dropped because the plan had moved on. */
+  conflict: boolean;
+  /** False when the budget could not be reached (the phone's copy). */
+  online: boolean;
+}
+
+const emptyCache = (): PlanCache => ({
+  plan: EMPTY_PLAN,
+  pending: [],
+  baseRev: 0,
+});
 
 export const createPlanStore = (storage: PlanStorage) => {
   // Changes to the copy on this phone are made one at a time.
@@ -49,98 +87,117 @@ export const createPlanStore = (storage: PlanStorage) => {
     return run;
   };
 
-  /** Takes the sent changes off the list still to send. */
-  const markSent = (owner: string, sent: SavingsPlan) =>
-    serially(async () => {
-      const cache = await storage.readCache(owner);
-      const pending = { ...cache.pending };
-      for (const [key, change] of Object.entries(sent)) {
-        if (pending[key] && pending[key].updatedAt <= change.updatedAt) {
-          delete pending[key];
+  const cacheOf = async (owner: string): Promise<PlanCache> => {
+    const cache = await storage.readCache(owner);
+    return cache
+      ? {
+          plan: cleanPlan(cache.plan),
+          pending: Array.isArray(cache.pending) ? cache.pending : [],
+          baseRev: Number.isInteger(cache.baseRev) ? cache.baseRev : 0,
+        }
+      : emptyCache();
+  };
+
+  /** The plan as this phone shows it: its copy with its unsent changes. */
+  const shown = (cache: PlanCache, uid: string) =>
+    applyEdits(cache.plan, cache.pending, uid);
+
+  /** With what older versions kept on this phone, until it is moved. */
+  const withLegacy = async (
+    plan: BudgetPlan,
+    uid: string,
+    owner: string,
+    now: Date
+  ) =>
+    migrate(plan, await storage.readLegacy(uid), {
+      ownBudget: owner === uid,
+      now,
+      by: uid,
+    }) ?? plan;
+
+  /**
+   * Sends what this phone still holds, in one atomic step. Returns the
+   * plan afterwards and whether unsent changes had to be dropped.
+   */
+  const settle = async (uid: string, owner: string, now: Date) => {
+    const before = await cacheOf(owner);
+    const legacy = await storage.readLegacy(uid);
+    let dropped = false;
+    const plan = await storage.commit(owner, (current) => {
+      let next = current;
+      dropped = false;
+      if (before.pending.length > 0) {
+        if (current.rev === before.baseRev) {
+          next = applyEdits(next, before.pending, uid);
+        } else {
+          dropped = true;
         }
       }
-      await storage.writeCache(owner, { ...cache, pending });
+      next =
+        migrate(next, legacy, { ownBudget: owner === uid, now, by: uid }) ?? next;
+      if (next.incomeFrom === null) {
+        // From here on, repeating income counts once it is confirmed.
+        next = { ...next, incomeFrom: SERVER_NOW, rev: next.rev + 1 };
+      }
+      return next === current ? null : next;
     });
-
-  /** What the phone knows when the budget cannot be reached. */
-  const offline = async (uid: string, owner: string, now: Date) => {
-    const cache = await storage.readCache(owner);
-    const known = mergePlans(cache.plan, cache.pending).merged;
-    if (Object.keys(known).length > 0 || owner !== uid) return known;
-    // Not loaded on this phone since updating: the amount it had before,
-    // shown but not stored, so it is moved properly once online.
-    const legacy = await storage.readLegacy(uid);
-    return legacy !== null && legacy > 0
-      ? withChange(
-          {},
-          String(monthIndexOf(now) - 1),
-          changeFrom(monthIndexOf(now) - 1, legacy, MIGRATED_AT, uid).change
-        )
-      : known;
+    await serially(async () => {
+      // Changes made on this phone while that was going on stay unsent.
+      const latest = await cacheOf(owner);
+      const added = latest.pending.slice(before.pending.length);
+      await storage.writeCache(owner, {
+        plan,
+        pending: added,
+        baseRev: plan.rev,
+      });
+    });
+    if (owner === uid && (legacy.goal !== null || legacy.carry !== null)) {
+      // The budget has them now (or had newer ones): the old copies go.
+      await storage.removeLegacy(uid);
+    }
+    return { plan: shown(await cacheOf(owner), uid), conflict: dropped };
   };
 
   /**
    * The plan of the budget of `owner`, for the person `uid` (the owner, or
-   * a partner on it). Also sends this phone's unsent changes, and moves a
-   * saving kept only on this phone into the budget (see migrationOf).
+   * a partner on it). Also sends this phone's unsent changes and moves
+   * settings kept only on this phone into the budget.
    */
   const load = async (
     uid: string,
     owner: string,
     now: Date = new Date()
-  ): Promise<SavingsPlan> => {
-    if (!uid || !owner) return {};
-    let remote: SavingsPlan;
+  ): Promise<PlanResult> => {
+    if (!uid || !owner) {
+      return { plan: EMPTY_PLAN, conflict: false, online: false };
+    }
     try {
-      remote = await storage.fetchRemote(owner);
+      return { ...(await settle(uid, owner, now)), online: true };
     } catch {
-      return offline(uid, owner, now);
+      return {
+        plan: await withLegacy(shown(await cacheOf(owner), uid), uid, owner, now),
+        conflict: false,
+        online: false,
+      };
     }
-
-    const cache = await storage.readCache(owner);
-    const { merged, toSend } = mergePlans(remote, cache.pending);
-    let plan = merged;
-    const ownBudget = owner === uid;
-    const legacy = ownBudget ? await storage.readLegacy(uid) : null;
-    const moved = migrationOf({
-      remote: merged,
-      legacyAmount: legacy,
-      ownBudget,
-      now,
-      by: uid,
-    });
-    if (moved) {
-      plan = withChange(plan, moved.key, moved.change);
-      toSend[moved.key] = moved.change;
-    }
-
-    await serially(async () => {
-      // Changes made on this phone while the budget was being read stay.
-      const latest = await storage.readCache(owner);
-      const again = mergePlans(plan, latest.pending);
-      plan = again.merged;
-      await storage.writeCache(owner, {
-        plan,
-        pending: { ...toSend, ...again.toSend },
-      });
-    });
-
-    if (Object.keys(toSend).length > 0) {
-      try {
-        await storage.send(owner, toSend);
-        await markSent(owner, toSend);
-      } catch {
-        // Kept as unsent (and the old amount where it was): tried again
-        // next time.
-        return plan;
-      }
-    }
-    // The old copy is no longer needed once the budget has a plan.
-    if (legacy !== null && Object.keys(plan).length > 0) {
-      await storage.removeLegacy(uid);
-    }
-    return plan;
   };
+
+  /**
+   * A plan that arrived from the database on its own (someone changed it):
+   * kept as the phone's copy, under this phone's unsent changes.
+   */
+  const receive = (
+    uid: string,
+    owner: string,
+    remote: BudgetPlan
+  ): Promise<BudgetPlan> =>
+    serially(async () => {
+      const cache = await cacheOf(owner);
+      if (remote.rev < cache.plan.rev) return shown(cache, uid);
+      const next = { ...cache, plan: remote };
+      await storage.writeCache(owner, next);
+      return shown(next, uid);
+    });
 
   /**
    * The plan as last known, without sending or moving anything: for work
@@ -150,45 +207,65 @@ export const createPlanStore = (storage: PlanStorage) => {
     uid: string,
     owner: string,
     now: Date = new Date()
-  ): Promise<SavingsPlan> => {
-    if (!uid || !owner) return {};
+  ): Promise<BudgetPlan> => {
+    if (!uid || !owner) return EMPTY_PLAN;
+    let cache = await cacheOf(owner);
     try {
-      const remote = await storage.fetchRemote(owner);
-      const cache = await storage.readCache(owner);
-      const known = mergePlans(remote, cache.pending).merged;
-      return Object.keys(known).length > 0 ? known : offline(uid, owner, now);
+      cache = { ...cache, plan: await storage.fetchRemote(owner) };
     } catch {
-      return offline(uid, owner, now);
+      // Offline: the phone's copy.
     }
+    return withLegacy(shown(cache, uid), uid, owner, now);
   };
 
   /**
-   * Saves `amount` a month from the month `month` (year * 12 + month) on.
-   * Kept on the phone first, so it holds offline; `synced` says whether
-   * the budget has it yet.
+   * Makes a change. Connected, it is applied to the budget as it is now.
+   * Otherwise it is kept on the phone and sent later, provided nobody has
+   * changed the plan by then.
    */
   const save = async (
     uid: string,
     owner: string,
-    month: number,
-    amount: number,
-    at: number
-  ): Promise<{ key: string; change: PlanChange; synced: boolean }> => {
-    const { key, change } = changeFrom(month, amount, at, uid);
-    await serially(async () => {
-      const cache = await storage.readCache(owner);
-      await storage.writeCache(owner, {
-        plan: withChange(cache.plan, key, change),
-        pending: withChange(cache.pending, key, change),
-      });
-    });
-    try {
-      await storage.send(owner, { [key]: change });
-      await markSent(owner, { [key]: change });
-      return { key, change, synced: true };
-    } catch {
-      return { key, change, synced: false };
+    edit: PlanEdit,
+    now: Date = new Date()
+  ): Promise<PlanResult> => {
+    const waiting = await cacheOf(owner);
+    if (waiting.pending.length === 0) {
+      try {
+        const plan = await storage.commit(owner, (current) =>
+          applyEdits(current, [edit], uid)
+        );
+        const cache = await serially(async () => {
+          const latest = await cacheOf(owner);
+          const next = { ...latest, plan, baseRev: plan.rev };
+          await storage.writeCache(owner, next);
+          return next;
+        });
+        return { plan: shown(cache, uid), conflict: false, online: true };
+      } catch {
+        // Not reachable: kept below.
+      }
     }
+    // Unsent changes go in order, behind any already waiting.
+    const cache = await serially(async () => {
+      const latest = await cacheOf(owner);
+      const next = {
+        ...latest,
+        pending: [...latest.pending, edit],
+        baseRev: latest.pending.length > 0 ? latest.baseRev : latest.plan.rev,
+      };
+      await storage.writeCache(owner, next);
+      return next;
+    });
+    if (waiting.pending.length > 0) {
+      // Earlier changes were waiting: try to send them all now.
+      try {
+        return { ...(await settle(uid, owner, now)), online: true };
+      } catch {
+        // Still not reachable.
+      }
+    }
+    return { plan: shown(cache, uid), conflict: false, online: false };
   };
 
   /** Erases the plan (Reset all data): in the budget and on this phone. */
@@ -198,5 +275,5 @@ export const createPlanStore = (storage: PlanStorage) => {
     await storage.clearRemote(owner);
   };
 
-  return { load, read, save, clear };
+  return { load, read, receive, save, clear };
 };

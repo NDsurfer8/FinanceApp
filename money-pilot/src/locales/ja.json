@@ -533,6 +533,8 @@
     "save_title": "毎月の貯金",
     "save_question": "毎月いくら貯金しますか？",
     "save_preview": "今月は1日あたり約 {{perDay}} 使えます。",
+    "save_preview_month": "その月は1日あたり約 {{perDay}} 使えます。",
+    "plan_conflict": "あなたの変更が届く前に、ほかの人が予算の貯蓄設定を変更したため、あなたの変更は適用されませんでした。金額を確認し、必要であればもう一度変更してください。",
     "save_too_much": "今月の残り（{{left}}）より多い金額です。",
     "save_stop": "毎月の貯金をやめる",
     "save_invite": "毎月少しずつ貯金",

@@ -533,6 +533,8 @@
     "save_title": "每月储蓄",
     "save_question": "你想每个月存多少？",
     "save_preview": "这样本月每天大约可以花 {{perDay}}。",
+    "save_preview_month": "这样那个月每天大约可以花 {{perDay}}。",
+    "plan_conflict": "在你的更改送达之前，其他人已修改了预算的储蓄设置，因此你的更改未被应用。请检查金额，如仍需要请重新修改。",
     "save_too_much": "这超过了本月剩余的金额（{{left}}）。",
     "save_stop": "停止每月储蓄",
     "save_invite": "每个月存一点",

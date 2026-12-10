@@ -533,6 +533,8 @@
     "save_title": "Ahorro mensual",
     "save_question": "¿Cuánto quieres ahorrar cada mes?",
     "save_preview": "Eso deja unos {{perDay}} al día para gastar este mes.",
+    "save_preview_month": "Eso deja unos {{perDay}} al día para gastar ese mes.",
+    "plan_conflict": "Otra persona cambió los ajustes de ahorro del presupuesto antes de que llegara tu cambio, así que el tuyo no se aplicó. Revisa los importes y vuelve a cambiarlos si aún lo deseas.",
     "save_too_much": "Eso es más de lo que queda este mes ({{left}}).",
     "save_stop": "Dejar de ahorrar cada mes",
     "save_invite": "Ahorra un poco cada mes",
