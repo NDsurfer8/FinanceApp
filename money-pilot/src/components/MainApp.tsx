@@ -452,7 +452,7 @@ const WidgetLinks: React.FC = () => {
   const navigation = useNavigation<any>();
   useEffect(() => {
     const open = (url?: string | null) => {
-      const prefix = "hangloose://";
+      const prefix = "budgetgeek://";
       if (!url || !url.startsWith(prefix)) return;
       const [path, query = ""] = url.slice(prefix.length).split("?");
       if (path === "quick-add") {

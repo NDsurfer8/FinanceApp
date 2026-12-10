@@ -79,7 +79,7 @@ const TodayWidget = (
         !medium && props.amount
           ? [
               containerBackground(card, "widget"),
-              widgetURL("hangloose://quick-add"),
+              widgetURL("budgetgeek://quick-add"),
             ]
           : [containerBackground(card, "widget")]
       }
@@ -144,7 +144,7 @@ const TodayWidget = (
     <Spacer />
     {medium ? (
       <VStack spacing={10}>
-        <Link destination="hangloose://quick-add?camera=1">
+        <Link destination="budgetgeek://quick-add?camera=1">
           <Image
             systemName="camera.fill"
             size={20}
@@ -155,7 +155,7 @@ const TodayWidget = (
             ]}
           />
         </Link>
-        <Link destination="hangloose://quick-add">
+        <Link destination="budgetgeek://quick-add">
           <Image
             systemName="sparkles"
             size={22}
