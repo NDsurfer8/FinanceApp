@@ -16,7 +16,7 @@ So that nothing during sign-in still says "VectorFi":
 - [ ] **Sign-in emails, app name**: Firebase console → Project settings → Public-facing name → "Budget Geek"
 - [ ] **Sign-in emails, sender name**: Firebase console → Authentication → Templates → set the sender name to "Budget Geek" (password reset and email verification)
 - [ ] **New build**: the home-screen name and the Face ID / camera / photo prompts only change with a new build
-- [ ] **Decide**: Terms and Privacy still say the app was "created by VectorFi" (the service provider); keep or change
+- [x] Terms and Privacy now name Budget Geek as the service provider (in the app and in both .txt files); any copy published on the website must be updated to match
 - [ ] **Optional**: the website links now go to budgetgeek.ai (the site must be live there, with HTTPS); the support email is now support@budgetgeek.ai (the mailbox must exist and receive mail); emails are sent from vectorfi-888.firebaseapp.com unless a custom email domain is set up
 
 ### 2. App Store Connect Setup
