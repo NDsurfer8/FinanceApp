@@ -55,6 +55,19 @@ test("an entry this phone is still saving stays until the database has it", () =
   assert.deepEqual(ids(arrived), ["a", "real-1"]);
 });
 
+test("an entry brought back with Undo is never shown twice", () => {
+  // Deleted: the watched month no longer has it.
+  const original = tx("old-id", 42);
+  // Undo: back on screen under its old id, then saved again under a new one.
+  const onScreen = [tx("a", 10), original];
+  const next = withMonthFromServer(onScreen, seen("a"), [tx("a", 10), { ...original, id: "new-id" }]);
+  assert.deepEqual(ids(next), ["a", "new-id"]);
+  // Two separate entries that merely look alike are both kept.
+  const twin = tx("twin", 42, { createdAt: 999999 });
+  const both = withMonthFromServer([twin], seen(), [tx("other", 42)]);
+  assert.deepEqual(ids(both), ["other", "twin"]);
+});
+
 test("the same update twice changes nothing", () => {
   const server = [tx("a", 10), tx("b", 20)];
   const once = withMonthFromServer([tx("a", 10)], seen("a"), server);

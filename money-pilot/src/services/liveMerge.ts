@@ -23,6 +23,9 @@ export const monthPathOf = (timestamp: number) =>
  *   was deleted (by a partner, or on another phone) and goes.
  * - Everything else stays: other months, and entries this phone is still
  *   saving, unless the database now has them.
+ * - An entry brought back with Undo is on screen under its old id while it
+ *   is saved again under a new one; once the database has that copy, the
+ *   old one goes, so it is never shown twice.
  *
  * `seenBefore` is the ids the watched month held last time (empty the
  * first time, when nothing can be known to have been deleted).
@@ -36,7 +39,8 @@ export const withMonthFromServer = (
   const kept = current.filter((tx) => {
     if (isTemp(tx)) return !fromServer.some((saved) => sameEntry(saved, tx));
     const id = String(tx.id);
-    return !now.has(id) && !seenBefore.has(id);
+    if (now.has(id) || seenBefore.has(id)) return false;
+    return !fromServer.some((saved) => sameEntry(saved, tx));
   });
   return [...kept, ...fromServer];
 };
