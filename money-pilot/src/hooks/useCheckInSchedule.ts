@@ -99,6 +99,10 @@ export const useCheckInSchedule = () => {
                 name
                   ? t("checkin.payday", { name, amount })
                   : t("checkin.payday_plain", { amount }),
+              paydayConfirm: (name, amount) =>
+                name
+                  ? t("checkin.payday_confirm", { name, amount })
+                  : t("checkin.payday_confirm_plain", { amount }),
               paydayToday: (amount) => t("checkin.payday_today", { amount }),
               privateToday: t("checkin.private_today"),
               privateHeadsUp: t("checkin.private_heads_up"),

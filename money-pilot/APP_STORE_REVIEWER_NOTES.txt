@@ -24,7 +24,7 @@ Launch the app. Tap Skip (or swipe through the intro). The Budget screen opens w
 
 2) Add income
 In "Money in", tap Add. Enter 3000, leave "Repeats" on, choose "Every 2 weeks", and Save.
-Each payday appears as its own row. Paydays later this month are labelled "Expected … not counted yet" and are not included in the total until their date.
+Each payday appears as its own row with a circle on the right. A payday is labelled "Expected … not counted yet" and is not included in the total until the circle is tapped to mark it as received (the same way a bill is ticked as paid). Tapping the circle again undoes it.
 
 3) Add a bill
 In "Bills", tap Add. Enter "Rent", 1200, and Save (it repeats monthly).

@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   useRef,
 } from "react";
 import { useAuth } from "../hooks/useAuth";
@@ -23,6 +24,10 @@ import {
 import revenueCatService from "../services/revenueCat";
 import { loadBudgetPlan } from "../services/savingsPlanSync";
 import { EMPTY_PLAN } from "../services/savingsPlan";
+import {
+  incomeConfirmedFrom,
+  setIncomeConfirmedFrom,
+} from "../services/recurring";
 import type { BudgetPlan, SavingsPlan } from "../services/savingsPlan";
 import type { PlanResult } from "../services/savingsPlanStore";
 
@@ -312,9 +317,24 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     }
   }, [user, loadAllData]);
 
+  // From when repeating income waits to be confirmed (see recurring.ts).
+  // The figures are worked out from the repeating items, so when this
+  // changes they are handed out afresh and every screen works them out
+  // again. A date still waiting for the server (-1) does not count yet.
+  const confirmFrom =
+    typeof budgetPlan.incomeFrom === "number" && budgetPlan.incomeFrom > 0
+      ? budgetPlan.incomeFrom
+      : null;
+  if (incomeConfirmedFrom() !== confirmFrom) setIncomeConfirmedFrom(confirmFrom);
+  const repeatingForFigures = useMemo(
+    () => [...recurringTransactions],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recurringTransactions, confirmFrom]
+  );
+
   const value: DataContextType = {
     transactions,
-    recurringTransactions,
+    recurringTransactions: repeatingForFigures,
     budgetPlan,
     savingsPlan: budgetPlan.saving,
     updateBudgetPlan,

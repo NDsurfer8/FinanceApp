@@ -22,7 +22,7 @@ import {
   summarizeMonth,
   toCents,
 } from "./monthSummary";
-import { isOccurrence } from "./recurring";
+import { isExpectedIncome } from "./recurring";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
 
@@ -64,7 +64,7 @@ const figures = (
   ).getTime();
   const toCome = toCents(
     month.income
-      .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
+      .filter((tx) => isExpectedIncome(tx, now))
       .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
   return {

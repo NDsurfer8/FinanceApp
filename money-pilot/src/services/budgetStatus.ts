@@ -46,7 +46,9 @@ export const budgetStatusOf = (
     todayAmount: today ? Math.max(Math.round(today.left * 100) / 100, 0) : 0,
     shortfall: shortfallOf(left, saving),
     untilPayday: today?.waiting
-      ? { amount: today.waiting.inHand, date: today.waiting.date }
+      ? // Late pay is not expected "on" a day that has gone: the figure
+        // runs to the day the money in hand is counted up to.
+        { amount: today.waiting.inHand, date: today.waiting.until }
       : null,
     rolledOver: today?.roll
       ? Math.max(Math.round(today.roll.rolledOver * 100) / 100, 0)

@@ -15,6 +15,45 @@
 
 const MAX_FROZEN_MONTHS = 120;
 
+// Expected and received income
+//
+// Repeating income is expected until it is marked as received (ticked, or
+// entered), the same way a bill is unpaid until it is ticked. Expected pay
+// is part of the month's plan, never of the money in hand.
+//
+// Budgets kept before this was so counted repeating income as received
+// once its day came. That history is left as it was: only income dated on
+// or after the moment the budget changed over (kept with the budget, set
+// once by the server) waits to be confirmed. With no such moment known,
+// nothing changes.
+let confirmFrom: number | null = null;
+
+/** Sets the moment from which repeating income waits to be confirmed. */
+export const setIncomeConfirmedFrom = (timestamp: number | null | undefined) => {
+  confirmFrom =
+    typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp > 0
+      ? timestamp
+      : null;
+};
+
+export const incomeConfirmedFrom = () => confirmFrom;
+
+const startOfTomorrow = (now: Date) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+
+/**
+ * Income that has not been received as far as the budget knows: its day
+ * is still to come, or it waits to be confirmed and has not been.
+ */
+export const isExpectedIncome = (entry: any, now: Date) =>
+  isOccurrence(entry) &&
+  entry.type === "income" &&
+  (entry.date >= startOfTomorrow(now) || !!entry.awaitsConfirming);
+
+/** Expected income whose day has come or gone without it being confirmed. */
+export const isLateIncome = (entry: any, now: Date) =>
+  isExpectedIncome(entry, now) && entry.date < startOfTomorrow(now);
+
 const monthNumber = (date: Date) => date.getFullYear() * 12 + date.getMonth();
 
 export const monthKeyOf = (year: number, monthIndex: number) =>
@@ -181,6 +220,11 @@ export const occurrencesForMonth = (
       isProjected: true,
       ...(template.paymentType ? { paymentType: template.paymentType } : {}),
       ...(template.autoPay ? { autoPay: true } : {}),
+      ...(template.type === "income" &&
+      confirmFrom !== null &&
+      date.getTime() >= confirmFrom
+        ? { awaitsConfirming: true }
+        : {}),
     };
   };
 

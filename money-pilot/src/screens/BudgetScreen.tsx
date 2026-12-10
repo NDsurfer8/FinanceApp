@@ -15,7 +15,12 @@ import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
 import { readingOn, spendableToday } from "../services/monthSummary";
-import { isAutoPaid, isOccurrence } from "../services/recurring";
+import {
+  isAutoPaid,
+  isExpectedIncome,
+  isLateIncome,
+  isOccurrence,
+} from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
@@ -264,7 +269,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
   const payday = today?.waiting
-    ? new Date(today.waiting.date).toLocaleDateString(i18n.language, {
+    ? new Date(today.waiting.until).toLocaleDateString(i18n.language, {
         month: "short",
         day: "numeric",
       })
@@ -298,18 +303,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // this month). It is listed, but not counted as money in until its day.
   const expectedIncome = useMemo(() => {
     const now = new Date();
-    if (
-      selectedMonth.getFullYear() !== now.getFullYear() ||
-      selectedMonth.getMonth() !== now.getMonth()
-    ) {
-      return [];
-    }
-    const tomorrow = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1
-    ).getTime();
-    return income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow);
+    const ahead =
+      selectedMonth.getFullYear() * 12 +
+      selectedMonth.getMonth() -
+      (now.getFullYear() * 12 + now.getMonth());
+    // A month ahead is all plan; nothing in it is singled out.
+    if (ahead > 0) return [];
+    // A month gone by: pay that waited to be confirmed and never was.
+    return income.filter((tx) => isExpectedIncome(tx, now));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, income, todayKey]);
   const earnedIncome = income.filter((tx) => !tx.isAdjustment);
@@ -760,7 +761,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                     perDay: formatCurrency(picked.allowance),
                   })
                 : today.waiting
-                ? t("home.pay_not_counted", {
+                ? t(today.waiting.late ? "home.pay_late" : "home.pay_not_counted", {
                     name: today.waiting.name,
                     amount: formatCurrency(today.waiting.amount),
                     date: new Date(today.waiting.date).toLocaleDateString(
@@ -1118,11 +1119,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             <TransactionRow
               key={transaction.id || index}
               transaction={transaction}
+              // Repeating income is ticked when it arrives, like a bill when
+              // it is paid; until then it is expected, not received.
+              {...(transaction.awaitsConfirming ||
+              (transaction.paidByCheck && transaction.recurringTransactionId)
+                ? {
+                    paid: !isOccurrence(transaction),
+                    onTogglePaid: () => togglePaid(transaction),
+                    toggleLabel: t("home.received"),
+                  }
+                : {})}
               subtitle={
                 expectedIncome.includes(transaction)
                   ? // "Not counted yet" only while today's amount really is
                     // held to what is in hand.
-                    t(today?.waiting ? "home.expected_on" : "home.expected_plain", {
+                    t(
+                      isLateIncome(transaction, new Date())
+                        ? "home.expected_late"
+                        : today?.waiting || transaction.awaitsConfirming
+                        ? "home.expected_on"
+                        : "home.expected_plain",
+                      {
                       date: new Date(transaction.date).toLocaleDateString(
                         i18n.language,
                         { month: "short", day: "numeric" }

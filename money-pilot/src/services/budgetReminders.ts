@@ -10,6 +10,7 @@ import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
+import { setIncomeConfirmedFrom } from "./recurring";
 
 // The words of a budget reminder: see budgetStatus.ts.
 export const createBudgetNotificationContent = budgetMessage;
@@ -543,7 +544,14 @@ export class BudgetReminderService {
           getUserRecurringTransactions(userId),
           // The budget's saving (a partner's shared one included), by month.
           readBudgetPlan(userId)
-            .then((plan) => plan.saving)
+            .then((plan) => {
+              // Reminders can run before any screen has: from when income
+              // waits to be confirmed is part of the same plan.
+              if (plan.incomeFrom !== null && plan.incomeFrom > 0) {
+                setIncomeConfirmedFrom(plan.incomeFrom);
+              }
+              return plan.saving;
+            })
             .catch(() => ({})),
         ]);
       // The same figures as the Budget card: the monthly saving kept back,
