@@ -21,8 +21,10 @@
       }
     },
     "android": {
+      "icon": "./assets/android/icon-legacy.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/android/adaptive-foreground.png",
+        "monochromeImage": "./assets/android/adaptive-monochrome.png",
         "backgroundColor": "#010c23"
       },
       "package": "com.ndsurf888.vectorfii"
@@ -55,7 +57,8 @@
       [
         "expo-notifications",
         {
-          "color": "#6366f1"
+          "icon": "./assets/android/notification-icon.png",
+          "color": "#16a354"
         }
       ],
       "expo-apple-authentication",
