@@ -44,11 +44,22 @@ export const summarizeMonth = (
   const adjustments = all.filter(isCorrection).sort(byNewest);
   const adjustment = toCents(correctionOf(income, expenses));
 
+  // Whether the budget was already being kept before this month began:
+  // something entered for an earlier month, or a repeating item set up
+  // before it. Decides where the month's day-to-day count starts.
+  const monthStart = new Date(year, monthIndex, 1).getTime();
+  const usedBefore =
+    transactions.some((tx) => Number(tx.date) < monthStart) ||
+    recurringTransactions.some(
+      (item) => Number(item.createdAt) > 0 && Number(item.createdAt) < monthStart
+    );
+
   // Totals are rounded to cents so that adding decimals never leaves a
   // sliver such as -0.00000000001 that would read as "over".
   return {
     income,
     expenses,
+    usedBefore,
     totalIncome: toCents(sum(income)),
     totalExpenses: toCents(sum(expenses)),
     /** The month's corrections, newest first (normally none or one). */
@@ -210,11 +221,17 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
  * The day the day-to-day count starts from this month.
  *
  * A correction ("this is my balance now") starts it afresh, from the moment
- * it was made. Otherwise it starts the first day anything was entered this
- * month: days before the app was being kept up to date are not days of
- * unspent money to hand out. With nothing entered yet, it starts today.
+ * it was made. Otherwise, for a budget already being kept before this
+ * month, it starts on the 1st. For one begun this month it starts the first
+ * day anything was entered: days before the app was in use are not days of
+ * unspent money to hand out. With nothing entered yet, that is today.
  */
-const countStart = (income: any[], expenses: any[], now: Date) => {
+const countStart = (
+  income: any[],
+  expenses: any[],
+  now: Date,
+  usedBefore = false
+) => {
   const today = startOfDay(now);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
@@ -228,6 +245,9 @@ const countStart = (income: any[], expenses: any[], now: Date) => {
     const last = corrections.reduce((a, b) => (madeAt(b) > madeAt(a) ? b : a));
     return { day: startOfDay(new Date(last.date)), after: madeAt(last) };
   }
+  // Someone already keeping their budget gets every day of the month,
+  // quiet first days included: not spending is what is being rewarded.
+  if (usedBefore) return { day: monthStart, after: 0 };
   if (saved.length === 0) return { day: today, after: 0 };
   const first = Math.min(...saved.map(madeAt));
   return {
@@ -310,7 +330,9 @@ export const spendableToday = (
   income: any[],
   expenses: any[],
   left: number,
-  now: Date
+  now: Date,
+  /** The budget was already in use before this month (see summarizeMonth). */
+  usedBefore = false
 ) => {
   const today = startOfDay(now);
   const tomorrow = startOfDay(
@@ -326,7 +348,7 @@ export const spendableToday = (
   const fromMonth = { kind: "month" as const, pool, days: daysLeft };
 
   // What is not spent one day rolls into the next: see `rolling`.
-  const start = countStart(income, expenses, now);
+  const start = countStart(income, expenses, now, usedBefore);
   const daysBetween = (from: number, to: number) =>
     Math.round((to - from) / 86400000);
   const month = rolling({
@@ -454,7 +476,13 @@ export const monthFigures = (
     month,
     saving,
     left,
-    today: spendableToday(month.income, month.expenses, left, now),
+    today: spendableToday(
+      month.income,
+      month.expenses,
+      left,
+      now,
+      month.usedBefore
+    ),
   };
 };
 
@@ -469,7 +497,8 @@ export const readingOn = (
   income: any[],
   expenses: any[],
   left: number,
-  day: Date
+  day: Date,
+  usedBefore = false
 ) => {
   const dayStart = startOfDay(day);
   const next = startOfDay(
@@ -490,7 +519,8 @@ export const readingOn = (
     income.filter((tx) => !laterCorrection(tx)),
     expenses.filter((tx) => !laterCorrection(tx) && !laterSpending(tx)),
     leftThen,
-    new Date(next - 1)
+    new Date(next - 1),
+    usedBefore
   );
   const spentThatDay = sumOf(
     expenses.filter((tx) => everyday(tx) && dayOf(tx) === dayStart)

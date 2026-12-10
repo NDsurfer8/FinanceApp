@@ -24,6 +24,8 @@ export const useTodayWidget = (
     left: number;
     /** The monthly saving kept back in `left`. */
     saving: number;
+    /** The budget was in use before this month: see summarizeMonth. */
+    usedBefore: boolean;
     hasIncome: boolean;
   } | null,
   todayKey: string
@@ -65,7 +67,13 @@ export const useTodayWidget = (
         // The same reading as the card in the app: today's amount and the
         // month beside it, or, when nothing is in hand until payday, how
         // far short and what the month has once the pay arrives.
-        const reading = spendableToday(month.income, month.expenses, month.left, at);
+        const reading = spendableToday(
+          month.income,
+          month.expenses,
+          month.left,
+          at,
+          month.usedBefore
+        );
         const waiting = reading?.waiting;
         const payday = waiting
           ? new Date(waiting.date).toLocaleDateString(i18n.language, {

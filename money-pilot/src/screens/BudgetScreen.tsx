@@ -125,7 +125,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     const thisMonth = now.getFullYear() * 12 + now.getMonth();
     const months = new Map<
       number,
-      { income: any[]; expenses: any[]; left: number }
+      { income: any[]; expenses: any[]; left: number; usedBefore: boolean }
     >();
     const monthOf = (year: number, monthIndex: number) => {
       const key = year * 12 + monthIndex;
@@ -142,6 +142,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         info = {
           income: summary.income,
           expenses: summary.expenses,
+          usedBefore: summary.usedBefore,
           left: toCents(
             summary.totalIncome - summary.totalExpenses - keptBack
           ),
@@ -158,7 +159,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         now.getDate() - (6 - index)
       );
       const info = monthOf(day.getFullYear(), day.getMonth());
-      const reading = readingOn(info.income, info.expenses, info.left, day);
+      const reading = readingOn(
+        info.income,
+        info.expenses,
+        info.left,
+        day,
+        info.usedBefore
+      );
       return {
         key: day.getTime(),
         letter: day
@@ -236,9 +243,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     if (!isCurrentMonth || totalIncome <= 0) return null;
 
     // Income that has not arrived yet is held back: see spendableToday.
-    return spendableToday(income, expenses, left, now);
+    return spendableToday(income, expenses, left, now, month.usedBefore);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, totalIncome, income, expenses, left, todayKey]);
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore]);
 
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
@@ -265,6 +272,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       expenses: current.expenses,
       left: toCents(current.totalIncome - current.totalExpenses - kept),
       saving: kept,
+      usedBefore: current.usedBefore,
       hasIncome: current.totalIncome > 0,
     };
   }, [current, goal]);

@@ -335,7 +335,13 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
       monthNow.totalIncome - monthNow.totalExpenses - setAside
     );
     const before = countsToday
-      ? spendableToday(monthNow.income, monthNow.expenses, left, now)
+      ? spendableToday(
+          monthNow.income,
+          monthNow.expenses,
+          left,
+          now,
+          monthNow.usedBefore
+        )
       : null;
     const values = {
       name: entry.description || entry.category,

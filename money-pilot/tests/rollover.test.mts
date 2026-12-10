@@ -733,6 +733,58 @@ test("the same month in another year is another month", () => {
   assert.equal(month.spent, 0);
 });
 
+test("a typed balance includes earlier savings: they are not counted twice", () => {
+  const nov = 2026 * 12 + 10;
+  const oct = nov - 1;
+  // October left 500. November: 3,000 in, 2,000 out. The bank shows 1,500.
+  const txs = [
+    entry("income", 2500, noon(1, 9)),
+    spend(2000, 10, 9),
+    entry("income", 3000, noon(1, 10)),
+    spend(2000, 10, 10),
+  ];
+  const now = clock(20, 10, 10);
+  const carried = carryInto(txs, [], oct, nov, now);
+  assert.equal(carried, 500);
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now, balance: 1500, carried, uid: "u" });
+  // The entries already account for all of it: nothing to correct.
+  assert.equal(plan.entry, null);
+  assert.equal(plan.result, 1000);
+  assert.equal(1500 - plan.carried + plan.toCome - plan.bills - plan.saving, plan.result);
+  // So December's savings are the real 1,500, not 2,000.
+  assert.equal(carryInto(txs, [], oct, nov + 1, clock(5)), 1500);
+
+  // 200 really is missing: only that is corrected.
+  const short = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now, balance: 1300, carried, uid: "u" });
+  assert.equal(short.entry.type, "expense");
+  assert.equal(short.entry.amount, 200);
+  assert.equal(short.result, 800);
+
+  // Earlier months overspent by 300: the bank shows that much less, and
+  // this month is not charged for it a second time.
+  const behind = planCorrection({ transactions: txs.slice(2), recurringTransactions: [], goal: 0, now, balance: 700, carried: -300, uid: "u" });
+  assert.equal(behind.entry, null);
+  assert.equal(behind.result, 1000);
+});
+
+test("a budget already in use: quiet first days of a new month carry over", () => {
+  const pay = repeating("income", 3100, noon(1, 10), { createdAt: noon(1, 10) });
+  // Kept since November; nothing entered yet in January.
+  const txs = [spend(40, 12)];
+  const fifth = monthFigures(txs, [pay], 0, clock(5, 10, 0, 2027)).today!;
+  near(fifth.perDay, 500);
+  near(fifth.roll!.rolledOver, 400);
+  // A first expense on the 5th does not restart the count.
+  const after = monthFigures([...txs, spend(30, 5, 0, 2027)], [pay], 0, clock(6, 10, 0, 2027)).today!;
+  near(after.perDay, 600 - 30);
+  // Someone who starts in the middle of a month still gets no credit for
+  // the days before (see "starting mid-month").
+  const fresh = repeating("income", 3100, noon(1), { createdAt: clock(15, 9).getTime() });
+  const first = monthFigures([], [fresh], 0, clock(15, 10)).today!;
+  near(first.perDay, 3100 / 17);
+  assert.equal(first.roll, null);
+});
+
 // ---------------------------------------------------------------------------
 // The development sample budget
 // ---------------------------------------------------------------------------

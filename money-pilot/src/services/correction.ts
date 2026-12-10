@@ -86,6 +86,13 @@ export const planCorrection = (options: {
   goal: number;
   now: Date;
   balance?: number;
+  /**
+   * What earlier months left over (savings; negative when they overspent).
+   * That money is in the bank balance too, so it is taken off before the
+   * balance is compared with this month's entries. Without this, savings
+   * would be counted twice: once as savings, once as this month's money.
+   */
+  carried?: number;
   uid?: string;
   date?: number;
   labels?: { less: string; more: string };
@@ -94,10 +101,11 @@ export const planCorrection = (options: {
   const replaced = correctionsThisMonth(transactions, now);
   const rest = transactions.filter((tx: any) => !replaced.includes(tx));
   const clean = figures(rest, recurringTransactions, goal, now);
+  const carried = toCents(options.carried ?? 0);
 
   let entry: any = null;
   if (options.balance !== undefined) {
-    const difference = toCents(clean.balance - options.balance);
+    const difference = toCents(clean.balance + carried - options.balance);
     if (difference !== 0) {
       const at = now.getTime();
       entry = {
@@ -115,7 +123,7 @@ export const planCorrection = (options: {
         // What was answered, so the entry can explain itself later.
         adjustmentBasis: "balance" as const,
         adjustmentTo: toCents(options.balance),
-        adjustmentFrom: clean.balance,
+        adjustmentFrom: toCents(clean.balance + carried),
         createdAt: at,
         updatedAt: at,
       };
@@ -148,6 +156,8 @@ export const planCorrection = (options: {
   return {
     replaced,
     entry,
+    /** Earlier months' leftover taken off the balance (see `carried`). */
+    carried,
     /** The payday the figure runs to, or null when it is for the month. */
     until,
     /** Bills still to come out: before that payday, or in the month. */

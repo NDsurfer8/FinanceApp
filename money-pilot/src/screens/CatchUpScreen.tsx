@@ -9,6 +9,7 @@ import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { planCorrection } from "../services/correction";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { useCarryInto } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -45,6 +46,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     refreshTransactions,
   } = useData();
   const { goal } = useSavingsGoal();
+  // What earlier months left over is in the bank balance too.
+  const thisMonth = useMemo(() => new Date(), []);
+  const carried = useCarryInto(thisMonth);
   const [amount, setAmount] = useState("");
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
@@ -64,8 +68,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         goal,
         now: new Date(),
         balance: typed ? target : undefined,
+        carried,
       }),
-    [transactions, recurringTransactions, goal, typed, target]
+    [transactions, recurringTransactions, goal, typed, target, carried]
   );
   const { replaced } = plan;
   const until = plan.until
@@ -113,6 +118,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       goal,
       now,
       balance: target,
+      carried,
       uid,
       date: atNoon(now.getTime()),
       labels: {
@@ -248,6 +254,19 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             <Text style={styles.workingLabel}>{t("home.balance")}</Text>
             <Text style={styles.workingValue}>{formatCurrency(target)}</Text>
           </View>
+          {/* Savings from earlier months are in the bank too; they are
+              kept apart, not handed back as money to spend. */}
+          {plan.carried !== 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>
+                {t(plan.carried < 0 ? "home.savings_behind" : "home.savings_note")}
+              </Text>
+              <Text style={styles.workingValue}>
+                {plan.carried < 0 ? "+" : "−"}
+                {formatCurrency(Math.abs(plan.carried))}
+              </Text>
+            </View>
+          )}
           {plan.toCome > 0 && (
             <View style={styles.workingRow}>
               <Text style={styles.workingLabel}>{t("home.expected_total")}</Text>
