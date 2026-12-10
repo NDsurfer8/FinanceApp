@@ -573,8 +573,10 @@
     "correction": "Correction",
     "correction_month": "Vous avez fixé ce mois à {{amount}}",
     "correction_until": "Vous avez fixé jusqu'au {{date}} à {{amount}}",
-    "catch_up_question_until": "Combien avez-vous jusqu'au {{date}} ?",
-    "catch_up_note_until": "L'app affiche {{left}}, après les factures dues avant le {{date}}. Les revenus pas encore arrivés ne sont pas comptés. L'enregistrement ajoute une correction pour la différence, afin que tout soit juste à partir d'aujourd'hui."
+    "balance": "Solde",
+    "catch_up_balance_question": "Quel est votre solde en ce moment ?",
+    "catch_up_balance_note": "Saisissez ce qu'affiche votre banque. Les factures encore à payer sont déduites pour vous. L'enregistrement ajoute une correction, afin que tout soit juste dès maintenant.",
+    "correction_balance": "Vous avez fixé votre solde à {{amount}}"
   },
   "quick": {
     "title": "Ajout rapide",

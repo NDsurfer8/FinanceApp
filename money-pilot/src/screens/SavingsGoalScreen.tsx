@@ -37,7 +37,7 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
 
   const { income, left, spentToday, daysLeft } = useMemo(() => {
     const now = new Date();
-    const { totalIncome, totalExpenses, expenses } = summarizeMonth(
+    const { totalIncome, totalExpenses, income, expenses } = summarizeMonth(
       transactions,
       recurringTransactions,
       now.getFullYear(),
@@ -50,14 +50,7 @@ export const SavingsGoalScreen: React.FC<{ navigation: any }> = ({
     ).getDate();
     // Today's everyday spending is part of today's amount on the Budget
     // card, so it is added back for the preview to show the same figure.
-    const spentToday = expenses
-      .filter(
-        (tx: any) =>
-          !tx.recurringTransactionId &&
-          !tx.isAdjustment &&
-          new Date(tx.date).getDate() === now.getDate()
-      )
-      .reduce((sum: number, tx: any) => sum + (Number(tx.amount) || 0), 0);
+    const spentToday = spentTodayOf(income, expenses, now);
     return {
       income: totalIncome,
       left: totalIncome - totalExpenses,

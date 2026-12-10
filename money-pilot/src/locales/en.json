@@ -573,8 +573,10 @@
     "correction": "Correction",
     "correction_month": "You set this month to {{amount}}",
     "correction_until": "You set until {{date}} to {{amount}}",
-    "catch_up_question_until": "How much do you have until {{date}}?",
-    "catch_up_note_until": "The app shows {{left}}, after the bills due before {{date}}. Pay that hasn't arrived isn't counted. Saving adds one correction for the difference, so everything is right from today."
+    "balance": "Balance",
+    "catch_up_balance_question": "What's your balance right now?",
+    "catch_up_balance_note": "Type what your bank shows. Bills still to come out are taken off for you. Saving adds one correction, so everything is right from now.",
+    "correction_balance": "You set your balance to {{amount}}"
   },
   "quick": {
     "title": "Quick add",

@@ -573,8 +573,10 @@
     "correction": "تصحيح",
     "correction_month": "حددت لهذا الشهر {{amount}}",
     "correction_until": "حددت حتى {{date}} مبلغ {{amount}}",
-    "catch_up_question_until": "كم لديك حتى {{date}}؟",
-    "catch_up_note_until": "يعرض التطبيق {{left}} بعد الفواتير المستحقة قبل {{date}}. الدخل الذي لم يصل بعد لا يُحتسب. عند الحفظ يُضاف تصحيح واحد للفرق ليصبح كل شيء صحيحًا من اليوم."
+    "balance": "الرصيد",
+    "catch_up_balance_question": "كم رصيدك الآن؟",
+    "catch_up_balance_note": "اكتب ما يعرضه بنكك. الفواتير التي لم تُدفع بعد تُخصم تلقائيًا. عند الحفظ يُضاف تصحيح واحد ليصبح كل شيء صحيحًا من الآن.",
+    "correction_balance": "حددت رصيدك بمبلغ {{amount}}"
   },
   "quick": {
     "title": "إضافة سريعة",

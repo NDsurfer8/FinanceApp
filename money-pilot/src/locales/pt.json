@@ -573,8 +573,10 @@
     "correction": "Correção",
     "correction_month": "Você definiu este mês em {{amount}}",
     "correction_until": "Você definiu até {{date}} em {{amount}}",
-    "catch_up_question_until": "Quanto você tem até {{date}}?",
-    "catch_up_note_until": "O app mostra {{left}}, depois das contas que vencem antes de {{date}}. Renda que ainda não chegou não é contada. Salvar adiciona uma correção pela diferença, para que tudo fique certo a partir de hoje."
+    "balance": "Saldo",
+    "catch_up_balance_question": "Qual é o seu saldo agora?",
+    "catch_up_balance_note": "Digite o que seu banco mostra. As contas ainda a pagar são descontadas para você. Salvar adiciona uma correção, para que tudo fique certo a partir de agora.",
+    "correction_balance": "Você definiu seu saldo em {{amount}}"
   },
   "quick": {
     "title": "Adição rápida",

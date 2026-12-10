@@ -61,6 +61,10 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     ? undefined
     : typeof transaction.adjustmentTo !== "number"
     ? undefined
+    : transaction.adjustmentBasis === "balance"
+    ? t("home.correction_balance", {
+        amount: formatCurrency(transaction.adjustmentTo),
+      })
     : transaction.adjustmentBasis === "hand" && transaction.adjustmentUntil
     ? t("home.correction_until", {
         amount: formatCurrency(transaction.adjustmentTo),

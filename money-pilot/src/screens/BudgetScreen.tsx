@@ -104,12 +104,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     return Date.now() - latest > 7 * 24 * 60 * 60 * 1000;
   }, [transactions]);
 
-  // The pencil puts right the figure the card is showing: what is in hand
-  // until payday while more pay is still to come, otherwise the month.
-  const catchUp = () =>
-    navigation.navigate("CatchUp", {
-      basis: today?.waiting ? "hand" : "month",
-    });
+  // The pencil asks for the balance; what that leaves to spend is worked
+  // out there, for the same figure the card shows.
+  const catchUp = () => navigation.navigate("CatchUp");
 
   // Nothing has ever been entered: show a single first step, nothing else.
   // (Only once loading has finished, so someone with data never sees it.)

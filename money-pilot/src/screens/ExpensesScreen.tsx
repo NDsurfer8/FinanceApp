@@ -228,9 +228,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   onPress={() =>
                     transaction.isAdjustment
                       ? isThisMonth(transaction.date) &&
-                        navigation.navigate("CatchUp", {
-                          basis: transaction.adjustmentBasis,
-                        })
+                        navigation.navigate("CatchUp")
                       : navigation.navigate("AddTransaction", {
                           type: transaction.type,
                           editMode: true,
@@ -299,9 +297,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                       // stays a correction and is worked out afresh.
                       transaction.isAdjustment
                         ? isThisMonth(transaction.date) &&
-                          navigation.navigate("CatchUp", {
-                            basis: transaction.adjustmentBasis,
-                          })
+                          navigation.navigate("CatchUp")
                         : navigation.navigate("AddTransaction", {
                             type: "expense",
                             editMode: true,

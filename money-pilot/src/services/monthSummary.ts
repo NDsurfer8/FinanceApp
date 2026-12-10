@@ -1,7 +1,7 @@
 // The one place a month's money is added up. Screens and notifications both
 // use this, so they can never disagree. No React here: it must be usable
 // from background services.
-import { isOccurrence, occurrencesForMonth } from "./recurring";
+import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
 
 /** Rounds a money amount to whole cents. */
 export const toCents = (value: number) => Math.round(value * 100) / 100;
@@ -75,6 +75,71 @@ export const isCorrection = (tx: any) => !!tx?.isAdjustment;
 export const correctionOf = (income: any[], expenses: any[]) =>
   toCents(
     sumOf(income.filter(isCorrection)) - sumOf(expenses.filter(isCorrection))
+  );
+
+/**
+ * Everyday spending that counts against today's amount.
+ *
+ * A correction made today says "this is what I have now", so the day starts
+ * afresh from it: what was entered earlier in the day is already part of
+ * that balance and is not held against today a second time.
+ */
+export const spentTodayOf = (income: any[], expenses: any[], now: Date) => {
+  const today = startOfDay(now);
+  const isToday = (tx: any) => startOfDay(new Date(tx.date)) === today;
+  const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
+  const since = Math.max(
+    0,
+    ...[...income, ...expenses]
+      .filter((tx) => isCorrection(tx) && isToday(tx))
+      .map(madeAt)
+  );
+  return sumOf(
+    expenses.filter(
+      (tx) =>
+        !tx.recurringTransactionId &&
+        !isCorrection(tx) &&
+        isToday(tx) &&
+        madeAt(tx) > since
+    )
+  );
+};
+
+/**
+ * What the month's entries say the balance is: income that has arrived,
+ * less everything entered as spent or paid, less bills on autopay whose day
+ * has come (the bank has taken those), plus any correction. Money carried
+ * in from earlier months is not known to the app, which is one reason the
+ * real balance can differ and a correction is needed.
+ */
+export const balanceByEntries = (income: any[], expenses: any[], now: Date) => {
+  const tomorrow = startOfDay(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  );
+  const toCome = income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow);
+  const received = sumOf(
+    income.filter((tx) => !toCome.includes(tx) && !isCorrection(tx))
+  );
+  const paid = sumOf(
+    expenses.filter((tx) => !isOccurrence(tx) && !isCorrection(tx))
+  );
+  const takenByBank = sumOf(
+    expenses.filter((tx) => isAutoPaid(tx, now.getTime()))
+  );
+  return toCents(
+    received - paid - takenByBank + correctionOf(income, expenses)
+  );
+};
+
+/** Bills not yet paid by anyone: not ticked, and not taken by autopay. */
+export const billsStillDue = (expenses: any[], now: Date, before = Infinity) =>
+  toCents(
+    sumOf(
+      expenses.filter(
+        (tx) =>
+          isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < before
+      )
+    )
   );
 
 /**
@@ -165,14 +230,7 @@ export const spendableToday = (
   const tomorrow = startOfDay(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   );
-  const spentToday = sumOf(
-    expenses.filter(
-      (tx) =>
-        !tx.recurringTransactionId &&
-        !tx.isAdjustment &&
-        startOfDay(new Date(tx.date)) === today
-    )
-  );
+  const spentToday = spentTodayOf(income, expenses, now);
   const pool = toCents(left + spentToday);
   if (pool <= 0 || left < 0) return null;
 

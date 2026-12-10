@@ -1,27 +1,27 @@
-// Corrections: "this is what I really have". There is no bank connection,
+// Corrections: "this is my balance right now". There is no bank connection,
 // so this is how a budget is put right without entering every small thing.
 // No React here, so the sums can be tested on their own.
 //
-// A correction is one entry for the difference between what the entries add
-// up to and what the person says they have. It is always a real difference
-// in money, whichever question was asked, so there is one kind of entry.
-// What differs is the question:
+// The person is asked one thing they can read off their bank app: their
+// balance. The app does the rest: it takes off the bills that still have to
+// come out, and shows what that leaves to spend, either until the next
+// payday (while more pay is still to come; pay that has not arrived is
+// never counted as money in hand) or for the month.
 //
-//   "month": what is left to spend this month (the plan, which may include
-//            pay that has not arrived yet)
-//   "hand":  what is in hand until the next payday (never includes pay that
-//            has not arrived)
-//
-// The question follows what the Budget card is showing, so the number typed
-// is the number that was on screen.
+// A correction is one entry for the difference between that balance and
+// what the month's entries add up to. It is a real difference in money, so
+// the same entry puts right both "until payday" and "this month". There is
+// one per month; a new one replaces the last and is measured from the
+// entries alone, never on top of the old one.
 import {
+  balanceByEntries,
+  billsStillDue,
   cashInHand,
   isCorrection,
   summarizeMonth,
   toCents,
 } from "./monthSummary";
-
-export type CorrectionBasis = "month" | "hand";
+import { isOccurrence } from "./recurring";
 
 const inMonthOf = (now: Date) => (tx: any) => {
   const date = new Date(tx.date);
@@ -31,97 +31,128 @@ const inMonthOf = (now: Date) => (tx: any) => {
   );
 };
 
-/**
- * Where a new correction starts from. This month's existing corrections are
- * left out of `base` (a new one replaces them, it is not added on top), and
- * are listed in `replaced`.
- */
-export const correctionBase = (
+/** This month's corrections: the ones a new correction replaces. */
+export const correctionsThisMonth = (transactions: any[], now: Date) => {
+  const thisMonth = inMonthOf(now);
+  return transactions.filter((tx: any) => isCorrection(tx) && thisMonth(tx));
+};
+
+/** What the Budget card shows for a set of entries. */
+const figures = (
   transactions: any[],
   recurringTransactions: any[],
   goal: number,
   now: Date
 ) => {
-  const thisMonth = inMonthOf(now);
-  const replaced = transactions.filter(
-    (tx: any) => isCorrection(tx) && thisMonth(tx)
-  );
-  const rest = transactions.filter((tx: any) => !replaced.includes(tx));
-  const year = now.getFullYear();
-  const monthIndex = now.getMonth();
-  const clean = summarizeMonth(rest, recurringTransactions, year, monthIndex);
-  const all = summarizeMonth(
+  const month = summarizeMonth(
     transactions,
     recurringTransactions,
-    year,
-    monthIndex
+    now.getFullYear(),
+    now.getMonth()
   );
   // The monthly saving is not spending money, as on the Budget screen.
-  const leftOf = (month: { totalIncome: number; totalExpenses: number }) =>
-    toCents(
-      month.totalIncome - month.totalExpenses - (month.totalIncome > 0 ? goal : 0)
-    );
-
-  const cleanCash = cashInHand(clean.income, clean.expenses, now);
-  const allCash = cashInHand(all.income, all.expenses, now);
+  const saving = goal > 0 && month.totalIncome > 0 ? goal : 0;
+  const cash = cashInHand(month.income, month.expenses, now);
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1
+  ).getTime();
+  const toCome = toCents(
+    month.income
+      .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
+      .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+  );
   return {
-    replaced,
-    /** Income entered for the month, corrections aside. */
-    earned: clean.totalIncome,
-    month: { base: leftOf(clean), shown: leftOf(all) },
-    /** Null unless more pay is still to come this month. */
-    hand:
-      cleanCash && allCash
-        ? {
-            base: cleanCash.untilPayday,
-            // The card never shows less than nothing in hand.
-            shown: Math.max(allCash.untilPayday, 0),
-            until: cleanCash.next.date as number,
-          }
-        : null,
+    month,
+    saving,
+    cash,
+    toCome,
+    left: toCents(month.totalIncome - month.totalExpenses - saving),
+    balance: balanceByEntries(month.income, month.expenses, now),
   };
 };
 
 /**
- * The entry that makes the chosen figure equal `target`, or null when it
- * already does. `labels` are the names old versions of the app show.
+ * What saving a correction to `balance` would do: the entry (null when the
+ * entries already add up to it), and what it leaves to spend, with the
+ * lines that lead there. `balance` may be left out to see where things
+ * stand without any correction.
  */
-export const buildCorrection = (options: {
-  basis: CorrectionBasis;
-  base: ReturnType<typeof correctionBase>;
-  target: number;
+export const planCorrection = (options: {
+  transactions: any[];
+  recurringTransactions: any[];
   goal: number;
-  uid: string;
-  at: number;
-  date: number;
-  labels: { less: string; more: string };
+  now: Date;
+  balance?: number;
+  uid?: string;
+  date?: number;
+  labels?: { less: string; more: string };
 }) => {
-  const { basis, base, target, goal, uid, at, date, labels } = options;
-  const hand = basis === "hand" ? base.hand : null;
-  let difference = toCents((hand ? hand.base : base.month.base) - target);
-  // With no income entered, a correction upwards is what switches the
-  // monthly saving on; allow for it so the month still lands on the amount
-  // typed and the saving is taken off once, not twice.
-  if (!hand && difference < 0 && base.earned <= 0 && goal > 0) {
-    difference = toCents(difference - goal);
+  const { transactions, recurringTransactions, goal, now } = options;
+  const replaced = correctionsThisMonth(transactions, now);
+  const rest = transactions.filter((tx: any) => !replaced.includes(tx));
+  const clean = figures(rest, recurringTransactions, goal, now);
+
+  let entry: any = null;
+  if (options.balance !== undefined) {
+    const difference = toCents(clean.balance - options.balance);
+    if (difference !== 0) {
+      const at = now.getTime();
+      entry = {
+        description:
+          difference > 0
+            ? options.labels?.less ?? "Spending not tracked"
+            : options.labels?.more ?? "Balance adjustment",
+        amount: Math.abs(difference),
+        category: difference > 0 ? "Other Expenses" : "Other Income",
+        type: (difference > 0 ? "expense" : "income") as "income" | "expense",
+        date: options.date ?? at,
+        userId: options.uid ?? "",
+        isManual: true,
+        isAdjustment: true,
+        // What was answered, so the entry can explain itself later.
+        adjustmentBasis: "balance" as const,
+        adjustmentTo: toCents(options.balance),
+        adjustmentFrom: clean.balance,
+        createdAt: at,
+        updatedAt: at,
+      };
+    }
   }
-  if (difference === 0) return null;
+
+  // The outcome is read off the same functions the Budget card uses, with
+  // the correction in place, so the preview cannot disagree with the card.
+  const after =
+    options.balance === undefined
+      ? clean
+      : figures(
+          entry ? [...rest, { ...entry, id: "preview" }] : rest,
+          recurringTransactions,
+          goal,
+          now
+        );
+  const until = after.cash ? (after.cash.next.date as number) : null;
+  const bills = billsStillDue(
+    after.month.expenses,
+    now,
+    after.cash ? after.cash.payday : Infinity
+  );
   return {
-    description: difference > 0 ? labels.less : labels.more,
-    amount: Math.abs(difference),
-    category: difference > 0 ? "Other Expenses" : "Other Income",
-    type: (difference > 0 ? "expense" : "income") as "income" | "expense",
-    date,
-    userId: uid,
-    isManual: true,
-    isAdjustment: true,
-    // What was asked and answered, so the entry can explain itself later.
-    adjustmentBasis: (hand ? "hand" : "month") as CorrectionBasis,
-    adjustmentFrom: hand ? Math.max(hand.base, 0) : base.month.base,
-    adjustmentTo: toCents(target),
-    ...(hand ? { adjustmentUntil: hand.until } : {}),
-    createdAt: at,
-    updatedAt: at,
+    replaced,
+    entry,
+    /** The payday the figure runs to, or null when it is for the month. */
+    until,
+    /** Bills still to come out: before that payday, or in the month. */
+    bills,
+    /** Pay still to come, counted only in the month's figure. */
+    toCome: until ? 0 : after.toCome,
+    /** The monthly saving kept back, only in the month's figure. */
+    saving: until ? 0 : after.saving,
+    /** What is left to spend: until payday (may be below zero), or the month. */
+    result: after.cash ? after.cash.untilPayday : after.left,
+    /** The same figure with no correction at all. */
+    calculated: clean.cash ? clean.cash.untilPayday : clean.left,
   };
 };
 

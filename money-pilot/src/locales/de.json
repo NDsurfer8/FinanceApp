@@ -573,8 +573,10 @@
     "correction": "Korrektur",
     "correction_month": "Du hast diesen Monat auf {{amount}} gesetzt",
     "correction_until": "Du hast bis {{date}} auf {{amount}} gesetzt",
-    "catch_up_question_until": "Wie viel hast du bis {{date}}?",
-    "catch_up_note_until": "Die App zeigt {{left}}, nach den Rechnungen, die vor dem {{date}} fällig sind. Noch nicht eingegangenes Einkommen zählt nicht. Beim Speichern wird eine Korrektur für die Differenz hinzugefügt, damit ab heute alles stimmt."
+    "balance": "Kontostand",
+    "catch_up_balance_question": "Wie hoch ist dein Kontostand gerade?",
+    "catch_up_balance_note": "Gib ein, was deine Bank anzeigt. Noch offene Rechnungen werden für dich abgezogen. Beim Speichern wird eine Korrektur hinzugefügt, damit ab jetzt alles stimmt.",
+    "correction_balance": "Du hast deinen Kontostand auf {{amount}} gesetzt"
   },
   "quick": {
     "title": "Schnell hinzufügen",

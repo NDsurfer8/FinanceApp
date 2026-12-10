@@ -573,8 +573,10 @@
     "correction": "修正",
     "correction_month": "今月の残りを{{amount}}に設定",
     "correction_until": "{{date}}までの残りを{{amount}}に設定",
-    "catch_up_question_until": "{{date}}までに使えるお金はいくらですか？",
-    "catch_up_note_until": "アプリの表示は{{left}}です（{{date}}までに期限が来る請求を差し引いた額）。まだ入金されていない収入は含みません。保存すると差額分の修正が1件追加され、今日から正しい状態になります。"
+    "balance": "残高",
+    "catch_up_balance_question": "今の残高はいくらですか？",
+    "catch_up_balance_note": "銀行の残高を入力してください。これから引き落とされる請求は自動で差し引かれます。保存すると修正が1件追加され、今から正しい状態になります。",
+    "correction_balance": "残高を{{amount}}に設定"
   },
   "quick": {
     "title": "クイック追加",

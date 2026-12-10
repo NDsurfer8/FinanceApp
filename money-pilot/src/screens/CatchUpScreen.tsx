@@ -7,7 +7,7 @@ import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { buildCorrection, correctionBase } from "../services/correction";
+import { planCorrection } from "../services/correction";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -24,10 +24,10 @@ const live = new Set<string>();
 
 /**
  * Putting the budget right without entering every small thing: the user
- * says what they really have, and one correction is saved for the
- * difference. It asks about the figure the Budget card was showing: what is
- * left this month, or, while more pay is still to come, what is in hand
- * until that payday.
+ * types the balance their bank shows, and one correction is saved for the
+ * difference. The bills still to come out are taken off for them, and the
+ * result is shown before saving: what is left until the next payday while
+ * more pay is to come, otherwise what is left for the month.
  */
 export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   navigation,
@@ -49,28 +49,31 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
-  // This month on its own: nothing carried in, earlier corrections set aside
-  // (a new one replaces them).
-  const base = useMemo(
-    () => correctionBase(transactions, recurringTransactions, goal, new Date()),
-    [transactions, recurringTransactions, goal]
+  const target = parseFloat(amount);
+  const typed = amount !== "" && !Number.isNaN(target);
+  const canSave = typed && !!user?.uid;
+
+  // What saving would do, worked out as the balance is typed: the bills
+  // still to come out are taken off, and what that leaves is shown. Before
+  // anything is typed it shows where things stand now.
+  const plan = useMemo(
+    () =>
+      planCorrection({
+        transactions,
+        recurringTransactions,
+        goal,
+        now: new Date(),
+        balance: typed ? target : undefined,
+      }),
+    [transactions, recurringTransactions, goal, typed, target]
   );
-  const { replaced } = base;
-  // The figure being put right. "In hand until payday" only while there is
-  // a payday still to come; otherwise the month.
-  const hand = route?.params?.basis === "hand" ? base.hand : null;
-  const basis = hand ? "hand" : "month";
-  const until = hand
-    ? new Date(hand.until).toLocaleDateString(i18n.language, {
+  const { replaced } = plan;
+  const until = plan.until
+    ? new Date(plan.until).toLocaleDateString(i18n.language, {
         month: "short",
         day: "numeric",
       })
     : "";
-  const shown = hand ? hand.shown : base.month.shown;
-  const calculated = hand ? Math.max(hand.base, 0) : base.month.base;
-
-  const target = parseFloat(amount);
-  const canSave = amount !== "" && !Number.isNaN(target) && !!user?.uid;
 
   // The ids of this month's saved corrections, taken when a button is
   // pressed; the list on screen is updated before the database is.
@@ -93,15 +96,15 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     if (!canSave || !user?.uid || busy.current) return;
     busy.current = true;
     const uid = user.uid;
-    const now = Date.now();
-    const entry = buildCorrection({
-      basis,
-      base,
-      target,
+    const now = new Date();
+    const { entry } = planCorrection({
+      transactions,
+      recurringTransactions,
       goal,
+      now,
+      balance: target,
       uid,
-      at: now,
-      date: atNoon(now),
+      date: atNoon(now.getTime()),
       labels: {
         less: t("home.catch_up_expense"),
         more: t("home.catch_up_income"),
@@ -188,11 +191,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
-      <Text style={styles.question}>
-        {hand
-          ? t("home.catch_up_question_until", { date: until })
-          : t("home.catch_up_question")}
-      </Text>
+      <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
           {!symbolAfter && (
@@ -213,7 +212,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               }
               keyboardType="decimal-pad"
               autoFocus
-              accessibilityLabel={t("home.catch_up_question")}
+              accessibilityLabel={t("home.catch_up_balance_question")}
               selectionColor={colors.primary}
               style={[styles.amount, styles.amountInput]}
             />
@@ -223,14 +222,65 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           )}
         </View>
       </View>
-      <Text style={styles.note}>
-        {hand
-          ? t("home.catch_up_note_until", {
-              left: formatCurrency(shown),
-              date: until,
-            })
-          : t("home.catch_up_note", { left: formatCurrency(shown) })}
-      </Text>
+      {/* The working, so the number on the Budget card is no surprise:
+          the balance, less what still has to come out of it. */}
+      {typed && (
+        <View style={styles.working}>
+          <View style={styles.workingRow}>
+            <Text style={styles.workingLabel}>{t("home.balance")}</Text>
+            <Text style={styles.workingValue}>{formatCurrency(target)}</Text>
+          </View>
+          {plan.toCome > 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>{t("home.expected_total")}</Text>
+              <Text style={styles.workingValue}>
+                +{formatCurrency(plan.toCome)}
+              </Text>
+            </View>
+          )}
+          {plan.bills > 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>
+                {until
+                  ? t("home.bills_before", { date: until })
+                  : t("home.bills_to_pay")}
+              </Text>
+              <Text style={styles.workingValue}>
+                −{formatCurrency(plan.bills)}
+              </Text>
+            </View>
+          )}
+          {plan.saving > 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>{t("home.save_title")}</Text>
+              <Text style={styles.workingValue}>
+                −{formatCurrency(plan.saving)}
+              </Text>
+            </View>
+          )}
+          <View style={[styles.workingRow, styles.workingTotal]}>
+            <Text style={[styles.workingLabel, styles.workingStrong]}>
+              {plan.result < 0
+                ? until
+                  ? t("home.short_until", { date: until })
+                  : t("home.over_by")
+                : until
+                ? t("home.until_date", { date: until })
+                : t("home.this_month")}
+            </Text>
+            <Text
+              style={[
+                styles.workingValue,
+                styles.workingStrong,
+                plan.result < 0 && { color: colors.warning },
+              ]}
+            >
+              {formatCurrency(Math.abs(plan.result))}
+            </Text>
+          </View>
+        </View>
+      )}
+      <Text style={styles.note}>{t("home.catch_up_balance_note")}</Text>
       {replaced.length > 0 && (
         <Pressable
           onPress={reset}
@@ -239,7 +289,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         >
           <Ionicons name="refresh" size={18} color={colors.primary} />
           <Text style={styles.resetText}>
-            {t("home.catch_up_reset", { left: formatCurrency(calculated) })}
+            {t("home.catch_up_reset", {
+              left: formatCurrency(Math.max(plan.calculated, 0)),
+            })}
           </Text>
         </Pressable>
       )}
@@ -301,6 +353,33 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.primary,
     },
+    working: {
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      marginBottom: 14,
+    },
+    workingRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      paddingVertical: 6,
+    },
+    workingTotal: {
+      marginTop: 4,
+      paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    workingLabel: { flex: 1, fontSize: 15, color: colors.textSecondary },
+    workingValue: {
+      fontSize: 15,
+      color: colors.textSecondary,
+      fontVariant: ["tabular-nums"],
+    },
+    workingStrong: { fontSize: 17, fontWeight: "700", color: colors.text },
     note: {
       fontSize: 14,
       lineHeight: 20,
