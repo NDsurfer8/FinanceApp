@@ -338,6 +338,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     try {
       setLoading(true);
 
+      // After a bill's day or rhythm changes, its reminders follow (when
+      // they are on). Not waited for: the save is already done.
+      const remindAgain = () => {
+        const uid = user.uid;
+        AsyncStorage.getItem("notification_bill-reminders")
+          .then((enabled) =>
+            enabled === "true"
+              ? billReminderService.scheduleAllBillReminders(uid)
+              : undefined
+          )
+          .catch(() => {});
+      };
+
       if (editMode && transaction) {
         const amount = parseFloat(removeCommas(formData.amount));
 
@@ -377,6 +390,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             Alert.alert(t("common.error"), t("errors.server_error"));
             return;
           }
+          remindAgain();
           successFeedback();
           navigation.goBack();
         } else if (template) {
@@ -439,6 +453,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               Date.now()
             )
           );
+          remindAgain();
 
           successFeedback();
           navigation.goBack();
