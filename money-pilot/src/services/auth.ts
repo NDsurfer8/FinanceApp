@@ -57,6 +57,72 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
 };
 
 // Sign in with Apple
+/**
+ * Shows Apple's sheet and returns what it gave, with a credential for
+ * Firebase. Each call uses a new nonce: Apple's token can be used once.
+ */
+const requestApple = async () => {
+  // Generate a cryptographically secure random nonce and its SHA-256 hash
+  const randomBytes = Crypto.getRandomBytes(32);
+  const rawNonce = Array.from(randomBytes)
+    .map((b: number) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // Ensure nonce is properly formatted
+  if (!rawNonce || rawNonce.length !== 64) {
+    throw {
+      code: "auth/invalid-nonce",
+      message: "Failed to generate valid nonce for Apple Sign-In",
+    } as AuthErrorType;
+  }
+
+  const hashedNonce = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    rawNonce,
+    { encoding: Crypto.CryptoEncoding.HEX }
+  );
+
+  // Request Apple authentication
+  let credential;
+  try {
+    credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      // Pass the SHA-256 hashed nonce to Apple (required for Firebase)
+      nonce: hashedNonce,
+    });
+  } catch (appleError: any) {
+    console.error("Apple authentication error:", appleError);
+    throw {
+      code: "auth/apple-signin-failed",
+      message: `Apple Sign-In failed: ${appleError.message}`,
+    } as AuthErrorType;
+  }
+
+  // identityToken is required to authenticate with Firebase
+  if (!credential.identityToken) {
+    throw {
+      code: "auth/missing-identity-token",
+      message:
+        "Missing identity token from Apple. Ensure you're testing on a real device with a development build (not Expo Go) and that Sign in with Apple is enabled for the bundle identifier.",
+    } as AuthErrorType;
+  }
+
+  // Create Firebase OAuth provider
+  const provider = new OAuthProvider("apple.com");
+
+  // Create credential for Firebase
+  const firebaseCredential = provider.credential({
+    idToken: credential.identityToken,
+    // Provide the un-hashed nonce to Firebase for verification
+    rawNonce,
+  });
+
+  return { credential, firebaseCredential };
+};
+
 export const signInWithApple = async (): Promise<UserData> => {
   try {
     // Check if Apple Authentication is available first
@@ -68,63 +134,7 @@ export const signInWithApple = async (): Promise<UserData> => {
       } as AuthErrorType;
     }
 
-    // Generate a cryptographically secure random nonce and its SHA-256 hash
-    const randomBytes = Crypto.getRandomBytes(32);
-    const rawNonce = Array.from(randomBytes)
-      .map((b: number) => b.toString(16).padStart(2, "0"))
-      .join("");
-
-    // Ensure nonce is properly formatted
-    if (!rawNonce || rawNonce.length !== 64) {
-      throw {
-        code: "auth/invalid-nonce",
-        message: "Failed to generate valid nonce for Apple Sign-In",
-      } as AuthErrorType;
-    }
-
-    const hashedNonce = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      rawNonce,
-      { encoding: Crypto.CryptoEncoding.HEX }
-    );
-
-    // Request Apple authentication
-    let credential;
-    try {
-      credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-        // Pass the SHA-256 hashed nonce to Apple (required for Firebase)
-        nonce: hashedNonce,
-      });
-    } catch (appleError: any) {
-      console.error("Apple authentication error:", appleError);
-      throw {
-        code: "auth/apple-signin-failed",
-        message: `Apple Sign-In failed: ${appleError.message}`,
-      } as AuthErrorType;
-    }
-
-    // identityToken is required to authenticate with Firebase
-    if (!credential.identityToken) {
-      throw {
-        code: "auth/missing-identity-token",
-        message:
-          "Missing identity token from Apple. Ensure you're testing on a real device with a development build (not Expo Go) and that Sign in with Apple is enabled for the bundle identifier.",
-      } as AuthErrorType;
-    }
-
-    // Create Firebase OAuth provider
-    const provider = new OAuthProvider("apple.com");
-
-    // Create credential for Firebase
-    const firebaseCredential = provider.credential({
-      idToken: credential.identityToken,
-      // Provide the un-hashed nonce to Firebase for verification
-      rawNonce,
-    });
+    let { credential, firebaseCredential } = await requestApple();
 
     // Sign in to Firebase
     let userCredential;
@@ -142,11 +152,30 @@ export const signInWithApple = async (): Promise<UserData> => {
           }
           // This Apple ID already has an account. Open it only if the
           // person agrees to leave the guest budget behind.
-          const existing = OAuthProvider.credentialFromError(linkError);
-          if (!existing || !(await confirmLeaveGuest(true))) {
+          if (!(await confirmLeaveGuest(true))) {
             throw { code: GUEST_KEPT, message: "" };
           }
-          userCredential = await signInWithCredential(auth, existing);
+          // Firebase hands back a credential for that account. If it does
+          // not, or it is refused, Apple is asked once more: its token can
+          // be used only once, and the attempt above used it. The sign-in
+          // must never just stop here without a word.
+          const existing = OAuthProvider.credentialFromError(linkError);
+          try {
+            if (!existing) throw { code: "auth/no-credential-in-error" };
+            userCredential = await signInWithCredential(auth, existing);
+          } catch (reuseError: any) {
+            console.warn(
+              "Guest switching to an Apple account: asking Apple again",
+              reuseError?.code
+            );
+            const again = await requestApple();
+            credential = again.credential;
+            firebaseCredential = again.firebaseCredential;
+            userCredential = await signInWithCredential(
+              auth,
+              firebaseCredential
+            );
+          }
         }
       } else {
         userCredential = await signInWithCredential(auth, firebaseCredential);

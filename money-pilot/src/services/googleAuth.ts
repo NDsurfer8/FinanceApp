@@ -85,11 +85,23 @@ export const signInWithGoogle = async (): Promise<void> => {
       if (error?.code !== "auth/credential-already-in-use") throw error;
       // This Google account already has a budget. Open it only if the
       // person agrees to leave the guest one behind.
-      const existing = GoogleAuthProvider.credentialFromError(error);
-      if (!existing || !(await confirmLeaveGuest(true))) {
+      if (!(await confirmLeaveGuest(true))) {
         throw { code: GUEST_KEPT, message: "" };
       }
-      user = (await signInWithCredential(auth, existing)).user;
+      // Firebase hands back a credential for that account; failing that,
+      // Google's own is used again. The sign-in must never just stop here
+      // without a word.
+      const existing = GoogleAuthProvider.credentialFromError(error);
+      try {
+        if (!existing) throw { code: "auth/no-credential-in-error" };
+        user = (await signInWithCredential(auth, existing)).user;
+      } catch (reuseError: any) {
+        console.warn(
+          "Guest switching to a Google account: using Google's credential",
+          reuseError?.code
+        );
+        user = (await signInWithCredential(auth, credential)).user;
+      }
     }
   } else {
     user = (await signInWithCredential(auth, credential)).user;

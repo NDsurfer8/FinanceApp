@@ -125,7 +125,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       try {
         await signIn(address, password);
         onDone();
-      } catch {
+      } catch (problem: any) {
+        console.log("Email sign-in ended:", problem?.code || "unknown");
         fail(t(longEnough ? "auth.wrong_password" : "auth.wrong_or_short"));
       }
     } finally {
@@ -144,6 +145,9 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       // Backing out of Apple's sheet, or choosing to stay a guest, is not
       // something to report.
       const quiet = [GUEST_KEPT, "auth/canceled"].includes(problem?.code);
+      // The code only (never who it is), so a sign-in that ends without a
+      // message can still be traced.
+      console.log("Apple sign-in ended:", problem?.code || "unknown");
       if (!quiet) fail(problem?.message || t("auth.apple_signin_error"));
     } finally {
       setBusy(false);
@@ -159,6 +163,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       onDone();
     } catch (problem: any) {
       const quiet = [GUEST_KEPT, GOOGLE_CANCELLED].includes(problem?.code);
+      console.log("Google sign-in ended:", problem?.code || "unknown");
       if (!quiet) {
         console.error("Google sign-in error:", problem);
         fail(t("auth.google_signin_error"));
