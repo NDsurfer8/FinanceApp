@@ -10,7 +10,6 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
-import { IncomeTickNote } from "../components/IncomeTickNote";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
@@ -992,9 +991,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           )}
         </Card>
       )}
-
-      {/* Once, for anyone with repeating income: pay counts when ticked. */}
-      <IncomeTickNote />
 
       {/* For a guest with a budget worth keeping, now and then. */}
       <BackupNudge />

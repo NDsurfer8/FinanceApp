@@ -510,8 +510,6 @@
     "received": "Recibido",
     "early_income_title": "¿Ya llegó este dinero?",
     "early_income_message": "{{amount}} se espera el {{date}}. Márcalo como recibido solo si ya está en tu cuenta.",
-    "income_note_title": "El ingreso cuenta cuando lo marcas",
-    "income_note_text": "Los ingresos periódicos ya no se suman solos en su fecha. Cuando llegue tu pago, márcalo como recibido. Hasta entonces aparece como esperado y no cuenta en lo que puedes gastar. Si cobras por depósito directo, activa Depósito directo en ese ingreso y contará solo el día de pago.",
     "change_later_question": "¿Deben cambiar también los siguientes?",
     "paid_with": "Pagado con",
     "debit": "Débito",

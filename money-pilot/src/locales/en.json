@@ -510,8 +510,6 @@
     "received": "Received",
     "early_income_title": "Has this money arrived?",
     "early_income_message": "{{amount}} is expected {{date}}. Mark it as received only if it is already in your account.",
-    "income_note_title": "Pay counts once you tick it",
-    "income_note_text": "Repeating income is no longer added on its date by itself. When your pay arrives, tick it as received. Until then it shows as expected and is not counted in what you can spend. If your pay is on direct deposit, switch on Direct deposit for it and it counts on payday by itself.",
     "change_later_question": "Should the ones after this change too?",
     "paid_with": "Paid with",
     "debit": "Debit",
