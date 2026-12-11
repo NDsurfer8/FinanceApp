@@ -508,6 +508,8 @@
     "expected_late": "预计 {{date}} · 到账后请勾选",
     "pay_late": "{{name}} {{amount}} 原定 {{date}} 到账。到账后请勾选，在此之前不计入。",
     "received": "已收到",
+    "income_note_title": "勾选后收入才计入",
+    "income_note_text": "定期收入不再在到期日自动计入。收入到账后，请将其勾选为已收到。在此之前，它显示为预计收入，不计入可支出金额。",
     "change_later_question": "之后的也要一起更改吗？",
     "paid_with": "支付方式",
     "debit": "借记",

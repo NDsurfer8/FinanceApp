@@ -508,6 +508,8 @@
     "expected_late": "Prévu le {{date}} · cochez-le à son arrivée",
     "pay_late": "{{name}} {{amount}} était attendu le {{date}}. Cochez-le à son arrivée ; il n’est pas compté d’ici là.",
     "received": "Reçu",
+    "income_note_title": "Le revenu compte une fois coché",
+    "income_note_text": "Les revenus récurrents ne sont plus ajoutés automatiquement à leur date. Quand votre paie arrive, cochez-la comme reçue. D’ici là, elle apparaît comme attendue et n’est pas comptée dans ce que vous pouvez dépenser.",
     "change_later_question": "Les suivants doivent-ils changer aussi ?",
     "paid_with": "Payé par",
     "debit": "Débit",

@@ -508,6 +508,8 @@
     "expected_late": "Expected {{date}} · tick it when it arrives",
     "pay_late": "{{name}} {{amount}} was expected {{date}}. Tick it when it arrives; it is not counted until then.",
     "received": "Received",
+    "income_note_title": "Pay counts once you tick it",
+    "income_note_text": "Repeating income is no longer added on its date by itself. When your pay arrives, tick it as received. Until then it shows as expected and is not counted in what you can spend.",
     "change_later_question": "Should the ones after this change too?",
     "paid_with": "Paid with",
     "debit": "Debit",

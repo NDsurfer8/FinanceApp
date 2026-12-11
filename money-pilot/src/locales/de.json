@@ -508,6 +508,8 @@
     "expected_late": "Erwartet am {{date}} · abhaken, wenn es da ist",
     "pay_late": "{{name}} {{amount}} wurde am {{date}} erwartet. Hake es ab, wenn es da ist; bis dahin wird es nicht mitgezählt.",
     "received": "Erhalten",
+    "income_note_title": "Einkommen zählt, sobald du es abhakst",
+    "income_note_text": "Wiederkehrendes Einkommen wird nicht mehr automatisch am Stichtag hinzugefügt. Wenn dein Geld eingeht, hake es als erhalten ab. Bis dahin wird es als erwartet angezeigt und zählt nicht zu dem, was du ausgeben kannst.",
     "change_later_question": "Sollen die späteren auch geändert werden?",
     "paid_with": "Bezahlt mit",
     "debit": "Debit",

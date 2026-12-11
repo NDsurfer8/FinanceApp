@@ -508,6 +508,8 @@
     "expected_late": "Previsto para {{date}} · marque quando chegar",
     "pay_late": "{{name}} {{amount}} era esperado em {{date}}. Marque quando chegar; até lá não é contado.",
     "received": "Recebido",
+    "income_note_title": "A renda conta quando você marca",
+    "income_note_text": "A renda recorrente não é mais adicionada sozinha na data. Quando o pagamento chegar, marque-o como recebido. Até lá, ele aparece como esperado e não conta no que você pode gastar.",
     "change_later_question": "Os seguintes também devem mudar?",
     "paid_with": "Pago com",
     "debit": "Débito",
