@@ -73,7 +73,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   route,
 }) => {
   const { user } = useAuth();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
@@ -740,9 +740,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     if (transaction) deleteTransaction(transaction, () => navigation.goBack());
   };
 
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
   const isIncome = formData.type === "income";
   const accent = isIncome ? colors.success : colors.primary;
+  // Switches follow the kind of entry, like the toggle at the top: red
+  // for money going out, green for money coming in.
+  const switchOn = isIncome ? colors.success : colors.error;
   const canSave = parseFloat(removeCommas(formData.amount)) > 0 && !loading;
 
   // Save also sits in the navigation bar, so it is reachable while the
@@ -803,10 +806,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 tapFeedback();
                 setFormData((prev) => ({ ...prev, type, category: "" }));
               }}
-              style={[styles.segmentItem, active && styles.segmentItemActive]}
+              // Red for money going out, green for money coming in, so the
+              // kind of entry is plain before a number is typed.
+              style={[
+                styles.segmentItem,
+                active && {
+                  backgroundColor:
+                    type === "expense" ? colors.error : colors.success,
+                },
+              ]}
             >
               <Text
-                style={[styles.segmentText, active && { color: colors.text }]}
+                style={[
+                  styles.segmentText,
+                  // The dark theme's red and green are light shades, which
+                  // need dark words on them to be readable.
+                  active && { color: isDark ? "#15131f" : "#ffffff" },
+                ]}
               >
                 {t(`add_transaction.${type}`)}
               </Text>
@@ -949,7 +965,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               tapFeedback();
               setFormData((prev) => ({ ...prev, isRecurring: value }));
             }}
-            trackColor={{ false: colors.border, true: colors.primary }}
+            trackColor={{ false: colors.border, true: switchOn }}
           />
         </View>
 
@@ -1007,7 +1023,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 tapFeedback();
                 setFormData((prev) => ({ ...prev, autoPay: value }));
               }}
-              trackColor={{ false: colors.border, true: colors.primary }}
+              trackColor={{ false: colors.border, true: switchOn }}
             />
           </View>
         )}
@@ -1225,7 +1241,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   );
 };
 
-const makeStyles = (colors: ThemeColors) =>
+const makeStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 48 },
     segment: {
@@ -1240,7 +1256,10 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 22,
       borderRadius: 11,
     },
-    segmentItemActive: { backgroundColor: colors.surface },
+    // The chosen option is a grey clearly darker than the track (lighter,
+    // in the dark theme). A white pill on the pale track was close to
+    // invisible in light mode. Colour is kept for Expense and Income.
+    segmentItemActive: { backgroundColor: isDark ? "#4b4563" : "#cfc8de" },
     frequencyRow: { paddingVertical: 10 },
     payment: {
       flexDirection: "row",
