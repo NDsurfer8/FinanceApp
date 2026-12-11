@@ -1,5 +1,6 @@
 // The budget as reminders describe it, from the same sums as the Budget
 // card. No React and no device APIs here, so it can be tested.
+import type { GoalSource } from "./savingsPlan";
 import { monthFigures, shortfallOf } from "./monthSummary";
 
 export type BudgetStatus = {
@@ -26,7 +27,7 @@ export type BudgetStatus = {
 export const budgetStatusOf = (
   transactions: any[],
   recurringTransactions: any[],
-  goal: number,
+  goal: GoalSource,
   now: Date
 ): BudgetStatus => {
   const { month, left, saving, today } = monthFigures(
@@ -45,7 +46,9 @@ export const budgetStatusOf = (
     todayAmount: today ? Math.max(Math.round(today.left * 100) / 100, 0) : 0,
     shortfall: shortfallOf(left, saving),
     untilPayday: today?.waiting
-      ? { amount: today.waiting.inHand, date: today.waiting.date }
+      ? // Late pay is not expected "on" a day that has gone: the figure
+        // runs to the day the money in hand is counted up to.
+        { amount: today.waiting.inHand, date: today.waiting.until }
       : null,
     rolledOver: today?.roll
       ? Math.max(Math.round(today.roll.rolledOver * 100) / 100, 0)

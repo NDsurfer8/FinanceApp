@@ -41,6 +41,7 @@ import {
   isOccurrence,
   withMonthValues,
   atNoon,
+  withAutoPay,
   findEarlyBillMatch,
   findEntryForBill,
 } from "../services/recurring";
@@ -307,8 +308,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       formData.type === "expense"
         ? { paymentType: formData.paymentType }
         : {};
-    const autoPayField =
-      formData.type === "expense" ? { autoPay: !!formData.autoPay } : {};
+    // For a bill, autopay; for income, direct deposit: either way it
+    // happens on its day without anyone ticking it.
+    const autoPayField = { autoPay: !!formData.autoPay };
     const noteField = canNote ? { note: note.trim() || null } : {};
 
     if (!user) {
@@ -369,7 +371,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             });
             await updateTransaction(updatedTransaction);
           }
-          await saveTemplate({ ...next, ...paymentField, ...autoPayField });
+          // Autopay switched here applies from today on: what was
+          // already counted, or missed, before today stays as it was.
+          await saveTemplate(
+            withAutoPay(
+              { ...next, ...paymentField },
+              !!formData.autoPay,
+              Date.now()
+            )
+          );
 
           successFeedback();
           navigation.goBack();
@@ -980,14 +990,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
-        {/* Autopay, for a repeating bill. */}
-        {!isIncome && !isPayment && formData.isRecurring && (
+        {/* Autopay, for a repeating bill; direct deposit, for repeating
+            income. Both mean it happens on its day by itself. */}
+        {!isPayment && formData.isRecurring && (
           <View style={[styles.row, styles.divider]}>
             <Text
               style={[styles.rowLabel, styles.switchLabel]}
               numberOfLines={2}
             >
-              {t("home.autopay")}
+              {t(isIncome ? "home.direct_deposit" : "home.autopay")}
             </Text>
             <Switch
               style={styles.switch}

@@ -16,7 +16,12 @@ import {
   validateEmail,
   validatePassword,
 } from "../services/auth";
-import { confirmLeaveGuest, GUEST_KEPT, isGuest } from "../services/guest";
+import {
+  agreeToLeaveGuest,
+  GUEST_KEPT,
+  guestToLeave,
+  removeLeftGuest,
+} from "../services/guest";
 import {
   GOOGLE_CANCELLED,
   isGoogleAvailable,
@@ -120,12 +125,16 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         }
       }
 
-      // Signing in to an existing account leaves a guest budget behind.
-      if (isGuest() && !(await confirmLeaveGuest())) return;
+      // Signing in to an existing account leaves a guest budget behind:
+      // asked about only if the guest has entered anything.
+      const left = await guestToLeave();
+      if (left && !(await agreeToLeaveGuest(left))) return;
       try {
         await signIn(address, password);
+        void removeLeftGuest(left);
         onDone();
-      } catch {
+      } catch (problem: any) {
+        console.log("Email sign-in ended:", problem?.code || "unknown");
         fail(t(longEnough ? "auth.wrong_password" : "auth.wrong_or_short"));
       }
     } finally {
@@ -138,12 +147,15 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     setError("");
     setBusy(true);
     try {
-      await signInWithApple();
+      await signInWithApple(!creating);
       onDone();
     } catch (problem: any) {
       // Backing out of Apple's sheet, or choosing to stay a guest, is not
       // something to report.
       const quiet = [GUEST_KEPT, "auth/canceled"].includes(problem?.code);
+      // The code only (never who it is), so a sign-in that ends without a
+      // message can still be traced.
+      console.log("Apple sign-in ended:", problem?.code || "unknown");
       if (!quiet) fail(problem?.message || t("auth.apple_signin_error"));
     } finally {
       setBusy(false);
@@ -159,6 +171,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       onDone();
     } catch (problem: any) {
       const quiet = [GUEST_KEPT, GOOGLE_CANCELLED].includes(problem?.code);
+      console.log("Google sign-in ended:", problem?.code || "unknown");
       if (!quiet) {
         console.error("Google sign-in error:", problem);
         fail(t("auth.google_signin_error"));
@@ -232,13 +245,25 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   onPress={withGoogle}
                   disabled={busy}
                   accessibilityRole="button"
+                  // Google's own rules for this button: its logo in its own
+                  // colours, on its light or dark button, never recoloured.
                   style={({ pressed }) => [
                     styles.option,
+                    isDark ? styles.googleDark : styles.googleLight,
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <Ionicons name="logo-google" size={19} color={colors.text} />
-                  <Text style={styles.optionText}>
+                  <Image
+                    source={require("../../assets/google-g.png")}
+                    style={styles.googleLogo}
+                    contentFit="contain"
+                  />
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: isDark ? "#e3e3e3" : "#1f1f1f" },
+                    ]}
+                  >
                     {t("auth.continue_with_google")}
                   </Text>
                 </Pressable>
@@ -458,6 +483,18 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
     },
     optionText: { fontSize: 17, fontWeight: "600", color: colors.text },
+    // The fills, outlines and text colours Google gives for its button.
+    googleLight: {
+      backgroundColor: "#ffffff",
+      borderWidth: 1,
+      borderColor: "#747775",
+    },
+    googleDark: {
+      backgroundColor: "#131314",
+      borderWidth: 1,
+      borderColor: "#8e918f",
+    },
+    googleLogo: { width: 20, height: 20 },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 16,

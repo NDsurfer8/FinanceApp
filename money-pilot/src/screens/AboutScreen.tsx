@@ -27,11 +27,10 @@ interface AboutScreenProps {
 }
 
 export const AboutScreen: React.FC<AboutScreenProps> = ({ navigation }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const appVersion = Constants.expoConfig?.version || "1.0.0";
-  const buildNumber = Constants.expoConfig?.ios?.buildNumber || "1";
   const appName = Constants.expoConfig?.name || "Budget Geek";
 
   // Ensure language is loaded when component mounts
@@ -250,14 +249,18 @@ https://budgetgeek.ai/
               />
             </View>
           </View>
-          <Text style={[styles.appName, { color: colors.text }]}>
-            {appName}
+          {/* The wordmark as on the website: one word, "Geek" in the
+              brand's mint (its deeper shade on a light background, where
+              the bright one is too faint to read). */}
+          <Text
+            style={[styles.appName, { color: colors.text }]}
+            accessibilityLabel={appName}
+          >
+            Budget
+            <Text style={{ color: isDark ? "#34e3a0" : "#0b8361" }}>Geek</Text>
           </Text>
           <Text style={[styles.appTagline, { color: colors.textSecondary }]}>
             {t("about.app_tagline")}
-          </Text>
-          <Text style={[styles.appVersion, { color: colors.textSecondary }]}>
-            {t("about.version")} {appVersion} ({buildNumber})
           </Text>
         </View>
 
@@ -595,11 +598,6 @@ const styles = StyleSheet.create({
   appTagline: {
     fontSize: 16,
     textAlign: "center",
-    marginBottom: 12,
-  },
-  appVersion: {
-    fontSize: 14,
-    fontWeight: "500",
   },
   section: {
     marginBottom: 24,

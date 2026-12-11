@@ -8,7 +8,13 @@ import {
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
-import { atNoon, isAutoPaid, isOccurrence } from "../services/recurring";
+import {
+  atNoon,
+  isAutoPaid,
+  isOccurrence,
+  withAutoPay,
+} from "../services/recurring";
+import { useRecurring } from "./useRecurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 const monthKey = (date: number) => {
@@ -32,6 +38,7 @@ export const useBillPayment = () => {
   const { t } = useTranslation();
   const { getTransactions, updateTransactionsOptimistically, refreshTransactions } =
     useData();
+  const { findTemplate, saveTemplate } = useRecurring();
 
   // Every change is applied to the newest list (shared with every other
   // screen that saves), including changes React has not rendered yet.
@@ -54,10 +61,34 @@ export const useBillPayment = () => {
   const togglePaid = useCallback(
     (bill: any) => {
       if (!user?.uid || !bill?.recurringTransactionId) return;
-      // Paid by autopay: there is nothing to tick or untick. If the
-      // payment did not go through, autopay is switched off on the bill.
+      // Paid by autopay (or pay on direct deposit): there is no tick to
+      // take back. If it did not go through, autopay is switched off from
+      // this occurrence on, which leaves it to be ticked by hand; what was
+      // counted before it stays counted.
       if (isAutoPaid(bill)) {
         tapFeedback();
+        const template = findTemplate(bill);
+        if (!template) return;
+        const income = bill.type === "income";
+        Alert.alert(
+          t(income ? "home.auto_received_title" : "home.auto_paid_title"),
+          t(income ? "home.auto_received_message" : "home.auto_paid_message"),
+          [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t(income ? "home.auto_received_off" : "home.auto_paid_off"),
+              style: "destructive",
+              onPress: () => {
+                saveTemplate(withAutoPay(template, false, bill.date)).catch(
+                  (error) => {
+                    console.error("Error switching autopay off:", error);
+                    Alert.alert(t("common.error"), t("errors.server_error"));
+                  }
+                );
+              },
+            },
+          ]
+        );
         return;
       }
       const uid = user.uid;
@@ -193,7 +224,15 @@ export const useBillPayment = () => {
         await updateTransaction({ ...entry, userId: uid });
       });
     },
-    [user?.uid, t, apply, getTransactions, refreshTransactions]
+    [
+      user?.uid,
+      t,
+      apply,
+      getTransactions,
+      refreshTransactions,
+      findTemplate,
+      saveTemplate,
+    ]
   );
 
   return { isPaid, togglePaid };

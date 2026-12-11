@@ -7,9 +7,8 @@ import { Text } from "../components/ui/Text";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { useIsGuest } from "../hooks/useIsGuest";
-import { useCarryOverSetting } from "../hooks/useCarryOver";
-import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useData } from "../contexts/DataContext";
+import { EMPTY_PLAN } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 
 interface ManageAccountScreenProps {
@@ -31,9 +30,8 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const { setCarryStart } = useCarryOverSetting();
-  const { setGoal } = useSavingsGoal();
   const {
+    updateBudgetPlan,
     updateTransactionsOptimistically,
     updateRecurringTransactionsOptimistically,
     refreshData,
@@ -74,17 +72,17 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
     try {
       const { resetUserData } = await import("../services/userData");
       await resetUserData(user.uid);
+      // The monthly saving is part of what is erased ("your savings
+      // settings"), in the budget and on this phone.
+      const { clearBudgetPlan } = await import("../services/savingsPlanSync");
+      await clearBudgetPlan(user.uid);
       updateTransactionsOptimistically([]);
       updateRecurringTransactionsOptimistically([]);
-      setGoal(0);
-      // Back to the default: rollover on, counting from last month.
-      const now = new Date();
-      setCarryStart(now.getFullYear() * 12 + now.getMonth() - 1);
-      // Reminders were scheduled from the data that is now gone.
-      const Notifications = await import("expo-notifications");
-      await Notifications.cancelAllScheduledNotificationsAsync().catch(
-        () => {}
-      );
+      updateBudgetPlan(() => EMPTY_PLAN);
+      // Entries still waiting to be sent would come back after the reset,
+      // and reminders were scheduled from the data that is now gone.
+      const { clearAfterReset } = await import("../services/localData");
+      await clearAfterReset(user.uid);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast({ message: t("settings.reset_all_done") });
     } catch (error) {

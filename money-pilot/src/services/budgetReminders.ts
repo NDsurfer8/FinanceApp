@@ -9,6 +9,8 @@ import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
 import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
+import { readBudgetPlan } from "./savingsPlanSync";
+import { setIncomeConfirmedFrom } from "./recurring";
 
 // The words of a budget reminder: see budgetStatus.ts.
 export const createBudgetNotificationContent = budgetMessage;
@@ -536,11 +538,21 @@ export class BudgetReminderService {
     at: Date = new Date()
   ): Promise<BudgetStatus> {
     try {
-      const [transactions, recurringTransactions, storedGoal] =
+      const [transactions, recurringTransactions, savingsPlan] =
         await Promise.all([
           getUserTransactions(userId),
           getUserRecurringTransactions(userId),
-          AsyncStorage.getItem(`savings_goal_${userId}`).catch(() => null),
+          // The budget's saving (a partner's shared one included), by month.
+          readBudgetPlan(userId)
+            .then((plan) => {
+              // Reminders can run before any screen has: from when income
+              // waits to be confirmed is part of the same plan.
+              if (plan.incomeFrom !== null && plan.incomeFrom > 0) {
+                setIncomeConfirmedFrom(plan.incomeFrom);
+              }
+              return plan.saving;
+            })
+            .catch(() => ({})),
         ]);
       // The same figures as the Budget card: the monthly saving kept back,
       // corrections apart from income and spending, and today's amount with
@@ -548,7 +560,7 @@ export class BudgetReminderService {
       return budgetStatusOf(
         transactions,
         recurringTransactions,
-        storedGoal ? parseFloat(storedGoal) || 0 : 0,
+        savingsPlan,
         at
       );
     } catch (error) {

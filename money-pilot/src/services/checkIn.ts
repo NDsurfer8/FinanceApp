@@ -2,6 +2,7 @@
 // today, and on a payday that the pay has been counted. The words are
 // worked out here from the same sums as the Budget card. No React and no
 // device APIs, so it can be tested.
+import type { GoalSource } from "./savingsPlan";
 import { budgetStatusOf } from "./budgetStatus";
 import type { BudgetStatus } from "./budgetStatus";
 import { summarizeMonth } from "./monthSummary";
@@ -35,6 +36,11 @@ export type CheckInWords = {
    * account, so this never says the money has arrived.
    */
   payday: (name: string, amount: string) => string;
+  /**
+   * The same, for pay that waits to be confirmed: it is planned for today
+   * and counts once it has been marked as received.
+   */
+  paydayConfirm?: (name: string, amount: string) => string;
   paydayToday: (amount: string) => string;
   /** The same messages with no amounts in them, for a private lock screen. */
   privateToday: string;
@@ -78,6 +84,8 @@ const payOn = (transactions: any[], recurring: any[], at: Date) => {
     name: String(due[0].description || ""),
     amount: due.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0),
     several: due.length > 1,
+    /** It counts only once it has been marked as received. */
+    awaits: due.some((entry) => !!entry.awaitsConfirming),
   };
 };
 
@@ -122,7 +130,7 @@ export const checkInBody = (
 export const planCheckIns = (options: {
   transactions: any[];
   recurringTransactions: any[];
-  goal: number;
+  goal: GoalSource;
   now: Date;
   hour: number;
   minute: number;
@@ -177,10 +185,16 @@ export const planCheckIns = (options: {
       if (hideAmounts) {
         body = words.privatePayday;
       } else {
-        const planned = words.payday(pay.name, words.money(pay.amount));
+        const confirm = pay.awaits && !!words.paydayConfirm;
+        const planned = (confirm ? words.paydayConfirm! : words.payday)(
+          pay.name,
+          words.money(pay.amount)
+        );
         // With the daily check-in on, this is also that morning's figure.
+        // Pay that waits to be confirmed is not part of it yet, so the
+        // figure is given as it is, not as "with it".
         body =
-          options.daily && !isTight(status)
+          options.daily && !isTight(status) && !confirm
             ? `${planned} ${words.paydayToday(words.money(status.todayAmount))}`
             : options.daily
             ? `${planned} ${body}`

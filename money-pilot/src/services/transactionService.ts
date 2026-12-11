@@ -491,7 +491,6 @@ export const updateMonthOverride = async (
     };
 
     await updateRecurringTransaction(updatedRecurringTransaction);
-    console.log(`Updated month override for ${monthKey}:`, override);
   } catch (error) {
     console.error("Error updating month override:", error);
     throw error;

@@ -6,7 +6,7 @@
  * The app shows them for confirmation; nothing is saved here.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { defineSecret } = require("firebase-functions/params");
+const { defineSecret, defineString } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
 const logger = require("firebase-functions/logger");
@@ -15,6 +15,31 @@ const OpenAI = require("openai");
 initializeApp();
 
 const openaiApiKey = defineSecret("OPENAI_API_KEY");
+// RevenueCat's secret API key (version 2; never the public one the app
+// ships with) and the id of the RevenueCat project ("proj..."): they let
+// the server see for itself who has Premium. See entitlement.js.
+const revenueCatKey = defineSecret("REVENUECAT_SECRET_KEY");
+const revenueCatProject = defineString("REVENUECAT_PROJECT_ID", {
+  description: "The RevenueCat project id (starts with proj)",
+});
+const { createEntitlements } = require("./entitlement");
+const entitlements = createEntitlements({
+  secret: () => {
+    try {
+      return revenueCatKey.value() || "";
+    } catch {
+      return "";
+    }
+  },
+  project: () => {
+    try {
+      return revenueCatProject.value() || "";
+    } catch {
+      return "";
+    }
+  },
+  database: () => getDatabase(),
+});
 
 // GPT-6 Luna: OpenAI's low-cost model for high-volume work. It reads images
 // and supports structured outputs on Chat Completions.
@@ -71,8 +96,13 @@ const openaiClient = () => {
   return sharedClient;
 };
 
-// Cost guard: one signed-in user can make this many requests per day.
+// Cost guard: someone with Premium can make this many requests per day.
 const DAILY_LIMIT = 60;
+// Without Premium: this many successful reads each calendar month (the
+// same number the app shows), and a smaller daily guard, because a read
+// that finds nothing is not taken from the month's allowance.
+const FREE_MONTHLY_LIMIT = 20;
+const FREE_DAILY_LIMIT = 20;
 const MAX_TEXT_LENGTH = 600;
 // A photo of an object is far bigger than one of a mostly white receipt.
 // Callable requests stop at 10 MB in all, so this leaves room for the rest.
@@ -161,37 +191,71 @@ const matchCategory = (name, list) => {
 
 const isIsoDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || "");
 
-/** Counts today's requests for this user; throws once over the limit. */
 // Someone using the app without an account gets a smaller daily allowance:
 // a guest user costs nothing to create, so it must not be a way around the
 // limit.
 const GUEST_DAILY_LIMIT = 10;
 
-const enforceDailyLimit = async (uid, isGuest) => {
-  const day = new Date().toISOString().slice(0, 10);
-  const ref = getDatabase().ref(`aiUsage/${uid}/${day}`);
-  const result = await ref.transaction((count) => (count || 0) + 1);
-  if ((result.snapshot.val() || 0) > (isGuest ? GUEST_DAILY_LIMIT : DAILY_LIMIT)) {
+const dayKey = () => new Date().toISOString().slice(0, 10);
+const monthKey = () => new Date().toISOString().slice(0, 7);
+const dailyRef = (uid) => getDatabase().ref(`aiUsage/${uid}/${dayKey()}`);
+const monthlyRef = (uid) =>
+  getDatabase().ref(`aiUsageMonthly/${uid}/${monthKey()}`);
+
+const giveBack = (ref) =>
+  ref.transaction((count) => Math.max((count || 0) - 1, 0)).catch(() => {});
+
+/**
+ * Takes one request from this person's allowance, or throws when there is
+ * none left. Each count is changed in a single atomic step on the server,
+ * so two requests at once can never both take the last one. Nothing here
+ * can be written by the app: these counts are not open to it.
+ *
+ * Returns what was taken, so it can be given back if nothing comes of it.
+ */
+const reserveRequest = async (uid, { isGuest, premium }) => {
+  let free = null;
+  if (!premium) {
+    // Refused at the limit without being counted.
+    const month = await monthlyRef(uid).transaction((count) =>
+      (count || 0) >= FREE_MONTHLY_LIMIT ? undefined : (count || 0) + 1
+    );
+    if (!month.committed) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Free limit reached for this month.",
+        { reason: "free-limit", limit: FREE_MONTHLY_LIMIT }
+      );
+    }
+    free = { used: month.snapshot.val() || 0, limit: FREE_MONTHLY_LIMIT };
+  }
+  const limit = premium
+    ? DAILY_LIMIT
+    : isGuest
+    ? GUEST_DAILY_LIMIT
+    : FREE_DAILY_LIMIT;
+  const day = await dailyRef(uid).transaction((count) => (count || 0) + 1);
+  if ((day.snapshot.val() || 0) > limit) {
+    if (free) await giveBack(monthlyRef(uid));
     throw new HttpsError(
       "resource-exhausted",
-      "Daily limit reached. Try again tomorrow."
+      "Daily limit reached. Try again tomorrow.",
+      { reason: "daily-limit" }
     );
   }
+  return { free };
 };
 
 /** Gives back a request that was counted but could not be read. */
-const refundRequest = (uid) => {
-  const day = new Date().toISOString().slice(0, 10);
-  return getDatabase()
-    .ref(`aiUsage/${uid}/${day}`)
-    .transaction((count) => Math.max((count || 0) - 1, 0))
-    .catch(() => {});
+const refundRequest = async (uid, reserved) => {
+  await giveBack(dailyRef(uid));
+  if (reserved?.free) await giveBack(monthlyRef(uid));
 };
 
 exports.parseEntry = onCall(
   {
     region: "us-central1",
-    secrets: [openaiApiKey],
+    secrets: [openaiApiKey, revenueCatKey],
     timeoutSeconds: 60,
     memory: "512MiB",
     // One instance is kept running, so the first Quick add after a quiet
@@ -230,7 +294,19 @@ exports.parseEntry = onCall(
     // signed-in user like every other call, and does nothing that costs:
     // nothing is counted and nothing is sent to the model.
     if (data.warm === true) {
-      logger.info("quick_add_warm", { cold, startupMs });
+      // Looked up now and remembered, so the read that follows does not
+      // wait for it. Not a paid request.
+      // The log says whether the subscription could be checked and what
+      // came back (no user id), so the check can be seen working.
+      const access = await entitlements
+        .premiumFor(uid)
+        .catch(() => ({ premium: false, verified: false }));
+      logger.info("quick_add_warm", {
+        cold,
+        startupMs,
+        premium: access.premium,
+        premiumVerified: access.verified,
+      });
       return { items: [] };
     }
     const text = typeof data.text === "string" ? data.text.trim() : "";
@@ -278,12 +354,19 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
 
     const wantsCalories = data.includeCalories === true;
 
-    // The allowance is taken first, in one atomic step, and only then is
-    // the model asked: a request over the limit never reaches it, so it
-    // cannot cost anything.
+    // In this order, all before the model is asked: who it is (above),
+    // whether they have Premium as the server sees it, and one request
+    // taken from their allowance in an atomic step. A request over the
+    // limit never reaches the model, so it cannot cost anything.
     const isGuest =
       request.auth.token?.firebase?.sign_in_provider === "anonymous";
-    await enforceDailyLimit(uid, isGuest);
+    const access = await entitlements.premiumFor(uid);
+    const entitlementMs = Date.now() - startedAt;
+    if (!access.verified) logger.warn("premium_unverified", {});
+    const reserved = await reserveRequest(uid, {
+      isGuest,
+      premium: access.premium,
+    });
     const quotaMs = Date.now() - startedAt;
 
     const context = JSON.stringify({
@@ -343,7 +426,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
       parseMs = Date.now() - parsingAt;
     } catch (error) {
       // Counted, but nothing came of it: it is given back.
-      await refundRequest(uid);
+      await refundRequest(uid, reserved);
       logger.warn("quick_add_failed", {
         cold,
         quotaMs,
@@ -354,10 +437,13 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
         throw new HttpsError("resource-exhausted", "Busy right now. Try again.");
       }
       if (error instanceof OpenAI.APIError) {
-        console.error("OpenAI API error", error.status, error.message);
+        // The status only: a message can quote what was sent.
+        console.error("OpenAI API error", error.status);
         throw new HttpsError("unavailable", "Could not read that right now.");
       }
-      console.error("parseEntry failed", error);
+      // The kind of error only: its message can quote the reply, which is
+      // made from what the person typed or photographed.
+      console.error("parseEntry failed", error?.name || "Error");
       throw new HttpsError("internal", "Could not read that right now.");
     }
 
@@ -365,6 +451,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
       logger.info("quick_add_metrics", {
         cold,
         startupMs,
+        entitlementMs,
         quotaMs,
         openaiMs,
         parseMs,
@@ -372,6 +459,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
         hasImage: !!image,
         textLength: text.length,
         guest: isGuest,
+        premium: access.premium,
         items,
         inputTokens: usage?.prompt_tokens ?? null,
         cachedTokens: usage?.prompt_tokens_details?.cached_tokens ?? null,
@@ -381,10 +469,17 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
         costUsd: estimatedCost(usage),
       });
 
-    if (!parsed || !Array.isArray(parsed.items)) {
+    // A read that finds nothing is not taken from the month's free
+    // allowance (the daily guard still counts it).
+    const nothingFound = async () => {
+      if (reserved.free) {
+        await giveBack(monthlyRef(uid));
+        reserved.free.used = Math.max(reserved.free.used - 1, 0);
+      }
       report(0);
-      return { items: [] };
-    }
+      return { items: [], ...(reserved.free ? { free: reserved.free } : {}) };
+    };
+    if (!parsed || !Array.isArray(parsed.items)) return nothingFound();
 
     const items = parsed.items
       .filter((item) => Number.isFinite(item.amount) && item.amount > 0)
@@ -410,7 +505,10 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
             : null,
       }));
 
+    if (items.length === 0) return nothingFound();
     report(items.length);
-    return { items };
+    // For someone without Premium: how much of the month's allowance is
+    // used, so the app shows the same count on every phone.
+    return { items, ...(reserved.free ? { free: reserved.free } : {}) };
   }
 };

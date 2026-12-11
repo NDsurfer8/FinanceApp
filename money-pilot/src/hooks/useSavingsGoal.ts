@@ -1,63 +1,78 @@
-import { useCallback, useEffect, useSyncExternalStore } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useMemo } from "react";
+import { Alert } from "react-native";
+import i18next from "i18next";
 import { useAuth } from "./useAuth";
-import { SAMPLE_BUDGET, SAMPLE_GOAL } from "../dev/sampleBudget";
+import { useData } from "../contexts/DataContext";
+import { applyEdit, goalFor, monthIndexOf } from "../services/savingsPlan";
+import type { PlanEdit } from "../services/savingsPlan";
+import { saveBudgetPlanEdit } from "../services/savingsPlanSync";
 
-// The amount the user wants to keep back every month. Zero means no goal.
-// It is set aside before the daily number is worked out, the same way bills
-// are, so saving happens first instead of being whatever is left.
-let amount = 0;
-let loadedFor: string | null = null;
-const listeners = new Set<() => void>();
-
-const setAmount = (value: number) => {
-  amount = value;
-  listeners.forEach((listener) => listener());
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-const storageKey = (userId: string) => `savings_goal_${userId}`;
-
-export const useSavingsGoal = () => {
+/**
+ * Makes a change to the budget's plan (the monthly saving, or leftover into
+ * savings). It shows at once; the budget's own answer replaces it when it
+ * comes. Offline it is kept on the phone and sent later.
+ */
+export const usePlanEdit = () => {
   const { user } = useAuth();
-  const userId = user?.uid;
-  const goal = useSyncExternalStore(subscribe, () => amount);
-
-  useEffect(() => {
-    if (!userId || loadedFor === userId) return;
-    loadedFor = userId;
-    // The development sample budget comes with its own monthly saving,
-    // kept in memory: the real one saved on this device is neither read
-    // nor changed.
-    if (SAMPLE_BUDGET) {
-      setAmount(SAMPLE_GOAL);
-      return;
-    }
-    AsyncStorage.getItem(storageKey(userId))
-      .then((stored) => setAmount(stored ? parseFloat(stored) || 0 : 0))
-      .catch(() => setAmount(0));
-  }, [userId]);
-
-  const setGoal = useCallback(
-    (value: number) => {
-      const next = value > 0 ? value : 0;
-      setAmount(next);
-      if (userId && !SAMPLE_BUDGET) {
-        const write =
-          next === 0
-            ? AsyncStorage.removeItem(storageKey(userId))
-            : AsyncStorage.setItem(storageKey(userId), String(next));
-        write.catch(() => {});
+  const { updateBudgetPlan } = useData();
+  return useCallback(
+    async (edit: PlanEdit) => {
+      const uid = user?.uid;
+      if (!uid) return;
+      updateBudgetPlan((current) => applyEdit(current, edit, uid));
+      try {
+        const result = await saveBudgetPlanEdit(uid, edit);
+        updateBudgetPlan(() => result.plan);
+        if (result.conflict) {
+          Alert.alert(
+            i18next.t("home.savings"),
+            i18next.t("home.plan_conflict")
+          );
+        }
+      } catch (error) {
+        console.error("Error saving a budget setting");
       }
     },
-    [userId]
+    [user?.uid, updateBudgetPlan]
+  );
+};
+
+/**
+ * The monthly saving: kept back before the daily number is worked out, the
+ * same way bills are, so saving happens first instead of being whatever is
+ * left. It is part of the budget (shared with a partner, kept with the
+ * account) and can differ from month to month; see services/savingsPlan.
+ */
+export const useSavingsGoal = () => {
+  const { savingsPlan } = useData();
+  const edit = usePlanEdit();
+  const thisMonth = monthIndexOf(new Date());
+
+  /** This month's saving. */
+  const goal = useMemo(
+    () => goalFor(savingsPlan, thisMonth),
+    [savingsPlan, thisMonth]
   );
 
-  return { goal, setGoal };
+  /** The saving for the month `date` is in. */
+  const goalIn = useCallback(
+    (date: Date) => goalFor(savingsPlan, monthIndexOf(date)),
+    [savingsPlan]
+  );
+
+  /**
+   * Saves `amount` a month from the month `from` is in (never earlier than
+   * this month: months gone by keep what they had).
+   */
+  const setGoal = useCallback(
+    (amount: number, from: Date = new Date()) =>
+      edit({
+        kind: "saving",
+        month: Math.max(monthIndexOf(from), monthIndexOf(new Date())),
+        amount,
+      }),
+    [edit]
+  );
+
+  return { plan: savingsPlan, goal, goalIn, setGoal };
 };

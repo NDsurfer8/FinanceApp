@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getFunctions, httpsCallable } from "firebase/functions";
-import { app } from "./firebase";
+import { app, auth } from "./firebase";
 
 export interface ParsedEntry {
   type: "income" | "expense";
@@ -24,7 +24,7 @@ interface ParseEntryRequest {
 }
 
 /** Quick adds a free account can make each calendar month. */
-export const FREE_QUICK_ADDS_PER_MONTH = 10;
+export const FREE_QUICK_ADDS_PER_MONTH = 20;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -39,7 +39,10 @@ export const isoDateToTimestamp = (iso: string): number => {
 };
 
 const callParseEntry = () =>
-  httpsCallable<Record<string, unknown>, { items: ParsedEntry[] }>(
+  httpsCallable<
+    Record<string, unknown>,
+    { items: ParsedEntry[]; free?: { used: number; limit: number } }
+  >(
     getFunctions(app, "us-central1"),
     "parseEntry",
     { timeout: 60000 }
@@ -102,7 +105,20 @@ export const parseEntry = (
       lastTotalMs = Date.now() - sentAt;
       // Answered: the same words typed again are a new request.
       if (current === holder) current = undefined;
-      return Array.isArray(result.data?.items) ? result.data.items : [];
+      const items = Array.isArray(result.data?.items) ? result.data.items : [];
+      // Without Premium the server keeps the month's count; the phone's
+      // copy follows it, so it is the same on every phone and after a
+      // reinstall. (The screen adds this read itself when it found
+      // something, so that one is left out here.)
+      const used = result.data?.free?.used;
+      const uid = auth.currentUser?.uid;
+      if (uid && typeof used === "number" && Number.isFinite(used)) {
+        AsyncStorage.setItem(
+          usageKey(uid),
+          String(Math.max(0, used - (items.length > 0 ? 1 : 0)))
+        ).catch(() => {});
+      }
+      return items;
     },
     (error) => {
       // Kept without its promise, so a retry reuses the id.
@@ -140,6 +156,22 @@ const usageKey = (userId: string) => {
   return `quick_add_usage_${userId}_${now.getFullYear()}-${pad(
     now.getMonth() + 1
   )}`;
+};
+
+/**
+ * The server refused because the month's free reads are used up. It keeps
+ * the count that matters; the phone's own is only for showing.
+ */
+export const isFreeLimitError = (error: any): boolean =>
+  String(error?.code || "").includes("resource-exhausted") &&
+  error?.details?.reason === "free-limit";
+
+/** Marks the month's free reads as used up, after the server said so. */
+export const markQuickAddsUsedUp = async (userId: string): Promise<void> => {
+  await AsyncStorage.setItem(
+    usageKey(userId),
+    String(FREE_QUICK_ADDS_PER_MONTH)
+  );
 };
 
 export const getQuickAddUsage = async (userId: string): Promise<number> => {

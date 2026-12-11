@@ -15,10 +15,16 @@ import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
 import { readingOn, spendableToday } from "../services/monthSummary";
-import { isAutoPaid, isOccurrence } from "../services/recurring";
+import {
+  isAutoPaid,
+  isExpectedIncome,
+  isLateIncome,
+  isOccurrence,
+} from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
@@ -48,13 +54,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // there is to spend now.
   const savings = useCarryInto(selectedMonth);
   const { setCarryStart } = useCarryOverSetting();
-  const { goal } = useSavingsGoal();
+  // The monthly saving, as it is for each month: a change applies from its
+  // month on, and months gone by keep what they had.
+  const { plan: savingsPlan, goalIn } = useSavingsGoal();
+  const goal = goalIn(selectedMonth);
   // How the number was reached, folded away until the card is tapped.
   const [why, setWhy] = useState<null | "today" | "other">(null);
   // A day of the week strip that was tapped, to read its figures.
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   // Paid bills are folded into one row, so the list shrinks as they are paid.
   const [showPaid, setShowPaid] = useState(false);
+  const [showReceived, setShowReceived] = useState(false);
 
   const resetSavings = () =>
     Alert.alert(
@@ -125,7 +135,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     const thisMonth = now.getFullYear() * 12 + now.getMonth();
     const months = new Map<
       number,
-      { income: any[]; expenses: any[]; left: number; usedBefore: boolean }
+      {
+        income: any[];
+        expenses: any[];
+        left: number;
+        keptBack: number;
+        usedBefore: boolean;
+      }
     >();
     const monthOf = (year: number, monthIndex: number) => {
       const key = year * 12 + monthIndex;
@@ -137,12 +153,15 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           year,
           monthIndex
         );
-        // The saving was kept back on those days too, last month's included.
-        const keptBack = goal > 0 && summary.totalIncome > 0 ? goal : 0;
+        // The saving was kept back on those days too, last month's included,
+        // at the amount that month had.
+        const monthGoal = goalFor(savingsPlan, key);
+        const keptBack = monthGoal > 0 && summary.totalIncome > 0 ? monthGoal : 0;
         info = {
           income: summary.income,
           expenses: summary.expenses,
           usedBefore: summary.usedBefore,
+          keptBack,
           left: toCents(
             summary.totalIncome - summary.totalExpenses - keptBack
           ),
@@ -164,7 +183,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         info.expenses,
         info.left,
         day,
-        info.usedBefore
+        info.usedBefore,
+        info.keptBack
       );
       return {
         key: day.getTime(),
@@ -179,7 +199,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, recurringTransactions, goal, i18n.language, todayKey]);
+  }, [transactions, recurringTransactions, savingsPlan, i18n.language, todayKey]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -243,14 +263,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     if (!isCurrentMonth || totalIncome <= 0) return null;
 
     // Income that has not arrived yet is held back: see spendableToday.
-    return spendableToday(income, expenses, left, now, month.usedBefore);
+    return spendableToday(income, expenses, left, now, month.usedBefore, setAside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore]);
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore, setAside]);
 
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
   const payday = today?.waiting
-    ? new Date(today.waiting.date).toLocaleDateString(i18n.language, {
+    ? new Date(today.waiting.until).toLocaleDateString(i18n.language, {
         month: "short",
         day: "numeric",
       })
@@ -266,7 +286,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   );
   const current = useMonthData(thisMonthDate);
   const widgetMonth = useMemo(() => {
-    const kept = goal > 0 && current.totalIncome > 0 ? goal : 0;
+    const currentGoal = goalFor(savingsPlan, monthIndexOf(thisMonthDate));
+    const kept =
+      currentGoal > 0 && current.totalIncome > 0 ? currentGoal : 0;
     return {
       income: current.income,
       expenses: current.expenses,
@@ -275,35 +297,123 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       usedBefore: current.usedBefore,
       hasIncome: current.totalIncome > 0,
     };
-  }, [current, goal]);
+  }, [current, savingsPlan, thisMonthDate]);
   useTodayWidget(widgetMonth, String(todayKey));
 
   // Income of the current month that is still to come (a paycheck later
   // this month). It is listed, but not counted as money in until its day.
   const expectedIncome = useMemo(() => {
     const now = new Date();
-    if (
-      selectedMonth.getFullYear() !== now.getFullYear() ||
-      selectedMonth.getMonth() !== now.getMonth()
-    ) {
-      return [];
-    }
+    const ahead =
+      selectedMonth.getFullYear() * 12 +
+      selectedMonth.getMonth() -
+      (now.getFullYear() * 12 + now.getMonth());
+    // A month ahead is all plan; nothing in it is singled out.
+    if (ahead > 0) return [];
+    // A month gone by: pay that waited to be confirmed and never was.
+    return income.filter((tx) => isExpectedIncome(tx, now));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth, income, todayKey]);
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment);
+  // Repeating income is ticked when it arrives, like a bill when it is
+  // paid; until then it is expected, not received.
+  const isTickable = (tx: any) =>
+    !!(
+      tx.awaitsConfirming ||
+      (tx.paidByCheck && tx.recurringTransactionId) ||
+      // On direct deposit: the circle ticks itself when the day comes.
+      (tx.autoPay && isOccurrence(tx))
+    );
+  // Income that has arrived folds away, as paid bills do: ticked pay, pay
+  // from before ticking began, and income added by hand. What is left in
+  // view is what is still to come or still to tick.
+  const isTicked = (tx: any) =>
+    !expectedIncome.includes(tx) &&
+    !(isTickable(tx) && isOccurrence(tx) && !isAutoPaid(tx)) &&
+    new Date(tx.date).getTime() <= Date.now();
+  // Soonest first: the next payday is the one that matters.
+  const openIncome = earnedIncome
+    .filter((tx) => !isTicked(tx))
+    .sort((a, b) => a.date - b.date);
+  const tickedIncome = earnedIncome.filter(isTicked);
+  const tickedTotal = tickedIncome.reduce(
+    (total, tx) => total + (Number(tx.amount) || 0),
+    0
+  );
+  // A correction is shown on its own: more (+) or less (−) than the
+  // entries add up to.
+  const signed = (value: number) =>
+    `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
+  const pendingIncome = toCents(
+    expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+  );
+
+  // Ticking pay before its day counts it as money in hand at once, so
+  // that is asked about first: a slip here makes today's amount too big.
+  const tickIncome = (transaction: any) => {
+    const now = new Date();
     const tomorrow = new Date(
       now.getFullYear(),
       now.getMonth(),
       now.getDate() + 1
     ).getTime();
-    return income.filter((tx) => isOccurrence(tx) && tx.date >= tomorrow);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, income, todayKey]);
-  const earnedIncome = income.filter((tx) => !tx.isAdjustment);
-  // A correction is shown on its own: more (+) or less (−) than the
-  // entries add up to.
-  const signed = (value: number) =>
-    `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
-  const receivedIncome = toCents(
-    month.earned -
-      expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+    const early = isOccurrence(transaction) && transaction.date >= tomorrow;
+    if (!early) {
+      togglePaid(transaction);
+      return;
+    }
+    Alert.alert(
+      t("home.early_income_title"),
+      t("home.early_income_message", {
+        amount: formatCurrency(Number(transaction.amount) || 0),
+        date: new Date(transaction.date).toLocaleDateString(i18n.language, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        }),
+      }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("home.received"), onPress: () => togglePaid(transaction) },
+      ]
+    );
+  };
+
+  const incomeRow = (transaction: any, index: number, isLast: boolean) => (
+            <TransactionRow
+              key={transaction.id || index}
+              transaction={transaction}
+              {...(isTickable(transaction)
+                ? {
+                    paid: !isOccurrence(transaction) || isAutoPaid(transaction),
+                    onTogglePaid: () => tickIncome(transaction),
+                    toggleLabel: t("home.received"),
+                  }
+                : {})}
+              subtitle={
+                expectedIncome.includes(transaction)
+                  ? // "Not counted yet" only while today's amount really is
+                    // held to what is in hand.
+                    t(
+                      isLateIncome(transaction, new Date())
+                        ? "home.expected_late"
+                        : today?.waiting || transaction.awaitsConfirming
+                        ? "home.expected_on"
+                        : "home.expected_plain",
+                      {
+                      date: new Date(transaction.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
+                  : transaction.description
+                  ? transaction.category
+                  : undefined
+              }
+              isLast={isLast}
+              onDelete={() => deleteTransaction(transaction)}
+              onPress={() => editTransaction(transaction)}
+            />
   );
 
   // When an unpaid bill is due, in the words that matter: today, tomorrow,
@@ -361,6 +471,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       row(t("home.spent_and_paid"), minus(basis.paidBefore));
       row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
       correction(basis.correction);
+      if (basis.saving > 0) row(t("home.savings"), minus(basis.saving));
       row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
       row(t("home.spent_today"), minus(today.spentToday));
       row(
@@ -390,6 +501,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         row(t("home.spent_and_paid"), minus(basis.paidBefore));
         row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
         correction(basis.correction);
+        if (basis.saving > 0) row(t("home.savings"), minus(basis.saving));
         row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
         row(t("home.days_until", { date: payday }), String(basis.days));
       } else {
@@ -424,6 +536,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         minus(waiting.dueByThen)
       );
       correction(waiting.correction);
+      if (waiting.savingAfter > 0) {
+        row(t("home.savings"), minus(waiting.savingAfter));
+      }
       row(
         t("home.after_date", { date: payday }),
         formatCurrency(waiting.afterPay),
@@ -435,6 +550,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       row(t("home.spent_paid"), minus(waiting.paid));
       row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
       correction(waiting.correction);
+      if (waiting.saving > 0) row(t("home.savings"), minus(waiting.saving));
       row(
         t("home.until_date", { date: payday }),
         formatCurrency(waiting.inHand),
@@ -610,7 +726,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   and, beside it, what the month has once the pay arrives. */}
               <AnimatedAmount
                 value={tight ? today.waiting!.short : Math.abs(today.left)}
-                format={formatCurrency}
+                // Short until payday is shown with a minus, so the amber
+                // figure cannot be read as money to spend. (Over for today
+                // already says so in its label: "Over today by".)
+                format={
+                  tight && today.waiting!.short > 0
+                    ? (value: number) => `−${formatCurrency(value)}`
+                    : formatCurrency
+                }
                 style={[
                   styles.figureAmount,
                   {
@@ -738,7 +861,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                     perDay: formatCurrency(picked.allowance),
                   })
                 : today.waiting
-                ? t("home.pay_not_counted", {
+                ? t(today.waiting.late ? "home.pay_late" : "home.pay_not_counted", {
                     name: today.waiting.name,
                     amount: formatCurrency(today.waiting.amount),
                     date: new Date(today.waiting.date).toLocaleDateString(
@@ -877,6 +1000,103 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           sections appear once there is something to put in them. */}
       {!isNew && (
         <>
+      {/* Top to bottom the sections read as the sum behind the number
+          above: money in, less bills, less savings. Pay waiting to be
+          ticked is also the first thing to see, not the last. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {t("home.money_in")}
+          {totalIncome > 0 && (
+            <Text
+              style={[
+                styles.sectionTotal,
+                pendingIncome <= 0 &&
+                  (isThisMonth || isPastMonth) && { color: colors.success },
+              ]}
+            >
+              {"  "}
+              {/* As with bills: the figure describes the rows showing. */}
+              {pendingIncome > 0
+                ? t("home.to_come", { amount: formatCurrency(pendingIncome) })
+                : isThisMonth || isPastMonth
+                ? `✓ ${t("home.all_received_short")}`
+                : // A month ahead is all plan: just what it adds up to.
+                  formatCurrency(toCents(month.earned))}
+            </Text>
+          )}
+        </Text>
+        <Pressable
+          onPress={() => addTransaction("income")}
+          hitSlop={10}
+          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <Text style={styles.linkText}>{t("common.add")}</Text>
+        </Pressable>
+      </View>
+      <Card style={styles.card}>
+        {earnedIncome.length === 0 ? (
+          <Pressable
+            onPress={() => addTransaction("income")}
+            style={styles.empty}
+          >
+            <Text style={[styles.emptyText, { color: colors.primary }]}>
+              {t("home.add_income")}
+            </Text>
+          </Pressable>
+        ) : (
+          <>
+            {openIncome.map((transaction, index) =>
+              incomeRow(
+                transaction,
+                index,
+                index === openIncome.length - 1 && tickedIncome.length === 0
+              )
+            )}
+            {tickedIncome.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setShowReceived((open) => !open);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showReceived }}
+                style={({ pressed }) => [
+                  styles.paidFold,
+                  showReceived && styles.divider,
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={colors.success}
+                />
+                <Text style={styles.expectedLabel}>
+                  {t("home.received")} · {tickedIncome.length}
+                </Text>
+                <Text style={styles.expectedAmount}>
+                  +{formatCurrency(tickedTotal)}
+                </Text>
+                <Ionicons
+                  name={showReceived ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+            )}
+            {showReceived &&
+              tickedIncome.map((transaction, index) =>
+                incomeRow(
+                  transaction,
+                  index,
+                  index === tickedIncome.length - 1
+                )
+              )}
+          </>
+        )}
+      </Card>
+
       {/* Bills: repeating expenses */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
@@ -965,8 +1185,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       </View>
       <Card style={styles.card}>
         <Pressable
-          onPress={() => navigation.navigate("SavingsGoal")}
-          accessibilityRole="button"
+          // A month gone by keeps the saving it had; this month and the
+          // ones ahead can be changed, from the month on screen on.
+          onPress={
+            isPastMonth
+              ? undefined
+              : () =>
+                  navigation.navigate("SavingsGoal", {
+                    month: monthIndexOf(selectedMonth),
+                  })
+          }
+          disabled={isPastMonth}
+          accessibilityRole={isPastMonth ? undefined : "button"}
           style={({ pressed }) => [
             styles.jarRow,
             savings !== 0 && styles.divider,
@@ -1012,11 +1242,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 : t("home.saving_safe")}
             </Text>
           </View>
-          <Ionicons
-            name="chevron-forward"
-            size={16}
-            color={colors.textTertiary}
-          />
+          {!isPastMonth && (
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={colors.textTertiary}
+            />
+          )}
         </Pressable>
         {savings !== 0 && (
           <Pressable
@@ -1046,82 +1278,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {formatCurrency(Math.abs(savings))}
             </Text>
           </Pressable>
-        )}
-      </Card>
-
-      {/* Money in: set once and seldom touched, so it comes last. */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {t("home.money_in")}
-          {totalIncome > 0 && (
-            <Text style={styles.sectionTotal}>
-              {"  "}
-              {formatCurrency(receivedIncome)}
-            </Text>
-          )}
-        </Text>
-        <Pressable
-          onPress={() => addTransaction("income")}
-          hitSlop={10}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
-        >
-          <Ionicons name="add" size={18} color={colors.primary} />
-          <Text style={styles.linkText}>{t("common.add")}</Text>
-        </Pressable>
-      </View>
-      <Card style={styles.card}>
-        {earnedIncome.length === 0 ? (
-          <Pressable
-            onPress={() => addTransaction("income")}
-            style={styles.empty}
-          >
-            <Text style={[styles.emptyText, { color: colors.primary }]}>
-              {t("home.add_income")}
-            </Text>
-          </Pressable>
-        ) : (
-          earnedIncome.map((transaction, index) => (
-            <TransactionRow
-              key={transaction.id || index}
-              transaction={transaction}
-              subtitle={
-                expectedIncome.includes(transaction)
-                  ? // "Not counted yet" only while today's amount really is
-                    // held to what is in hand.
-                    t(today?.waiting ? "home.expected_on" : "home.expected_plain", {
-                      date: new Date(transaction.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
-                  : transaction.description
-                  ? transaction.category
-                  : undefined
-              }
-              isLast={
-                index === earnedIncome.length - 1 &&
-                expectedIncome.length === 0
-              }
-              onDelete={() => deleteTransaction(transaction)}
-              onPress={() => editTransaction(transaction)}
-            />
-          ))
-        )}
-        {/* The header counts only what has arrived; this is the rest. */}
-        {expectedIncome.length > 0 && (
-          <View style={styles.expected}>
-            <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
-            <Text style={styles.expectedLabel}>{t("home.expected_total")}</Text>
-            <Text style={styles.expectedAmount}>
-              +
-              {formatCurrency(
-                expectedIncome.reduce(
-                  (total, tx) => total + (Number(tx.amount) || 0),
-                  0
-                )
-              )}
-            </Text>
-          </View>
         )}
       </Card>
 
@@ -1230,12 +1386,6 @@ const makeStyles = (colors: ThemeColors) =>
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
-    },
-    expected: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      paddingVertical: 14,
     },
     expectedLabel: {
       flex: 1,

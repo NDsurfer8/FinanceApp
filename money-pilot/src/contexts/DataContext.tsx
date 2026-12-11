@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   useRef,
 } from "react";
 import { useAuth } from "../hooks/useAuth";
@@ -21,15 +22,38 @@ import {
   tempIdOf,
 } from "../services/outbox";
 import revenueCatService from "../services/revenueCat";
+import { loadBudgetPlan } from "../services/savingsPlanSync";
+import { EMPTY_PLAN } from "../services/savingsPlan";
+import {
+  incomeConfirmedFrom,
+  setIncomeConfirmedFrom,
+} from "../services/recurring";
+import type { BudgetPlan, SavingsPlan } from "../services/savingsPlan";
+import type { PlanResult } from "../services/savingsPlanStore";
+
+// Said when a change made offline could not be applied because the plan
+// had been changed on another phone in the meantime.
+const tellIfPlanConflict = (result: PlanResult) => {
+  if (result.conflict) {
+    Alert.alert(i18next.t("home.savings"), i18next.t("home.plan_conflict"));
+  }
+};
 import { AppState } from "react-native";
 import { Alert } from "react-native";
 import i18next from "i18next";
 import {
   budgetUid,
+  joinedBudget,
   loadSharedBudget,
   onSharedBudgetChange,
+  sharesOwnBudget,
   takeEndedByOwner,
 } from "../services/sharedBudget";
+import { watchSharedBudget } from "../services/liveBudget";
+import {
+  withMonthFromServer,
+  withRecurringFromServer,
+} from "../services/liveMerge";
 
 // Said once when a partner has stopped sharing, so the change of budget on
 // screen does not come as a surprise.
@@ -43,6 +67,11 @@ interface DataContextType {
   // Data
   transactions: any[];
   recurringTransactions: any[];
+  /** The budget's financial settings (see services/savingsPlan). */
+  budgetPlan: BudgetPlan;
+  /** The monthly saving, by month: `budgetPlan.saving`. */
+  savingsPlan: SavingsPlan;
+  updateBudgetPlan: (update: (current: BudgetPlan) => BudgetPlan) => void;
 
   // Loading states
   isLoading: boolean;
@@ -93,6 +122,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   // State for user data
   const [transactions, setTransactions] = useState<any[]>([]);
   const [recurringTransactions, setRecurringTransactions] = useState<any[]>([]);
+  const [budgetPlan, setBudgetPlan] = useState<BudgetPlan>(EMPTY_PLAN);
 
   // Loading states
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -139,13 +169,17 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       const [
         userTransactions,
         userRecurringTransactions,
+        plan,
       ] = await Promise.all([
         getUserTransactions(user.uid),
         getUserRecurringTransactions(user.uid),
+        loadBudgetPlan(user.uid),
       ]);
 
       setTransactions(await withOutbox(user.uid, userTransactions));
       setRecurringTransactions(userRecurringTransactions);
+      setBudgetPlan(plan.plan);
+      tellIfPlanConflict(plan);
       setLastUpdated(new Date());
       lastDataRefresh.current = new Date();
     } catch (error) {
@@ -165,13 +199,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     let cancelled = false;
     const refresh = async () => {
       try {
-        const [nextTransactions, nextRecurring] = await Promise.all([
+        const [nextTransactions, nextRecurring, nextPlan] = await Promise.all([
           getUserTransactions(uid),
           getUserRecurringTransactions(uid),
+          loadBudgetPlan(uid),
         ]);
         if (cancelled) return;
         setTransactions(await withOutbox(uid, nextTransactions));
         setRecurringTransactions(nextRecurring);
+        setBudgetPlan(nextPlan.plan);
+        tellIfPlanConflict(nextPlan);
         lastDataRefresh.current = new Date();
       } catch (error) {
         console.error("Error refreshing budget:", error);
@@ -197,6 +234,55 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     };
   }, [user?.uid]);
 
+  // A shared budget, while the app is open: changes made on the other
+  // phone arrive as they happen (see services/liveBudget). Not for a
+  // budget nobody else is on, and not in the background.
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid || !hasLoadedOnce) return;
+    let cancelled = false;
+    let stop: (() => void) | null = null;
+    let attempt = 0;
+    const end = () => {
+      attempt++;
+      stop?.();
+      stop = null;
+    };
+    const start = async () => {
+      if (stop || AppState.currentState !== "active") return;
+      const mine = ++attempt;
+      const shared = !!joinedBudget() || (await sharesOwnBudget(uid));
+      // Stopped, or started again, while that was being looked up.
+      if (cancelled || !shared || stop || mine !== attempt) return;
+      stop = watchSharedBudget(uid, {
+        onPlan: (plan) => setBudgetPlan(plan),
+        onMonth: (entries, seenBefore) =>
+          setTransactions((current) =>
+            withMonthFromServer(current, seenBefore, entries)
+          ),
+        onRecurring: (items) =>
+          setRecurringTransactions((current) =>
+            withRecurringFromServer(current, items)
+          ),
+      });
+    };
+    start();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") start();
+      else end();
+    });
+    const stopListening = onSharedBudgetChange(() => {
+      end();
+      start();
+    });
+    return () => {
+      cancelled = true;
+      end();
+      subscription.remove();
+      stopListening();
+    };
+  }, [user?.uid, hasLoadedOnce]);
+
   // Refresh functions
   const refreshData = useCallback(async () => {
     await loadAllData();
@@ -215,6 +301,11 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     );
     setRecurringTransactions(userRecurringTransactions);
   }, [user?.uid]);
+
+  const updateBudgetPlan = useCallback(
+    (update: (current: BudgetPlan) => BudgetPlan) => setBudgetPlan(update),
+    []
+  );
 
   // Staleness checks
   const isDataStale = useCallback(() => {
@@ -276,14 +367,33 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       // Clear data when user logs out
       setTransactions([]);
       setRecurringTransactions([]);
+      setBudgetPlan(EMPTY_PLAN);
       setLastUpdated(null);
       setHasLoadedOnce(false);
     }
   }, [user, loadAllData]);
 
+  // From when repeating income waits to be confirmed (see recurring.ts).
+  // The figures are worked out from the repeating items, so when this
+  // changes they are handed out afresh and every screen works them out
+  // again. A date still waiting for the server (-1) does not count yet.
+  const confirmFrom =
+    typeof budgetPlan.incomeFrom === "number" && budgetPlan.incomeFrom > 0
+      ? budgetPlan.incomeFrom
+      : null;
+  if (incomeConfirmedFrom() !== confirmFrom) setIncomeConfirmedFrom(confirmFrom);
+  const repeatingForFigures = useMemo(
+    () => [...recurringTransactions],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recurringTransactions, confirmFrom]
+  );
+
   const value: DataContextType = {
     transactions,
-    recurringTransactions,
+    recurringTransactions: repeatingForFigures,
+    budgetPlan,
+    savingsPlan: budgetPlan.saving,
+    updateBudgetPlan,
     isLoading,
     hasLoadedOnce,
     lastUpdated,

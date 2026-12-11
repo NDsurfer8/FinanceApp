@@ -26,6 +26,8 @@ interface TransactionRowProps {
   /** For bills: shows a tick that marks the month as paid. */
   paid?: boolean;
   onTogglePaid?: () => void;
+  /** What the tick means, when it is not "Paid" (income: "Received"). */
+  toggleLabel?: string;
 }
 
 export const TransactionRow: React.FC<TransactionRowProps> = ({
@@ -37,6 +39,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   isLast,
   paid,
   onTogglePaid,
+  toggleLabel,
 }) => {
   const { t, i18n } = useTranslation();
   const swipeable = useRef<SwipeableMethods>(null);
@@ -154,7 +157,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           hitSlop={8}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: !!paid }}
-          accessibilityLabel={t("home.paid")}
+          accessibilityLabel={toggleLabel || t("home.paid")}
           style={styles.check}
         >
           <Ionicons

@@ -14,7 +14,12 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { auth } from "./firebase";
-import { confirmLeaveGuest, GUEST_KEPT } from "./guest";
+import {
+  agreeToLeaveGuest,
+  GUEST_KEPT,
+  guestToLeave,
+  removeLeftGuest,
+} from "./guest";
 import { saveUserProfile } from "./userData";
 
 interface GoogleConfig {
@@ -73,6 +78,8 @@ export const googleCredential = async (): Promise<AuthCredential> => {
  * user they already are, so their budget stays where it is.
  */
 export const signInWithGoogle = async (): Promise<void> => {
+  // Before the sheet: afterwards the phone may be slow to answer.
+  const left = await guestToLeave();
   const credential = await googleCredential();
 
   const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
@@ -84,16 +91,32 @@ export const signInWithGoogle = async (): Promise<void> => {
     } catch (error: any) {
       if (error?.code !== "auth/credential-already-in-use") throw error;
       // This Google account already has a budget. Open it only if the
-      // person agrees to leave the guest one behind.
-      const existing = GoogleAuthProvider.credentialFromError(error);
-      if (!existing || !(await confirmLeaveGuest())) {
+      // person agrees to leave the guest one behind (not asked when the
+      // guest has entered nothing).
+      if (!left || !(await agreeToLeaveGuest(left, true))) {
         throw { code: GUEST_KEPT, message: "" };
       }
-      user = (await signInWithCredential(auth, existing)).user;
+      // Firebase hands back a credential for that account; failing that,
+      // Google's own is used again. The sign-in must never just stop here
+      // without a word.
+      const existing = GoogleAuthProvider.credentialFromError(error);
+      try {
+        if (!existing) throw { code: "auth/no-credential-in-error" };
+        user = (await signInWithCredential(auth, existing)).user;
+      } catch (reuseError: any) {
+        console.warn(
+          "Guest switching to a Google account: using Google's credential",
+          reuseError?.code
+        );
+        user = (await signInWithCredential(auth, credential)).user;
+      }
     }
   } else {
     user = (await signInWithCredential(auth, credential)).user;
   }
+
+  // The guest that was left, if one was: not waited for.
+  void removeLeftGuest(left);
 
   // A guest upgraded in place has no name yet; take Google's.
   const google = user.providerData.find(
@@ -116,4 +139,19 @@ export const signInWithGoogle = async (): Promise<void> => {
       console.error("Error saving Google user profile:", error)
     );
   }
+};
+
+/** Signing out of the app also lets go of the Google account on the phone. */
+export const signOutOfGoogle = async (): Promise<void> => {
+  if (!isGoogleAvailable()) return;
+  const { GoogleSignin } =
+    require("@react-native-google-signin/google-signin") as typeof import("@react-native-google-signin/google-signin");
+  if (!configured) {
+    GoogleSignin.configure({
+      iosClientId: config.iosClientId,
+      webClientId: config.webClientId,
+    });
+    configured = true;
+  }
+  await GoogleSignin.signOut();
 };

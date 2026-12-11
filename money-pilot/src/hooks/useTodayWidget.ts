@@ -72,7 +72,8 @@ export const useTodayWidget = (
           month.expenses,
           month.left,
           at,
-          month.usedBefore
+          month.usedBefore,
+          month.saving
         );
         const waiting = reading?.waiting;
         const payday = waiting

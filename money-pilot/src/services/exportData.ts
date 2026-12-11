@@ -3,7 +3,12 @@
 // category), the categories laid out month by month, and a ledger with one
 // row per entry. No React here, so the figures can be checked on their own.
 import { summarizeMonth, toCents } from "./monthSummary";
-import { isAutoPaid, isOccurrence, periodDays } from "./recurring";
+import {
+  isAutoPaid,
+  isExpectedIncome,
+  isOccurrence,
+  periodDays,
+} from "./recurring";
 import { columnName, excelDay } from "./xlsx";
 import type { Cell, Workbook } from "./xlsx";
 
@@ -119,7 +124,8 @@ export const entriesToExport = (
       month % 12
     );
     rows.push(
-      ...income.filter((tx) => tx.date < tomorrow),
+      // Income that has arrived; pay still expected is not a record yet.
+      ...income.filter((tx) => tx.date < tomorrow && !isExpectedIncome(tx, today)),
       ...expenses.filter(
         (tx) => tx.date < tomorrow && (!isOccurrence(tx) || isAutoPaid(tx, now))
       )

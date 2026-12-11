@@ -24,7 +24,7 @@ Launch the app. Tap Skip (or swipe through the intro). The Budget screen opens w
 
 2) Add income
 In "Money in", tap Add. Enter 3000, leave "Repeats" on, choose "Every 2 weeks", and Save.
-Each payday appears as its own row. Paydays later this month are labelled "Expected … not counted yet" and are not included in the total until their date.
+Each payday appears as its own row with a circle on the right. A payday is labelled "Expected … not counted yet" and is not included in the total until the circle is tapped to mark it as received (the same way a bill is ticked as paid). Tapping the circle again undoes it.
 
 3) Add a bill
 In "Bills", tap Add. Enter "Rent", 1200, and Save (it repeats monthly).
@@ -35,7 +35,7 @@ Optional: open the bill and turn on Autopay. It then counts as paid on its due d
 Tap the round + button at the bottom of the Budget screen. This opens Quick Add.
 Type: coffee 4.50 and gas 40
 Tap send, review the two entries, then tap "Add to budget". On that review step, "Paid with" sets Debit or Credit for the expenses. A single clear entry (for example "lunch 12") skips the review: it is saved at once and a message at the bottom says what is left to spend today, with Undo.
-You can also tap "Enter manually" to add an expense with a plain form, or use the camera icon to photograph a receipt (asks for camera permission).
+You can also tap "Enter manually" to switch the same sheet to a plain form, or use "Take photo" / "Choose photo" to read a receipt or a photo of something you bought (the camera asks for permission). Anything read from a photo is always shown for review next to the photo before it is saved. For a photo of an item with no price visible, the amount is marked "Estimated price" and can be corrected.
 
 5) See the result
 The coloured card at the top of Budget shows what is left to spend today and until the next payday (or for the month). The Expenses tab lists what was spent.
@@ -44,6 +44,7 @@ Tap any expense to edit it, add a note, or use "Add again" to enter the same thi
 
 6) Savings
 In "Savings" on the Budget screen, tap the savings row and set a monthly amount, for example 200. Today's number drops to allow for it.
+Money not spent today rolls into tomorrow's number; overspending is spread over the remaining days.
 
 7) Other months
 Use the arrows at the top to change month. Tap the month name to open the year view.
@@ -52,7 +53,7 @@ Use the arrows at the top to change month. Tap the month name to open the year v
 Tap the gear at the top right. Appearance (Auto / Light / Dark), Color (five colour themes; on iOS 26 and later there is also a Glass switch that turns the cards into Liquid Glass in any colour), language, currency, notifications and Manage account are here.
 
 9) Export
-Settings → Export to spreadsheet. The app makes an Excel file on the device (a summary sheet and a sheet with every entry) and opens the share sheet. Nothing is uploaded by the app.
+Settings → Export to spreadsheet, then choose a year or "All years". The app makes an Excel file on the device (a summary sheet and a sheet with every entry) and opens the share sheet. Nothing is uploaded by the app.
 
 10) Share with a partner (optional, needs two accounts; inviting needs Premium)
 Settings → Share with a partner. On the first account (with Premium) tap "Invite my partner" to get a code. On a second device signed in to a different account, enter the code on the same screen and tap Join. Both then see and edit the same budget. Either person can end the sharing from that screen. This is not offered without an account.
@@ -62,11 +63,11 @@ Long-press the home screen → + → Budget Geek, and add the small or medium wi
 
 
 Quick Add and AI
-Quick Add sends the typed note or receipt photo to our server, which uses an AI service to read it into entries. This is stated on the Quick Add screen. Nothing is saved until the user taps "Add to budget". It is the only AI feature in the app.
+Quick Add sends the typed note or photo to our server, which uses an AI service to read it into entries. This is stated on the Quick Add screen. Several entries, repeating entries, estimated prices and anything read from a photo are shown for review and saved only when the user taps "Add to budget". A single clear typed entry is saved at once, with Undo in the message that confirms it. Simple entries typed before (for example "coffee 4.50") are read on the device without the AI service. It is the only AI feature in the app.
 
 
 Premium
-Free use includes the full budget, bills, reminders, the widget, export, two colour themes and 10 Quick Adds per month.
+Free use includes the full budget, bills, reminders, the widget, export, two colour themes and 20 Quick Adds per month.
 Premium removes the Quick Add limit, unlocks three more colour themes and the Glass look, and lets you invite a partner to share your budget (the partner who joins does not need Premium).
 To see the paywall: Settings → the plan card near the top. It also appears in Quick Add once the free Quick Adds are used up.
 Purchases are handled by Apple in-app purchase. "Restore purchases" is on the paywall.
@@ -91,7 +92,7 @@ Settings → Manage account → Reset all data. Erases the budget but keeps the 
 Expected behaviour
 • Totals and the "left to spend" figures update immediately after each entry.
 • Data is still there after closing and reopening the app.
-• Bill reminders are sent only if notifications are allowed and turned on in Settings → Notifications.
+• Notifications are local only (no push server). They are sent only if allowed and turned on in Settings → Notifications: bill reminders, a morning check-in at a time the user picks (what can be spent today), and a payday message. "Hide amounts" keeps figures off the lock screen. Tapping a notification opens the Budget screen.
 
 
 Notes

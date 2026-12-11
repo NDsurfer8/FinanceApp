@@ -266,8 +266,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                       [
                         transaction.isAdjustment
                           ? undefined
-                          : transaction.recurringTransactionId
-                          ? t("home.paid")
                           : transaction.description
                           ? transaction.category
                           : undefined,

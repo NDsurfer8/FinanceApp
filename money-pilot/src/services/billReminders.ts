@@ -183,7 +183,7 @@ export class BillReminderService {
         );
       }
     } catch (error) {
-      console.error(`Error scheduling reminder for ${billName}:`, error);
+      console.error("Error scheduling a bill reminder:", error);
     }
   }
 

@@ -23,18 +23,96 @@
           }
         },
 
+        // Income and expenses, by month. The owner and a partner the owner
+        // shares the budget with may read and write them.
+        //
+        // The app stores the encrypted form of the amount, description,
+        // category and note in the "...Encrypted" fields; these rules can
+        // check that those are strings of a sensible size, not what they
+        // say. The checks on the plain fields apply to what is sent as such.
+        // Fields not listed must be single small values, so that older
+        // versions of the app keep working.
         "transactions": {
-          // Allow all writes to transactions for now to support both old and new structures
-          // This maintains security at the user level while allowing flexible transaction structure
-          // A partner the owner shares the budget with may use it too.
           ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
-          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())"
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          "$month": {
+            ".validate": "$month.matches(/^[0-9]{4}-[0-9]{2}$/)",
+            "$id": {
+              ".validate": "$id.length <= 64 && newData.hasChildren(['id', 'type', 'date', 'userId']) && newData.child('id').val() === $id",
+              "type": { ".validate": "newData.val() === 'income' || newData.val() === 'expense'" },
+              "date": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 32503680000000" },
+              "amount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000" },
+              "description": { ".validate": "newData.isString() && newData.val().length <= 500" },
+              "category": { ".validate": "newData.isString() && newData.val().length <= 100" },
+              "note": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+              "amountEncrypted": { ".validate": "newData.isString() && newData.val().length <= 400" },
+              "descriptionEncrypted": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+              "categoryEncrypted": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+              "noteEncrypted": { ".validate": "newData.isString() && newData.val().length <= 12000" },
+              // Whoever entered it: the owner, or a partner on the budget.
+              "userId": { ".validate": "newData.isString() && (newData.val() === auth.uid || newData.val() === $uid || root.child('users').child($uid).child('sharedWith').child(newData.val()).exists())" },
+              "recurringTransactionId": { ".validate": "newData.isString() && newData.val().length <= 64" },
+              "occurrenceKey": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+              "paymentType": { ".validate": "newData.val() === 'debit' || newData.val() === 'credit'" },
+              "createdAt": { ".validate": "newData.isNumber()" },
+              "updatedAt": { ".validate": "newData.isNumber()" },
+              "isManual": { ".validate": "newData.isBoolean()" },
+              "paidByCheck": { ".validate": "newData.isBoolean()" },
+              "isAdjustment": { ".validate": "newData.isBoolean()" },
+              "$other": { ".validate": "!newData.hasChildren() && (!newData.isString() || newData.val().length <= 500)" }
+            }
+          }
         },
 
         // The keys the budget is encrypted with: a partner may read them,
         // only the owner may change them.
         "keyring": {
           ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())"
+        },
+
+        // The budget's financial settings: the monthly saving by month, leftover
+        // into savings, and when income began to need confirming. Part of
+        // the budget: the owner and a partner on it may read and change it.
+        //
+        // Every write replaces the whole plan and must say which revision it
+        // was worked out from ("base"). It is accepted only when that is the
+        // revision stored at this moment and the new revision is higher, so
+        // of two phones writing at once the second is refused and has to
+        // read the plan again. The order of changes is therefore decided
+        // here, not by any phone's clock.
+        //
+        // Saving amounts are encrypted by the app; these rules can check
+        // their shape and size, not what they say.
+        "budgetPlan": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".validate": "newData.hasChildren(['rev', 'base']) && newData.child('rev').isNumber() && newData.child('base').isNumber() && newData.child('base').val() === (data.child('rev').exists() ? data.child('rev').val() : 0) && newData.child('rev').val() > newData.child('base').val() && newData.child('rev').val() <= newData.child('base').val() + 100",
+          "rev": { ".validate": "newData.isNumber()" },
+          "base": { ".validate": "newData.isNumber()" },
+          "schema": { ".validate": "newData.val() === 1" },
+          "saving": {
+            "$month": {
+              ".validate": "$month.matches(/^[0-9]{5,6}$/) && newData.hasChildren(['amount', 'seq'])",
+              "amount": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+              },
+              "seq": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().parent().child('rev').val()"
+              },
+              "by": {
+                ".validate": "newData.isString() && newData.val().length <= 128"
+              },
+              "$other": { ".validate": false }
+            }
+          },
+          "carry": {
+            ".validate": "newData.val() === 'off' || (newData.isNumber() && newData.val() > 0 && newData.val() < 1000000)"
+          },
+          // Set once, to the server's time, and never changed afterwards.
+          "incomeFrom": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+          },
+          "$other": { ".validate": false }
         },
 
         // Who the owner shares the budget with. A partner adds themselves
@@ -46,7 +124,20 @@
             ".write": "auth != null && auth.uid === $partner && (!newData.exists() || (newData.child('code').isString() && root.child('invites').child(newData.child('code').val()).child('owner').val() === $uid && !root.child('invites').child(newData.child('code').val()).child('usedBy').exists() && root.child('invites').child(newData.child('code').val()).child('createdAt').val() > now - 86400000))",
             "name": {
               ".validate": "newData.isString() && newData.val().length <= 60"
-            }
+            },
+            "code": {
+              ".validate": "newData.isString() && newData.val().length === 8"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            // Whether the owner's Premium covers this partner: only the
+            // owner may say so. (The server checks the subscription itself
+            // before any paid request; this only tells the partner's app.)
+            "ownerPremium": {
+              ".validate": "newData.isBoolean() && auth.uid === $uid"
+            },
+            "$other": { ".validate": false }
           }
         },
 

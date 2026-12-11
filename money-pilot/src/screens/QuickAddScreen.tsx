@@ -46,6 +46,8 @@ import {
   FREE_QUICK_ADDS_PER_MONTH,
   ParsedEntry,
   getQuickAddUsage,
+  isFreeLimitError,
+  markQuickAddsUsedUp,
   isoDateToTimestamp,
   parseEntry,
   warmParseEntry,
@@ -64,6 +66,7 @@ import {
 } from "../services/recurring";
 import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+import { entryLoggedForReview } from "../services/reviewPrompt";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -388,9 +391,17 @@ const QuickAddForm: React.FC<
       }
       setPhase("review");
     } catch (error) {
-      console.error("Quick add failed:", error);
       warningFeedback();
-      setProblem("failed");
+      if (isFreeLimitError(error)) {
+        // The server's count is the one that matters (it is the same on
+        // every phone): show the limit, as when the phone's own says so.
+        markQuickAddsUsedUp(user.uid).catch(() => {});
+        setFreeLeft(0);
+        setProblem("limit");
+      } else {
+        console.error("Quick add failed:", (error as any)?.code || "error");
+        setProblem("failed");
+      }
       setPhase("compose");
     }
   };
@@ -504,7 +515,8 @@ const QuickAddForm: React.FC<
           monthNow.expenses,
           left,
           now,
-          monthNow.usedBefore
+          monthNow.usedBefore,
+          setAside
         )
       : null;
     const values = {
@@ -692,6 +704,8 @@ const QuickAddForm: React.FC<
               });
             successFeedback();
             navigation.goBack();
+            // Having just logged something is the moment to ask for a rating.
+            void entryLoggedForReview();
             if (bill) {
               showToast({ message: t("home.marked_paid", { name: bill.name }) });
             } else {
@@ -740,6 +754,7 @@ const QuickAddForm: React.FC<
 
       successFeedback();
       navigation.goBack();
+      void entryLoggedForReview();
       if (added.length === 1 && entries.length === 1) {
         tellSaved(added[0], pay);
       } else if (settled.length > 0) {

@@ -22,7 +22,9 @@ import {
   summarizeMonth,
   toCents,
 } from "./monthSummary";
-import { isOccurrence } from "./recurring";
+import { isExpectedIncome } from "./recurring";
+import { goalIn } from "./savingsPlan";
+import type { GoalSource } from "./savingsPlan";
 
 const inMonthOf = (now: Date) => (tx: any) => {
   const date = new Date(tx.date);
@@ -42,7 +44,7 @@ export const correctionsThisMonth = (transactions: any[], now: Date) => {
 const figures = (
   transactions: any[],
   recurringTransactions: any[],
-  goal: number,
+  goal: GoalSource,
   now: Date
 ) => {
   const month = summarizeMonth(
@@ -52,7 +54,8 @@ const figures = (
     now.getMonth()
   );
   // The monthly saving is not spending money, as on the Budget screen.
-  const saving = goal > 0 && month.totalIncome > 0 ? goal : 0;
+  const amount = goalIn(goal, now);
+  const saving = amount > 0 && month.totalIncome > 0 ? amount : 0;
   const cash = cashInHand(month.income, month.expenses, now);
   const tomorrow = new Date(
     now.getFullYear(),
@@ -61,7 +64,7 @@ const figures = (
   ).getTime();
   const toCome = toCents(
     month.income
-      .filter((tx) => isOccurrence(tx) && tx.date >= tomorrow)
+      .filter((tx) => isExpectedIncome(tx, now))
       .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
   return {
@@ -83,7 +86,7 @@ const figures = (
 export const planCorrection = (options: {
   transactions: any[];
   recurringTransactions: any[];
-  goal: number;
+  goal: GoalSource;
   now: Date;
   balance?: number;
   /**

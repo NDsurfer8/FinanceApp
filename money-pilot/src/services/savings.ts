@@ -17,7 +17,9 @@ const MAX_MONTHS = 600;
  * A month's leftover is its income less its expenses. The monthly saving is
  * part of that leftover (it was kept back, not spent), so it is counted
  * once, here, and nowhere else. A bill left unpaid in a past month still
- * counts as an expense: money owed is not money saved.
+ * counts as an expense: money owed is not money saved. In the same way,
+ * repeating income that was waiting to be confirmed and never was is not
+ * counted: pay that did not arrive is not savings.
  */
 export const carryInto = (
   transactions: any[],
@@ -43,7 +45,10 @@ export const carryInto = (
     // so it adds nothing: savings are never made up from guesses.
     const tracked = [...income, ...expenses].some((tx) => !tx.isProjected);
     if (!tracked) continue;
-    total += totalIncome - totalExpenses;
+    const neverCame = income
+      .filter((tx) => tx.isProjected && tx.awaitsConfirming)
+      .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+    total += totalIncome - neverCame - totalExpenses;
   }
   return toCents(total);
 };

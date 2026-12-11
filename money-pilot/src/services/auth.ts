@@ -15,7 +15,13 @@ import {
   linkWithCredential,
 } from "firebase/auth";
 import { auth } from "./firebase";
-import { confirmLeaveGuest, GUEST_KEPT } from "./guest";
+import {
+  agreeToLeaveGuest,
+  GUEST_KEPT,
+  guestHasBudget,
+  guestToLeave,
+  removeLeftGuest,
+} from "./guest";
 import { saveUserProfile, UserProfile } from "./userData";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
@@ -57,7 +63,77 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
 };
 
 // Sign in with Apple
-export const signInWithApple = async (): Promise<UserData> => {
+/**
+ * Shows Apple's sheet and returns what it gave, with a credential for
+ * Firebase. Each call uses a new nonce: Apple's token can be used once.
+ */
+const requestApple = async () => {
+  // Generate a cryptographically secure random nonce and its SHA-256 hash
+  const randomBytes = Crypto.getRandomBytes(32);
+  const rawNonce = Array.from(randomBytes)
+    .map((b: number) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // Ensure nonce is properly formatted
+  if (!rawNonce || rawNonce.length !== 64) {
+    throw {
+      code: "auth/invalid-nonce",
+      message: "Failed to generate valid nonce for Apple Sign-In",
+    } as AuthErrorType;
+  }
+
+  const hashedNonce = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    rawNonce,
+    { encoding: Crypto.CryptoEncoding.HEX }
+  );
+
+  // Request Apple authentication
+  let credential;
+  try {
+    credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      // Pass the SHA-256 hashed nonce to Apple (required for Firebase)
+      nonce: hashedNonce,
+    });
+  } catch (appleError: any) {
+    console.error("Apple authentication error:", appleError);
+    throw {
+      code: "auth/apple-signin-failed",
+      message: `Apple Sign-In failed: ${appleError.message}`,
+    } as AuthErrorType;
+  }
+
+  // identityToken is required to authenticate with Firebase
+  if (!credential.identityToken) {
+    throw {
+      code: "auth/missing-identity-token",
+      message:
+        "Missing identity token from Apple. Ensure you're testing on a real device with a development build (not Expo Go) and that Sign in with Apple is enabled for the bundle identifier.",
+    } as AuthErrorType;
+  }
+
+  // Create Firebase OAuth provider
+  const provider = new OAuthProvider("apple.com");
+
+  // Create credential for Firebase
+  const firebaseCredential = provider.credential({
+    idToken: credential.identityToken,
+    // Provide the un-hashed nonce to Firebase for verification
+    rawNonce,
+  });
+
+  return { credential, firebaseCredential };
+};
+
+/**
+ * `existing` says the person means to open an account they already have
+ * (the Sign in screen), not to make one. It only matters for a guest.
+ */
+export const signInWithApple = async (existing = false): Promise<UserData> => {
   try {
     // Check if Apple Authentication is available first
     const isAvailable = await AppleAuthentication.isAvailableAsync();
@@ -68,69 +144,33 @@ export const signInWithApple = async (): Promise<UserData> => {
       } as AuthErrorType;
     }
 
-    // Generate a cryptographically secure random nonce and its SHA-256 hash
-    const randomBytes = Crypto.getRandomBytes(32);
-    const rawNonce = Array.from(randomBytes)
-      .map((b: number) => b.toString(16).padStart(2, "0"))
-      .join("");
-
-    // Ensure nonce is properly formatted
-    if (!rawNonce || rawNonce.length !== 64) {
-      throw {
-        code: "auth/invalid-nonce",
-        message: "Failed to generate valid nonce for Apple Sign-In",
-      } as AuthErrorType;
+    // A guest either becomes the account (the Apple ID is attached to the
+    // user they already are, and their budget stays), or leaves the guest
+    // for an account that already exists. Apple's token can be used once,
+    // so which one to try is settled before Apple's sheet where it can be:
+    //  - nothing entered as a guest: just sign in, there is nothing to keep;
+    //  - on the Sign in screen: ask about leaving the guest budget, then
+    //    sign in;
+    //  - otherwise attach, and only if the Apple ID turns out to have an
+    //    account already, ask and show Apple's sheet a second time.
+    const left = await guestToLeave();
+    let attach = !!left;
+    if (left && existing) {
+      if (!(await agreeToLeaveGuest(left))) {
+        throw { code: GUEST_KEPT, message: "" };
+      }
+      attach = false;
+    } else if (left && !(await guestHasBudget(left))) {
+      attach = false;
     }
 
-    const hashedNonce = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      rawNonce,
-      { encoding: Crypto.CryptoEncoding.HEX }
-    );
-
-    // Request Apple authentication
-    let credential;
-    try {
-      credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-        // Pass the SHA-256 hashed nonce to Apple (required for Firebase)
-        nonce: hashedNonce,
-      });
-    } catch (appleError: any) {
-      console.error("Apple authentication error:", appleError);
-      throw {
-        code: "auth/apple-signin-failed",
-        message: `Apple Sign-In failed: ${appleError.message}`,
-      } as AuthErrorType;
-    }
-
-    // identityToken is required to authenticate with Firebase
-    if (!credential.identityToken) {
-      throw {
-        code: "auth/missing-identity-token",
-        message:
-          "Missing identity token from Apple. Ensure you're testing on a real device with a development build (not Expo Go) and that Sign in with Apple is enabled for the bundle identifier.",
-      } as AuthErrorType;
-    }
-
-    // Create Firebase OAuth provider
-    const provider = new OAuthProvider("apple.com");
-
-    // Create credential for Firebase
-    const firebaseCredential = provider.credential({
-      idToken: credential.identityToken,
-      // Provide the un-hashed nonce to Firebase for verification
-      rawNonce,
-    });
+    let { credential, firebaseCredential } = await requestApple();
 
     // Sign in to Firebase
     let userCredential;
     try {
       const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
-      if (guest) {
+      if (guest && attach) {
         // A guest creating an account: the Apple ID is attached to the user
         // they already are, so their budget stays where it is.
         try {
@@ -142,11 +182,30 @@ export const signInWithApple = async (): Promise<UserData> => {
           }
           // This Apple ID already has an account. Open it only if the
           // person agrees to leave the guest budget behind.
-          const existing = OAuthProvider.credentialFromError(linkError);
-          if (!existing || !(await confirmLeaveGuest())) {
+          if (!left || !(await agreeToLeaveGuest(left, true))) {
             throw { code: GUEST_KEPT, message: "" };
           }
-          userCredential = await signInWithCredential(auth, existing);
+          // Firebase hands back a credential for that account. If it does
+          // not, or it is refused, Apple is asked once more: its token can
+          // be used only once, and the attempt above used it. The sign-in
+          // must never just stop here without a word.
+          const given = OAuthProvider.credentialFromError(linkError);
+          try {
+            if (!given) throw { code: "auth/no-credential-in-error" };
+            userCredential = await signInWithCredential(auth, given);
+          } catch (reuseError: any) {
+            console.warn(
+              "Guest switching to an Apple account: asking Apple again",
+              reuseError?.code
+            );
+            const again = await requestApple();
+            credential = again.credential;
+            firebaseCredential = again.firebaseCredential;
+            userCredential = await signInWithCredential(
+              auth,
+              firebaseCredential
+            );
+          }
         }
       } else {
         userCredential = await signInWithCredential(auth, firebaseCredential);
@@ -172,6 +231,8 @@ export const signInWithApple = async (): Promise<UserData> => {
     }
 
     const user = userCredential.user;
+    // The guest that was left, if one was: not waited for.
+    void removeLeftGuest(left);
 
     // Apple Sign-In should work the same for both login and signup
     // Always ensure user profile exists in database (create if missing, update if exists)
@@ -539,11 +600,16 @@ export const signIn = async (
       authError.code === "auth/invalid-credential" ||
       authError.code === "auth/invalid-login-credentials"
     ) {
-      // Try to clear any stale session
-      try {
-        await signOut(auth);
-      } catch (signOutError) {
-        console.log("Error clearing session:", signOutError);
+      // Try to clear any stale session. Never a guest's: a guest who
+      // mistypes the password of the account they are signing in to is
+      // still a guest, and signing them out would cut them off from the
+      // budget on this phone for good (a guest cannot sign back in).
+      if (!auth.currentUser?.isAnonymous) {
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.log("Error clearing session:", signOutError);
+        }
       }
     }
 
@@ -606,6 +672,15 @@ export const sendEmailVerificationLink = async (): Promise<void> => {
 // Sign out
 export const signOutUser = async (): Promise<void> => {
   try {
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      // While it is still known who this is and whose budget they are on.
+      try {
+        const { joinedBudget } = await import("./sharedBudget");
+        const { clearForSignOut } = await import("./localData");
+        await clearForSignOut(uid, joinedBudget()?.owner ?? null);
+      } catch {}
+    }
     await signOut(auth);
   } catch (error) {
     console.error("Firebase auth error:", error);
