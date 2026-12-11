@@ -40,6 +40,7 @@ import {
   entriesOfMonth,
   findBillMatch,
   isOccurrence,
+  stoppedBefore,
   withMonthValues,
   atNoon,
   withAutoPay,
@@ -90,7 +91,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // otherwise save the entry twice).
   const savingRef = useRef(false);
   const [loading, setLoading] = useState(false);
-  const { findTemplate, saveTemplate } = useRecurring();
+  const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
   const deleteTransaction = useDeleteTransaction();
 
   const [budgetCategories, setBudgetCategories] = useState<BudgetCategory[]>(
@@ -126,6 +127,17 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     !!template && !!transaction && continuesPast(template, transaction);
   // 7 or 14 when the series being edited comes every week or two.
   const seriesPeriod = template ? periodDays(template) : 0;
+  // How often the series comes now.
+  const seriesFrequency: "weekly" | "biweekly" | "monthly" =
+    seriesPeriod === 7 ? "weekly" : seriesPeriod === 14 ? "biweekly" : "monthly";
+  // How often can be changed on a bill or pay that is still to come (one
+  // already paid is an entry of its own). Yearly and quarterly items keep
+  // their rhythm.
+  const canChangeRhythm =
+    !template ||
+    (isOccurrence(transaction) &&
+      template.frequency !== "yearly" &&
+      template.frequency !== "quarterly");
 
   // A new entry starts on today's date. When another month is open it
   // starts on the same day of that month (the 31st becomes the last day of
@@ -166,7 +178,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         : new Date(transaction?.date || Date.now()).getTime()
       : new Date(getInitialDate()).getTime(),
     isRecurring: editMode ? seriesContinues : !!repeats,
-    frequency: "monthly" as "weekly" | "biweekly" | "monthly",
+    frequency: seriesFrequency,
     // A bill the bank pays by itself: it counts as paid once its day comes.
     autoPay: !!(editMode && template?.autoPay),
     // How an expense is paid. A label only: it does not change the sums.
@@ -329,7 +341,45 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       if (editMode && transaction) {
         const amount = parseFloat(removeCommas(formData.amount));
 
-        if (template) {
+        if (
+          template &&
+          canChangeRhythm &&
+          formData.isRecurring &&
+          formData.frequency !== seriesFrequency
+        ) {
+          // How often it comes was changed. What has already come round
+          // stays as it was: the old series ends before this one, and a
+          // new one starts here with the new rhythm.
+          const ended = stoppedBefore(template, transaction);
+          await (ended ? saveTemplate(ended) : removeTemplate(template));
+          const result =
+            await TransactionBusinessService.createNewRecurringTransaction(
+              TransactionActionsService.createRecurringTemplate(
+                {
+                  description: formData.description,
+                  amount: formData.amount,
+                  category: formData.category,
+                  type: formData.type,
+                  frequency: formData.frequency,
+                  date: formData.date,
+                  ...paymentField,
+                  ...autoPayField,
+                  endDate: undefined,
+                },
+                user.uid
+              )
+            );
+          await Promise.all([
+            refreshTransactions(),
+            refreshRecurringTransactions(),
+          ]);
+          if (!result.success) {
+            Alert.alert(t("common.error"), t("errors.server_error"));
+            return;
+          }
+          successFeedback();
+          navigation.goBack();
+        } else if (template) {
           // Part of a repeating series.
           const values = {
             name: formData.description,
@@ -970,7 +1020,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ]}
         >
           <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
-            {template
+            {template && !(canChangeRhythm && formData.isRecurring)
               ? seriesPeriod === 7
                 ? t("home.repeats_every_week")
                 : seriesPeriod === 14
@@ -992,9 +1042,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           />
         </View>
 
-        {/* How often, for something new. An existing series keeps its
-            rhythm: its past paydays are already on the calendar. */}
-        {!template && !isPayment && formData.isRecurring && (
+        {/* How often. Changing it on an existing bill starts the new
+            rhythm from this one on; what has passed stays as it was. */}
+        {canChangeRhythm && !isPayment && formData.isRecurring && (
           <View style={[styles.frequencyRow, styles.divider]}>
             <View style={styles.frequency}>
               {(["monthly", "biweekly", "weekly"] as const).map((frequency) => {
