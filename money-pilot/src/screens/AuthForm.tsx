@@ -245,13 +245,25 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   onPress={withGoogle}
                   disabled={busy}
                   accessibilityRole="button"
+                  // Google's own rules for this button: its logo in its own
+                  // colours, on its light or dark button, never recoloured.
                   style={({ pressed }) => [
                     styles.option,
+                    isDark ? styles.googleDark : styles.googleLight,
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <Ionicons name="logo-google" size={19} color={colors.text} />
-                  <Text style={styles.optionText}>
+                  <Image
+                    source={require("../../assets/google-g.png")}
+                    style={styles.googleLogo}
+                    contentFit="contain"
+                  />
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: isDark ? "#e3e3e3" : "#1f1f1f" },
+                    ]}
+                  >
                     {t("auth.continue_with_google")}
                   </Text>
                 </Pressable>
@@ -471,6 +483,18 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
     },
     optionText: { fontSize: 17, fontWeight: "600", color: colors.text },
+    // The fills, outlines and text colours Google gives for its button.
+    googleLight: {
+      backgroundColor: "#ffffff",
+      borderWidth: 1,
+      borderColor: "#747775",
+    },
+    googleDark: {
+      backgroundColor: "#131314",
+      borderWidth: 1,
+      borderColor: "#8e918f",
+    },
+    googleLogo: { width: 20, height: 20 },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 16,
