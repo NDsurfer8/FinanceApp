@@ -15,14 +15,14 @@ const ENTRY_SCHEMA = {
       items: {
         type: "object",
         properties: {
-          type: { type: "string", enum: ["expense", "income", "saving"] },
+          type: { type: "string", enum: ["expense", "income"] },
           amount: { type: "number" },
           description: { type: "string" },
           category: { type: "string" },
           date: { type: "string" },
           repeats: {
             type: "string",
-            enum: ["none", "weekly", "biweekly", "monthly", "quarterly", "yearly"],
+            enum: ["none", "weekly", "biweekly", "monthly"],
           },
           estimated: { type: "boolean" },
           calories: { type: ["number", "null"] },
@@ -50,12 +50,12 @@ const SYSTEM_PROMPT = `You turn what a person tells a budgeting app into entries
 The person either types a short note in any language (for example "coffee 4.50, gas 40, rent 1200 every month") or sends a photo: a receipt, or the thing they just bought (a drink, a meal, a product). The app shows your entries back to them to confirm before anything is saved, so your job is to capture what they meant accurately, not to guess at things they did not say.
 
 For each thing they spent or received, return one item:
-- type: "expense" for money going out, "income" for money coming in (salary, a refund, a gift received). Default to "expense" when it is not clear. Use "saving" only for an amount they plan to set aside every month ("I want to save 1000 a month"), with repeats "monthly".
+- type: "expense" for money going out, "income" for money coming in (salary, a refund, a gift received). Default to "expense" when it is not clear.
 - amount: a positive number in the person's currency, without a currency symbol. Read "4,50" as 4.5 when the context is a decimal comma.
 - description: a short, clean label in the language the person used, capitalized like a title of two or three words ("Coffee", "Rent", "Gas"). For a receipt, use the store name.
 - category: exactly one name copied from the matching list in the request (expense_categories for expenses, income_categories for income). Pick the closest fit; if nothing fits, use the last name in that list.
 - date: YYYY-MM-DD. Use the request's "today" unless the person gives a day ("yesterday", "on Friday", "March 3") or the receipt shows one. Resolve relative days against "today"; a weekday with no other hint means the most recent one.
-- repeats: set only when the person is describing a standing item, never when they are reporting money that moved. Use "weekly", "biweekly", "monthly", "quarterly" or "yearly" when they say it recurs ("every month", "weekly", "I get paid 3000 every two weeks", "180 every year"). Use "monthly" when they describe a bill, subscription, membership, plan, rent, mortgage or insurance they have and what it costs ("my AppleCare bill is 20", "internet is 80", "Netflix is 20"), unless they give another rhythm. Use "none" when they report a payment or purchase ("paid", "bought", "got paid") or only name something with an amount ("Netflix 15.99", "rent 1200", "electric bill 94.20"), even if it is a subscription, and for any one-off purchase. For a standing item with a day of the month ("on the first", "due the 15th"), date is that day in today's month.
+- repeats: "weekly", "biweekly" or "monthly" only when the person says it recurs ("every month", "weekly", "each payday every two weeks"). Otherwise "none". Rent, subscriptions and salary are not recurring unless they say so.
 
 - estimated: false when the amount was written in the note or printed on the receipt; true when you worked it out yourself as described below.
 

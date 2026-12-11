@@ -1,5 +1,5 @@
 {
- "about": "Phrases people might say to Quick Add and what the model should understand. Scored by eval/run.js against the real model. `expect` lists the items in any order; `date` is checked only where given. `gaps` are things the app does not support yet: they are run and printed, not scored.",
+ "about": "Phrases people might say to Quick Add and what the model should understand, scored by eval/run.js against the real model. The rule in force is the original one: an item repeats only when the person says it does. `expect` lists the items in any order; `date` is checked only where given. `gaps` are run and printed, not scored.",
  "today": "2026-12-10",
  "currency": "USD",
  "expense_categories": [
@@ -193,7 +193,7 @@
     {
      "type": "expense",
      "amount": 20,
-     "repeats": "monthly"
+     "repeats": "none"
     }
    ]
   },
@@ -205,7 +205,7 @@
     {
      "type": "expense",
      "amount": 15.99,
-     "repeats": "monthly"
+     "repeats": "none"
     }
    ]
   },
@@ -229,8 +229,7 @@
     {
      "type": "expense",
      "amount": 1200,
-     "repeats": "monthly",
-     "date": "2026-12-01"
+     "repeats": "none"
     }
    ]
   },
@@ -278,12 +277,12 @@
     {
      "type": "expense",
      "amount": 65,
-     "repeats": "monthly"
+     "repeats": "none"
     },
     {
      "type": "expense",
      "amount": 140,
-     "repeats": "monthly"
+     "repeats": "none"
     }
    ]
   },
@@ -295,7 +294,7 @@
     {
      "type": "expense",
      "amount": 90,
-     "repeats": "monthly"
+     "repeats": "none"
     }
    ]
   },
@@ -308,38 +307,6 @@
      "type": "income",
      "amount": 500,
      "repeats": "weekly"
-    }
-   ]
-  },
-  {
-   "id": "en-whole-budget",
-   "lang": "en",
-   "text": "I make $6,000 a month, my mortgage is $2,500, HOA is $600, internet is $80 and Netflix is $20",
-   "expect": [
-    {
-     "type": "income",
-     "amount": 6000,
-     "repeats": "monthly"
-    },
-    {
-     "type": "expense",
-     "amount": 2500,
-     "repeats": "monthly"
-    },
-    {
-     "type": "expense",
-     "amount": 600,
-     "repeats": "monthly"
-    },
-    {
-     "type": "expense",
-     "amount": 80,
-     "repeats": "monthly"
-    },
-    {
-     "type": "expense",
-     "amount": 20,
-     "repeats": "monthly"
     }
    ]
   },
@@ -404,7 +371,7 @@
     {
      "type": "expense",
      "amount": 13.49,
-     "repeats": "monthly"
+     "repeats": "none"
     }
    ]
   },
@@ -584,67 +551,7 @@
     {
      "type": "expense",
      "amount": 22,
-     "repeats": "monthly"
-    }
-   ]
-  },
-  {
-   "id": "en-save",
-   "lang": "en",
-   "text": "I want to save $1,000 a month",
-   "expect": [
-    {
-     "type": "saving",
-     "amount": 1000,
-     "repeats": "monthly"
-    }
-   ]
-  },
-  {
-   "id": "en-save-change",
-   "lang": "en",
-   "text": "change my savings to 500 a month",
-   "expect": [
-    {
-     "type": "saving",
-     "amount": 500,
-     "repeats": "monthly"
-    }
-   ]
-  },
-  {
-   "id": "en-yearly",
-   "lang": "en",
-   "text": "my car registration is 180 every year",
-   "expect": [
-    {
-     "type": "expense",
-     "amount": 180,
-     "repeats": "yearly"
-    }
-   ]
-  },
-  {
-   "id": "en-annual",
-   "lang": "en",
-   "text": "Amazon Prime is 139 a year",
-   "expect": [
-    {
-     "type": "expense",
-     "amount": 139,
-     "repeats": "yearly"
-    }
-   ]
-  },
-  {
-   "id": "en-quarterly",
-   "lang": "en",
-   "text": "my water bill is 120 every three months",
-   "expect": [
-    {
-     "type": "expense",
-     "amount": 120,
-     "repeats": "quarterly"
+     "repeats": "none"
     }
    ]
   },
@@ -661,52 +568,6 @@
    ]
   },
   {
-   "id": "en-budget-save",
-   "lang": "en",
-   "text": "I make 5000 a month, rent is 1500 and I want to save 800 a month",
-   "expect": [
-    {
-     "type": "income",
-     "amount": 5000,
-     "repeats": "monthly"
-    },
-    {
-     "type": "expense",
-     "amount": 1500,
-     "repeats": "monthly"
-    },
-    {
-     "type": "saving",
-     "amount": 800,
-     "repeats": "monthly"
-    }
-   ]
-  },
-  {
-   "id": "es-save",
-   "lang": "es",
-   "text": "quiero ahorrar 300 al mes",
-   "expect": [
-    {
-     "type": "saving",
-     "amount": 300,
-     "repeats": "monthly"
-    }
-   ]
-  },
-  {
-   "id": "de-yearly",
-   "lang": "de",
-   "text": "Meine Kfz-Versicherung kostet 600 im Jahr",
-   "expect": [
-    {
-     "type": "expense",
-     "amount": 600,
-     "repeats": "yearly"
-    }
-   ]
-  },
-  {
    "id": "en-cancel",
    "lang": "en",
    "text": "Cancel my Spotify subscription",
@@ -719,6 +580,60 @@
    "lang": "en",
    "text": "put 200 into savings today",
    "why": "Money moved into savings once is not the monthly saving. Shown to see what the model makes of it; the app has no entry for a transfer."
+  },
+  {
+   "id": "en-whole-budget",
+   "lang": "en",
+   "text": "I make $6,000 a month, my mortgage is $2,500, HOA is $600, internet is $80 and Netflix is $20",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "en-save",
+   "lang": "en",
+   "text": "I want to save $1,000 a month",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "en-save-change",
+   "lang": "en",
+   "text": "change my savings to 500 a month",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "en-yearly",
+   "lang": "en",
+   "text": "my car registration is 180 every year",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "en-annual",
+   "lang": "en",
+   "text": "Amazon Prime is 139 a year",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "en-quarterly",
+   "lang": "en",
+   "text": "my water bill is 120 every three months",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "en-budget-save",
+   "lang": "en",
+   "text": "I make 5000 a month, rent is 1500 and I want to save 800 a month",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "es-save",
+   "lang": "es",
+   "text": "quiero ahorrar 300 al mes",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+  },
+  {
+   "id": "de-yearly",
+   "lang": "de",
+   "text": "Meine Kfz-Versicherung kostet 600 im Jahr",
+   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
   }
  ]
 }
