@@ -112,7 +112,15 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           <View
             style={[
               styles.repeatBadge,
-              { backgroundColor: colors.primary, borderColor: colors.surfaceSolid },
+              {
+                // Green is for money coming in; on a bill the loop is a
+                // plain grey mark.
+                backgroundColor:
+                  transaction.type === "expense"
+                    ? colors.textTertiary
+                    : colors.primary,
+                borderColor: colors.surfaceSolid,
+              },
             ]}
             accessible
             accessibilityLabel={t("home.repeats_monthly")}
