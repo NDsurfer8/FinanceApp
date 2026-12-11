@@ -65,6 +65,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   // Paid bills are folded into one row, so the list shrinks as they are paid.
   const [showPaid, setShowPaid] = useState(false);
+  const [showReceived, setShowReceived] = useState(false);
 
   const resetSavings = () =>
     Alert.alert(
@@ -315,6 +316,23 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, income, todayKey]);
   const earnedIncome = income.filter((tx) => !tx.isAdjustment);
+  // Repeating income is ticked when it arrives, like a bill when it is
+  // paid; until then it is expected, not received.
+  const isTickable = (tx: any) =>
+    !!(tx.awaitsConfirming || (tx.paidByCheck && tx.recurringTransactionId));
+  // Income that has arrived folds away, as paid bills do: ticked pay, pay
+  // from before ticking began, and income added by hand. What is left in
+  // view is what is still to come or still to tick.
+  const isTicked = (tx: any) =>
+    !expectedIncome.includes(tx) &&
+    !(isTickable(tx) && isOccurrence(tx)) &&
+    new Date(tx.date).getTime() <= Date.now();
+  const openIncome = earnedIncome.filter((tx) => !isTicked(tx));
+  const tickedIncome = earnedIncome.filter(isTicked);
+  const tickedTotal = tickedIncome.reduce(
+    (total, tx) => total + (Number(tx.amount) || 0),
+    0
+  );
   // A correction is shown on its own: more (+) or less (−) than the
   // entries add up to.
   const signed = (value: number) =>
@@ -322,6 +340,43 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const receivedIncome = toCents(
     month.earned -
       expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+  );
+
+  const incomeRow = (transaction: any, index: number, isLast: boolean) => (
+            <TransactionRow
+              key={transaction.id || index}
+              transaction={transaction}
+              {...(isTickable(transaction)
+                ? {
+                    paid: !isOccurrence(transaction),
+                    onTogglePaid: () => togglePaid(transaction),
+                    toggleLabel: t("home.received"),
+                  }
+                : {})}
+              subtitle={
+                expectedIncome.includes(transaction)
+                  ? // "Not counted yet" only while today's amount really is
+                    // held to what is in hand.
+                    t(
+                      isLateIncome(transaction, new Date())
+                        ? "home.expected_late"
+                        : today?.waiting || transaction.awaitsConfirming
+                        ? "home.expected_on"
+                        : "home.expected_plain",
+                      {
+                      date: new Date(transaction.date).toLocaleDateString(
+                        i18n.language,
+                        { month: "short", day: "numeric" }
+                      ),
+                    })
+                  : transaction.description
+                  ? transaction.category
+                  : undefined
+              }
+              isLast={isLast}
+              onDelete={() => deleteTransaction(transaction)}
+              onPress={() => editTransaction(transaction)}
+            />
   );
 
   // When an unpaid bill is due, in the words that matter: today, tomorrow,
@@ -1119,48 +1174,58 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Text>
           </Pressable>
         ) : (
-          earnedIncome.map((transaction, index) => (
-            <TransactionRow
-              key={transaction.id || index}
-              transaction={transaction}
-              // Repeating income is ticked when it arrives, like a bill when
-              // it is paid; until then it is expected, not received.
-              {...(transaction.awaitsConfirming ||
-              (transaction.paidByCheck && transaction.recurringTransactionId)
-                ? {
-                    paid: !isOccurrence(transaction),
-                    onTogglePaid: () => togglePaid(transaction),
-                    toggleLabel: t("home.received"),
-                  }
-                : {})}
-              subtitle={
-                expectedIncome.includes(transaction)
-                  ? // "Not counted yet" only while today's amount really is
-                    // held to what is in hand.
-                    t(
-                      isLateIncome(transaction, new Date())
-                        ? "home.expected_late"
-                        : today?.waiting || transaction.awaitsConfirming
-                        ? "home.expected_on"
-                        : "home.expected_plain",
-                      {
-                      date: new Date(transaction.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
-                  : transaction.description
-                  ? transaction.category
-                  : undefined
-              }
-              isLast={
-                index === earnedIncome.length - 1 &&
-                expectedIncome.length === 0
-              }
-              onDelete={() => deleteTransaction(transaction)}
-              onPress={() => editTransaction(transaction)}
-            />
-          ))
+          <>
+            {openIncome.map((transaction, index) =>
+              incomeRow(
+                transaction,
+                index,
+                index === openIncome.length - 1 &&
+                  tickedIncome.length === 0 &&
+                  expectedIncome.length === 0
+              )
+            )}
+            {tickedIncome.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setShowReceived((open) => !open);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showReceived }}
+                style={({ pressed }) => [
+                  styles.paidFold,
+                  (showReceived || expectedIncome.length > 0) && styles.divider,
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={colors.success}
+                />
+                <Text style={styles.expectedLabel}>
+                  {t("home.received")} · {tickedIncome.length}
+                </Text>
+                <Text style={styles.expectedAmount}>
+                  +{formatCurrency(tickedTotal)}
+                </Text>
+                <Ionicons
+                  name={showReceived ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+            )}
+            {showReceived &&
+              tickedIncome.map((transaction, index) =>
+                incomeRow(
+                  transaction,
+                  index,
+                  index === tickedIncome.length - 1 &&
+                    expectedIncome.length === 0
+                )
+              )}
+          </>
         )}
         {/* The header counts only what has arrived; this is the rest. */}
         {expectedIncome.length > 0 && (
