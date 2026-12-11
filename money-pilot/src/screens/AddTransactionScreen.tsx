@@ -41,6 +41,7 @@ import {
   isOccurrence,
   withMonthValues,
   atNoon,
+  withAutoPay,
   findEarlyBillMatch,
   findEntryForBill,
 } from "../services/recurring";
@@ -370,7 +371,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             });
             await updateTransaction(updatedTransaction);
           }
-          await saveTemplate({ ...next, ...paymentField, ...autoPayField });
+          // Autopay switched here applies from today on: what was
+          // already counted, or missed, before today stays as it was.
+          await saveTemplate(
+            withAutoPay(
+              { ...next, ...paymentField },
+              !!formData.autoPay,
+              Date.now()
+            )
+          );
 
           successFeedback();
           navigation.goBack();

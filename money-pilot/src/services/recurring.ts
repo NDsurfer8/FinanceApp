@@ -194,6 +194,75 @@ export const occursInMonth = (
   return true;
 };
 
+// ---------------------------------------------------------------------
+// Autopay (a bill) and direct deposit (income): when it was on
+//
+// "On" is not a single yes or no. Switching it off because one payment
+// failed must not undo the months it had already been counted for, and
+// switching it on must not count pay that was missed long ago. So a
+// repeating item remembers the periods it was on:
+//
+//   autoPay         on now
+//   autoPayFrom     since when (absent: since the item began)
+//   autoPayPeriods  earlier periods it was on, [{ from, to }]
+//
+// An occurrence is automatic when its date falls in one of them.
+
+const startOfDay = (time: number) => {
+  const day = new Date(time);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+};
+
+const pastPeriods = (template: any): { from: number; to: number }[] =>
+  (Array.isArray(template?.autoPayPeriods) ? template.autoPayPeriods : []).filter(
+    (period: any) =>
+      Number.isFinite(period?.from) &&
+      Number.isFinite(period?.to) &&
+      period.to > period.from
+  );
+
+/** Whether an occurrence on this date happens by itself. */
+export const autoPayOn = (template: any, date: number): boolean => {
+  if (!template) return false;
+  if (template.autoPay && date >= (Number(template.autoPayFrom) || 0)) {
+    return true;
+  }
+  return pastPeriods(template).some(
+    (period) => date >= period.from && date < period.to
+  );
+};
+
+/**
+ * The item with autopay switched on or off from the day of `at` onward.
+ * What happened before that day is left exactly as it was. Switching off
+ * from a day in the past (a payment that turned out not to have gone
+ * through) makes that day and everything after it manual.
+ */
+export const withAutoPay = (template: any, on: boolean, at: number): any => {
+  const day = startOfDay(at);
+  if (on) {
+    if (template.autoPay) return template;
+    return { ...template, autoPay: true, autoPayFrom: day };
+  }
+  const periods = pastPeriods(template);
+  if (template.autoPay) {
+    periods.push({
+      from: Number(template.autoPayFrom) || 0,
+      to: Number.MAX_SAFE_INTEGER,
+    });
+  }
+  const kept = periods
+    .filter((period) => period.from < day)
+    .map((period) => ({ from: period.from, to: Math.min(period.to, day) }));
+  return {
+    ...template,
+    autoPay: false,
+    // null, not left out: the save merges, so only null removes them.
+    autoPayFrom: null,
+    autoPayPeriods: kept.length > 0 ? kept : null,
+  };
+};
+
 /**
  * The repeating items that belong to a month and have not been entered by
  * hand for it, shaped like ordinary entries.
@@ -219,11 +288,11 @@ export const occurrencesForMonth = (
       recurringTransactionId: template.id,
       isProjected: true,
       ...(template.paymentType ? { paymentType: template.paymentType } : {}),
-      ...(template.autoPay ? { autoPay: true } : {}),
+      ...(autoPayOn(template, date.getTime()) ? { autoPay: true } : {}),
       // Pay on direct deposit (the same switch as a bill's autopay) arrives
       // by itself, so it counts on its day without being ticked.
       ...(template.type === "income" &&
-      !template.autoPay &&
+      !autoPayOn(template, date.getTime()) &&
       confirmFrom !== null &&
       date.getTime() >= confirmFrom
         ? { awaitsConfirming: true }

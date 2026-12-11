@@ -271,3 +271,42 @@ test("pay on direct deposit counts on its day without being ticked", () => {
   assert.ok(isExpectedIncome(eighteenth, now));
   assert.equal(balanceByEntries(income, expenses, now), 1000);
 });
+
+test("switching direct deposit off does not undo pay it had already counted", async () => {
+  const { withAutoPay, autoPayOn } = await import("../src/services/recurring");
+  confirmFromNovember();
+  const pay = paycheck(1000, { autoPay: true });
+  // The 18th did not arrive: switched off from that occurrence on.
+  const off = withAutoPay(pay, false, noon(18));
+  assert.equal(off.autoPay, false);
+  assert.ok(autoPayOn(off, noon(4)), "the 4th stays automatic");
+  assert.ok(!autoPayOn(off, noon(18)), "the 18th is now ticked by hand");
+
+  const { income, expenses } = december([], [off]);
+  const now = clock(20);
+  const fourth = income.find((tx) => tx.date === noon(4));
+  const eighteenth = income.find((tx) => tx.date === noon(18));
+  assert.ok(!fourth.awaitsConfirming);
+  assert.ok(eighteenth.awaitsConfirming);
+  assert.equal(balanceByEntries(income, expenses, now), 1000);
+
+  // November, counted automatically at the time, is not reinterpreted.
+  const november = summarizeMonth([], [off], 2026, 10);
+  assert.ok(!november.income.some((tx) => tx.awaitsConfirming));
+});
+
+test("switching direct deposit on does not count pay missed before that day", async () => {
+  const { withAutoPay, autoPayOn } = await import("../src/services/recurring");
+  confirmFromNovember();
+  const on = withAutoPay(paycheck(), true, noon(10));
+  assert.ok(!autoPayOn(on, noon(4)), "the 4th still waits to be ticked");
+  assert.ok(autoPayOn(on, noon(18)));
+  // Off again later, then on: both earlier periods are remembered.
+  const offAgain = withAutoPay(on, false, noon(20));
+  assert.ok(autoPayOn(offAgain, noon(18)));
+  assert.ok(!autoPayOn(offAgain, noon(25)));
+  const onAgain = withAutoPay(offAgain, true, noon(28));
+  assert.ok(autoPayOn(onAgain, noon(18)));
+  assert.ok(!autoPayOn(onAgain, noon(25)));
+  assert.ok(autoPayOn(onAgain, noon(29)));
+});
