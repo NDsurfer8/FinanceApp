@@ -614,6 +614,7 @@
     "privacy_note": "Tu nota o foto se envía a nuestro servicio de IA para poder leerla.",
     "limit_message": "Has usado tus {{count}} añadidos rápidos gratis de este mes. Hazte Premium para tenerlos ilimitados o introdúcelo manualmente.",
     "upgrade": "Pasar a Premium",
+    "repeats_none": "Solo una vez",
     "repeats_weekly": "Semanal",
     "repeats_biweekly": "Cada 2 semanas",
     "repeats_monthly": "Mensual",

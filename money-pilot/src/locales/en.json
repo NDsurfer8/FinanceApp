@@ -614,6 +614,7 @@
     "privacy_note": "Your note or photo is sent to our AI service so it can be read.",
     "limit_message": "You’ve used your {{count}} free quick adds this month. Upgrade for unlimited, or enter it manually.",
     "upgrade": "Upgrade to Premium",
+    "repeats_none": "Just once",
     "repeats_weekly": "Weekly",
     "repeats_biweekly": "Every 2 weeks",
     "repeats_monthly": "Monthly",

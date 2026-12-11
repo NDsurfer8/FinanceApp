@@ -614,6 +614,7 @@
     "privacy_note": "入力した内容や写真は、読み取りのために AI サービスへ送信されます。",
     "limit_message": "今月の無料クイック追加 {{count}} 回を使い切りました。アップグレードで無制限に使えます。手動入力も可能です。",
     "upgrade": "プレミアムにアップグレード",
+    "repeats_none": "1回のみ",
     "repeats_weekly": "毎週",
     "repeats_biweekly": "2週間ごと",
     "repeats_monthly": "毎月",

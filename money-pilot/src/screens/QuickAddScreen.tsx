@@ -1032,9 +1032,9 @@ const QuickAddForm: React.FC<
                       accessibilityRole="button"
                       accessibilityState={{ selected: !!repeats }}
                       accessibilityLabel={
-                        repeats
-                          ? `${t("home.repeats")}: ${repeats}`
-                          : t("home.repeats")
+                        `${t("home.repeats")}: ${
+                          repeats || t("quick.repeats_none")
+                        }`
                       }
                       style={({ pressed }) => [
                         styles.repeatChip,
@@ -1053,7 +1053,7 @@ const QuickAddForm: React.FC<
                           !!repeats && { color: colors.primary },
                         ]}
                       >
-                        {repeats || t("home.repeats")}
+                        {repeats || t("quick.repeats_none")}
                       </Text>
                     </Pressable>
                     )}

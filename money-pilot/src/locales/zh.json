@@ -614,6 +614,7 @@
     "privacy_note": "您的文字或照片会发送到我们的 AI 服务进行识别。",
     "limit_message": "您本月的 {{count}} 次免费快速添加已用完。升级后可无限使用，或手动输入。",
     "upgrade": "升级到高级版",
+    "repeats_none": "仅一次",
     "repeats_weekly": "每周",
     "repeats_biweekly": "每两周",
     "repeats_monthly": "每月",

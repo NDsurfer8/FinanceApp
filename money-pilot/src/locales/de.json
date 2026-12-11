@@ -614,6 +614,7 @@
     "privacy_note": "Deine Notiz oder dein Foto wird an unseren KI-Dienst gesendet, damit es gelesen werden kann.",
     "limit_message": "Du hast deine {{count}} kostenlosen Schnelleinträge diesen Monat verbraucht. Hol dir Premium für unbegrenzte Einträge oder gib es manuell ein.",
     "upgrade": "Auf Premium upgraden",
+    "repeats_none": "Einmalig",
     "repeats_weekly": "Wöchentlich",
     "repeats_biweekly": "Alle 2 Wochen",
     "repeats_monthly": "Monatlich",
