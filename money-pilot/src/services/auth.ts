@@ -15,7 +15,13 @@ import {
   linkWithCredential,
 } from "firebase/auth";
 import { auth } from "./firebase";
-import { confirmLeaveGuest, GUEST_KEPT } from "./guest";
+import {
+  agreeToLeaveGuest,
+  GUEST_KEPT,
+  guestHasBudget,
+  guestToLeave,
+  removeLeftGuest,
+} from "./guest";
 import { saveUserProfile, UserProfile } from "./userData";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
@@ -123,7 +129,11 @@ const requestApple = async () => {
   return { credential, firebaseCredential };
 };
 
-export const signInWithApple = async (): Promise<UserData> => {
+/**
+ * `existing` says the person means to open an account they already have
+ * (the Sign in screen), not to make one. It only matters for a guest.
+ */
+export const signInWithApple = async (existing = false): Promise<UserData> => {
   try {
     // Check if Apple Authentication is available first
     const isAvailable = await AppleAuthentication.isAvailableAsync();
@@ -134,13 +144,33 @@ export const signInWithApple = async (): Promise<UserData> => {
       } as AuthErrorType;
     }
 
+    // A guest either becomes the account (the Apple ID is attached to the
+    // user they already are, and their budget stays), or leaves the guest
+    // for an account that already exists. Apple's token can be used once,
+    // so which one to try is settled before Apple's sheet where it can be:
+    //  - nothing entered as a guest: just sign in, there is nothing to keep;
+    //  - on the Sign in screen: ask about leaving the guest budget, then
+    //    sign in;
+    //  - otherwise attach, and only if the Apple ID turns out to have an
+    //    account already, ask and show Apple's sheet a second time.
+    const left = await guestToLeave();
+    let attach = !!left;
+    if (left && existing) {
+      if (!(await agreeToLeaveGuest(left))) {
+        throw { code: GUEST_KEPT, message: "" };
+      }
+      attach = false;
+    } else if (left && !(await guestHasBudget(left))) {
+      attach = false;
+    }
+
     let { credential, firebaseCredential } = await requestApple();
 
     // Sign in to Firebase
     let userCredential;
     try {
       const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
-      if (guest) {
+      if (guest && attach) {
         // A guest creating an account: the Apple ID is attached to the user
         // they already are, so their budget stays where it is.
         try {
@@ -152,17 +182,17 @@ export const signInWithApple = async (): Promise<UserData> => {
           }
           // This Apple ID already has an account. Open it only if the
           // person agrees to leave the guest budget behind.
-          if (!(await confirmLeaveGuest(true))) {
+          if (!left || !(await agreeToLeaveGuest(left, true))) {
             throw { code: GUEST_KEPT, message: "" };
           }
           // Firebase hands back a credential for that account. If it does
           // not, or it is refused, Apple is asked once more: its token can
           // be used only once, and the attempt above used it. The sign-in
           // must never just stop here without a word.
-          const existing = OAuthProvider.credentialFromError(linkError);
+          const given = OAuthProvider.credentialFromError(linkError);
           try {
-            if (!existing) throw { code: "auth/no-credential-in-error" };
-            userCredential = await signInWithCredential(auth, existing);
+            if (!given) throw { code: "auth/no-credential-in-error" };
+            userCredential = await signInWithCredential(auth, given);
           } catch (reuseError: any) {
             console.warn(
               "Guest switching to an Apple account: asking Apple again",
@@ -201,6 +231,8 @@ export const signInWithApple = async (): Promise<UserData> => {
     }
 
     const user = userCredential.user;
+    // The guest that was left, if one was: not waited for.
+    void removeLeftGuest(left);
 
     // Apple Sign-In should work the same for both login and signup
     // Always ensure user profile exists in database (create if missing, update if exists)

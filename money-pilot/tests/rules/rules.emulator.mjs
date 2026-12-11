@@ -392,3 +392,12 @@ test("one account cannot touch another", async () => {
     await refused(del(path, OWNER), `deleting ${path}`);
   }
 });
+
+test("a guest left behind can have everything of theirs removed, and only theirs", async () => {
+  // What the app does after a guest signs in to an account they already
+  // had: one delete of the guest's whole node, as the guest.
+  await allowed(put(`users/${GUEST}/transactions/2026-12/g1`, GUEST, entry("g1", GUEST)), "guest entry");
+  await refused(del(`users/${GUEST}`, STRANGER), "someone else removes the guest");
+  await allowed(del(`users/${GUEST}`, GUEST), "guest removes own budget");
+  await refused(del(`users/${OWNER}`, GUEST), "guest removes another budget");
+});

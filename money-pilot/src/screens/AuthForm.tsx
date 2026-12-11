@@ -16,7 +16,12 @@ import {
   validateEmail,
   validatePassword,
 } from "../services/auth";
-import { confirmLeaveGuest, GUEST_KEPT, isGuest } from "../services/guest";
+import {
+  agreeToLeaveGuest,
+  GUEST_KEPT,
+  guestToLeave,
+  removeLeftGuest,
+} from "../services/guest";
 import {
   GOOGLE_CANCELLED,
   isGoogleAvailable,
@@ -120,10 +125,13 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         }
       }
 
-      // Signing in to an existing account leaves a guest budget behind.
-      if (isGuest() && !(await confirmLeaveGuest())) return;
+      // Signing in to an existing account leaves a guest budget behind:
+      // asked about only if the guest has entered anything.
+      const left = await guestToLeave();
+      if (left && !(await agreeToLeaveGuest(left))) return;
       try {
         await signIn(address, password);
+        void removeLeftGuest(left);
         onDone();
       } catch (problem: any) {
         console.log("Email sign-in ended:", problem?.code || "unknown");
@@ -139,7 +147,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     setError("");
     setBusy(true);
     try {
-      await signInWithApple();
+      await signInWithApple(!creating);
       onDone();
     } catch (problem: any) {
       // Backing out of Apple's sheet, or choosing to stay a guest, is not

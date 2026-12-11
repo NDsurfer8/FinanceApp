@@ -14,7 +14,12 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { auth } from "./firebase";
-import { confirmLeaveGuest, GUEST_KEPT } from "./guest";
+import {
+  agreeToLeaveGuest,
+  GUEST_KEPT,
+  guestToLeave,
+  removeLeftGuest,
+} from "./guest";
 import { saveUserProfile } from "./userData";
 
 interface GoogleConfig {
@@ -73,6 +78,8 @@ export const googleCredential = async (): Promise<AuthCredential> => {
  * user they already are, so their budget stays where it is.
  */
 export const signInWithGoogle = async (): Promise<void> => {
+  // Before the sheet: afterwards the phone may be slow to answer.
+  const left = await guestToLeave();
   const credential = await googleCredential();
 
   const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null;
@@ -84,8 +91,9 @@ export const signInWithGoogle = async (): Promise<void> => {
     } catch (error: any) {
       if (error?.code !== "auth/credential-already-in-use") throw error;
       // This Google account already has a budget. Open it only if the
-      // person agrees to leave the guest one behind.
-      if (!(await confirmLeaveGuest(true))) {
+      // person agrees to leave the guest one behind (not asked when the
+      // guest has entered nothing).
+      if (!left || !(await agreeToLeaveGuest(left, true))) {
         throw { code: GUEST_KEPT, message: "" };
       }
       // Firebase hands back a credential for that account; failing that,
@@ -106,6 +114,9 @@ export const signInWithGoogle = async (): Promise<void> => {
   } else {
     user = (await signInWithCredential(auth, credential)).user;
   }
+
+  // The guest that was left, if one was: not waited for.
+  void removeLeftGuest(left);
 
   // A guest upgraded in place has no name yet; take Google's.
   const google = user.providerData.find(
