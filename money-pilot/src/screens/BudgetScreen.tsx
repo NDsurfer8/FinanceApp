@@ -332,7 +332,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     !expectedIncome.includes(tx) &&
     !(isTickable(tx) && isOccurrence(tx) && !isAutoPaid(tx)) &&
     new Date(tx.date).getTime() <= Date.now();
-  const openIncome = earnedIncome.filter((tx) => !isTicked(tx));
+  // Soonest first: the next payday is the one that matters.
+  const openIncome = earnedIncome
+    .filter((tx) => !isTicked(tx))
+    .sort((a, b) => a.date - b.date);
   const tickedIncome = earnedIncome.filter(isTicked);
   const tickedTotal = tickedIncome.reduce(
     (total, tx) => total + (Number(tx.amount) || 0),
@@ -694,7 +697,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   and, beside it, what the month has once the pay arrives. */}
               <AnimatedAmount
                 value={tight ? today.waiting!.short : Math.abs(today.left)}
-                format={formatCurrency}
+                // A shortfall is shown as one: with a minus, so the amber
+                // figure cannot be read as money to spend.
+                format={
+                  (tight ? today.waiting!.short > 0 : today.left < 0)
+                    ? (value: number) => `−${formatCurrency(value)}`
+                    : formatCurrency
+                }
                 style={[
                   styles.figureAmount,
                   {

@@ -139,7 +139,7 @@
     "logout_note": "इस डिवाइस से साइन आउट करें। आपका डेटा आपके खाते में रहेगा।",
     "reset_all_note": "दर्ज किया गया सब कुछ मिटाकर नए सिरे से शुरू करें। आपका खाता बना रहेगा।",
     "theme_color": "रंग",
-    "theme_glass": "ग्लास",
+    "theme_glass": "पारदर्शी पैनल",
     "premium_shared": "जब तक आप बजट साझा करते हैं, यह {{name}} के Premium में शामिल है।"
   },
   "errors": {
@@ -565,7 +565,7 @@
     "short_until": "{{date}} तक कमी",
     "after_date": "{{date}} के बाद",
     "expected_total": "अभी आना बाकी",
-    "expected_month_total": "अपेक्षित कुल",
+    "expected_month_total": "इस महीने अपेक्षित कुल",
     "none_left": "खर्च के लिए कुछ नहीं बचा",
     "show_month": "पूरा महीना दिखाएँ",
     "show_less": "कम दिखाएँ",

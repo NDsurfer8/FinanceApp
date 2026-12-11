@@ -139,7 +139,7 @@
     "logout_note": "Déconnectez-vous sur cet appareil. Vos données restent dans votre compte.",
     "reset_all_note": "Effacez tout ce que vous avez saisi et recommencez. Votre compte est conservé.",
     "theme_color": "Couleur",
-    "theme_glass": "Verre",
+    "theme_glass": "Panneaux translucides",
     "premium_shared": "Inclus avec le Premium de {{name}} tant que vous partagez un budget."
   },
   "errors": {
@@ -565,7 +565,7 @@
     "short_until": "Manque jusqu’au {{date}}",
     "after_date": "Après le {{date}}",
     "expected_total": "À venir",
-    "expected_month_total": "Total attendu",
+    "expected_month_total": "Attendu pour le mois",
     "none_left": "Plus rien à dépenser",
     "show_month": "Voir tout le mois",
     "show_less": "Voir moins",

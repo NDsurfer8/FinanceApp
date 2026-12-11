@@ -139,7 +139,7 @@
     "logout_note": "在此设备上退出登录。数据仍保留在你的账户中。",
     "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。",
     "theme_color": "颜色",
-    "theme_glass": "玻璃",
+    "theme_glass": "半透明面板",
     "premium_shared": "共享预算期间，包含在 {{name}} 的 Premium 中。"
   },
   "errors": {
@@ -565,7 +565,7 @@
     "short_until": "到 {{date}} 前短缺",
     "after_date": "{{date}} 之后",
     "expected_total": "待到账",
-    "expected_month_total": "预计总额",
+    "expected_month_total": "本月预计总额",
     "none_left": "没有可花的钱了",
     "show_month": "显示整个月",
     "show_less": "收起",

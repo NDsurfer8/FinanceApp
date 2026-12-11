@@ -139,7 +139,7 @@
     "logout_note": "この端末からログアウトします。データはアカウントに残ります。",
     "reset_all_note": "入力した内容をすべて消去してやり直します。アカウントは残ります。",
     "theme_color": "カラー",
-    "theme_glass": "ガラス",
+    "theme_glass": "半透明のパネル",
     "premium_shared": "予算を共有している間は、{{name}} さんの Premium に含まれます。"
   },
   "errors": {
@@ -565,7 +565,7 @@
     "short_until": "{{date}} まで不足",
     "after_date": "{{date}} 以降",
     "expected_total": "これから入る分",
-    "expected_month_total": "見込み合計",
+    "expected_month_total": "今月の見込み合計",
     "none_left": "使えるお金はありません",
     "show_month": "今月をすべて表示",
     "show_less": "たたむ",

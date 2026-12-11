@@ -139,7 +139,7 @@
     "logout_note": "تسجيل الخروج من هذا الجهاز. تبقى بياناتك في حسابك.",
     "reset_all_note": "احذف كل ما أدخلته وابدأ من جديد. يبقى حسابك.",
     "theme_color": "اللون",
-    "theme_glass": "زجاج",
+    "theme_glass": "ألواح شبه شفافة",
     "premium_shared": "مشمول ضمن Premium الخاص بـ {{name}} ما دمتما تتشاركان الميزانية."
   },
   "errors": {
@@ -565,7 +565,7 @@
     "short_until": "عجز حتى {{date}}",
     "after_date": "بعد {{date}}",
     "expected_total": "لم يصل بعد",
-    "expected_month_total": "الإجمالي المتوقع",
+    "expected_month_total": "المتوقع لهذا الشهر",
     "none_left": "لم يبقَ شيء للإنفاق",
     "show_month": "عرض الشهر كاملًا",
     "show_less": "عرض أقل",

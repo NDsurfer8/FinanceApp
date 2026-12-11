@@ -224,7 +224,7 @@
     "logout_note": "Sign out on this device. Your data stays in your account.",
     "reset_all_note": "Erase everything you've entered and start over. Your account stays.",
     "theme_color": "Color",
-    "theme_glass": "Glass",
+    "theme_glass": "See-through panels",
     "premium_shared": "Included with {{name}}'s Premium while you share a budget."
   },
   "categories": {
@@ -565,7 +565,7 @@
     "short_until": "Short until {{date}}",
     "after_date": "After {{date}}",
     "expected_total": "Still to come",
-    "expected_month_total": "Expected total",
+    "expected_month_total": "Expected for the month",
     "none_left": "Nothing left to spend",
     "show_month": "Show the whole month",
     "show_less": "Show less",
