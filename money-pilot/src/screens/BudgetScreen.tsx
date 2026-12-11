@@ -726,10 +726,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   and, beside it, what the month has once the pay arrives. */}
               <AnimatedAmount
                 value={tight ? today.waiting!.short : Math.abs(today.left)}
-                // A shortfall is shown as one: with a minus, so the amber
-                // figure cannot be read as money to spend.
+                // Short until payday is shown with a minus, so the amber
+                // figure cannot be read as money to spend. (Over for today
+                // already says so in its label: "Over today by".)
                 format={
-                  (tight ? today.waiting!.short > 0 : today.left < 0)
+                  tight && today.waiting!.short > 0
                     ? (value: number) => `−${formatCurrency(value)}`
                     : formatCurrency
                 }
@@ -999,6 +1000,103 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           sections appear once there is something to put in them. */}
       {!isNew && (
         <>
+      {/* Top to bottom the sections read as the sum behind the number
+          above: money in, less bills, less savings. Pay waiting to be
+          ticked is also the first thing to see, not the last. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {t("home.money_in")}
+          {totalIncome > 0 && (
+            <Text
+              style={[
+                styles.sectionTotal,
+                pendingIncome <= 0 &&
+                  (isThisMonth || isPastMonth) && { color: colors.success },
+              ]}
+            >
+              {"  "}
+              {/* As with bills: the figure describes the rows showing. */}
+              {pendingIncome > 0
+                ? t("home.to_come", { amount: formatCurrency(pendingIncome) })
+                : isThisMonth || isPastMonth
+                ? `✓ ${t("home.all_received_short")}`
+                : // A month ahead is all plan: just what it adds up to.
+                  formatCurrency(toCents(month.earned))}
+            </Text>
+          )}
+        </Text>
+        <Pressable
+          onPress={() => addTransaction("income")}
+          hitSlop={10}
+          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <Text style={styles.linkText}>{t("common.add")}</Text>
+        </Pressable>
+      </View>
+      <Card style={styles.card}>
+        {earnedIncome.length === 0 ? (
+          <Pressable
+            onPress={() => addTransaction("income")}
+            style={styles.empty}
+          >
+            <Text style={[styles.emptyText, { color: colors.primary }]}>
+              {t("home.add_income")}
+            </Text>
+          </Pressable>
+        ) : (
+          <>
+            {openIncome.map((transaction, index) =>
+              incomeRow(
+                transaction,
+                index,
+                index === openIncome.length - 1 && tickedIncome.length === 0
+              )
+            )}
+            {tickedIncome.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setShowReceived((open) => !open);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showReceived }}
+                style={({ pressed }) => [
+                  styles.paidFold,
+                  showReceived && styles.divider,
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={colors.success}
+                />
+                <Text style={styles.expectedLabel}>
+                  {t("home.received")} · {tickedIncome.length}
+                </Text>
+                <Text style={styles.expectedAmount}>
+                  +{formatCurrency(tickedTotal)}
+                </Text>
+                <Ionicons
+                  name={showReceived ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+            )}
+            {showReceived &&
+              tickedIncome.map((transaction, index) =>
+                incomeRow(
+                  transaction,
+                  index,
+                  index === tickedIncome.length - 1
+                )
+              )}
+          </>
+        )}
+      </Card>
+
       {/* Bills: repeating expenses */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
@@ -1180,101 +1278,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {formatCurrency(Math.abs(savings))}
             </Text>
           </Pressable>
-        )}
-      </Card>
-
-      {/* Money in: set once and seldom touched, so it comes last. */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {t("home.money_in")}
-          {totalIncome > 0 && (
-            <Text
-              style={[
-                styles.sectionTotal,
-                pendingIncome <= 0 &&
-                  (isThisMonth || isPastMonth) && { color: colors.success },
-              ]}
-            >
-              {"  "}
-              {/* As with bills: the figure describes the rows showing. */}
-              {pendingIncome > 0
-                ? t("home.to_come", { amount: formatCurrency(pendingIncome) })
-                : isThisMonth || isPastMonth
-                ? `✓ ${t("home.all_received_short")}`
-                : // A month ahead is all plan: just what it adds up to.
-                  formatCurrency(toCents(month.earned))}
-            </Text>
-          )}
-        </Text>
-        <Pressable
-          onPress={() => addTransaction("income")}
-          hitSlop={10}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
-        >
-          <Ionicons name="add" size={18} color={colors.primary} />
-          <Text style={styles.linkText}>{t("common.add")}</Text>
-        </Pressable>
-      </View>
-      <Card style={styles.card}>
-        {earnedIncome.length === 0 ? (
-          <Pressable
-            onPress={() => addTransaction("income")}
-            style={styles.empty}
-          >
-            <Text style={[styles.emptyText, { color: colors.primary }]}>
-              {t("home.add_income")}
-            </Text>
-          </Pressable>
-        ) : (
-          <>
-            {openIncome.map((transaction, index) =>
-              incomeRow(
-                transaction,
-                index,
-                index === openIncome.length - 1 && tickedIncome.length === 0
-              )
-            )}
-            {tickedIncome.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  setShowReceived((open) => !open);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: showReceived }}
-                style={({ pressed }) => [
-                  styles.paidFold,
-                  showReceived && styles.divider,
-                  pressed && { opacity: 0.6 },
-                ]}
-              >
-                <Ionicons
-                  name="checkmark-circle"
-                  size={20}
-                  color={colors.success}
-                />
-                <Text style={styles.expectedLabel}>
-                  {t("home.received")} · {tickedIncome.length}
-                </Text>
-                <Text style={styles.expectedAmount}>
-                  +{formatCurrency(tickedTotal)}
-                </Text>
-                <Ionicons
-                  name={showReceived ? "chevron-up" : "chevron-down"}
-                  size={16}
-                  color={colors.textTertiary}
-                />
-              </Pressable>
-            )}
-            {showReceived &&
-              tickedIncome.map((transaction, index) =>
-                incomeRow(
-                  transaction,
-                  index,
-                  index === tickedIncome.length - 1
-                )
-              )}
-          </>
         )}
       </Card>
 
