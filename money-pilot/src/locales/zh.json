@@ -319,8 +319,6 @@
     "subtitle": "管理您的账户安全和数据隐私",
     "account_security": "账户安全",
     "account_security_description": "只有你和与你共享预算的人才能打开它。它通过加密连接传输。",
-    "strong": "强",
-    "password": "密码",
     "enabled": "已启用",
     "active": "活跃",
     "session": "会话",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
     "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
     "check_photo": "请对照照片核对",
-    "repeats_quarterly": "每季度",
-    "repeats_yearly": "每年",
-    "currently": "目前 {{amount}}",
     "already_have": "预算中已有：{{name}}"
   },
   "guest": {

@@ -276,8 +276,6 @@
     "subtitle": "Manage your account security and data privacy",
     "account_security": "Account Security",
     "account_security_description": "Only you, and anyone you share your budget with, can open it. It travels over encrypted connections.",
-    "strong": "Strong",
-    "password": "Password",
     "enabled": "Enabled",
     "active": "Active",
     "session": "Session",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · over today by {{over}}",
     "kept_on_phone": "Saved on this phone. It will sync when you're back online.",
     "check_photo": "Check this against your photo",
-    "repeats_quarterly": "Quarterly",
-    "repeats_yearly": "Yearly",
-    "currently": "Now {{amount}}",
     "already_have": "Already in your budget: {{name}}"
   },
   "guest": {

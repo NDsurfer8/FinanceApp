@@ -585,55 +585,55 @@
    "id": "en-whole-budget",
    "lang": "en",
    "text": "I make $6,000 a month, my mortgage is $2,500, HOA is $600, internet is $80 and Netflix is $20",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "en-save",
    "lang": "en",
    "text": "I want to save $1,000 a month",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "en-save-change",
    "lang": "en",
    "text": "change my savings to 500 a month",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "en-yearly",
    "lang": "en",
    "text": "my car registration is 180 every year",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "en-annual",
    "lang": "en",
    "text": "Amazon Prime is 139 a year",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "en-quarterly",
    "lang": "en",
    "text": "my water bill is 120 every three months",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "en-budget-save",
    "lang": "en",
    "text": "I make 5000 a month, rent is 1500 and I want to save 800 a month",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "es-save",
    "lang": "es",
    "text": "quiero ahorrar 300 al mes",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   },
   {
    "id": "de-yearly",
    "lang": "de",
    "text": "Meine Kfz-Versicherung kostet 600 im Jahr",
-   "why": "Needs the wider instructions (bills described without a rhythm, a monthly saving, yearly items), which are switched off: the app has the code but the model is not asked for these."
+   "why": "Not supported: Quick Add makes something repeat only when the person says it does, and has no monthly saving or yearly items."
   }
  ]
 }

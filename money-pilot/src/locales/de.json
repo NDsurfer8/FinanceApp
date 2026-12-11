@@ -319,8 +319,6 @@
     "subtitle": "Verwalten Sie Ihre Kontosicherheit und Datenschutz",
     "account_security": "Kontosicherheit",
     "account_security_description": "Nur du und die Personen, mit denen du dein Budget teilst, können es öffnen. Es wird über verschlüsselte Verbindungen übertragen.",
-    "strong": "Stark",
-    "password": "Passwort",
     "enabled": "Aktiviert",
     "active": "Aktiv",
     "session": "Sitzung",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · heute {{over}} drüber",
     "kept_on_phone": "Auf diesem Telefon gespeichert. Wird synchronisiert, sobald du wieder online bist.",
     "check_photo": "Mit deinem Foto vergleichen",
-    "repeats_quarterly": "Vierteljährlich",
-    "repeats_yearly": "Jährlich",
-    "currently": "Bisher {{amount}}",
     "already_have": "Schon in deinem Budget: {{name}}"
   },
   "guest": {

@@ -319,8 +319,6 @@
     "subtitle": "Gestiona la seguridad de tu cuenta y privacidad de datos",
     "account_security": "Seguridad de Cuenta",
     "account_security_description": "Solo tú, y quien comparta tu presupuesto contigo, puede abrirlo. Viaja por conexiones cifradas.",
-    "strong": "Fuerte",
-    "password": "Contraseña",
     "enabled": "Habilitado",
     "active": "Activo",
     "session": "Sesión",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · hoy te pasaste por {{over}}",
     "kept_on_phone": "Guardado en este teléfono. Se sincronizará cuando vuelvas a tener conexión.",
     "check_photo": "Compruébalo con tu foto",
-    "repeats_quarterly": "Trimestral",
-    "repeats_yearly": "Anual",
-    "currently": "Ahora {{amount}}",
     "already_have": "Ya está en tu presupuesto: {{name}}"
   },
   "guest": {

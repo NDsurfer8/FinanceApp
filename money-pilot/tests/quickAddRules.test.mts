@@ -8,12 +8,7 @@ import {
   itemKey,
   sortUnderstood,
 } from "../src/services/quickAddRules.ts";
-import {
-  nextAmountOf,
-  occurrencesForMonth,
-  withAmountFromNext,
-  withDueDay,
-} from "../src/services/recurring.ts";
+import { occurrencesForMonth, withDueDay } from "../src/services/recurring.ts";
 
 const bill = (name: string, extra: any = {}) => ({
   id: name,
@@ -95,79 +90,7 @@ test("a whole budget in one go: every new standing item is kept", () => {
   assert.deepEqual(alreadyThere.map((item) => item.description), ["Netflix"]);
 });
 
-test("the same bill at a new amount is a change of that bill, not a second one", () => {
-  const { keep, alreadyThere } = sortUnderstood(
-    [{ ...said("Netflix"), amount: 22 }],
-    [bill("Netflix", { amount: 15.99 })]
-  );
-  assert.equal(alreadyThere.length, 0);
-  assert.equal(keep.length, 1);
-  assert.equal(keep[0].templateId, "Netflix");
-  assert.equal(keep[0].was, 15.99);
-});
-
-test("the same bill at the same amount is left out", () => {
-  const { keep, alreadyThere } = sortUnderstood(
-    [{ ...said("Netflix"), amount: 15.99 }],
-    [bill("Netflix", { amount: 15.99 })]
-  );
-  assert.equal(keep.length, 0);
-  assert.equal(alreadyThere.length, 1);
-});
-
-test("two bills with the name: neither is changed", () => {
-  const { keep, alreadyThere } = sortUnderstood(
-    [{ ...said("Insurance"), amount: 150 }],
-    [
-      { ...bill("Insurance", { amount: 100 }), id: "car" },
-      { ...bill("Insurance", { amount: 60 }), id: "home" },
-    ]
-  );
-  assert.equal(keep.length, 0);
-  assert.equal(alreadyThere.length, 1);
-});
-
-test("the amount compared is what the bill will next be, when that is given", () => {
-  const { keep } = sortUnderstood(
-    [{ ...said("Netflix"), amount: 22 }],
-    [bill("Netflix", { amount: 15.99 })],
-    { amountOf: () => 22 }
-  );
-  assert.equal(keep.length, 0);
-});
-
-test("a payment is never a change of the bill's amount", () => {
-  const { keep } = sortUnderstood(
-    [{ ...said("Netflix", "none"), amount: 22 }],
-    [bill("Netflix", { amount: 15.99 })]
-  );
-  assert.equal(keep.length, 1);
-  assert.equal(keep[0].templateId, undefined);
-});
-
-test("a monthly saving: new, changed, and the same as now", () => {
-  const save = { ...said("Savings", "monthly", "saving"), amount: 1000 };
-  const fresh = sortUnderstood([save], []);
-  assert.equal(fresh.keep.length, 1);
-  assert.equal(fresh.keep[0].was, undefined);
-
-  const changed = sortUnderstood([save], [], { saving: 400 });
-  assert.equal(changed.keep[0].was, 400);
-
-  const unchanged = sortUnderstood([save], [], { saving: 1000 });
-  assert.equal(unchanged.keep.length, 0);
-  assert.equal(unchanged.alreadyThere.length, 1);
-});
-
-test("a bill named Savings is not the monthly saving", () => {
-  const { keep } = sortUnderstood(
-    [{ ...said("Savings", "monthly", "saving"), amount: 1000 }],
-    [bill("Savings", { amount: 50 })]
-  );
-  assert.equal(keep[0].templateId, undefined);
-});
-
-// --- a new amount from the next time a bill comes round (services/recurring)
+// --- repeating items by the month (services/recurring)
 
 const monthly = (day: number, amount: number) => ({
   id: "n",
@@ -181,46 +104,6 @@ const monthly = (day: number, amount: number) => ({
 });
 const amountIn = (template: any, year: number, monthIndex: number) =>
   occurrencesForMonth([template], [], year, monthIndex)[0]?.amount;
-
-test("a new amount: a bill still to come this month changes from this month", () => {
-  const now = new Date(2026, 11, 10, 9);
-  const template = monthly(20, 15.99);
-  assert.equal(nextAmountOf(template, now), 15.99);
-  const next = withAmountFromNext(template, 22, now);
-  assert.equal(amountIn(next, 2026, 10), 15.99);
-  assert.equal(amountIn(next, 2026, 11), 22);
-  assert.equal(amountIn(next, 2027, 3), 22);
-  assert.equal(nextAmountOf(next, now), 22);
-});
-
-test("a new amount: a bill whose day has passed changes from next month", () => {
-  const now = new Date(2026, 11, 10, 9);
-  const next = withAmountFromNext(monthly(4, 15.99), 22, now);
-  assert.equal(amountIn(next, 2026, 11), 15.99);
-  assert.equal(amountIn(next, 2027, 0), 22);
-});
-
-test("a new amount: pay every two weeks changes from the next payday", () => {
-  const now = new Date(2026, 11, 10, 9);
-  const template = {
-    ...monthly(1, 3000),
-    type: "income",
-    frequency: "biweekly",
-    everyDays: 14,
-    // Fridays: Dec 4 and Dec 18 2026.
-    startDate: new Date(2026, 10, 20, 12).getTime(),
-  };
-  const next = withAmountFromNext(template, 3200, now);
-  const december = occurrencesForMonth([next], [], 2026, 11);
-  assert.deepEqual(
-    december.map((row: any) => [row.occurrenceKey, row.amount]),
-    [
-      ["2026-12-04", 3000],
-      ["2026-12-18", 3200],
-    ]
-  );
-  assert.equal(occurrencesForMonth([next], [], 2027, 0)[0].amount, 3200);
-});
 
 test("a yearly bill comes round once a year", () => {
   const template = { ...monthly(15, 180), frequency: "yearly" };

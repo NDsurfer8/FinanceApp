@@ -319,8 +319,6 @@
     "subtitle": "アカウントのセキュリティとデータのプライバシーを管理",
     "account_security": "アカウントセキュリティ",
     "account_security_description": "予算を開けるのは、あなたと共有相手だけです。暗号化された接続で送信されます。",
-    "strong": "強力",
-    "password": "パスワード",
     "enabled": "有効",
     "active": "アクティブ",
     "session": "セッション",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
     "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。",
     "check_photo": "写真と照らして確認",
-    "repeats_quarterly": "四半期ごと",
-    "repeats_yearly": "毎年",
-    "currently": "現在 {{amount}}",
     "already_have": "すでに予算にあります：{{name}}"
   },
   "guest": {

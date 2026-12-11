@@ -934,7 +934,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               onChangeText={changeAmount}
               keyboardType="decimal-pad"
               autoFocus={!editMode}
-              selectTextOnFocus={!!editMode}
               accessibilityLabel={t("add_transaction.amount")}
               selectionColor={accent}
               style={[
@@ -1040,9 +1039,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 ? t("home.repeats_every_week")
                 : seriesPeriod === 14
                 ? t("home.repeats_every_2_weeks")
-                : template.frequency === "yearly" ||
-                  template.frequency === "quarterly"
-                ? `${t("home.repeats")}: ${t(`export.${template.frequency}`)}`
                 : t("home.repeats_monthly")
               : t("home.repeats")}
           </Text>

@@ -319,8 +319,6 @@
     "subtitle": "Gérez la sécurité de votre compte et la confidentialité des données",
     "account_security": "Sécurité du Compte",
     "account_security_description": "Seuls vous, et les personnes avec qui vous partagez votre budget, pouvez l’ouvrir. Il circule sur des connexions chiffrées.",
-    "strong": "Fort",
-    "password": "Mot de passe",
     "enabled": "Activé",
     "active": "Actif",
     "session": "Session",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui",
     "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion.",
     "check_photo": "Vérifiez avec votre photo",
-    "repeats_quarterly": "Trimestriel",
-    "repeats_yearly": "Annuel",
-    "currently": "Actuellement {{amount}}",
     "already_have": "Déjà dans votre budget : {{name}}"
   },
   "guest": {

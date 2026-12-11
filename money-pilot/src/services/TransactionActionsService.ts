@@ -20,7 +20,7 @@ export interface RecurringTransactionTemplate {
   amount: number;
   type: "income" | "expense";
   category: string;
-  frequency: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+  frequency: "weekly" | "biweekly" | "monthly";
   originalFrequency?: "weekly" | "biweekly" | "monthly";
   // 7 or 14 for an item that really comes every week or two (each one on
   // its own day, for its own amount). Absent for monthly items.
@@ -201,7 +201,7 @@ export class TransactionActionsService {
       amount: string;
       category: string;
       type: "income" | "expense";
-      frequency: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+      frequency: "weekly" | "biweekly" | "monthly";
       date: number;
       endDate?: number;
       paymentType?: "debit" | "credit";

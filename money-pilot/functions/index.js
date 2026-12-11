@@ -418,12 +418,8 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
     };
     if (!parsed || !Array.isArray(parsed.items)) return nothingFound();
 
-    // An app from before these existed gets what it knows: no monthly
-    // saving, and a yearly or quarterly item as the one-off it used to be.
-    const knowsMore = data.understands === 2;
     const items = parsed.items
       .filter((item) => Number.isFinite(item.amount) && item.amount > 0)
-      .filter((item) => knowsMore || item.type !== "saving")
       .slice(0, MAX_ITEMS)
       .map((item) => ({
         type: item.type,
@@ -434,12 +430,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
           item.type === "income" ? incomeCategories : expenseCategories
         ),
         date: isIsoDate(item.date) ? item.date : today,
-        repeats:
-          item.type === "saving"
-            ? "monthly"
-            : !knowsMore && (item.repeats === "quarterly" || item.repeats === "yearly")
-            ? "none"
-            : item.repeats,
+        repeats: item.repeats,
         estimated: item.estimated === true,
         calories:
           wantsCalories &&

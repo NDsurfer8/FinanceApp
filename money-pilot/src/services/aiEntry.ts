@@ -3,14 +3,13 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import { app, auth } from "./firebase";
 
 export interface ParsedEntry {
-  /** "saving" is the budget's monthly saving, not an entry. */
-  type: "income" | "expense" | "saving";
+  type: "income" | "expense";
   amount: number;
   description: string;
   category: string;
   /** YYYY-MM-DD */
   date: string;
-  repeats: "none" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+  repeats: "none" | "weekly" | "biweekly" | "monthly";
   /** True when the amount is the AI's guess, not something written down. */
   estimated?: boolean;
 }
@@ -99,8 +98,6 @@ export const parseEntry = (
   const sentAt = Date.now();
   const promise = callParseEntry()({
     ...request,
-    // This app knows a monthly saving and yearly and quarterly items.
-    understands: 2,
     requestId: entry.id,
     ...takeLastTotal(),
   }).then(

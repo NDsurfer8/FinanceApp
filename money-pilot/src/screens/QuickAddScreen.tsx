@@ -68,9 +68,6 @@ import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 import { entryLoggedForReview } from "../services/reviewPrompt";
 import { sortUnderstood } from "../services/quickAddRules";
-import type { Change } from "../services/quickAddRules";
-import { nextAmountOf, withAmountFromNext } from "../services/recurring";
-import { useRecurring } from "../hooks/useRecurring";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -95,7 +92,7 @@ const INCOME_CATEGORY_KEYS = [
 ];
 
 /** A parsed entry plus the amount as the person may be editing it. */
-type ReviewItem = ParsedEntry & Change & { amountText: string };
+type ReviewItem = ParsedEntry & { amountText: string };
 
 type Phase = "compose" | "reading" | "review";
 type Problem = "nothing_found" | "failed" | "limit" | "camera_denied" | null;
@@ -372,10 +369,7 @@ const QuickAddForm: React.FC<
       // A standing item the budget already has is left out: describing a
       // bill again must not add it twice, and is not a payment of it
       // either (see services/quickAddRules). The person is told which.
-      const { keep, alreadyThere } = sortUnderstood(found, recurringTransactions, {
-        saving: goal,
-        amountOf: (template) => nextAmountOf(template),
-      });
+      const { keep, alreadyThere } = sortUnderstood(found, recurringTransactions);
       if (alreadyThere.length > 0) {
         showToast({
           message: t("quick.already_have", {
@@ -405,8 +399,6 @@ const QuickAddForm: React.FC<
         !input.imageBase64 &&
         list.length === 1 &&
         only.repeats === "none" &&
-        only.type !== "saving" &&
-        !only.templateId &&
         !only.estimated &&
         only.amount > 0
       ) {
@@ -512,8 +504,7 @@ const QuickAddForm: React.FC<
   // This month as it stands before saving, for "left today" afterwards.
   const thisMonth = useMemo(() => new Date(), []);
   const monthNow = useMonthData(thisMonth);
-  const { goal, setGoal } = useSavingsGoal();
-  const { saveTemplate } = useRecurring();
+  const { goal } = useSavingsGoal();
 
   // After one entry is saved: what it was, what it did to today, and Undo.
   const tellSaved = (
@@ -612,19 +603,7 @@ const QuickAddForm: React.FC<
       for (let index = 0; index < entries.length; index++) {
         const item = entries[index];
         const date = isoDateToTimestamp(item.date);
-        if (item.type === "saving") {
-          // The budget's monthly saving, from this month on.
-          await setGoal(item.amount);
-        } else if (item.templateId) {
-          // A bill or pay the budget already has, at a new amount from the
-          // next time it comes round. What has passed keeps its amount.
-          const template = recurringTransactions.find(
-            (entry: any) => entry.id === item.templateId
-          );
-          if (template) {
-            await saveTemplate(withAmountFromNext(template, item.amount));
-          }
-        } else if (item.repeats !== "none") {
+        if (item.repeats !== "none") {
           hasRecurring = true;
           const template = TransactionActionsService.createRecurringTemplate(
             {
@@ -993,30 +972,19 @@ const QuickAddForm: React.FC<
                 >
                   <View style={{ flex: 1, marginRight: 10 }}>
                     <Text style={styles.itemTitle} numberOfLines={1}>
-                      {item.type === "saving"
-                        ? t("home.save_title")
-                        : item.description || item.category}
+                      {item.description || item.category}
                     </Text>
-                    {/* A change to something the budget has shows what it
-                        is now, so the new amount is seen against the old. */}
-                    {(item.was !== undefined || item.type !== "saving") && (
-                      <Text style={styles.itemMeta} numberOfLines={1}>
-                        {item.was !== undefined
-                          ? t("quick.currently", {
-                              amount: formatCurrency(item.was),
-                            })
-                          : [item.category, dateLabel(item.date)]
-                              .filter(Boolean)
-                              .join(" · ")}
-                      </Text>
-                    )}
+                    <Text style={styles.itemMeta} numberOfLines={1}>
+                      {[item.category, dateLabel(item.date)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
                     {item.estimated && (
                       <Text style={styles.estimate}>{t("quick.estimated")}</Text>
                     )}
                     {/* One tap makes it a bill (or repeating pay), and more
                         taps change how often, so "rent 1200" need not be
                         typed again with "every month". */}
-                    {item.type !== "saving" && !item.templateId && (
                     <Pressable
                       onPress={() => {
                         tapFeedback();
@@ -1054,7 +1022,6 @@ const QuickAddForm: React.FC<
                         {repeats || t("quick.repeats_none")}
                       </Text>
                     </Pressable>
-                    )}
                   </View>
                   <View style={styles.amountBox}>
                     <Text

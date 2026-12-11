@@ -319,8 +319,6 @@
     "subtitle": "अपने खाते की सुरक्षा और डेटा गोपनीयता प्रबंधित करें",
     "account_security": "खाता सुरक्षा",
     "account_security_description": "इसे केवल आप और वे लोग खोल सकते हैं जिनके साथ आप बजट साझा करते हैं। यह एन्क्रिप्टेड कनेक्शन से भेजा जाता है।",
-    "strong": "मजबूत",
-    "password": "पासवर्ड",
     "enabled": "सक्षम",
     "active": "सक्रिय",
     "session": "सत्र",
@@ -626,9 +624,6 @@
     "saved_over": "{{name}} {{amount}} · आज {{over}} ज़्यादा",
     "kept_on_phone": "इस फ़ोन पर सहेजा गया। ऑनलाइन होने पर सिंक हो जाएगा।",
     "check_photo": "अपनी फ़ोटो से मिलाकर जाँचें",
-    "repeats_quarterly": "हर तिमाही",
-    "repeats_yearly": "हर साल",
-    "currently": "अभी {{amount}}",
     "already_have": "पहले से आपके बजट में है: {{name}}"
   },
   "guest": {

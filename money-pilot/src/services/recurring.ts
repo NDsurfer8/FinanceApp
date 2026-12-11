@@ -549,62 +549,6 @@ export const editedFrom = (
   };
 };
 
-// The next time an item comes round, today included: its month, and for an
-// item that repeats by days, its day.
-const nextSlot = (template: any, now: Date) => {
-  let year = now.getFullYear();
-  let monthIndex = now.getMonth();
-  const forward = () => {
-    monthIndex += 1;
-    if (monthIndex > 11) {
-      monthIndex = 0;
-      year += 1;
-    }
-  };
-  if (periodDays(template)) {
-    const today = dayKeyOf(now.getTime());
-    let fromDay = daysInMonth(template, year, monthIndex).find(
-      (day) => day >= today
-    );
-    if (!fromDay) {
-      forward();
-      fromDay = daysInMonth(template, year, monthIndex)[0];
-    }
-    return { year, monthIndex, fromDay };
-  }
-  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  const day = Math.min(monthDayOf(template), lastDay);
-  if (day < now.getDate()) forward();
-  return { year, monthIndex, fromDay: undefined };
-};
-
-/** What the item costs (or brings in) the next time it comes round. */
-export const nextAmountOf = (template: any, now: Date = new Date()): number => {
-  const { year, monthIndex, fromDay } = nextSlot(template, now);
-  return valuesIn(template, fromDay || monthKeyOf(year, monthIndex)).amount;
-};
-
-/**
- * A new amount from the next time the item comes round ("Netflix is going
- * up to 22"). What has already come round keeps the amount it had.
- */
-export const withAmountFromNext = (
-  template: any,
-  amount: number,
-  now: Date = new Date()
-) => {
-  const { year, monthIndex, fromDay } = nextSlot(template, now);
-  const shown = valuesIn(template, fromDay || monthKeyOf(year, monthIndex));
-  return editedFrom(
-    template,
-    year,
-    monthIndex,
-    { ...shown, amount, type: template.type },
-    false,
-    fromDay
-  );
-};
-
 /**
  * For a change made on a saved payment of a series (a ticked bill, a
  * paycheck that arrived): carries the fields that were changed over to the

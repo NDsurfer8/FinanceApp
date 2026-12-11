@@ -13,10 +13,6 @@
 //   describing, already in the budget               nothing: it is not made
 //                                                   twice, and it is not
 //                                                   marked paid either
-//   describing, in the budget at another amount     a change of amount, to
-//                                                   be confirmed on review
-//   a monthly saving                                the budget's saving, to
-//                                                   be confirmed on review
 
 // Words that say what kind of thing it is, not which one: "Netflix
 // subscription" and "Netflix" are the same item.
@@ -68,62 +64,23 @@ export const existingItemsFor = (templates: any[], item: Named): any[] => {
   );
 };
 
-/** What the budget has now, for the things that may be changed. */
-export interface BudgetNow {
-  /** The monthly saving (0 when there is none). */
-  saving?: number;
-  /** What a repeating item will be the next time it comes round. */
-  amountOf?: (template: any) => number;
-}
-
-/** Set on an item that changes something the budget already has. */
-export interface Change {
-  /** The amount it has now. */
-  was?: number;
-  /** The repeating item whose amount changes. */
-  templateId?: string;
-}
-
-const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
-
 /**
  * Splits what was understood into what goes on to be reviewed and saved,
- * and what the budget already has just as described (left out: describing
- * a bill again neither adds it a second time nor pays it).
- *
- * A standing item the budget has under the same name at another amount
- * becomes a change of that item's amount; so does a monthly saving that
- * differs from the budget's. When two items share the name it cannot be
- * told which is meant, so nothing is changed.
+ * and the standing items the budget already has (left out: describing a
+ * bill again neither adds it a second time nor pays it).
  */
-export const sortUnderstood = <
-  T extends Named & { repeats: string; amount: number }
->(
+export const sortUnderstood = <T extends Named & { repeats: string }>(
   found: T[],
-  templates: any[],
-  now: BudgetNow = {}
-): { keep: (T & Change)[]; alreadyThere: T[] } => {
-  const amountOf = now.amountOf ?? ((template: any) => Number(template.amount));
-  const keep: (T & Change)[] = [];
+  templates: any[]
+): { keep: T[]; alreadyThere: T[] } => {
+  const keep: T[] = [];
   const alreadyThere: T[] = [];
   for (const item of found) {
-    if (item.type === "saving") {
-      const saving = now.saving || 0;
-      if (same(item.amount, saving)) alreadyThere.push(item);
-      else keep.push(saving > 0 ? { ...item, was: saving } : item);
-      continue;
-    }
-    const existing =
-      item.repeats !== "none" ? existingItemsFor(templates, item) : [];
-    if (existing.length === 0) {
-      keep.push(item);
-      continue;
-    }
-    const was = existing.length === 1 ? amountOf(existing[0]) : NaN;
-    if (Number.isFinite(was) && !same(item.amount, was)) {
-      keep.push({ ...item, was, templateId: existing[0].id });
-    } else {
+    const standing = item.repeats !== "none";
+    if (standing && existingItemsFor(templates, item).length > 0) {
       alreadyThere.push(item);
+    } else {
+      keep.push(item);
     }
   }
   return { keep, alreadyThere };
