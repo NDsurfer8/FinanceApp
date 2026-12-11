@@ -1,113 +1,118 @@
 TERMS OF SERVICE
 
-These terms and conditions apply to the Budget Geek app (hereby referred to as "Application") for mobile devices that was created by Budget Geek (hereby referred to as "Service Provider") as a Freemium service.
+Effective December 10, 2026
 
-Upon downloading or utilizing the Application, you are automatically agreeing to the following terms. It is strongly advised that you thoroughly read and understand these terms prior to using the Application. Unauthorized copying, modification of the Application, any part of the Application, or our trademarks is strictly prohibited. Any attempts to extract the source code of the Application, translate the Application into other languages, or create derivative versions are not permitted. All trademarks, copyrights, database rights, and other intellectual property rights related to the Application remain the property of the Service Provider.
 
-SERVICE MODIFICATIONS
+The short version
 
-The Service Provider is dedicated to ensuring that the Application is as beneficial and efficient as possible. As such, they reserve the right to modify the Application or charge for their services at any time and for any reason. The Service Provider assures you that any charges for the Application or its services will be clearly communicated to you.
+• Budget Geek is a budgeting tool, not financial advice. Decisions about your money are yours.
+• The daily number is only as accurate as what you enter, and Quick Add can make mistakes, so check your entries.
+• Premium is billed by Apple or Google, renews automatically, and can be canceled in your store account.
+• Your budget is yours. You can export it or delete it at any time.
 
-DATA PROCESSING AND SECURITY
+1. AGREEING TO THESE TERMS
 
-The Application stores and processes personal data that you have provided to the Service Provider in order to provide the Service. It is your responsibility to maintain the security of your phone and access to the Application. The Service Provider strongly advise against jailbreaking or rooting your phone, which involves removing software restrictions and limitations imposed by the official operating system of your device. Such actions could expose your phone to malware, viruses, malicious programs, compromise your phone's security features, and may result in the Application not functioning correctly or at all.
+These terms are an agreement between you and Budget Geek (“we”, “us” or “our”), the maker of the Budget Geek app (the “App”) and the budgetgeek.ai website. By downloading, opening or using the App, you agree to these terms and to our Privacy Policy. If you don't agree, please don't use the App.
 
-FINANCIAL SERVICES AND AI FEATURES
 
-The Application provides financial management tools, including AI-powered financial advice and analysis. By using these features, you acknowledge that:
+2. WHO CAN USE BUDGET GEEK
 
-• AI-generated financial advice is for informational purposes only
-• The Service Provider is not a financial advisor, broker, or tax advisor
-• You should consult with qualified professionals for financial decisions
-• AI analysis is based on the data you provide and may not be complete
-• Past performance does not guarantee future results
+You must be at least 13 years old, or the minimum age in your country if higher, to use the App. If you are under the age of majority where you live, you may use the App only with the permission of a parent or guardian.
 
-The Service Provider disclaims all liability for any financial decisions made based on AI-generated advice or analysis provided through the Application.
 
-SUBSCRIPTION AND PAYMENT TERMS
+3. YOUR ACCOUNT
 
-The Application offers both free and premium subscription tiers. Premium features require an active subscription through RevenueCat:
+You can start using the App without signing up. In that case your budget is tied to an anonymous account on your phone, and it cannot be recovered if you delete the App or lose your phone. Creating an account lets you restore your budget and use features such as shared budgets.
 
-• Subscriptions automatically renew unless cancelled
-• You may cancel at any time through your device settings
-• Refunds are subject to Apple/Google App Store policies
-• Price changes will be communicated in advance
+You are responsible for keeping your sign-in details and your phone secure, and for activity that happens under your account. Tell us promptly at support@budgetgeek.ai if you think someone else has accessed it.
 
-The Service Provider reserves the right to modify subscription terms, features, or pricing with appropriate notice to users.
 
-USER RESPONSIBILITIES
+4. NOT FINANCIAL ADVICE
 
-As a user of the Application, you agree to:
+Budget Geek helps you organize and understand your own money. It is not a bank, and we are not financial, investment, tax or legal advisers. The daily number, reminders and anything else the App shows are general information worked out from what you enter. They may be incomplete or wrong if your entries are, and they are not a recommendation to spend, save, borrow or invest. Please consult a qualified professional before making important financial decisions.
 
-• Provide accurate and complete financial information
-• Maintain the security of your account credentials
-• Not use the Application for illegal or fraudulent purposes
-• Not attempt to reverse engineer or hack the Application
-• Report any security vulnerabilities or bugs
-• Comply with all applicable laws and regulations
 
-THIRD PARTY SERVICES
+5. QUICK ADD AND AI
 
-Please note that the Application utilizes third-party services that have their own Terms and Conditions. Below are the links to the Terms and Conditions of the third-party service providers used by the Application:
+Quick Add uses an AI service to turn notes and photos into budget entries. AI output can be inaccurate, including amounts, categories and dates. When you photograph something you bought instead of a receipt, the price is an estimate of what it usually costs, not what you paid. You are responsible for reviewing entries before relying on them. Don't send content you don't have the right to share or that contains other people's sensitive information. Quick Add has daily and monthly limits, which may change.
 
-• Expo
-• RevenueCat
-• OpenAI (AI financial advice)
-• Apple Authentication (Sign in with Apple)
-• Expo Notifications (push notifications)
-• Firebase Realtime Database
-• Firebase Cloud Functions
 
-INTERNET CONNECTIVITY
+6. SHARED BUDGETS
 
-Please be aware that the Service Provider does not assume responsibility for certain aspects. Some functions of the Application require an active internet connection, which can be Wi-Fi or provided by your mobile network provider. The Service Provider cannot be held responsible if the Application does not function at full capacity due to lack of access to Wi-Fi or if you have exhausted your data allowance.
+If you invite someone to your budget, they can see and change all of it. Only invite people you trust, and remove them in the App if you no longer want to share. If you join someone else's budget, respect that it is theirs; they can remove you at any time.
 
-If you are using the application outside of a Wi-Fi area, please be aware that your mobile network provider's agreement terms still apply. Consequently, you may incur charges from your mobile provider for data usage during the connection to the application, or other third-party charges. By using the application, you accept responsibility for any such charges, including roaming data charges if you use the application outside of your home territory (i.e., region or country) without disabling data roaming.
 
-DEVICE RESPONSIBILITY
+7. PREMIUM AND PAYMENTS
 
-Similarly, the Service Provider cannot always assume responsibility for your usage of the application. For instance, it is your responsibility to ensure that your device remains charged. If your device runs out of battery and you are unable to access the Service, the Service Provider cannot be held responsible.
+• Some features require Premium, offered as a subscription or other purchase inside the App. Prices are shown in the App before you buy and may vary by country.
+• Payment is charged to your Apple ID or Google Play account. Subscriptions renew automatically at the end of each period unless you cancel at least 24 hours before it ends.
+• You can manage or cancel a subscription in your App Store or Google Play account settings. Deleting the App does not cancel it.
+• If a free trial is offered, any unused part of it ends when you buy a subscription.
+• Refunds are handled by Apple or Google under their policies.
+• We may change prices or what Premium includes. Changes to a subscription price take effect at your next renewal, with the notice Apple or Google requires.
 
-In terms of the Service Provider's responsibility for your use of the application, it is important to note that while they strive to ensure that it is updated and accurate at all times, they do rely on third parties to provide information to them so that they can make it available to you. The Service Provider accepts no liability for any loss, direct or indirect, that you experience as a result of relying entirely on this functionality of the application.
+8. ACCEPTABLE USE
 
-LIMITATION OF LIABILITY
+You agree not to:
 
-To the maximum extent permitted by law, the Service Provider shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of profits, data, use, goodwill, or other intangible losses resulting from:
+• use the App for anything illegal or fraudulent;
+• try to gain unauthorized access to the App, our systems or other people's data;
+• copy, modify, reverse engineer or resell the App, except where the law allows it;
+• interfere with the App, get around its limits, or send it automated or excessive requests;
+• upload malware or content that infringes someone else's rights.
+We may suspend or close accounts that break these rules.
 
-• Your use or inability to use the Application
-• Any financial decisions made based on Application data
-• Unauthorized access to or alteration of your data
-• Any other matter relating to the Application
 
-The Service Provider's total liability shall not exceed the amount you paid for the Application in the 12 months preceding the claim.
+9. YOUR DATA
 
-INTELLECTUAL PROPERTY
+You own the information you put into Budget Geek. You give us permission to store, process and display it only as needed to run the App for you, as described in our Privacy Policy. You can export your data and delete your account from inside the App at any time.
 
-The Application and its original content, features, and functionality are and will remain the exclusive property of the Service Provider and its licensors. The Application is protected by copyright, trademark, and other laws. The Service Provider's trademarks and trade dress may not be used in connection with any product or service without the Service Provider's prior written consent.
 
-DISCLAIMERS
+10. OUR APP AND BRAND
 
-The Application is provided "as is" and "as available" without any warranties of any kind, either express or implied. The Service Provider disclaims all warranties, including but not limited to:
+The App, its design, code and content, and the Budget Geek name and logo belong to Budget Geek and its licensors. We grant you a personal, non-exclusive, non-transferable, revocable license to use the App on devices you own or control, under these terms and the rules of the store you downloaded it from.
 
-• Warranties of merchantability and fitness for a particular purpose
-• Warranties that the Application will be uninterrupted or error-free
-• Warranties regarding the accuracy or reliability of financial data
-• Warranties that defects will be corrected
 
-GOVERNING LAW
+11. THIRD-PARTY SERVICES
 
-These Terms shall be governed by and construed in accordance with the laws of the jurisdiction in which the Service Provider operates, without regard to its conflict of law provisions. Any disputes arising from these Terms or your use of the Application shall be resolved through binding arbitration or in the courts of the Service Provider's jurisdiction.
+The App relies on services from other companies, such as Apple, Google, Firebase, OpenAI, RevenueCat and Expo. Their own terms may apply to your use of those services, and we are not responsible for them.
 
-APPLICATION UPDATES AND TERMINATION
 
-The Service Provider may wish to update the application at some point. The application is currently available as per the requirements for the operating system (and for any additional systems they decide to extend the availability of the application to) may change, and you will need to download the updates if you want to continue using the application. The Service Provider does not guarantee that it will always update the application so that it is relevant to you and/or compatible with the particular operating system version installed on your device. However, you agree to always accept updates to the application when offered to you. The Service Provider may also wish to cease providing the application and may terminate its use at any time without providing termination notice to you. Unless they inform you otherwise, upon any termination, (a) the rights and licenses granted to you in these terms will end; (b) you must cease using the application, and (if necessary) delete it from your device.
+12. CHANGES AND AVAILABILITY
 
-CHANGES TO THESE TERMS AND CONDITIONS
+We are always working on the App, so features may be added, changed or removed. We try to keep it running smoothly but can't promise it will always be available, error-free or compatible with every device. Some features need an internet connection, and your mobile carrier's data charges may apply.
 
-The Service Provider may periodically update their Terms and Conditions. Therefore, you are advised to review this page regularly for any changes. The Service Provider will notify you of any changes by posting the new Terms and Conditions on this page.
 
-CONTACT US
+13. DISCLAIMERS
 
-If you have any questions or suggestions about the Terms and Conditions, please do not hesitate to contact the Service Provider at support@budgetgeek.ai.
+To the fullest extent the law allows, the App is provided “as is” and “as available”, without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement. Nothing in these terms limits rights you have under consumer protection laws that cannot be waived.
 
-These terms and conditions are effective as of September 5, 2025
+
+14. LIMITATION OF LIABILITY
+
+To the fullest extent the law allows, Budget Geek will not be liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits, savings, data or goodwill, arising from your use of the App or from financial decisions you make using it. Our total liability for any claim relating to the App is limited to the amount you paid us for the App in the 12 months before the claim, or US$50 if you paid nothing. Some places don't allow these limits, so they may not apply to you.
+
+
+15. ENDING THESE TERMS
+
+You can stop using the App and delete your account at any time. We may suspend or end your access if you break these terms or if we stop offering the App, and we will give you reasonable notice where we can so you can export your data. Sections 4, 5, 9, 10, 13, 14 and 17 continue after these terms end.
+
+
+16. APPLE APP STORE TERMS
+
+If you downloaded the App from the Apple App Store, these terms are between you and Budget Geek, not Apple. Apple is not responsible for the App, its content, maintenance or support, or for any claims relating to it, including product liability, legal compliance or intellectual property claims. If the App fails to conform to any applicable warranty, you may notify Apple for a refund of the purchase price, if any, and Apple has no other warranty obligation. Apple and its subsidiaries are third-party beneficiaries of these terms and may enforce them against you. You confirm that you are not in a country subject to a U.S. Government embargo or on any U.S. Government list of prohibited or restricted parties.
+
+
+17. GOVERNING LAW AND DISPUTES
+
+These terms are governed by the laws of the United States and the state in which Budget Geek is based, without regard to conflict-of-law rules. Before filing a claim, please contact us so we can try to resolve the issue informally. If you live in the EU, UK or another country with mandatory consumer protections, you also keep the protection of the laws of your country and may bring claims in your local courts.
+
+
+18. CHANGES TO THESE TERMS
+
+We may update these terms from time to time. We will post the new version here with a new effective date and tell you in the App or by email if the changes are significant. If you keep using the App after the changes take effect, you accept the updated terms.
+
+
+19. CONTACT US
+
+Questions about these terms: support@budgetgeek.ai

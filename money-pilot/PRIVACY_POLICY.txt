@@ -1,110 +1,123 @@
 PRIVACY POLICY
 
-This privacy policy applies to the Budget Geek app (hereby referred to as "Application") for mobile devices that was created by Budget Geek (hereby referred to as "Service Provider") as a Freemium service. This service is intended for use "AS IS".
+Effective December 10, 2026
 
-INFORMATION COLLECTION AND USE
 
-The Application collects information when you download and use it. This information may include information such as:
+The short version
 
-• Your device's Internet Protocol address (e.g. IP address)
-• The pages of the Application that you visit, the time and date of your visit, the time spent on those pages
-• The time spent on the Application
-• The operating system you use on your mobile device
-• Financial data including transactions, assets, debts, and goals
-• Biometric authentication preferences (Face ID/Touch ID settings)
-• Push notification preferences and interaction data
+• Budget Geek needs the budget you enter (income, paydays, bills and spending) to work out your daily number. It is kept in your account, and only you and anyone you share your budget with can open it.
+• We never ask for your bank login, we don't track your location, we don't run ads and we never sell your information.
+• When you use Quick Add, only the note or photo you send, your category names, currency and the date go to our AI provider, OpenAI.
+• You can export your data, and delete your account and everything in it, from inside the app.
 
-The Application does not gather precise information about the location of your mobile device.
+WHO WE ARE
 
-The Service Provider may use the information you provided to contact you from time to time to provide you with important information, required notices and marketing promotions.
+Budget Geek (the “App”, “we”, “us” or “our”) is an independent app. This policy explains what information the App and this website collect, why, who we share it with, and the choices you have. If you have a question at any point, email support@budgetgeek.ai.
 
-For a better experience, while using the Application, the Service Provider may require you to provide us with certain personally identifiable information, including but not limited to support@budgetgeek.ai. The information that the Service Provider request will be retained by them and used as described in this privacy policy.
 
-AI SERVICES AND DATA PROCESSING
+WHAT WE COLLECT
 
-The Application uses artificial intelligence services to provide personalized financial advice and analysis. When you use the AI financial advisor feature, your financial data (including income, expenses, assets, debts, and goals) may be processed by AI services to generate personalized recommendations and financial plans.
 
-This financial data is encrypted and transmitted securely to our AI processing services. The AI analysis helps provide insights about your spending patterns, savings opportunities, debt management strategies, and financial goal planning.
+Information you give us
 
-Your financial data is processed solely for the purpose of providing you with personalized financial advice and is not used for any other commercial purposes without your explicit consent.
+• Account details. If you create an account: your email address and name, and a profile photo if you choose to add one. If you sign in with Apple or Google, we receive the account identifier and the details that service shares with us (usually your name and email, or an Apple private relay address).
+• Your budget. The income, paydays, bills, expenses, categories, notes, savings goal and settings you enter.
+• Quick Add input. The text you type or the photo you take or choose (of a receipt or of something you bought) when you use Quick Add (see “Quick Add and AI” below).
+• Messages to us. Anything you send when you contact support.
 
-BIOMETRIC AUTHENTICATION
+Information created as you use the App
 
-The Application may use Face ID or Touch ID for secure authentication to protect your financial information. When you enable biometric authentication, the Application stores your biometric preferences locally on your device.
+• Account identifier. If you start without signing up, the App creates an anonymous account for you so your budget can be saved. Creating a full account later attaches your email or Apple ID to that same account.
+• Subscription status. Whether you have Premium and when it renews. Payments are handled by Apple or Google; we never see your card details.
+• Notification token. If you allow notifications, a device token issued by Apple or Google so reminders reach your phone.
+• Usage counts. How many Quick Adds you have used each day and each month, so we can apply the free and daily limits.
+• Technical information. Our hosting and service providers process basic technical data such as your IP address, device type, operating system and app version when the App connects to them.
 
-Biometric data (fingerprint or facial recognition data) is processed by your device's secure enclave and is never transmitted to our servers or stored in our systems. The Application only stores your preference to use biometric authentication, not the actual biometric data itself.
+What we don't collect
 
-You can disable biometric authentication at any time through the Application's settings, and this will immediately stop the use of biometric data for authentication.
+• Your bank, card or other financial account logins or numbers.
+• Your precise location, contacts or browsing history.
+• Your Face ID or fingerprint. Biometric unlock is handled entirely by your phone; the App only stores whether you turned it on.
+The App does not include advertising or third-party analytics trackers.
 
-PUSH NOTIFICATIONS
 
-The Application sends push notifications for important financial reminders, including bill due dates, budget alerts, and financial goal updates. To provide these notifications, the Application may collect and process:
+HOW WE USE YOUR INFORMATION
 
-• Bill due dates and amounts
-• Budget spending thresholds
-• Financial goal progress updates
-• Notification interaction data (opens, dismissals)
+• To run the App: work out your daily number, save and sync your budget, and restore it when you sign in on a new phone.
+• To turn Quick Add notes and photos into budget entries.
+• To send the bill and budget reminders you choose to receive.
+• To manage your subscription and apply free-plan limits.
+• To keep the App secure, prevent abuse and fix problems.
+• To answer your messages and send important notices about your account or these policies.
+We don't use your budget to advertise to you, and we don't sell or rent your personal information to anyone.
 
-You can control notification preferences through your device settings or within the Application's notification settings. You may opt out of push notifications at any time.
 
-FINANCIAL DATA SECURITY
+QUICK ADD AND AI
 
-The Application processes sensitive financial information and employs industry-standard security measures to protect your data:
+When you use Quick Add, the note you type or the photo you choose is sent to our server and then to our AI provider, OpenAI, so it can be turned into a budget entry. We send only that note or photo, your category names, your currency and the date. We do not send your name, email address or the rest of your budget.
 
-• All data is encrypted in transit and at rest
-• Financial data is stored in secure, encrypted databases
-• Access to your financial data requires authentication
+We don't store the note or photo on our servers after the entry is made; we keep only the resulting entry in your budget and a count of how many Quick Adds you used. OpenAI processes the request under its API data policy, which says API data is not used to train its models and may be kept for a limited time to monitor for abuse. AI can make mistakes, so please check what Quick Add fills in. You can always add entries by hand instead.
 
-THIRD PARTY ACCESS
 
-Only aggregated, anonymized data is periodically transmitted to external services to aid the Service Provider in improving the Application and their service. The Service Provider may share your information with third parties in the ways that are described in this privacy statement.
+SHARED BUDGETS
 
-Please note that the Application utilizes third-party services that have their own Privacy Policy about handling data. Below are the links to the Privacy Policy of the third-party service providers used by the Application:
+If you invite a partner to your budget, or join someone else's, everyone on that budget can see and change all of its income, bills and spending, along with each member's name. Invitation codes work once and expire after 24 hours. You can stop sharing or leave a shared budget at any time in the App.
 
-• Expo
-• RevenueCat
-• OpenAI (for AI financial advice)
-• Apple Authentication (Sign in with Apple)
-• Expo Notifications (push notifications)
 
-The Service Provider may disclose User Provided and Automatically Collected Information:
+WHO WE SHARE INFORMATION WITH
 
-• as required by law, such as to comply with a subpoena, or similar legal process;
-• when they believe in good faith that disclosure is necessary to protect their rights, protect your safety or the safety of others, investigate fraud, or respond to a government request;
-• with their trusted services providers who work on their behalf, do not have an independent use of the information we disclose to them, and have agreed to adhere to the rules set forth in this privacy statement.
+We share information only with the service providers that help us run Budget Geek, and only what each needs to do its job:
 
-OPT-OUT RIGHTS
+• Google Firebase — sign-in, the database that stores your budget, profile photo storage, and the server functions behind Quick Add.
+• OpenAI — reading Quick Add notes and photos.
+• RevenueCat — managing Premium subscriptions and purchases.
+• Apple and Google — Sign in with Apple, Google Sign-In, in-app payments and delivering notifications.
+• Expo — sending push notifications and delivering app updates.
+We may also disclose information if the law requires it, to protect the rights, safety or property of our users or others, or as part of a merger, acquisition or sale of the App, in which case this policy would continue to apply to your information.
 
-You can stop all collection of information by the Application easily by uninstalling it. You may use the standard uninstall processes as may be available as part of your mobile device or via the mobile application marketplace or network.
 
-DATA RETENTION POLICY
+HOW WE PROTECT YOUR INFORMATION
 
-The Service Provider will retain User Provided data for as long as you use the Application and for a reasonable time thereafter. Financial data used for AI analysis is retained only for the duration of your active session and is not stored for long-term AI training purposes.
+Your budget is stored in your account on Google Firebase. It travels over encrypted connections and is encrypted on Google’s servers while stored. Access rules let only you, and anyone you choose to share your budget with, read or change it, and only while signed in. You can also lock the App with Face ID or your fingerprint.
 
-If you'd like them to delete User Provided Data that you have provided via the Application, please contact them at support@budgetgeek.ai and they will respond in a reasonable time. You may also request deletion of any AI-processed financial data.
+No system is perfectly secure. If we learn of a breach that puts your information at risk, we will take reasonable steps to contain it and will notify you where the law requires.
+
+
+HOW LONG WE KEEP IT
+
+We keep your account and budget for as long as you use the App. Deleting your account in the App removes your sign-in and your budget straight away. Anything that remains, such as a profile photo or copies in our providers' backups, is removed on request or as those backups expire; email us if you want us to confirm it is gone. We keep information longer only where the law requires it. If you use the App without an account and delete it, your budget cannot be recovered.
+
+
+YOUR CHOICES AND RIGHTS
+
+• See and export your data: use the export option in the App's settings.
+• Correct your data: edit any entry, or your profile, in the App.
+• Delete your data: go to Settings → Manage account to erase your data or delete your account, or email us.
+• Notifications: turn reminders off in the App or in your phone's settings.
+• Quick Add: you can use the App without it.
+Depending on where you live, including the European Union, the United Kingdom and California, you may have legal rights to access, correct, delete or move your personal information, to object to or restrict how we use it, and to complain to your local data protection authority. Email support@budgetgeek.ai to make a request; we will respond within the time the law allows. Where these laws require a legal basis, we rely on providing the service you asked for, our legitimate interest in keeping the App secure, and your consent where we ask for it. We do not sell or share personal information for cross-context behavioral advertising.
+
+
+INTERNATIONAL TRANSFERS
+
+Our service providers may process your information in the United States and other countries. Where required, we rely on appropriate safeguards, such as standard contractual clauses, for these transfers.
+
 
 CHILDREN
 
-The Service Provider does not use the Application to knowingly solicit data from or market to children under the age of 13.
+Budget Geek is not meant for children under 13 (or the minimum age in your country), and we don't knowingly collect their information. If you believe a child has given us personal information, email us and we will delete it.
 
-The Application does not address anyone under the age of 13. The Service Provider does not knowingly collect personally identifiable information from children under 13 years of age. In the case the Service Provider discover that a child under 13 has provided personal information, the Service Provider will immediately delete this from their servers. If you are a parent or guardian and you are aware that your child has provided us with personal information, please contact the Service Provider (support@budgetgeek.ai) so that they will be able to take the necessary actions.
 
-SECURITY
+THIS WEBSITE
 
-The Service Provider is concerned about safeguarding the confidentiality of your information. The Service Provider provides physical, electronic, and procedural safeguards to protect information the Service Provider processes and maintains.
+budgetgeek.ai does not use cookies or analytics. Like any website, our host (Netlify) processes basic request data such as IP addresses to deliver the pages and keep them secure.
 
-All financial data is encrypted using industry-standard encryption protocols. AI processing of financial data is conducted through secure, encrypted channels to ensure your financial information remains protected.
 
-CHANGES
+CHANGES TO THIS POLICY
 
-This Privacy Policy may be updated from time to time for any reason. The Service Provider will notify you of any changes to the Privacy Policy by updating this page with the new Privacy Policy. You are advised to consult this Privacy Policy regularly for any changes, as continued use is deemed approval of all changes.
+We may update this policy as the App changes. We will post the new version here with a new effective date, and tell you in the App or by email if the changes are significant.
 
-YOUR CONSENT
-
-By using the Application, you are consenting to the processing of your information as set forth in this Privacy Policy now and as amended by us.
 
 CONTACT US
 
-If you have any questions regarding privacy while using the Application, or have questions about the practices, please contact the Service Provider via email at support@budgetgeek.ai
-
-This privacy policy is effective as of September 5, 2025
+Questions, requests or complaints: support@budgetgeek.ai
