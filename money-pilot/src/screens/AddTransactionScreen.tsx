@@ -1020,7 +1020,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ]}
         >
           <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
-            {template && !(canChangeRhythm && formData.isRecurring)
+            {template && formData.isRecurring && !canChangeRhythm
               ? seriesPeriod === 7
                 ? t("home.repeats_every_week")
                 : seriesPeriod === 14
