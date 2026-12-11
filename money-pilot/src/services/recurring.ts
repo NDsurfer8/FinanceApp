@@ -220,7 +220,10 @@ export const occurrencesForMonth = (
       isProjected: true,
       ...(template.paymentType ? { paymentType: template.paymentType } : {}),
       ...(template.autoPay ? { autoPay: true } : {}),
+      // Pay on direct deposit (the same switch as a bill's autopay) arrives
+      // by itself, so it counts on its day without being ticked.
       ...(template.type === "income" &&
+      !template.autoPay &&
       confirmFrom !== null &&
       date.getTime() >= confirmFrom
         ? { awaitsConfirming: true }

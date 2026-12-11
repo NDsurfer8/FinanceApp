@@ -256,3 +256,18 @@ test("an export lists income that arrived, not pay still expected", () => {
   assert.equal(december.length, 1);
   assert.equal(december[0].id, first.id);
 });
+
+test("pay on direct deposit counts on its day without being ticked", () => {
+  confirmFromNovember();
+  const pay = paycheck(1000, { autoPay: true });
+  const { income, expenses } = december([], [pay]);
+  const now = clock(10);
+  const fourth = income.find((tx) => tx.date === noon(4));
+  const eighteenth = income.find((tx) => tx.date === noon(18));
+  assert.ok(fourth && eighteenth);
+  assert.ok(!fourth.awaitsConfirming);
+  // The 4th has come: it is money in hand. The 18th has not.
+  assert.ok(!isExpectedIncome(fourth, now));
+  assert.ok(isExpectedIncome(eighteenth, now));
+  assert.equal(balanceByEntries(income, expenses, now), 1000);
+});

@@ -319,13 +319,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // Repeating income is ticked when it arrives, like a bill when it is
   // paid; until then it is expected, not received.
   const isTickable = (tx: any) =>
-    !!(tx.awaitsConfirming || (tx.paidByCheck && tx.recurringTransactionId));
+    !!(
+      tx.awaitsConfirming ||
+      (tx.paidByCheck && tx.recurringTransactionId) ||
+      // On direct deposit: the circle ticks itself when the day comes.
+      (tx.autoPay && isOccurrence(tx))
+    );
   // Income that has arrived folds away, as paid bills do: ticked pay, pay
   // from before ticking began, and income added by hand. What is left in
   // view is what is still to come or still to tick.
   const isTicked = (tx: any) =>
     !expectedIncome.includes(tx) &&
-    !(isTickable(tx) && isOccurrence(tx)) &&
+    !(isTickable(tx) && isOccurrence(tx) && !isAutoPaid(tx)) &&
     new Date(tx.date).getTime() <= Date.now();
   const openIncome = earnedIncome.filter((tx) => !isTicked(tx));
   const tickedIncome = earnedIncome.filter(isTicked);
@@ -348,7 +353,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               transaction={transaction}
               {...(isTickable(transaction)
                 ? {
-                    paid: !isOccurrence(transaction),
+                    paid: !isOccurrence(transaction) || isAutoPaid(transaction),
                     onTogglePaid: () => togglePaid(transaction),
                     toggleLabel: t("home.received"),
                   }
