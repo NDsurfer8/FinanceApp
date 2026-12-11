@@ -539,11 +539,16 @@ export const signIn = async (
       authError.code === "auth/invalid-credential" ||
       authError.code === "auth/invalid-login-credentials"
     ) {
-      // Try to clear any stale session
-      try {
-        await signOut(auth);
-      } catch (signOutError) {
-        console.log("Error clearing session:", signOutError);
+      // Try to clear any stale session. Never a guest's: a guest who
+      // mistypes the password of the account they are signing in to is
+      // still a guest, and signing them out would cut them off from the
+      // budget on this phone for good (a guest cannot sign back in).
+      if (!auth.currentUser?.isAnonymous) {
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.log("Error clearing session:", signOutError);
+        }
       }
     }
 
