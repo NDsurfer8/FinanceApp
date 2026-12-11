@@ -1042,11 +1042,9 @@ const QuickAddForm: React.FC<
                         pressed && { opacity: 0.6 },
                       ]}
                     >
-                      <Ionicons
-                        name="repeat"
-                        size={14}
-                        color={repeats ? colors.primary : colors.textTertiary}
-                      />
+                      {!!repeats && (
+                        <Ionicons name="repeat" size={14} color={colors.primary} />
+                      )}
                       <Text
                         style={[
                           styles.repeatChipText,
