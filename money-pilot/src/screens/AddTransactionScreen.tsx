@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -107,6 +107,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     category: startCategory,
   } = (route.params as RouteParams) || {};
   const [showCategories, setShowCategories] = useState(false);
+  const scrollRef = useRef<any>(null);
 
   // The repeating series this entry belongs to, if any, and the month of
   // the occurrence being edited.
@@ -778,6 +779,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
   return (
     <KeyboardAwareScrollView
+      ref={scrollRef}
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.content}
@@ -1070,6 +1072,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         <Pressable
           onPress={() => {
             tapFeedback();
+            // The choices open below, where the keyboard would cover them.
+            if (!showCategories) Keyboard.dismiss();
             setShowCategories((value) => !value);
           }}
           style={styles.row}
@@ -1104,7 +1108,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       </View>
 
       {showCategories && (
-      <View style={styles.chips}>
+      <View
+        style={styles.chips}
+        // Brought into view as soon as they appear, with the category row
+        // still showing above them: nobody should have to scroll to find
+        // what they just asked for.
+        onLayout={(event) => {
+          const top = event.nativeEvent.layout.y;
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(0, top - 150),
+            animated: true,
+          });
+        }}
+      >
         {categories.map((category, index) => {
           const active = formData.category === category;
           return (
