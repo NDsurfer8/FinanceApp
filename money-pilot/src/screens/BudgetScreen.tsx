@@ -345,10 +345,40 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // entries add up to.
   const signed = (value: number) =>
     `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
-  const receivedIncome = toCents(
-    month.earned -
-      expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+  const pendingIncome = toCents(
+    expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
+
+  // Ticking pay before its day counts it as money in hand at once, so
+  // that is asked about first: a slip here makes today's amount too big.
+  const tickIncome = (transaction: any) => {
+    const now = new Date();
+    const tomorrow = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    ).getTime();
+    const early = isOccurrence(transaction) && transaction.date >= tomorrow;
+    if (!early) {
+      togglePaid(transaction);
+      return;
+    }
+    Alert.alert(
+      t("home.early_income_title"),
+      t("home.early_income_message", {
+        amount: formatCurrency(Number(transaction.amount) || 0),
+        date: new Date(transaction.date).toLocaleDateString(i18n.language, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        }),
+      }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("home.received"), onPress: () => togglePaid(transaction) },
+      ]
+    );
+  };
 
   const incomeRow = (transaction: any, index: number, isLast: boolean) => (
             <TransactionRow
@@ -357,7 +387,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               {...(isTickable(transaction)
                 ? {
                     paid: !isOccurrence(transaction) || isAutoPaid(transaction),
-                    onTogglePaid: () => togglePaid(transaction),
+                    onTogglePaid: () => tickIncome(transaction),
                     toggleLabel: t("home.received"),
                   }
                 : {})}
@@ -1162,9 +1192,21 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         <Text style={styles.sectionTitle}>
           {t("home.money_in")}
           {totalIncome > 0 && (
-            <Text style={styles.sectionTotal}>
+            <Text
+              style={[
+                styles.sectionTotal,
+                pendingIncome <= 0 &&
+                  (isThisMonth || isPastMonth) && { color: colors.success },
+              ]}
+            >
               {"  "}
-              {formatCurrency(receivedIncome)}
+              {/* As with bills: the figure describes the rows showing. */}
+              {pendingIncome > 0
+                ? t("home.to_come", { amount: formatCurrency(pendingIncome) })
+                : isThisMonth || isPastMonth
+                ? `✓ ${t("home.all_received_short")}`
+                : // A month ahead is all plan: just what it adds up to.
+                  formatCurrency(toCents(month.earned))}
             </Text>
           )}
         </Text>
@@ -1193,9 +1235,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               incomeRow(
                 transaction,
                 index,
-                index === openIncome.length - 1 &&
-                  tickedIncome.length === 0 &&
-                  expectedIncome.length === 0
+                index === openIncome.length - 1 && tickedIncome.length === 0
               )
             )}
             {tickedIncome.length > 0 && (
@@ -1208,7 +1248,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 accessibilityState={{ expanded: showReceived }}
                 style={({ pressed }) => [
                   styles.paidFold,
-                  (showReceived || expectedIncome.length > 0) && styles.divider,
+                  showReceived && styles.divider,
                   pressed && { opacity: 0.6 },
                 ]}
               >
@@ -1235,22 +1275,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 incomeRow(
                   transaction,
                   index,
-                  index === tickedIncome.length - 1 &&
-                    expectedIncome.length === 0
+                  index === tickedIncome.length - 1
                 )
               )}
           </>
-        )}
-        {/* The header counts only what has arrived; this is the month's
-            income once the rest has come too. */}
-        {expectedIncome.length > 0 && (
-          <View style={[styles.expected, styles.sumLine]}>
-            <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
-            <Text style={styles.expectedLabel}>{t("home.expected_month_total")}</Text>
-            <Text style={styles.expectedAmount}>
-              = {formatCurrency(toCents(month.earned))}
-            </Text>
-          </View>
         )}
       </Card>
 
@@ -1360,24 +1388,11 @@ const makeStyles = (colors: ThemeColors) =>
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
     },
-    expected: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      paddingVertical: 14,
-    },
     expectedLabel: {
       flex: 1,
       fontSize: 15,
       fontWeight: "600",
       color: colors.textSecondary,
-    },
-    // The line drawn under a column of figures before its sum. It sits on
-    // top of the last row's own hairline, so there is one line, not two.
-    sumLine: {
-      borderTopWidth: 1.5,
-      borderTopColor: colors.textTertiary,
-      marginTop: -StyleSheet.hairlineWidth,
     },
     expectedAmount: {
       fontSize: 16,
