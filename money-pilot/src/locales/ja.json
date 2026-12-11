@@ -534,6 +534,7 @@
     "money_out": "支出",
     "savings": "貯金",
     "savings_note": "これまでの月の残り",
+    "saved_amount": "貯蓄 {{amount}}",
     "savings_reset_message": "貯金は、これまでの月に残ったお金です。それらの月をきちんと記録していなかった場合、正しくないことがあります。リセットすると今月から数え直します。",
     "savings_reset": "貯金をリセット",
     "save_title": "毎月の貯金",

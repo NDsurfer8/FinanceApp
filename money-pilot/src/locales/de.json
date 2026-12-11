@@ -534,6 +534,7 @@
     "money_out": "Ausgaben",
     "savings": "Erspartes",
     "savings_note": "Übrig aus früheren Monaten",
+    "saved_amount": "{{amount}} gespart",
     "savings_reset_message": "Das Ersparte ist, was frühere Monate übrig gelassen haben. Wurden diese Monate nicht aktuell gehalten, kann es falsch sein. Beim Zurücksetzen wird ab diesem Monat neu gezählt.",
     "savings_reset": "Erspartes zurücksetzen",
     "save_title": "Monatliches Sparen",

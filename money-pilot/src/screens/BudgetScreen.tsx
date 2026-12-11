@@ -53,7 +53,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // never counted as this month's income, so old months cannot change what
   // there is to spend now.
   const savings = useCarryInto(selectedMonth);
-  const { setCarryStart } = useCarryOverSetting();
+  const { setCarryStart, carryOver } = useCarryOverSetting();
   // The monthly saving, as it is for each month: a change applies from its
   // month on, and months gone by keep what they had.
   const { plan: savingsPlan, goalIn } = useSavingsGoal();
@@ -1195,7 +1195,24 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
       {/* Savings: the monthly amount kept back, and what has built up. */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
+        <Text style={styles.sectionTitle}>
+          {t("home.savings")}
+          {/* The piggy bank: what has been saved up so far, beside the
+              heading like the figures for Money in and Bills. Not shown
+              when leftover is not being put into savings, or when earlier
+              months overspent (the row below says that). */}
+          {carryOver && savings >= 0 && (
+            <Text
+              style={[
+                styles.sectionTotal,
+                savings > 0 && { color: colors.success },
+              ]}
+            >
+              {"  "}
+              {t("home.saved_amount", { amount: formatCurrency(savings) })}
+            </Text>
+          )}
+        </Text>
       </View>
       <Card style={styles.card}>
         <Pressable

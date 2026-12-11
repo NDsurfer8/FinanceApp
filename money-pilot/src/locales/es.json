@@ -534,6 +534,7 @@
     "money_out": "Gastos",
     "savings": "Ahorros",
     "savings_note": "Sobrante de meses anteriores",
+    "saved_amount": "{{amount}} ahorrado",
     "savings_reset_message": "Los ahorros son lo que sobró en meses anteriores. Si esos meses no se mantuvieron al día, puede ser incorrecto. Al restablecer se vuelve a contar desde este mes.",
     "savings_reset": "Restablecer ahorros",
     "save_title": "Ahorro mensual",

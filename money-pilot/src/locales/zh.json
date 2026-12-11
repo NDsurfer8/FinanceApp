@@ -534,6 +534,7 @@
     "money_out": "支出",
     "savings": "储蓄",
     "savings_note": "之前月份的结余",
+    "saved_amount": "已存 {{amount}}",
     "savings_reset_message": "储蓄是之前月份剩下的钱。如果那些月份没有及时记录，金额可能不准确。重置后将从本月重新计算。",
     "savings_reset": "重置储蓄",
     "save_title": "每月储蓄",

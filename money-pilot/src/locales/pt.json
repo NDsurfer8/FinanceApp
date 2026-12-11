@@ -534,6 +534,7 @@
     "money_out": "Saídas",
     "savings": "Poupança",
     "savings_note": "Sobra dos meses anteriores",
+    "saved_amount": "{{amount}} guardado",
     "savings_reset_message": "A poupança é o que sobrou dos meses anteriores. Se esses meses não foram mantidos em dia, pode estar errada. Ao redefinir, a contagem recomeça a partir deste mês.",
     "savings_reset": "Redefinir poupança",
     "save_title": "Poupança mensal",
