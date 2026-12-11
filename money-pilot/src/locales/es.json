@@ -503,7 +503,7 @@
     "delete_repeating_biweekly": "Se repite cada 2 semanas. Los anteriores se conservan.",
     "stop_repeating_message_one": "No habrá más después de este. Este y los anteriores se conservan.",
     "until_date": "Hasta el {{date}}",
-    "expected_on": "Se espera el {{date}} · aún no se cuenta",
+    "expected_on": "Se espera el {{date}}",
     "expected_plain": "Previsto el {{date}}",
     "expected_late": "Previsto el {{date}} · márcalo cuando llegue",
     "pay_late": "{{name}} {{amount}} se esperaba el {{date}}. Márcalo cuando llegue; hasta entonces no se cuenta.",

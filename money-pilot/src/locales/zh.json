@@ -503,7 +503,7 @@
     "delete_repeating_biweekly": "此项每两周重复。之前的会保留。",
     "stop_repeating_message_one": "这一笔之后将不再出现。这一笔及之前的会保留。",
     "until_date": "到 {{date}} 为止",
-    "expected_on": "预计 {{date}} 到账 · 暂不计入",
+    "expected_on": "预计 {{date}} 到账",
     "expected_plain": "预计 {{date}} 到账",
     "expected_late": "预计 {{date}} · 到账后请勾选",
     "pay_late": "{{name}} {{amount}} 原定 {{date}} 到账。到账后请勾选，在此之前不计入。",

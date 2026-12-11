@@ -503,7 +503,7 @@
     "delete_repeating_biweekly": "Wiederholt sich alle 2 Wochen. Frühere bleiben erhalten.",
     "stop_repeating_message_one": "Danach kommt keiner mehr. Dieser und frühere bleiben erhalten.",
     "until_date": "Bis {{date}}",
-    "expected_on": "Erwartet am {{date}} · noch nicht mitgezählt",
+    "expected_on": "Erwartet am {{date}}",
     "expected_plain": "Erwartet am {{date}}",
     "expected_late": "Erwartet am {{date}} · abhaken, wenn es da ist",
     "pay_late": "{{name}} {{amount}} wurde am {{date}} erwartet. Hake es ab, wenn es da ist; bis dahin wird es nicht mitgezählt.",

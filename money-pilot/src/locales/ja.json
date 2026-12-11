@@ -503,7 +503,7 @@
     "delete_repeating_biweekly": "2週間ごとに繰り返されます。以前の分は残ります。",
     "stop_repeating_message_one": "これ以降はなくなります。これと以前の分は残ります。",
     "until_date": "{{date}} まで",
-    "expected_on": "{{date}} に入金予定 · まだ含めていません",
+    "expected_on": "{{date}} に入金予定",
     "expected_plain": "{{date}} 入金予定",
     "expected_late": "{{date}} 予定 · 入金されたらチェック",
     "pay_late": "{{name}} {{amount}} は {{date}} の予定でした。入金されたらチェックしてください。それまでは計上されません。",

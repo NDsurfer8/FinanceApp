@@ -503,7 +503,7 @@
     "delete_repeating_biweekly": "يتكرر كل أسبوعين. السابقة تبقى كما هي.",
     "stop_repeating_message_one": "لن يكون هناك المزيد بعد هذا. هذا وما قبله يبقى كما هو.",
     "until_date": "حتى {{date}}",
-    "expected_on": "متوقع في {{date}} · لم يُحتسب بعد",
+    "expected_on": "متوقع في {{date}}",
     "expected_plain": "متوقع في {{date}}",
     "expected_late": "متوقع في {{date}} · ضع علامة عند وصوله",
     "pay_late": "{{name}} {{amount}} كان متوقعًا في {{date}}. ضع علامة عند وصوله؛ لا يُحتسب حتى ذلك الحين.",

@@ -503,7 +503,7 @@
     "delete_repeating_biweekly": "This repeats every 2 weeks. Earlier ones are kept.",
     "stop_repeating_message_one": "There will be no more after this one. This one and earlier ones are kept.",
     "until_date": "Until {{date}}",
-    "expected_on": "Expected {{date}} · not counted yet",
+    "expected_on": "Expected {{date}}",
     "expected_plain": "Expected {{date}}",
     "expected_late": "Expected {{date}} · tick it when it arrives",
     "pay_late": "{{name}} {{amount}} was expected {{date}}. Tick it when it arrives; it is not counted until then.",
