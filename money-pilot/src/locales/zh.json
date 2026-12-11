@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · 今天还剩 {{left}}",
     "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
     "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
-    "check_photo": "请对照照片核对"
+    "check_photo": "请对照照片核对",
+    "repeats_quarterly": "每季度",
+    "repeats_yearly": "每年",
+    "currently": "目前 {{amount}}",
+    "already_have": "预算中已有：{{name}}"
   },
   "guest": {
     "continue_without": "不注册，直接使用",

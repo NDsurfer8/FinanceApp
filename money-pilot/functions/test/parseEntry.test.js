@@ -398,3 +398,17 @@ test("the model is asked exactly as before: same model, prompt and effort", asyn
   assert.equal(body.response_format.json_schema.strict, true);
   assert.equal(body.service_tier, undefined);
 });
+
+test("an older app is not sent what it does not know: no saving, no yearly", async () => {
+  const answer = (type, repeats) => ({ type, amount: 10, description: "X", category: "Other", date: "2026-12-10", repeats, estimated: false, calories: null });
+  const working = modelBehaviour;
+  modelBehaviour = async () => ({
+    choices: [{ message: { content: JSON.stringify({ items: [answer("saving", "none"), answer("expense", "yearly"), answer("expense", "monthly")] }) } }],
+    usage: {},
+  });
+  const older = await call({ ...base, text: "older app" });
+  const newer = await call({ ...base, text: "newer app", understands: 2 });
+  modelBehaviour = working;
+  assert.deepEqual(older.items.map((item) => [item.type, item.repeats]), [["expense", "none"], ["expense", "monthly"]]);
+  assert.deepEqual(newer.items.map((item) => [item.type, item.repeats]), [["saving", "monthly"], ["expense", "yearly"], ["expense", "monthly"]]);
+});

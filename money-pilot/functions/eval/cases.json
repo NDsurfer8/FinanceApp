@@ -1,0 +1,724 @@
+{
+ "about": "Phrases people might say to Quick Add and what the model should understand. Scored by eval/run.js against the real model. `expect` lists the items in any order; `date` is checked only where given. `gaps` are things the app does not support yet: they are run and printed, not scored.",
+ "today": "2026-12-10",
+ "currency": "USD",
+ "expense_categories": [
+  "Food",
+  "Transport",
+  "Rent",
+  "Bills",
+  "Subscriptions",
+  "Shopping",
+  "Health",
+  "Other Expenses"
+ ],
+ "income_categories": [
+  "Salary",
+  "Other Income"
+ ],
+ "cases": [
+  {
+   "id": "en-coffee",
+   "lang": "en",
+   "text": "coffee 4.50",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 4.5,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-three",
+   "lang": "en",
+   "text": "Coffee 4.50, gas 60, Costco 150",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 4.5,
+     "repeats": "none"
+    },
+    {
+     "type": "expense",
+     "amount": 60,
+     "repeats": "none"
+    },
+    {
+     "type": "expense",
+     "amount": 150,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-paid-applecare",
+   "lang": "en",
+   "text": "Paid AppleCare $20",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 20,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-netflix-bare",
+   "lang": "en",
+   "text": "Netflix 15.99",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 15.99,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-rent-bare",
+   "lang": "en",
+   "text": "rent 1200",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 1200,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-app",
+   "lang": "en",
+   "text": "Bought an app for $4.99",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 4.99,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-got-paid",
+   "lang": "en",
+   "text": "Got paid $3,000 today",
+   "expect": [
+    {
+     "type": "income",
+     "amount": 3000,
+     "repeats": "none",
+     "date": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "id": "en-paid-gym",
+   "lang": "en",
+   "text": "paid the gym 35",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 35,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-refund",
+   "lang": "en",
+   "text": "refund 23.40 from Amazon",
+   "expect": [
+    {
+     "type": "income",
+     "amount": 23.4,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-yesterday",
+   "lang": "en",
+   "text": "yesterday lunch 14",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 14,
+     "repeats": "none",
+     "date": "2026-12-09"
+    }
+   ]
+  },
+  {
+   "id": "en-paid-phone-bill",
+   "lang": "en",
+   "text": "paid my phone bill 65",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 65,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-movie",
+   "lang": "en",
+   "text": "rented a movie 5.99",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 5.99,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-electric-bare",
+   "lang": "en",
+   "text": "electric bill 94.20",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 94.2,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-applecare-bill",
+   "lang": "en",
+   "text": "My AppleCare bill is $20",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 20,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-netflix-sub",
+   "lang": "en",
+   "text": "My Netflix subscription is 15.99",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 15.99,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-rent-monthly",
+   "lang": "en",
+   "text": "rent 1200 every month",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 1200,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-rent-first",
+   "lang": "en",
+   "text": "My rent is $1,200 on the first",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 1200,
+     "repeats": "monthly",
+     "date": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "id": "en-pay-biweekly",
+   "lang": "en",
+   "text": "I get paid $3,000 every two weeks",
+   "expect": [
+    {
+     "type": "income",
+     "amount": 3000,
+     "repeats": "biweekly"
+    }
+   ]
+  },
+  {
+   "id": "en-gym-month",
+   "lang": "en",
+   "text": "gym membership is 35 a month",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 35,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-cleaner-weekly",
+   "lang": "en",
+   "text": "I pay the cleaner 80 every week",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 80,
+     "repeats": "weekly"
+    }
+   ]
+  },
+  {
+   "id": "en-two-bills",
+   "lang": "en",
+   "text": "my phone plan is 65 and my car insurance is 140",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 65,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 140,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-electric-usual",
+   "lang": "en",
+   "text": "my electric bill is usually around 90",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 90,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-side-job",
+   "lang": "en",
+   "text": "I get 500 from my side job every week",
+   "expect": [
+    {
+     "type": "income",
+     "amount": 500,
+     "repeats": "weekly"
+    }
+   ]
+  },
+  {
+   "id": "en-whole-budget",
+   "lang": "en",
+   "text": "I make $6,000 a month, my mortgage is $2,500, HOA is $600, internet is $80 and Netflix is $20",
+   "expect": [
+    {
+     "type": "income",
+     "amount": 6000,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 2500,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 600,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 80,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 20,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-mixed",
+   "lang": "en",
+   "text": "my internet is 80 a month, and I paid 42 for gas today",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 80,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 42,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "es-pay",
+   "lang": "es",
+   "text": "café 3,50",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 3.5,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "es-standing",
+   "lang": "es",
+   "text": "mi alquiler es de 900 cada mes",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 900,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "fr-pay",
+   "lang": "fr",
+   "text": "courses 62,40",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 62.4,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "fr-standing",
+   "lang": "fr",
+   "text": "mon abonnement Netflix est de 13,49",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 13.49,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "de-pay",
+   "lang": "de",
+   "text": "Kaffee 3,20",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 3.2,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "de-standing",
+   "lang": "de",
+   "text": "Meine Miete beträgt 850 jeden Monat",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 850,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "pt-pay",
+   "lang": "pt",
+   "text": "almoço 25",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 25,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "pt-standing",
+   "lang": "pt",
+   "text": "minha academia custa 99 por mês",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 99,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "ru-pay",
+   "lang": "ru",
+   "text": "кофе 250",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 250,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "ru-standing",
+   "lang": "ru",
+   "text": "моя аренда 30000 каждый месяц",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 30000,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "zh-pay",
+   "lang": "zh",
+   "text": "午饭 35",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 35,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "zh-standing",
+   "lang": "zh",
+   "text": "我的房租每月3000",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 3000,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "ja-pay",
+   "lang": "ja",
+   "text": "コーヒー 450",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 450,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "ja-standing",
+   "lang": "ja",
+   "text": "家賃は毎月80000円です",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 80000,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "hi-pay",
+   "lang": "hi",
+   "text": "चाय 20",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 20,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "hi-standing",
+   "lang": "hi",
+   "text": "मेरा किराया हर महीने 15000 है",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 15000,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "ar-pay",
+   "lang": "ar",
+   "text": "قهوة 15",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 15,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "ar-standing",
+   "lang": "ar",
+   "text": "إيجاري 2000 كل شهر",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 2000,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-going-up",
+   "lang": "en",
+   "text": "Netflix is going up to $22",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 22,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-save",
+   "lang": "en",
+   "text": "I want to save $1,000 a month",
+   "expect": [
+    {
+     "type": "saving",
+     "amount": 1000,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-save-change",
+   "lang": "en",
+   "text": "change my savings to 500 a month",
+   "expect": [
+    {
+     "type": "saving",
+     "amount": 500,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "en-yearly",
+   "lang": "en",
+   "text": "my car registration is 180 every year",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 180,
+     "repeats": "yearly"
+    }
+   ]
+  },
+  {
+   "id": "en-annual",
+   "lang": "en",
+   "text": "Amazon Prime is 139 a year",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 139,
+     "repeats": "yearly"
+    }
+   ]
+  },
+  {
+   "id": "en-quarterly",
+   "lang": "en",
+   "text": "my water bill is 120 every three months",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 120,
+     "repeats": "quarterly"
+    }
+   ]
+  },
+  {
+   "id": "en-paid-yearly",
+   "lang": "en",
+   "text": "paid 180 for car registration",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 180,
+     "repeats": "none"
+    }
+   ]
+  },
+  {
+   "id": "en-budget-save",
+   "lang": "en",
+   "text": "I make 5000 a month, rent is 1500 and I want to save 800 a month",
+   "expect": [
+    {
+     "type": "income",
+     "amount": 5000,
+     "repeats": "monthly"
+    },
+    {
+     "type": "expense",
+     "amount": 1500,
+     "repeats": "monthly"
+    },
+    {
+     "type": "saving",
+     "amount": 800,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "es-save",
+   "lang": "es",
+   "text": "quiero ahorrar 300 al mes",
+   "expect": [
+    {
+     "type": "saving",
+     "amount": 300,
+     "repeats": "monthly"
+    }
+   ]
+  },
+  {
+   "id": "de-yearly",
+   "lang": "de",
+   "text": "Meine Kfz-Versicherung kostet 600 im Jahr",
+   "expect": [
+    {
+     "type": "expense",
+     "amount": 600,
+     "repeats": "yearly"
+    }
+   ]
+  },
+  {
+   "id": "en-cancel",
+   "lang": "en",
+   "text": "Cancel my Spotify subscription",
+   "expect": []
+  }
+ ],
+ "gaps": [
+  {
+   "id": "gap-moved-savings",
+   "lang": "en",
+   "text": "put 200 into savings today",
+   "why": "Money moved into savings once is not the monthly saving. Shown to see what the model makes of it; the app has no entry for a transfer."
+  }
+ ]
+}

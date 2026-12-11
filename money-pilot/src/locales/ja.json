@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · 今日の残り {{left}}",
     "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
     "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。",
-    "check_photo": "写真と照らして確認"
+    "check_photo": "写真と照らして確認",
+    "repeats_quarterly": "四半期ごと",
+    "repeats_yearly": "毎年",
+    "currently": "現在 {{amount}}",
+    "already_have": "すでに予算にあります：{{name}}"
   },
   "guest": {
     "continue_without": "アカウントなしで続ける",

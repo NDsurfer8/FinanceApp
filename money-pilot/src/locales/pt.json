@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · restam {{left}} hoje",
     "saved_over": "{{name}} {{amount}} · hoje passou em {{over}}",
     "kept_on_phone": "Salvo neste telefone. Será sincronizado quando você voltar a ficar online.",
-    "check_photo": "Confira com a sua foto"
+    "check_photo": "Confira com a sua foto",
+    "repeats_quarterly": "Trimestral",
+    "repeats_yearly": "Anual",
+    "currently": "Agora {{amount}}",
+    "already_have": "Já está no seu orçamento: {{name}}"
   },
   "guest": {
     "continue_without": "Continuar sem conta",

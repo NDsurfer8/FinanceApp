@@ -67,6 +67,10 @@ import {
 import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 import { entryLoggedForReview } from "../services/reviewPrompt";
+import { sortUnderstood } from "../services/quickAddRules";
+import type { Change } from "../services/quickAddRules";
+import { nextAmountOf, withAmountFromNext } from "../services/recurring";
+import { useRecurring } from "../hooks/useRecurring";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -91,7 +95,7 @@ const INCOME_CATEGORY_KEYS = [
 ];
 
 /** A parsed entry plus the amount as the person may be editing it. */
-type ReviewItem = ParsedEntry & { amountText: string };
+type ReviewItem = ParsedEntry & Change & { amountText: string };
 
 type Phase = "compose" | "reading" | "review";
 type Problem = "nothing_found" | "failed" | "limit" | "camera_denied" | null;
@@ -365,7 +369,25 @@ const QuickAddForm: React.FC<
       await recordQuickAddUse(user.uid);
       setFreeLeft((left) => (left === null ? left : Math.max(0, left - 1)));
       tapFeedback();
-      const list = found.map((item) => ({
+      // A standing item the budget already has is left out: describing a
+      // bill again must not add it twice, and is not a payment of it
+      // either (see services/quickAddRules). The person is told which.
+      const { keep, alreadyThere } = sortUnderstood(found, recurringTransactions, {
+        saving: goal,
+        amountOf: (template) => nextAmountOf(template),
+      });
+      if (alreadyThere.length > 0) {
+        showToast({
+          message: t("quick.already_have", {
+            name: alreadyThere.map((item) => item.description).join(", "),
+          }),
+        });
+      }
+      if (keep.length === 0) {
+        setPhase("compose");
+        return;
+      }
+      const list = keep.map((item) => ({
         ...item,
         amountText: String(item.amount),
       }));
@@ -383,6 +405,8 @@ const QuickAddForm: React.FC<
         !input.imageBase64 &&
         list.length === 1 &&
         only.repeats === "none" &&
+        only.type !== "saving" &&
+        !only.templateId &&
         !only.estimated &&
         only.amount > 0
       ) {
@@ -488,7 +512,8 @@ const QuickAddForm: React.FC<
   // This month as it stands before saving, for "left today" afterwards.
   const thisMonth = useMemo(() => new Date(), []);
   const monthNow = useMonthData(thisMonth);
-  const { goal } = useSavingsGoal();
+  const { goal, setGoal } = useSavingsGoal();
+  const { saveTemplate } = useRecurring();
 
   // After one entry is saved: what it was, what it did to today, and Undo.
   const tellSaved = (
@@ -587,7 +612,19 @@ const QuickAddForm: React.FC<
       for (let index = 0; index < entries.length; index++) {
         const item = entries[index];
         const date = isoDateToTimestamp(item.date);
-        if (item.repeats !== "none") {
+        if (item.type === "saving") {
+          // The budget's monthly saving, from this month on.
+          await setGoal(item.amount);
+        } else if (item.templateId) {
+          // A bill or pay the budget already has, at a new amount from the
+          // next time it comes round. What has passed keeps its amount.
+          const template = recurringTransactions.find(
+            (entry: any) => entry.id === item.templateId
+          );
+          if (template) {
+            await saveTemplate(withAmountFromNext(template, item.amount));
+          }
+        } else if (item.repeats !== "none") {
           hasRecurring = true;
           const template = TransactionActionsService.createRecurringTemplate(
             {
@@ -774,6 +811,15 @@ const QuickAddForm: React.FC<
     }
   };
 
+  // Off, then the three ways something can repeat, then off again.
+  const nextRepeat = (repeats: ParsedEntry["repeats"]): ParsedEntry["repeats"] =>
+    repeats === "none"
+      ? "monthly"
+      : repeats === "monthly"
+      ? "biweekly"
+      : repeats === "biweekly"
+      ? "weekly"
+      : "none";
   const repeatLabel = (repeats: ParsedEntry["repeats"]) =>
     repeats === "none" ? null : t(`quick.repeats_${repeats}`);
 
@@ -947,15 +993,69 @@ const QuickAddForm: React.FC<
                 >
                   <View style={{ flex: 1, marginRight: 10 }}>
                     <Text style={styles.itemTitle} numberOfLines={1}>
-                      {item.description || item.category}
+                      {item.type === "saving"
+                        ? t("home.save_title")
+                        : item.description || item.category}
                     </Text>
-                    <Text style={styles.itemMeta} numberOfLines={1}>
-                      {[item.category, dateLabel(item.date), repeats]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
+                    {/* A change to something the budget has shows what it
+                        is now, so the new amount is seen against the old. */}
+                    {(item.was !== undefined || item.type !== "saving") && (
+                      <Text style={styles.itemMeta} numberOfLines={1}>
+                        {item.was !== undefined
+                          ? t("quick.currently", {
+                              amount: formatCurrency(item.was),
+                            })
+                          : [item.category, dateLabel(item.date)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                      </Text>
+                    )}
                     {item.estimated && (
                       <Text style={styles.estimate}>{t("quick.estimated")}</Text>
+                    )}
+                    {/* One tap makes it a bill (or repeating pay), and more
+                        taps change how often, so "rent 1200" need not be
+                        typed again with "every month". */}
+                    {item.type !== "saving" && !item.templateId && (
+                    <Pressable
+                      onPress={() => {
+                        tapFeedback();
+                        setItems((current) =>
+                          current.map((entry, i) =>
+                            i === index
+                              ? { ...entry, repeats: nextRepeat(entry.repeats) }
+                              : entry
+                          )
+                        );
+                      }}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: !!repeats }}
+                      accessibilityLabel={
+                        repeats
+                          ? `${t("home.repeats")}: ${repeats}`
+                          : t("home.repeats")
+                      }
+                      style={({ pressed }) => [
+                        styles.repeatChip,
+                        !!repeats && { backgroundColor: `${colors.primary}22` },
+                        pressed && { opacity: 0.6 },
+                      ]}
+                    >
+                      <Ionicons
+                        name="repeat"
+                        size={14}
+                        color={repeats ? colors.primary : colors.textTertiary}
+                      />
+                      <Text
+                        style={[
+                          styles.repeatChipText,
+                          !!repeats && { color: colors.primary },
+                        ]}
+                      >
+                        {repeats || t("home.repeats")}
+                      </Text>
+                    </Pressable>
                     )}
                   </View>
                   <View style={styles.amountBox}>
@@ -1275,6 +1375,22 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.warning,
       marginTop: 3,
+    },
+    repeatChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 6,
+      paddingVertical: 3,
+      paddingHorizontal: 8,
+      borderRadius: 9,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    repeatChipText: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.textSecondary,
     },
     remove: { marginLeft: 10 },
     problem: {

@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · आज {{left}} बचे",
     "saved_over": "{{name}} {{amount}} · आज {{over}} ज़्यादा",
     "kept_on_phone": "इस फ़ोन पर सहेजा गया। ऑनलाइन होने पर सिंक हो जाएगा।",
-    "check_photo": "अपनी फ़ोटो से मिलाकर जाँचें"
+    "check_photo": "अपनी फ़ोटो से मिलाकर जाँचें",
+    "repeats_quarterly": "हर तिमाही",
+    "repeats_yearly": "हर साल",
+    "currently": "अभी {{amount}}",
+    "already_have": "पहले से आपके बजट में है: {{name}}"
   },
   "guest": {
     "continue_without": "बिना खाते के जारी रखें",

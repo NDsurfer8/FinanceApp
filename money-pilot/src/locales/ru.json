@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · на сегодня осталось {{left}}",
     "saved_over": "{{name}} {{amount}} · сегодня перерасход {{over}}",
     "kept_on_phone": "Сохранено на этом телефоне. Синхронизируется, когда появится связь.",
-    "check_photo": "Сверьте с фото"
+    "check_photo": "Сверьте с фото",
+    "repeats_quarterly": "Ежеквартально",
+    "repeats_yearly": "Ежегодно",
+    "currently": "Сейчас {{amount}}",
+    "already_have": "Уже есть в бюджете: {{name}}"
   },
   "guest": {
     "continue_without": "Продолжить без аккаунта",

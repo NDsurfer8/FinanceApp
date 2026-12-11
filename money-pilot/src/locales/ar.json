@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · المتبقي اليوم {{left}}",
     "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}",
     "kept_on_phone": "تم الحفظ على هذا الهاتف. ستتم المزامنة عند عودة الاتصال.",
-    "check_photo": "تحقق من ذلك مقارنةً بصورتك"
+    "check_photo": "تحقق من ذلك مقارنةً بصورتك",
+    "repeats_quarterly": "كل ثلاثة أشهر",
+    "repeats_yearly": "سنويًا",
+    "currently": "حاليًا {{amount}}",
+    "already_have": "موجود بالفعل في ميزانيتك: {{name}}"
   },
   "guest": {
     "continue_without": "المتابعة بدون حساب",

@@ -624,7 +624,11 @@
     "saved_left": "{{name}} {{amount}} · {{left}} left today",
     "saved_over": "{{name}} {{amount}} · over today by {{over}}",
     "kept_on_phone": "Saved on this phone. It will sync when you're back online.",
-    "check_photo": "Check this against your photo"
+    "check_photo": "Check this against your photo",
+    "repeats_quarterly": "Quarterly",
+    "repeats_yearly": "Yearly",
+    "currently": "Now {{amount}}",
+    "already_have": "Already in your budget: {{name}}"
   },
   "guest": {
     "continue_without": "Continue without an account",
