@@ -31,7 +31,6 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({ navigation }) => {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const appVersion = Constants.expoConfig?.version || "1.0.0";
-  const buildNumber = Constants.expoConfig?.ios?.buildNumber || "1";
   const appName = Constants.expoConfig?.name || "Budget Geek";
 
   // Ensure language is loaded when component mounts
