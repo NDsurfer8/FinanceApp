@@ -66,6 +66,7 @@ import {
 } from "../services/recurring";
 import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+import { entryLoggedForReview } from "../services/reviewPrompt";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -703,6 +704,8 @@ const QuickAddForm: React.FC<
               });
             successFeedback();
             navigation.goBack();
+            // Having just logged something is the moment to ask for a rating.
+            void entryLoggedForReview();
             if (bill) {
               showToast({ message: t("home.marked_paid", { name: bill.name }) });
             } else {
@@ -751,6 +754,7 @@ const QuickAddForm: React.FC<
 
       successFeedback();
       navigation.goBack();
+      void entryLoggedForReview();
       if (added.length === 1 && entries.length === 1) {
         tellSaved(added[0], pay);
       } else if (settled.length > 0) {
