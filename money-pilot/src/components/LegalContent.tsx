@@ -226,10 +226,6 @@ export const PrivacyPolicyContent: React.FC = () => {
         used by the Application:
       </Text>
       <View style={styles.bulletList}>
-        <Text style={styles.bulletPoint}>
-          • Google Analytics for Firebase
-        </Text>
-        <Text style={styles.bulletPoint}>• Firebase Crashlytics</Text>
         <Text style={styles.bulletPoint}>• Expo</Text>
         <Text style={styles.bulletPoint}>• RevenueCat</Text>
         <Text style={styles.bulletPoint}>
@@ -531,10 +527,6 @@ export const TermsOfServiceContent: React.FC = () => {
         the Application:
       </Text>
       <View style={styles.bulletList}>
-        <Text style={styles.bulletPoint}>
-          • Google Analytics for Firebase
-        </Text>
-        <Text style={styles.bulletPoint}>• Firebase Crashlytics</Text>
         <Text style={styles.bulletPoint}>• Expo</Text>
         <Text style={styles.bulletPoint}>• RevenueCat</Text>
         <Text style={styles.bulletPoint}>

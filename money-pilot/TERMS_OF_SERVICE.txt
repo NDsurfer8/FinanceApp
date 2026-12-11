@@ -50,8 +50,6 @@ THIRD PARTY SERVICES
 
 Please note that the Application utilizes third-party services that have their own Terms and Conditions. Below are the links to the Terms and Conditions of the third-party service providers used by the Application:
 
-• Google Analytics for Firebase
-• Firebase Crashlytics
 • Expo
 • RevenueCat
 • OpenAI (AI financial advice)
