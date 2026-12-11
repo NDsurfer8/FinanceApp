@@ -139,7 +139,7 @@
     "logout_note": "Sair neste dispositivo. Seus dados ficam na sua conta.",
     "reset_all_note": "Apague tudo o que você inseriu e comece de novo. Sua conta permanece.",
     "theme_color": "Cor",
-    "theme_glass": "Painéis translúcidos",
+    "theme_glass": "Vidro",
     "premium_shared": "Incluído no Premium de {{name}} enquanto vocês compartilham um orçamento."
   },
   "errors": {

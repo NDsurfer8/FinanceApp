@@ -139,7 +139,7 @@
     "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
     "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt.",
     "theme_color": "Farbe",
-    "theme_glass": "Durchscheinende Flächen",
+    "theme_glass": "Glas",
     "premium_shared": "In {{name}}s Premium enthalten, solange ihr ein Budget teilt."
   },
   "errors": {

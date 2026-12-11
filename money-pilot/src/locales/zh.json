@@ -139,7 +139,7 @@
     "logout_note": "在此设备上退出登录。数据仍保留在你的账户中。",
     "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。",
     "theme_color": "颜色",
-    "theme_glass": "半透明面板",
+    "theme_glass": "玻璃",
     "premium_shared": "共享预算期间，包含在 {{name}} 的 Premium 中。"
   },
   "errors": {

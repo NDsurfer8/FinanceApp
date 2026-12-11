@@ -139,7 +139,7 @@
     "logout_note": "Déconnectez-vous sur cet appareil. Vos données restent dans votre compte.",
     "reset_all_note": "Effacez tout ce que vous avez saisi et recommencez. Votre compte est conservé.",
     "theme_color": "Couleur",
-    "theme_glass": "Panneaux translucides",
+    "theme_glass": "Verre",
     "premium_shared": "Inclus avec le Premium de {{name}} tant que vous partagez un budget."
   },
   "errors": {
