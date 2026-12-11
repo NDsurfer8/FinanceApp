@@ -68,6 +68,24 @@ const list = (value: any): string[] =>
 const startOf = (template: any) =>
   new Date(template.startDate || template.createdAt || 0);
 
+// The day of the month an item that comes once a month falls on: the day
+// it was given since (`dueDay`), or the day it started on. A month shorter
+// than that takes its last day.
+const monthDayOf = (template: any): number => {
+  const day = Math.floor(Number(template?.dueDay));
+  return day >= 1 && day <= 31 ? day : startOf(template).getDate();
+};
+
+/**
+ * Moves an item that comes once a month to another day of the month. An
+ * item that repeats by days is left alone: its days follow from its start.
+ * Payments already saved keep the day they were made.
+ */
+export const withDueDay = (template: any, day: number): any =>
+  template?.everyDays === 7 || template?.everyDays === 14 || !(day >= 1 && day <= 31)
+    ? template
+    : { ...template, dueDay: Math.floor(day) };
+
 const DAY_MS = 86400000;
 
 /** 7 or 14 for an item that repeats by days, 0 for one that repeats by month. */
@@ -309,7 +327,7 @@ export const occurrencesForMonth = (
       if (!occursInMonth(template, year, monthIndex) || linked.length > 0) {
         return [];
       }
-      const day = Math.min(startOf(template).getDate(), lastDay);
+      const day = Math.min(monthDayOf(template), lastDay);
       return [row(template, key, new Date(year, monthIndex, day, 12))];
     }
 
@@ -555,7 +573,7 @@ const nextSlot = (template: any, now: Date) => {
     return { year, monthIndex, fromDay };
   }
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  const day = Math.min(startOf(template).getDate(), lastDay);
+  const day = Math.min(monthDayOf(template), lastDay);
   if (day < now.getDate()) forward();
   return { year, monthIndex, fromDay: undefined };
 };

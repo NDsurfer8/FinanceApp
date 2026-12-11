@@ -33,6 +33,7 @@ import {
   continuesPast,
   editedFrom,
   editedFromPayment,
+  withDueDay,
   periodDays,
   slotKeyOf,
   stoppedAfter,
@@ -376,7 +377,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // already counted, or missed, before today stays as it was.
           await saveTemplate(
             withAutoPay(
-              { ...next, ...paymentField },
+              // Another day picked: the bill moves to that day every month.
+              {
+                ...(new Date(formData.date).getDate() !==
+                occurrenceDate.getDate()
+                  ? withDueDay(next, new Date(formData.date).getDate())
+                  : next),
+                ...paymentField,
+              },
               !!formData.autoPay,
               Date.now()
             )
@@ -765,6 +773,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     });
   }, [navigation, canSave, t]);
 
+  // A repeating item's day is chosen within the month being looked at.
+  const dayLimits = {
+    minimumDate: new Date(occurrenceYear, occurrenceMonth, 1),
+    maximumDate: new Date(occurrenceYear, occurrenceMonth + 1, 0, 23, 59),
+  };
   const setDate = (date?: Date) => {
     if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
   };
@@ -913,8 +926,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           style={[styles.row, styles.rowInput, styles.divider]}
         />
 
-        {/* A repeating item keeps its day of the month. */}
-        {!template && (
+        {/* For an item that comes once a month, the day picked becomes its
+            day every month, so the choice is kept inside this month. One
+            that repeats every week or two keeps its days: they follow from
+            when it started. */}
+        {(!template || seriesPeriod === 0) && (
           <View style={[styles.row, styles.divider]}>
             <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
             {Platform.OS === "ios" ? (
@@ -923,6 +939,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 mode="date"
                 display="compact"
                 accentColor={colors.primary}
+                {...(template ? dayLimits : {})}
                 onChange={(_, date) => setDate(date)}
               />
             ) : (
@@ -932,6 +949,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   DateTimePickerAndroid.open({
                     value: new Date(formData.date),
                     mode: "date",
+                    ...(template ? dayLimits : {}),
                     onChange: (_, date) => setDate(date),
                   })
                 }

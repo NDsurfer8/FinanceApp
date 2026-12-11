@@ -12,6 +12,7 @@ import {
   nextAmountOf,
   occurrencesForMonth,
   withAmountFromNext,
+  withDueDay,
 } from "../src/services/recurring.ts";
 
 const bill = (name: string, extra: any = {}) => ({
@@ -226,4 +227,23 @@ test("a yearly bill comes round once a year", () => {
   assert.equal(amountIn(template, 2026, 0), 180);
   assert.equal(amountIn(template, 2026, 6), undefined);
   assert.equal(amountIn(template, 2027, 0), 180);
+});
+
+// --- moving a bill to another day of the month (services/recurring)
+
+test("a bill moved to another day falls on it every month, short months too", () => {
+  const dayIn = (template: any, year: number, monthIndex: number) =>
+    new Date(occurrencesForMonth([template], [], year, monthIndex)[0].date).getDate();
+  const moved = withDueDay(monthly(10, 50), 31);
+  assert.equal(dayIn(moved, 2026, 11), 31);
+  assert.equal(dayIn(moved, 2027, 1), 28);
+  assert.equal(dayIn(moved, 2027, 2), 31);
+  // Still one a month, from the month it started.
+  assert.equal(occurrencesForMonth([moved], [], 2026, 0).length, 1);
+  assert.equal(occurrencesForMonth([moved], [], 2025, 11).length, 0);
+});
+
+test("pay every two weeks is not moved by a day of the month", () => {
+  const paycheck = { ...monthly(1, 3000), everyDays: 14 };
+  assert.equal(withDueDay(paycheck, 20), paycheck);
 });
