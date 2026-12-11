@@ -534,7 +534,6 @@
     "money_out": "Sorties",
     "savings": "Épargne",
     "savings_note": "Reste des mois précédents",
-    "saved_amount": "{{amount}} épargné",
     "savings_reset_message": "L'épargne est ce que les mois précédents ont laissé. Si ces mois n'ont pas été tenus à jour, elle peut être fausse. La réinitialisation recommence le compte à partir de ce mois.",
     "savings_reset": "Réinitialiser l'épargne",
     "save_title": "Épargne mensuelle",

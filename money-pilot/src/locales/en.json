@@ -534,7 +534,6 @@
     "money_out": "Money out",
     "savings": "Savings",
     "savings_note": "Left over from earlier months",
-    "saved_amount": "{{amount}} saved",
     "savings_reset_message": "Savings is what earlier months left over. If those months weren't kept up to date, it can be off. Resetting starts counting again from this month.",
     "savings_reset": "Reset savings",
     "save_title": "Monthly saving",
