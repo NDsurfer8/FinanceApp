@@ -24,15 +24,23 @@ export const continueAsGuest = async () => {
 export const onAccountChange = (callback: () => void) =>
   onIdTokenChanged(auth, callback);
 
+// Long enough for a system sign-in sheet to finish sliding away.
+const SHEET_CLOSING_MS = 700;
+
 /** The error thrown when a guest decides not to switch accounts. */
 export const GUEST_KEPT = "auth/guest-kept";
 
 /**
  * Signing in to an existing account from guest mode leaves the guest
  * budget behind: two budgets cannot be merged. Asks first.
+ *
+ * After Apple's or Google's own sheet (`afterSheet`), the question waits a
+ * moment: asked while that sheet is still closing, iOS does not show it at
+ * all, and the sign-in would then wait for an answer nobody can give.
  */
-export const confirmLeaveGuest = (): Promise<boolean> =>
+export const confirmLeaveGuest = (afterSheet = false): Promise<boolean> =>
   new Promise((resolve) => {
+    const ask = () =>
     Alert.alert(
       i18n.t("guest.switch_title"),
       i18n.t("guest.switch_message"),
@@ -50,4 +58,6 @@ export const confirmLeaveGuest = (): Promise<boolean> =>
       ],
       { cancelable: false }
     );
+    if (afterSheet) setTimeout(ask, SHEET_CLOSING_MS);
+    else ask();
   });

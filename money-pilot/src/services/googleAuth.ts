@@ -86,7 +86,7 @@ export const signInWithGoogle = async (): Promise<void> => {
       // This Google account already has a budget. Open it only if the
       // person agrees to leave the guest one behind.
       const existing = GoogleAuthProvider.credentialFromError(error);
-      if (!existing || !(await confirmLeaveGuest())) {
+      if (!existing || !(await confirmLeaveGuest(true))) {
         throw { code: GUEST_KEPT, message: "" };
       }
       user = (await signInWithCredential(auth, existing)).user;

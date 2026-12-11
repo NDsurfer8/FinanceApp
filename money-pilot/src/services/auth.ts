@@ -143,7 +143,7 @@ export const signInWithApple = async (): Promise<UserData> => {
           // This Apple ID already has an account. Open it only if the
           // person agrees to leave the guest budget behind.
           const existing = OAuthProvider.credentialFromError(linkError);
-          if (!existing || !(await confirmLeaveGuest())) {
+          if (!existing || !(await confirmLeaveGuest(true))) {
             throw { code: GUEST_KEPT, message: "" };
           }
           userCredential = await signInWithCredential(auth, existing);
