@@ -1235,7 +1235,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         {/* The header counts only what has arrived; this is the month's
             income once the rest has come too. */}
         {expectedIncome.length > 0 && (
-          <View style={styles.expected}>
+          <View style={[styles.expected, styles.sumLine]}>
             <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
             <Text style={styles.expectedLabel}>{t("home.expected_month_total")}</Text>
             <Text style={styles.expectedAmount}>
@@ -1362,6 +1362,13 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 15,
       fontWeight: "600",
       color: colors.textSecondary,
+    },
+    // The line drawn under a column of figures before its sum. It sits on
+    // top of the last row's own hairline, so there is one line, not two.
+    sumLine: {
+      borderTopWidth: 1.5,
+      borderTopColor: colors.textTertiary,
+      marginTop: -StyleSheet.hairlineWidth,
     },
     expectedAmount: {
       fontSize: 16,
