@@ -215,7 +215,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         (Number(b.amount) || 0) - (Number(a.amount) || 0)
     );
   const unpaidBills = bills.filter((tx) => !isPaid(tx));
-  const paidBills = bills.filter(isPaid);
+  // Done things read the other way round: the one paid last on top, as
+  // in the Received fold under Money in.
+  const paidBills = bills
+    .filter(isPaid)
+    .sort((a, b) => (b.date || 0) - (a.date || 0));
   const paidCount = paidBills.length;
   const paidTotal = paidBills.reduce(
     (total, tx) => total + (Number(tx.amount) || 0),
