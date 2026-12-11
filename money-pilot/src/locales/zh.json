@@ -319,8 +319,6 @@
     "subtitle": "管理您的账户安全和数据隐私",
     "account_security": "账户安全",
     "account_security_description": "只有你和与你共享预算的人才能打开它。它通过加密连接传输。",
-    "strong": "强",
-    "password": "密码",
     "enabled": "已启用",
     "active": "活跃",
     "session": "会话",
@@ -499,7 +497,7 @@
     "until_date": "到 {{date}} 为止",
     "expected_on": "预计 {{date}} 到账",
     "expected_plain": "预计 {{date}} 到账",
-    "expected_late": "预计 {{date}} · 到账后请勾选",
+    "expected_late": "预计 {{date}}",
     "pay_late": "{{name}} {{amount}} 原定 {{date}} 到账。到账后请勾选，在此之前不计入。",
     "received": "已收到",
     "early_income_title": "这笔钱到账了吗？",
@@ -614,6 +612,7 @@
     "privacy_note": "您的文字或照片会发送到我们的 AI 服务进行识别。",
     "limit_message": "您本月的 {{count}} 次免费快速添加已用完。升级后可无限使用，或手动输入。",
     "upgrade": "升级到高级版",
+    "repeats_none": "仅一次",
     "repeats_weekly": "每周",
     "repeats_biweekly": "每两周",
     "repeats_monthly": "每月",
@@ -624,7 +623,8 @@
     "saved_left": "{{name}} {{amount}} · 今天还剩 {{left}}",
     "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
     "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
-    "check_photo": "请对照照片核对"
+    "check_photo": "请对照照片核对",
+    "already_have": "预算中已有：{{name}}"
   },
   "guest": {
     "continue_without": "不注册，直接使用",

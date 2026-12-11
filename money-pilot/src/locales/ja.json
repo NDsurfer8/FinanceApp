@@ -319,8 +319,6 @@
     "subtitle": "アカウントのセキュリティとデータのプライバシーを管理",
     "account_security": "アカウントセキュリティ",
     "account_security_description": "予算を開けるのは、あなたと共有相手だけです。暗号化された接続で送信されます。",
-    "strong": "強力",
-    "password": "パスワード",
     "enabled": "有効",
     "active": "アクティブ",
     "session": "セッション",
@@ -499,7 +497,7 @@
     "until_date": "{{date}} まで",
     "expected_on": "{{date}} に入金予定",
     "expected_plain": "{{date}} 入金予定",
-    "expected_late": "{{date}} 予定 · 入金されたらチェック",
+    "expected_late": "{{date}} 予定",
     "pay_late": "{{name}} {{amount}} は {{date}} の予定でした。入金されたらチェックしてください。それまでは計上されません。",
     "received": "受け取り済み",
     "early_income_title": "このお金は入金されましたか？",
@@ -614,6 +612,7 @@
     "privacy_note": "入力した内容や写真は、読み取りのために AI サービスへ送信されます。",
     "limit_message": "今月の無料クイック追加 {{count}} 回を使い切りました。アップグレードで無制限に使えます。手動入力も可能です。",
     "upgrade": "プレミアムにアップグレード",
+    "repeats_none": "1回のみ",
     "repeats_weekly": "毎週",
     "repeats_biweekly": "2週間ごと",
     "repeats_monthly": "毎月",
@@ -624,7 +623,8 @@
     "saved_left": "{{name}} {{amount}} · 今日の残り {{left}}",
     "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
     "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。",
-    "check_photo": "写真と照らして確認"
+    "check_photo": "写真と照らして確認",
+    "already_have": "すでに予算にあります：{{name}}"
   },
   "guest": {
     "continue_without": "アカウントなしで続ける",

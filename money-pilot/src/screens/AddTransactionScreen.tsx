@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -33,12 +33,14 @@ import {
   continuesPast,
   editedFrom,
   editedFromPayment,
+  withDueDay,
   periodDays,
   slotKeyOf,
   stoppedAfter,
   entriesOfMonth,
   findBillMatch,
   isOccurrence,
+  stoppedBefore,
   withMonthValues,
   atNoon,
   withAutoPay,
@@ -73,7 +75,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   route,
 }) => {
   const { user } = useAuth();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
@@ -89,7 +91,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // otherwise save the entry twice).
   const savingRef = useRef(false);
   const [loading, setLoading] = useState(false);
-  const { findTemplate, saveTemplate } = useRecurring();
+  const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
   const deleteTransaction = useDeleteTransaction();
 
   const [budgetCategories, setBudgetCategories] = useState<BudgetCategory[]>(
@@ -107,6 +109,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     category: startCategory,
   } = (route.params as RouteParams) || {};
   const [showCategories, setShowCategories] = useState(false);
+  const scrollRef = useRef<any>(null);
 
   // The repeating series this entry belongs to, if any, and the month of
   // the occurrence being edited.
@@ -124,6 +127,17 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     !!template && !!transaction && continuesPast(template, transaction);
   // 7 or 14 when the series being edited comes every week or two.
   const seriesPeriod = template ? periodDays(template) : 0;
+  // How often the series comes now.
+  const seriesFrequency: "weekly" | "biweekly" | "monthly" =
+    seriesPeriod === 7 ? "weekly" : seriesPeriod === 14 ? "biweekly" : "monthly";
+  // How often can be changed on a bill or pay that is still to come (one
+  // already paid is an entry of its own). Yearly and quarterly items keep
+  // their rhythm.
+  const canChangeRhythm =
+    !template ||
+    (isOccurrence(transaction) &&
+      template.frequency !== "yearly" &&
+      template.frequency !== "quarterly");
 
   // A new entry starts on today's date. When another month is open it
   // starts on the same day of that month (the 31st becomes the last day of
@@ -164,7 +178,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         : new Date(transaction?.date || Date.now()).getTime()
       : new Date(getInitialDate()).getTime(),
     isRecurring: editMode ? seriesContinues : !!repeats,
-    frequency: "monthly" as "weekly" | "biweekly" | "monthly",
+    frequency: seriesFrequency,
     // A bill the bank pays by itself: it counts as paid once its day comes.
     autoPay: !!(editMode && template?.autoPay),
     // How an expense is paid. A label only: it does not change the sums.
@@ -324,10 +338,62 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     try {
       setLoading(true);
 
+      // After a bill's day or rhythm changes, its reminders follow (when
+      // they are on). Not waited for: the save is already done.
+      const remindAgain = () => {
+        const uid = user.uid;
+        AsyncStorage.getItem("notification_bill-reminders")
+          .then((enabled) =>
+            enabled === "true"
+              ? billReminderService.scheduleAllBillReminders(uid)
+              : undefined
+          )
+          .catch(() => {});
+      };
+
       if (editMode && transaction) {
         const amount = parseFloat(removeCommas(formData.amount));
 
-        if (template) {
+        if (
+          template &&
+          canChangeRhythm &&
+          formData.isRecurring &&
+          formData.frequency !== seriesFrequency
+        ) {
+          // How often it comes was changed. What has already come round
+          // stays as it was: the old series ends before this one, and a
+          // new one starts here with the new rhythm.
+          const ended = stoppedBefore(template, transaction);
+          await (ended ? saveTemplate(ended) : removeTemplate(template));
+          const result =
+            await TransactionBusinessService.createNewRecurringTransaction(
+              TransactionActionsService.createRecurringTemplate(
+                {
+                  description: formData.description,
+                  amount: formData.amount,
+                  category: formData.category,
+                  type: formData.type,
+                  frequency: formData.frequency,
+                  date: formData.date,
+                  ...paymentField,
+                  ...autoPayField,
+                  endDate: undefined,
+                },
+                user.uid
+              )
+            );
+          await Promise.all([
+            refreshTransactions(),
+            refreshRecurringTransactions(),
+          ]);
+          if (!result.success) {
+            Alert.alert(t("common.error"), t("errors.server_error"));
+            return;
+          }
+          remindAgain();
+          successFeedback();
+          navigation.goBack();
+        } else if (template) {
           // Part of a repeating series.
           const values = {
             name: formData.description,
@@ -375,11 +441,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // already counted, or missed, before today stays as it was.
           await saveTemplate(
             withAutoPay(
-              { ...next, ...paymentField },
+              // Another day picked: the bill moves to that day every month.
+              {
+                ...(new Date(formData.date).getDate() !==
+                occurrenceDate.getDate()
+                  ? withDueDay(next, new Date(formData.date).getDate())
+                  : next),
+                ...paymentField,
+              },
               !!formData.autoPay,
               Date.now()
             )
           );
+          remindAgain();
 
           successFeedback();
           navigation.goBack();
@@ -740,9 +814,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     if (transaction) deleteTransaction(transaction, () => navigation.goBack());
   };
 
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
   const isIncome = formData.type === "income";
   const accent = isIncome ? colors.success : colors.primary;
+  // Switches follow the kind of entry, like the toggle at the top: red
+  // for money going out, green for money coming in.
+  const switchOn = isIncome ? colors.success : colors.error;
   const canSave = parseFloat(removeCommas(formData.amount)) > 0 && !loading;
 
   // Save also sits in the navigation bar, so it is reachable while the
@@ -761,6 +838,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     });
   }, [navigation, canSave, t]);
 
+  // A repeating item's day is chosen within the month being looked at.
+  const dayLimits = {
+    minimumDate: new Date(occurrenceYear, occurrenceMonth, 1),
+    maximumDate: new Date(occurrenceYear, occurrenceMonth + 1, 0, 23, 59),
+  };
   const setDate = (date?: Date) => {
     if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
   };
@@ -775,6 +857,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
   return (
     <KeyboardAwareScrollView
+      ref={scrollRef}
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.content}
@@ -803,10 +886,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 tapFeedback();
                 setFormData((prev) => ({ ...prev, type, category: "" }));
               }}
-              style={[styles.segmentItem, active && styles.segmentItemActive]}
+              // Red for money going out, green for money coming in, so the
+              // kind of entry is plain before a number is typed.
+              style={[
+                styles.segmentItem,
+                active && {
+                  backgroundColor:
+                    type === "expense" ? colors.error : colors.success,
+                },
+              ]}
             >
               <Text
-                style={[styles.segmentText, active && { color: colors.text }]}
+                style={[
+                  styles.segmentText,
+                  // The dark theme's red and green are light shades, which
+                  // need dark words on them to be readable.
+                  active && { color: isDark ? "#15131f" : "#ffffff" },
+                ]}
               >
                 {t(`add_transaction.${type}`)}
               </Text>
@@ -838,7 +934,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               onChangeText={changeAmount}
               keyboardType="decimal-pad"
               autoFocus={!editMode}
-              selectTextOnFocus={!!editMode}
               accessibilityLabel={t("add_transaction.amount")}
               selectionColor={accent}
               style={[
@@ -895,8 +990,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           style={[styles.row, styles.rowInput, styles.divider]}
         />
 
-        {/* A repeating item keeps its day of the month. */}
-        {!template && (
+        {/* For an item that comes once a month, the day picked becomes its
+            day every month, so the choice is kept inside this month. One
+            that repeats every week or two keeps its days: they follow from
+            when it started. */}
+        {(!template || seriesPeriod === 0) && (
           <View style={[styles.row, styles.divider]}>
             <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
             {Platform.OS === "ios" ? (
@@ -905,6 +1003,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 mode="date"
                 display="compact"
                 accentColor={colors.primary}
+                {...(template ? dayLimits : {})}
                 onChange={(_, date) => setDate(date)}
               />
             ) : (
@@ -914,6 +1013,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   DateTimePickerAndroid.open({
                     value: new Date(formData.date),
                     mode: "date",
+                    ...(template ? dayLimits : {}),
                     onChange: (_, date) => setDate(date),
                   })
                 }
@@ -934,7 +1034,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ]}
         >
           <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
-            {template
+            {template && formData.isRecurring && !canChangeRhythm
               ? seriesPeriod === 7
                 ? t("home.repeats_every_week")
                 : seriesPeriod === 14
@@ -949,13 +1049,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               tapFeedback();
               setFormData((prev) => ({ ...prev, isRecurring: value }));
             }}
-            trackColor={{ false: colors.border, true: colors.primary }}
+            trackColor={{ false: colors.border, true: switchOn }}
           />
         </View>
 
-        {/* How often, for something new. An existing series keeps its
-            rhythm: its past paydays are already on the calendar. */}
-        {!template && !isPayment && formData.isRecurring && (
+        {/* How often. Changing it on an existing bill starts the new
+            rhythm from this one on; what has passed stays as it was. */}
+        {canChangeRhythm && !isPayment && formData.isRecurring && (
           <View style={[styles.frequencyRow, styles.divider]}>
             <View style={styles.frequency}>
               {(["monthly", "biweekly", "weekly"] as const).map((frequency) => {
@@ -1007,7 +1107,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 tapFeedback();
                 setFormData((prev) => ({ ...prev, autoPay: value }));
               }}
-              trackColor={{ false: colors.border, true: colors.primary }}
+              trackColor={{ false: colors.border, true: switchOn }}
             />
           </View>
         )}
@@ -1054,6 +1154,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         <Pressable
           onPress={() => {
             tapFeedback();
+            // The choices open below, where the keyboard would cover them.
+            if (!showCategories) Keyboard.dismiss();
             setShowCategories((value) => !value);
           }}
           style={styles.row}
@@ -1088,7 +1190,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       </View>
 
       {showCategories && (
-      <View style={styles.chips}>
+      <View
+        style={styles.chips}
+        // Brought into view as soon as they appear, with the category row
+        // still showing above them: nobody should have to scroll to find
+        // what they just asked for.
+        onLayout={(event) => {
+          const top = event.nativeEvent.layout.y;
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(0, top - 150),
+            animated: true,
+          });
+        }}
+      >
         {categories.map((category, index) => {
           const active = formData.category === category;
           return (
@@ -1225,7 +1339,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   );
 };
 
-const makeStyles = (colors: ThemeColors) =>
+const makeStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 48 },
     segment: {
@@ -1240,7 +1354,10 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 22,
       borderRadius: 11,
     },
-    segmentItemActive: { backgroundColor: colors.surface },
+    // The chosen option is a grey clearly darker than the track (lighter,
+    // in the dark theme). A white pill on the pale track was close to
+    // invisible in light mode. Colour is kept for Expense and Income.
+    segmentItemActive: { backgroundColor: isDark ? "#4b4563" : "#cfc8de" },
     frequencyRow: { paddingVertical: 10 },
     payment: {
       flexDirection: "row",

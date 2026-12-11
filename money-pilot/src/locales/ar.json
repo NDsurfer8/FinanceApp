@@ -319,8 +319,6 @@
     "subtitle": "إدارة أمان حسابك وخصوصية البيانات",
     "account_security": "أمان الحساب",
     "account_security_description": "لا يستطيع فتحها إلا أنت ومن تشارك ميزانيتك معه. وتنتقل عبر اتصالات مشفّرة.",
-    "strong": "قوي",
-    "password": "كلمة المرور",
     "enabled": "مفعل",
     "active": "نشط",
     "session": "الجلسة",
@@ -499,7 +497,7 @@
     "until_date": "حتى {{date}}",
     "expected_on": "متوقع في {{date}}",
     "expected_plain": "متوقع في {{date}}",
-    "expected_late": "متوقع في {{date}} · ضع علامة عند وصوله",
+    "expected_late": "متوقع في {{date}}",
     "pay_late": "{{name}} {{amount}} كان متوقعًا في {{date}}. ضع علامة عند وصوله؛ لا يُحتسب حتى ذلك الحين.",
     "received": "تم الاستلام",
     "early_income_title": "هل وصل هذا المبلغ؟",
@@ -614,6 +612,7 @@
     "privacy_note": "تُرسل ملاحظتك أو صورتك إلى خدمة الذكاء الاصطناعي لدينا لقراءتها.",
     "limit_message": "لقد استخدمت {{count}} إضافات سريعة مجانية هذا الشهر. اشترك في بريميوم لاستخدام غير محدود أو أدخله يدويًا.",
     "upgrade": "الترقية إلى بريميوم",
+    "repeats_none": "مرة واحدة",
     "repeats_weekly": "أسبوعيًا",
     "repeats_biweekly": "كل أسبوعين",
     "repeats_monthly": "شهريًا",
@@ -624,7 +623,8 @@
     "saved_left": "{{name}} {{amount}} · المتبقي اليوم {{left}}",
     "saved_over": "{{name}} {{amount}} · تجاوزت اليوم بمقدار {{over}}",
     "kept_on_phone": "تم الحفظ على هذا الهاتف. ستتم المزامنة عند عودة الاتصال.",
-    "check_photo": "تحقق من ذلك مقارنةً بصورتك"
+    "check_photo": "تحقق من ذلك مقارنةً بصورتك",
+    "already_have": "موجود بالفعل في ميزانيتك: {{name}}"
   },
   "guest": {
     "continue_without": "المتابعة بدون حساب",

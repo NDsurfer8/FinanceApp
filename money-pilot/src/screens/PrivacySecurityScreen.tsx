@@ -620,14 +620,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
           <View style={styles.securityStats}>
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: "#16a34a" }]}>
-                {t("privacy_security.strong")}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {t("privacy_security.password")}
-              </Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: "#16a34a" }]}>
                 {t("privacy_security.active")}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>

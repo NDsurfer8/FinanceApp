@@ -38,6 +38,22 @@ export const setIncomeConfirmedFrom = (timestamp: number | null | undefined) => 
 
 export const incomeConfirmedFrom = () => confirmFrom;
 
+// From when an item's pay waits to be confirmed: the changeover, or, for an
+// item added after it, the start of the month it was added in. Someone
+// setting up their budget on the 20th who adds a paycheck dated the 5th
+// ticks it like any other; there is no earlier count of it to protect.
+// Months before the one it was added in stay as history.
+const awaitsFrom = (template: any): number | null => {
+  if (confirmFrom === null) return null;
+  const added = Number(template?.createdAt);
+  if (!(added >= confirmFrom)) return confirmFrom;
+  const month = new Date(added);
+  return Math.min(
+    confirmFrom,
+    new Date(month.getFullYear(), month.getMonth(), 1).getTime()
+  );
+};
+
 const startOfTomorrow = (now: Date) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 
@@ -67,6 +83,24 @@ const list = (value: any): string[] =>
 
 const startOf = (template: any) =>
   new Date(template.startDate || template.createdAt || 0);
+
+// The day of the month an item that comes once a month falls on: the day
+// it was given since (`dueDay`), or the day it started on. A month shorter
+// than that takes its last day.
+const monthDayOf = (template: any): number => {
+  const day = Math.floor(Number(template?.dueDay));
+  return day >= 1 && day <= 31 ? day : startOf(template).getDate();
+};
+
+/**
+ * Moves an item that comes once a month to another day of the month. An
+ * item that repeats by days is left alone: its days follow from its start.
+ * Payments already saved keep the day they were made.
+ */
+export const withDueDay = (template: any, day: number): any =>
+  template?.everyDays === 7 || template?.everyDays === 14 || !(day >= 1 && day <= 31)
+    ? template
+    : { ...template, dueDay: Math.floor(day) };
 
 const DAY_MS = 86400000;
 
@@ -293,8 +327,8 @@ export const occurrencesForMonth = (
       // by itself, so it counts on its day without being ticked.
       ...(template.type === "income" &&
       !autoPayOn(template, date.getTime()) &&
-      confirmFrom !== null &&
-      date.getTime() >= confirmFrom
+      awaitsFrom(template) !== null &&
+      date.getTime() >= (awaitsFrom(template) as number)
         ? { awaitsConfirming: true }
         : {}),
     };
@@ -309,7 +343,7 @@ export const occurrencesForMonth = (
       if (!occursInMonth(template, year, monthIndex) || linked.length > 0) {
         return [];
       }
-      const day = Math.min(startOf(template).getDate(), lastDay);
+      const day = Math.min(monthDayOf(template), lastDay);
       return [row(template, key, new Date(year, monthIndex, day, 12))];
     }
 

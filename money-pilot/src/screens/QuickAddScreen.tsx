@@ -67,6 +67,7 @@ import {
 import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 import { entryLoggedForReview } from "../services/reviewPrompt";
+import { sortUnderstood } from "../services/quickAddRules";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -365,7 +366,22 @@ const QuickAddForm: React.FC<
       await recordQuickAddUse(user.uid);
       setFreeLeft((left) => (left === null ? left : Math.max(0, left - 1)));
       tapFeedback();
-      const list = found.map((item) => ({
+      // A standing item the budget already has is left out: describing a
+      // bill again must not add it twice, and is not a payment of it
+      // either (see services/quickAddRules). The person is told which.
+      const { keep, alreadyThere } = sortUnderstood(found, recurringTransactions);
+      if (alreadyThere.length > 0) {
+        showToast({
+          message: t("quick.already_have", {
+            name: alreadyThere.map((item) => item.description).join(", "),
+          }),
+        });
+      }
+      if (keep.length === 0) {
+        setPhase("compose");
+        return;
+      }
+      const list = keep.map((item) => ({
         ...item,
         amountText: String(item.amount),
       }));
@@ -774,6 +790,15 @@ const QuickAddForm: React.FC<
     }
   };
 
+  // Off, then the three ways something can repeat, then off again.
+  const nextRepeat = (repeats: ParsedEntry["repeats"]): ParsedEntry["repeats"] =>
+    repeats === "none"
+      ? "monthly"
+      : repeats === "monthly"
+      ? "biweekly"
+      : repeats === "biweekly"
+      ? "weekly"
+      : "none";
   const repeatLabel = (repeats: ParsedEntry["repeats"]) =>
     repeats === "none" ? null : t(`quick.repeats_${repeats}`);
 
@@ -950,13 +975,53 @@ const QuickAddForm: React.FC<
                       {item.description || item.category}
                     </Text>
                     <Text style={styles.itemMeta} numberOfLines={1}>
-                      {[item.category, dateLabel(item.date), repeats]
+                      {[item.category, dateLabel(item.date)]
                         .filter(Boolean)
                         .join(" · ")}
                     </Text>
                     {item.estimated && (
                       <Text style={styles.estimate}>{t("quick.estimated")}</Text>
                     )}
+                    {/* One tap makes it a bill (or repeating pay), and more
+                        taps change how often, so "rent 1200" need not be
+                        typed again with "every month". */}
+                    <Pressable
+                      onPress={() => {
+                        tapFeedback();
+                        setItems((current) =>
+                          current.map((entry, i) =>
+                            i === index
+                              ? { ...entry, repeats: nextRepeat(entry.repeats) }
+                              : entry
+                          )
+                        );
+                      }}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: !!repeats }}
+                      accessibilityLabel={
+                        `${t("home.repeats")}: ${
+                          repeats || t("quick.repeats_none")
+                        }`
+                      }
+                      style={({ pressed }) => [
+                        styles.repeatChip,
+                        !!repeats && { backgroundColor: `${colors.primary}22` },
+                        pressed && { opacity: 0.6 },
+                      ]}
+                    >
+                      {!!repeats && (
+                        <Ionicons name="repeat" size={14} color={colors.primary} />
+                      )}
+                      <Text
+                        style={[
+                          styles.repeatChipText,
+                          !!repeats && { color: colors.primary },
+                        ]}
+                      >
+                        {repeats || t("quick.repeats_none")}
+                      </Text>
+                    </Pressable>
                   </View>
                   <View style={styles.amountBox}>
                     <Text
@@ -1275,6 +1340,22 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.warning,
       marginTop: 3,
+    },
+    repeatChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 6,
+      paddingVertical: 3,
+      paddingHorizontal: 8,
+      borderRadius: 9,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    repeatChipText: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.textSecondary,
     },
     remove: { marginLeft: 10 },
     problem: {

@@ -215,7 +215,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         (Number(b.amount) || 0) - (Number(a.amount) || 0)
     );
   const unpaidBills = bills.filter((tx) => !isPaid(tx));
-  const paidBills = bills.filter(isPaid);
+  // Done things read the other way round: the one paid last on top, as
+  // in the Received fold under Money in.
+  const paidBills = bills
+    .filter(isPaid)
+    .sort((a, b) => (b.date || 0) - (a.date || 0));
   const paidCount = paidBills.length;
   const paidTotal = paidBills.reduce(
     (total, tx) => total + (Number(tx.amount) || 0),
@@ -379,6 +383,12 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     );
   };
 
+  const shortDate = (date: number) =>
+    new Date(date).toLocaleDateString(i18n.language, {
+      month: "short",
+      day: "numeric",
+    });
+
   const incomeRow = (transaction: any, index: number, isLast: boolean) => (
             <TransactionRow
               key={transaction.id || index}
@@ -406,6 +416,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                         { month: "short", day: "numeric" }
                       ),
                     })
+                  : isTicked(transaction)
+                  ? // In the Received fold: when it came in.
+                    `${t("home.received")} · ${shortDate(transaction.date)}`
                   : transaction.description
                   ? transaction.category
                   : undefined
@@ -579,9 +592,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         subtitle={
           due
             ? due.text
-            : isAutoPaid(transaction)
-            ? t("home.paid_auto")
-            : t("home.paid")
+            : // In the Paid fold: when it was paid.
+              `${t(isAutoPaid(transaction) ? "home.paid_auto" : "home.paid")} · ${shortDate(
+                transaction.date
+              )}`
         }
         subtitleColor={due?.color}
         paid={isPaid(transaction)}

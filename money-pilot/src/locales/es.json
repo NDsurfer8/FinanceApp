@@ -319,8 +319,6 @@
     "subtitle": "Gestiona la seguridad de tu cuenta y privacidad de datos",
     "account_security": "Seguridad de Cuenta",
     "account_security_description": "Solo tú, y quien comparta tu presupuesto contigo, puede abrirlo. Viaja por conexiones cifradas.",
-    "strong": "Fuerte",
-    "password": "Contraseña",
     "enabled": "Habilitado",
     "active": "Activo",
     "session": "Sesión",
@@ -499,7 +497,7 @@
     "until_date": "Hasta el {{date}}",
     "expected_on": "Se espera el {{date}}",
     "expected_plain": "Previsto el {{date}}",
-    "expected_late": "Previsto el {{date}} · márcalo cuando llegue",
+    "expected_late": "Previsto el {{date}}",
     "pay_late": "{{name}} {{amount}} se esperaba el {{date}}. Márcalo cuando llegue; hasta entonces no se cuenta.",
     "received": "Recibido",
     "early_income_title": "¿Ya llegó este dinero?",
@@ -614,6 +612,7 @@
     "privacy_note": "Tu nota o foto se envía a nuestro servicio de IA para poder leerla.",
     "limit_message": "Has usado tus {{count}} añadidos rápidos gratis de este mes. Hazte Premium para tenerlos ilimitados o introdúcelo manualmente.",
     "upgrade": "Pasar a Premium",
+    "repeats_none": "Solo una vez",
     "repeats_weekly": "Semanal",
     "repeats_biweekly": "Cada 2 semanas",
     "repeats_monthly": "Mensual",
@@ -624,7 +623,8 @@
     "saved_left": "{{name}} {{amount}} · quedan {{left}} hoy",
     "saved_over": "{{name}} {{amount}} · hoy te pasaste por {{over}}",
     "kept_on_phone": "Guardado en este teléfono. Se sincronizará cuando vuelvas a tener conexión.",
-    "check_photo": "Compruébalo con tu foto"
+    "check_photo": "Compruébalo con tu foto",
+    "already_have": "Ya está en tu presupuesto: {{name}}"
   },
   "guest": {
     "continue_without": "Continuar sin cuenta",
