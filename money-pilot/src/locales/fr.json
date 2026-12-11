@@ -517,7 +517,7 @@
     "auto_received_off": "Désactiver le virement",
     "paid_auto": "Payé automatiquement",
     "pay_not_counted": "{{name}} {{amount}} arrive le {{date}}. Non compté d’ici là.",
-    "money_in": "Rentrées",
+    "money_in": "Revenus",
     "bills": "Factures",
     "bills_hint": "Ajoutez le loyer, les abonnements et tout ce qui se répète. Les factures sont mises de côté avant votre montant du jour.",
     "paid": "Payé",
