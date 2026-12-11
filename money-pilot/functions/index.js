@@ -101,7 +101,7 @@ const DAILY_LIMIT = 60;
 // Without Premium: this many successful reads each calendar month (the
 // same number the app shows), and a smaller daily guard, because a read
 // that finds nothing is not taken from the month's allowance.
-const FREE_MONTHLY_LIMIT = 10;
+const FREE_MONTHLY_LIMIT = 20;
 const FREE_DAILY_LIMIT = 20;
 const MAX_TEXT_LENGTH = 600;
 // A photo of an object is far bigger than one of a mostly white receipt.

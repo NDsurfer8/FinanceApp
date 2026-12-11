@@ -24,7 +24,7 @@ interface ParseEntryRequest {
 }
 
 /** Quick adds a free account can make each calendar month. */
-export const FREE_QUICK_ADDS_PER_MONTH = 10;
+export const FREE_QUICK_ADDS_PER_MONTH = 20;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

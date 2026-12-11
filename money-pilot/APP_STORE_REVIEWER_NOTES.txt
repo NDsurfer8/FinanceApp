@@ -67,7 +67,7 @@ Quick Add sends the typed note or photo to our server, which uses an AI service 
 
 
 Premium
-Free use includes the full budget, bills, reminders, the widget, export, two colour themes and 10 Quick Adds per month.
+Free use includes the full budget, bills, reminders, the widget, export, two colour themes and 20 Quick Adds per month.
 Premium removes the Quick Add limit, unlocks three more colour themes and the Glass look, and lets you invite a partner to share your budget (the partner who joins does not need Premium).
 To see the paywall: Settings → the plan card near the top. It also appears in Quick Add once the free Quick Adds are used up.
 Purchases are handled by Apple in-app purchase. "Restore purchases" is on the paywall.

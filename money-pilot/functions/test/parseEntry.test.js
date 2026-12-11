@@ -186,18 +186,18 @@ test("over the limit: the model is never asked", async () => {
   assert.equal(modelCalls, 60);
 });
 
-test("without Premium: ten reads a month, counted on the server", async () => {
+test("without Premium: twenty reads a month, counted on the server", async () => {
   const uid = fresh("free");
   const who = person(uid);
   let last;
-  for (let i = 0; i < 10; i++) last = await call({ ...base, text: `tea ${i + 1}` }, who);
-  assert.deepEqual(last.free, { used: 10, limit: 10 });
-  assert.equal(modelCalls, 10);
+  for (let i = 0; i < 20; i++) last = await call({ ...base, text: `tea ${i + 1}` }, who);
+  assert.deepEqual(last.free, { used: 20, limit: 20 });
+  assert.equal(modelCalls, 20);
   const refusal = await call({ ...base, text: "one more 5" }, who).catch((error) => error);
   assert.match(refusal.message, /Free limit/);
   assert.equal(refusal.details.reason, "free-limit");
-  assert.equal(modelCalls, 10, "the model is not asked");
-  assert.equal(monthly(uid), 10, "and nothing more is counted");
+  assert.equal(modelCalls, 20, "the model is not asked");
+  assert.equal(monthly(uid), 20, "and nothing more is counted");
   // Someone with Premium is not given a count at all.
   assert.equal((await call(base)).free, undefined);
 });
@@ -205,14 +205,14 @@ test("without Premium: ten reads a month, counted on the server", async () => {
 test("two requests at once cannot both take the last free read", async () => {
   const uid = fresh("free");
   const who = person(uid);
-  for (let i = 0; i < 9; i++) await call({ ...base, text: `tea ${i + 1}` }, who);
+  for (let i = 0; i < 19; i++) await call({ ...base, text: `tea ${i + 1}` }, who);
   const results = await Promise.allSettled([
     call({ ...base, text: "last one 1" }, who),
     call({ ...base, text: "last one 2" }, who),
   ]);
   assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
-  assert.equal(monthly(uid), 10);
-  assert.equal(modelCalls, 10);
+  assert.equal(monthly(uid), 20);
+  assert.equal(modelCalls, 20);
 });
 
 test("a read that finds nothing is not taken from the month's free reads", async () => {
@@ -221,7 +221,7 @@ test("a read that finds nothing is not taken from the month's free reads", async
   modelBehaviour = async () => ({ choices: [{ message: { content: JSON.stringify({ items: [] }) } }], usage: {} });
   const result = await call({ ...base, text: "hello" }, person(uid));
   modelBehaviour = working;
-  assert.deepEqual(result, { items: [], free: { used: 0, limit: 10 } });
+  assert.deepEqual(result, { items: [], free: { used: 0, limit: 20 } });
   assert.equal(monthly(uid), 0);
   assert.equal(total(), 1, "the daily guard still counts it");
 });
@@ -229,7 +229,7 @@ test("a read that finds nothing is not taken from the month's free reads", async
 test("the phone saying it has Premium changes nothing", async () => {
   const uid = fresh("free");
   const who = person(uid);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20; i++) {
     await call({ ...base, text: `tea ${i + 1}`, isPremium: true, premium: true }, who);
   }
   await assert.rejects(call({ ...base, text: "more 5", isPremium: true }, who), /Free limit/);
