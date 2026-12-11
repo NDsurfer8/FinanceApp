@@ -497,7 +497,7 @@
     "until_date": "到 {{date}} 为止",
     "expected_on": "预计 {{date}} 到账",
     "expected_plain": "预计 {{date}} 到账",
-    "expected_late": "预计 {{date}} · 到账后请勾选",
+    "expected_late": "预计 {{date}}",
     "pay_late": "{{name}} {{amount}} 原定 {{date}} 到账。到账后请勾选，在此之前不计入。",
     "received": "已收到",
     "early_income_title": "这笔钱到账了吗？",

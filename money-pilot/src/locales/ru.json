@@ -497,7 +497,7 @@
     "until_date": "До {{date}}",
     "expected_on": "Ожидается {{date}}",
     "expected_plain": "Ожидается {{date}}",
-    "expected_late": "Ожидалось {{date}} · отметьте, когда придёт",
+    "expected_late": "Ожидалось {{date}}",
     "pay_late": "{{name}} {{amount}} ожидалось {{date}}. Отметьте, когда придёт; до тех пор не учитывается.",
     "received": "Получено",
     "early_income_title": "Эти деньги уже пришли?",

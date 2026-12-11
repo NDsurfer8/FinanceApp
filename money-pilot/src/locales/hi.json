@@ -497,7 +497,7 @@
     "until_date": "{{date}} तक",
     "expected_on": "{{date}} को अपेक्षित",
     "expected_plain": "{{date}} को अपेक्षित",
-    "expected_late": "{{date}} को अपेक्षित · आने पर टिक करें",
+    "expected_late": "{{date}} को अपेक्षित",
     "pay_late": "{{name}} {{amount}} {{date}} को अपेक्षित था। आने पर टिक करें; तब तक इसे गिना नहीं जाता।",
     "received": "प्राप्त",
     "early_income_title": "क्या यह पैसा आ गया है?",

@@ -497,7 +497,7 @@
     "until_date": "{{date}} まで",
     "expected_on": "{{date}} に入金予定",
     "expected_plain": "{{date}} 入金予定",
-    "expected_late": "{{date}} 予定 · 入金されたらチェック",
+    "expected_late": "{{date}} 予定",
     "pay_late": "{{name}} {{amount}} は {{date}} の予定でした。入金されたらチェックしてください。それまでは計上されません。",
     "received": "受け取り済み",
     "early_income_title": "このお金は入金されましたか？",

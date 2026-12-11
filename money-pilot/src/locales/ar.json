@@ -497,7 +497,7 @@
     "until_date": "حتى {{date}}",
     "expected_on": "متوقع في {{date}}",
     "expected_plain": "متوقع في {{date}}",
-    "expected_late": "متوقع في {{date}} · ضع علامة عند وصوله",
+    "expected_late": "متوقع في {{date}}",
     "pay_late": "{{name}} {{amount}} كان متوقعًا في {{date}}. ضع علامة عند وصوله؛ لا يُحتسب حتى ذلك الحين.",
     "received": "تم الاستلام",
     "early_income_title": "هل وصل هذا المبلغ؟",

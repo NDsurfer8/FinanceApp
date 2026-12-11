@@ -117,6 +117,23 @@ test("income from before the changeover is not reinterpreted", () => {
   assert.ok(!november.income.some((tx) => tx.awaitsConfirming));
 });
 
+test("pay added after the changeover is ticked from the month it was added in", () => {
+  // The budget changed over on 10 December. A paycheck added on the 12th,
+  // with paydays on 4 and 18 December and back into November.
+  setIncomeConfirmedFrom(new Date(2026, DEC, 10, 15).getTime());
+  const pay = paycheck(1000, { createdAt: noon(12) });
+  const { income, expenses } = december([], [pay]);
+  const fourth = income.find((tx) => tx.occurrenceKey === "2026-12-04");
+  // The 4th has a circle to tick, and is not money in hand until it is.
+  assert.ok(fourth.awaitsConfirming);
+  assert.equal(balanceByEntries(income, expenses, clock(12)), 0);
+  const after = december([ticked(pay, "2026-12-04", noon(12))], [pay]);
+  assert.equal(balanceByEntries(after.income, after.expenses, clock(12)), 1000);
+  // The month before it was added stays as history.
+  const november = summarizeMonth([], [pay], 2026, 10);
+  assert.ok(!november.income.some((tx) => tx.awaitsConfirming));
+});
+
 test("a delayed paycheck: today's amount stays held to what is really in hand", () => {
   confirmFromNovember();
   const pay = paycheck();

@@ -497,7 +497,7 @@
     "until_date": "Until {{date}}",
     "expected_on": "Expected {{date}}",
     "expected_plain": "Expected {{date}}",
-    "expected_late": "Expected {{date}} · tick it when it arrives",
+    "expected_late": "Expected {{date}}",
     "pay_late": "{{name}} {{amount}} was expected {{date}}. Tick it when it arrives; it is not counted until then.",
     "received": "Received",
     "early_income_title": "Has this money arrived?",

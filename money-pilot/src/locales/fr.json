@@ -497,7 +497,7 @@
     "until_date": "Jusqu’au {{date}}",
     "expected_on": "Attendu le {{date}}",
     "expected_plain": "Prévu le {{date}}",
-    "expected_late": "Prévu le {{date}} · cochez-le à son arrivée",
+    "expected_late": "Prévu le {{date}}",
     "pay_late": "{{name}} {{amount}} était attendu le {{date}}. Cochez-le à son arrivée ; il n’est pas compté d’ici là.",
     "received": "Reçu",
     "early_income_title": "Cet argent est-il arrivé ?",

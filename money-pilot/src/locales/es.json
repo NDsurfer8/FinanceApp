@@ -497,7 +497,7 @@
     "until_date": "Hasta el {{date}}",
     "expected_on": "Se espera el {{date}}",
     "expected_plain": "Previsto el {{date}}",
-    "expected_late": "Previsto el {{date}} · márcalo cuando llegue",
+    "expected_late": "Previsto el {{date}}",
     "pay_late": "{{name}} {{amount}} se esperaba el {{date}}. Márcalo cuando llegue; hasta entonces no se cuenta.",
     "received": "Recibido",
     "early_income_title": "¿Ya llegó este dinero?",

@@ -497,7 +497,7 @@
     "until_date": "Bis {{date}}",
     "expected_on": "Erwartet am {{date}}",
     "expected_plain": "Erwartet am {{date}}",
-    "expected_late": "Erwartet am {{date}} · abhaken, wenn es da ist",
+    "expected_late": "Erwartet am {{date}}",
     "pay_late": "{{name}} {{amount}} wurde am {{date}} erwartet. Hake es ab, wenn es da ist; bis dahin wird es nicht mitgezählt.",
     "received": "Erhalten",
     "early_income_title": "Ist dieses Geld schon da?",

@@ -38,6 +38,22 @@ export const setIncomeConfirmedFrom = (timestamp: number | null | undefined) => 
 
 export const incomeConfirmedFrom = () => confirmFrom;
 
+// From when an item's pay waits to be confirmed: the changeover, or, for an
+// item added after it, the start of the month it was added in. Someone
+// setting up their budget on the 20th who adds a paycheck dated the 5th
+// ticks it like any other; there is no earlier count of it to protect.
+// Months before the one it was added in stay as history.
+const awaitsFrom = (template: any): number | null => {
+  if (confirmFrom === null) return null;
+  const added = Number(template?.createdAt);
+  if (!(added >= confirmFrom)) return confirmFrom;
+  const month = new Date(added);
+  return Math.min(
+    confirmFrom,
+    new Date(month.getFullYear(), month.getMonth(), 1).getTime()
+  );
+};
+
 const startOfTomorrow = (now: Date) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 
@@ -311,8 +327,8 @@ export const occurrencesForMonth = (
       // by itself, so it counts on its day without being ticked.
       ...(template.type === "income" &&
       !autoPayOn(template, date.getTime()) &&
-      confirmFrom !== null &&
-      date.getTime() >= confirmFrom
+      awaitsFrom(template) !== null &&
+      date.getTime() >= (awaitsFrom(template) as number)
         ? { awaitsConfirming: true }
         : {}),
     };
