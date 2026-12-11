@@ -201,7 +201,7 @@
       },
       "data_security": {
         "question": "Mes données financières sont-elles sécurisées ?",
-        "answer": "Absolument ! Nous utilisons un chiffrement conforme aux standards du secteur et la sécurité Firebase. Vos données sont privées et accessibles uniquement par vous."
+        "answer": "Votre budget est conservé dans votre compte et circule sur des connexions chiffrées. Seuls vous, et les personnes avec qui vous partagez votre budget, pouvez l’ouvrir. Nous ne demandons jamais vos identifiants bancaires."
       },
       "export_data": {
         "question": "Comment exporter mes données ?",
@@ -318,11 +318,10 @@
     "title": "Confidentialité et Sécurité",
     "subtitle": "Gérez la sécurité de votre compte et la confidentialité des données",
     "account_security": "Sécurité du Compte",
-    "account_security_description": "Votre compte est protégé par un chiffrement de niveau industriel et des mesures de sécurité.",
+    "account_security_description": "Seuls vous, et les personnes avec qui vous partagez votre budget, pouvez l’ouvrir. Il circule sur des connexions chiffrées.",
     "strong": "Fort",
     "password": "Mot de passe",
     "enabled": "Activé",
-    "encryption": "Chiffrement",
     "active": "Actif",
     "session": "Session",
     "security_settings": "Paramètres de Sécurité",
@@ -335,8 +334,6 @@
     "biometric_authentication_description": "Utiliser l'empreinte digitale ou l'ID facial pour déverrouiller l'app",
     "auto_lock": "Verrouillage Automatique",
     "auto_lock_description": "Verrouiller automatiquement l'app après 5 minutes d'inactivité",
-    "data_encryption": "Chiffrement des Données",
-    "data_encryption_description": "Chiffrer toutes les données financières sur l'appareil",
     "change_password": "Changer le Mot de Passe",
     "change_password_description": "Mettre à jour le mot de passe de votre compte",
     "login_history": "Historique de Connexion",
@@ -363,9 +360,6 @@
     "disable": "Désactiver",
     "biometric_disabled": "Authentification Biométrique Désactivée",
     "biometric_disabled_message": "L'authentification biométrique a été désactivée et les clés ont été supprimées.",
-    "encryption_updated": "Chiffrement Mis à Jour",
-    "encryption_enabled_message": "Le chiffrement des données a été activé. Toutes les nouvelles données financières seront chiffrées.",
-    "encryption_disabled_message": "Le chiffrement des données a été désactivé. Les nouvelles données ne seront pas chiffrées.",
     "failed_to_update_setting": "Échec de la mise à jour du paramètre. Veuillez réessayer.",
     "enter_current_password": "Entrez votre mot de passe actuel :",
     "continue": "Continuer",
@@ -407,7 +401,7 @@
     "feature_expense_tracking": "Suivi des Dépenses et Revenus",
     "feature_budget_management": "Gestion Intelligente du Budget",
     "feature_notifications": "Notifications en Temps Réel",
-    "feature_encryption": "Chiffrement Sécurisé des Données",
+    "feature_encryption": "Verrouillage par Face ID ou empreinte",
     "quick_actions": "Actions Rapides",
     "share_app": "Partager l'App",
     "rate_app": "Noter l'App",
@@ -467,7 +461,7 @@
     },
     "slide6": {
       "title": "Votre Sécurité en Premier",
-      "text": "Connexion biométrique + chiffrement de niveau bancaire gardent vos données sécurisées à tout moment."
+      "text": "Verrouillez l’app avec Face ID ou votre empreinte. Seuls vous, et les personnes avec qui vous partagez, pouvez ouvrir votre budget."
     }
   },
   "home": {

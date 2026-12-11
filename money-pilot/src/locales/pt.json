@@ -201,7 +201,7 @@
       },
       "data_security": {
         "question": "Meus dados financeiros estão seguros?",
-        "answer": "Com certeza! Usamos criptografia padrão do setor e a segurança do Firebase. Seus dados são privados e acessíveis apenas a você."
+        "answer": "Seu orçamento fica guardado na sua conta e trafega por conexões criptografadas. Só você, e quem compartilha o orçamento com você, pode abri-lo. Nunca pedimos o acesso ao seu banco."
       },
       "export_data": {
         "question": "Como exporto meus dados?",
@@ -318,11 +318,10 @@
     "title": "Privacidade e Segurança",
     "subtitle": "Gerencie a segurança da sua conta e privacidade de dados",
     "account_security": "Segurança da Conta",
-    "account_security_description": "Sua conta está protegida com criptografia de nível industrial e medidas de segurança.",
+    "account_security_description": "Só você, e quem compartilha o orçamento com você, pode abri-lo. Ele trafega por conexões criptografadas.",
     "strong": "Forte",
     "password": "Senha",
     "enabled": "Habilitado",
-    "encryption": "Criptografia",
     "active": "Ativo",
     "session": "Sessão",
     "security_settings": "Configurações de Segurança",
@@ -335,8 +334,6 @@
     "biometric_authentication_description": "Use impressão digital ou ID facial para desbloquear o app",
     "auto_lock": "Bloqueio Automático",
     "auto_lock_description": "Bloquear automaticamente o app após 5 minutos de inatividade",
-    "data_encryption": "Criptografia de Dados",
-    "data_encryption_description": "Criptografar todos os dados financeiros no dispositivo",
     "change_password": "Alterar Senha",
     "change_password_description": "Atualizar a senha da sua conta",
     "login_history": "Histórico de Login",
@@ -363,9 +360,6 @@
     "disable": "Desabilitar",
     "biometric_disabled": "Autenticação Biométrica Desabilitada",
     "biometric_disabled_message": "Autenticação biométrica foi desabilitada e chaves foram removidas.",
-    "encryption_updated": "Criptografia Atualizada",
-    "encryption_enabled_message": "Criptografia de dados foi habilitada. Todos os novos dados financeiros serão criptografados.",
-    "encryption_disabled_message": "Criptografia de dados foi desabilitada. Novos dados não serão criptografados.",
     "failed_to_update_setting": "Falha ao atualizar configuração. Tente novamente.",
     "enter_current_password": "Digite sua senha atual:",
     "continue": "Continuar",
@@ -407,7 +401,7 @@
     "feature_expense_tracking": "Rastreamento de Despesas e Receitas",
     "feature_budget_management": "Gerenciamento Inteligente de Orçamento",
     "feature_notifications": "Notificações em Tempo Real",
-    "feature_encryption": "Criptografia Segura de Dados",
+    "feature_encryption": "Bloqueio por Face ID ou digital",
     "quick_actions": "Ações Rápidas",
     "share_app": "Compartilhar App",
     "rate_app": "Avaliar App",
@@ -467,7 +461,7 @@
     },
     "slide6": {
       "title": "Sua Segurança em Primeiro Lugar",
-      "text": "Login biométrico + criptografia de nível bancário mantêm seus dados seguros a todo momento."
+      "text": "Bloqueie o app com Face ID ou sua digital. Só você, e quem você escolher para compartilhar, pode abrir seu orçamento."
     }
   },
   "home": {

@@ -201,7 +201,7 @@
       },
       "data_security": {
         "question": "Sind meine Finanzdaten sicher?",
-        "answer": "Auf jeden Fall! Wir verwenden branchenübliche Verschlüsselung und Firebase-Sicherheit. Ihre Daten sind privat und nur für Sie zugänglich."
+        "answer": "Dein Budget wird in deinem Konto gespeichert und über verschlüsselte Verbindungen übertragen. Nur du und die Personen, mit denen du dein Budget teilst, können es öffnen. Wir fragen nie nach deinen Bankzugangsdaten."
       },
       "export_data": {
         "question": "Wie exportiere ich meine Daten?",
@@ -318,11 +318,10 @@
     "title": "Datenschutz und Sicherheit",
     "subtitle": "Verwalten Sie Ihre Kontosicherheit und Datenschutz",
     "account_security": "Kontosicherheit",
-    "account_security_description": "Ihr Konto ist mit branchenüblicher Verschlüsselung und Sicherheitsmaßnahmen geschützt.",
+    "account_security_description": "Nur du und die Personen, mit denen du dein Budget teilst, können es öffnen. Es wird über verschlüsselte Verbindungen übertragen.",
     "strong": "Stark",
     "password": "Passwort",
     "enabled": "Aktiviert",
-    "encryption": "Verschlüsselung",
     "active": "Aktiv",
     "session": "Sitzung",
     "security_settings": "Sicherheitseinstellungen",
@@ -335,8 +334,6 @@
     "biometric_authentication_description": "Fingerabdruck oder Gesichtserkennung zum Entsperren der App verwenden",
     "auto_lock": "Automatische Sperre",
     "auto_lock_description": "App nach 5 Minuten Inaktivität automatisch sperren",
-    "data_encryption": "Datenverschlüsselung",
-    "data_encryption_description": "Alle Finanzdaten auf dem Gerät verschlüsseln",
     "change_password": "Passwort Ändern",
     "change_password_description": "Ihr Kontopasswort aktualisieren",
     "login_history": "Anmeldeverlauf",
@@ -363,9 +360,6 @@
     "disable": "Deaktivieren",
     "biometric_disabled": "Biometrische Authentifizierung Deaktiviert",
     "biometric_disabled_message": "Biometrische Authentifizierung wurde deaktiviert und Schlüssel wurden entfernt.",
-    "encryption_updated": "Verschlüsselung Aktualisiert",
-    "encryption_enabled_message": "Datenverschlüsselung wurde aktiviert. Alle neuen Finanzdaten werden verschlüsselt.",
-    "encryption_disabled_message": "Datenverschlüsselung wurde deaktiviert. Neue Daten werden nicht verschlüsselt.",
     "failed_to_update_setting": "Einstellung konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
     "enter_current_password": "Geben Sie Ihr aktuelles Passwort ein:",
     "continue": "Fortfahren",
@@ -407,7 +401,7 @@
     "feature_expense_tracking": "Ausgaben- und Einkommensverfolgung",
     "feature_budget_management": "Intelligente Budgetverwaltung",
     "feature_notifications": "Echtzeit-Benachrichtigungen",
-    "feature_encryption": "Sichere Datenverschlüsselung",
+    "feature_encryption": "Sperre mit Face ID oder Fingerabdruck",
     "quick_actions": "Schnellaktionen",
     "share_app": "App teilen",
     "rate_app": "App bewerten",
@@ -467,7 +461,7 @@
     },
     "slide6": {
       "title": "Ihre Sicherheit Kommt Zuerst",
-      "text": "Biometrische Anmeldung + Bank-Level-Verschlüsselung halten Ihre Daten jederzeit sicher."
+      "text": "Sperre die App mit Face ID oder Fingerabdruck. Nur du und die Personen, mit denen du teilst, können dein Budget öffnen."
     }
   },
   "home": {

@@ -201,7 +201,7 @@
       },
       "data_security": {
         "question": "私の金融データは安全ですか？",
-        "answer": "もちろんです！業界標準の暗号化と Firebase のセキュリティを使用しています。データは非公開で、アクセスできるのはあなただけです。"
+        "answer": "予算はあなたのアカウントに保存され、暗号化された接続で送信されます。開けるのは、あなたと予算の共有相手だけです。銀行のログイン情報をお聞きすることはありません。"
       },
       "export_data": {
         "question": "データをエクスポートするにはどうすればよいですか？",
@@ -318,11 +318,10 @@
     "title": "プライバシーとセキュリティ",
     "subtitle": "アカウントのセキュリティとデータのプライバシーを管理",
     "account_security": "アカウントセキュリティ",
-    "account_security_description": "あなたのアカウントは業界標準の暗号化とセキュリティ対策で保護されています。",
+    "account_security_description": "予算を開けるのは、あなたと共有相手だけです。暗号化された接続で送信されます。",
     "strong": "強力",
     "password": "パスワード",
     "enabled": "有効",
-    "encryption": "暗号化",
     "active": "アクティブ",
     "session": "セッション",
     "security_settings": "セキュリティ設定",
@@ -335,8 +334,6 @@
     "biometric_authentication_description": "指紋または顔IDを使用してアプリをロック解除",
     "auto_lock": "自動ロック",
     "auto_lock_description": "5分間の非アクティブ後にアプリを自動的にロック",
-    "data_encryption": "データ暗号化",
-    "data_encryption_description": "デバイス上のすべての金融データを暗号化",
     "change_password": "パスワード変更",
     "change_password_description": "アカウントパスワードを更新",
     "login_history": "ログイン履歴",
@@ -363,9 +360,6 @@
     "disable": "無効にする",
     "biometric_disabled": "生体認証が無効",
     "biometric_disabled_message": "生体認証が無効になり、キーが削除されました。",
-    "encryption_updated": "暗号化が更新されました",
-    "encryption_enabled_message": "データ暗号化が有効になりました。すべての新しい金融データが暗号化されます。",
-    "encryption_disabled_message": "データ暗号化が無効になりました。新しいデータは暗号化されません。",
     "failed_to_update_setting": "設定の更新に失敗しました。もう一度お試しください。",
     "enter_current_password": "現在のパスワードを入力してください：",
     "continue": "続行",
@@ -407,7 +401,7 @@
     "feature_expense_tracking": "支出・収入追跡",
     "feature_budget_management": "スマート予算管理",
     "feature_notifications": "リアルタイム通知",
-    "feature_encryption": "安全なデータ暗号化",
+    "feature_encryption": "Face ID・指紋によるロック",
     "quick_actions": "クイックアクション",
     "share_app": "アプリを共有",
     "rate_app": "アプリを評価",
@@ -467,7 +461,7 @@
     },
     "slide6": {
       "title": "あなたのセキュリティが最優先",
-      "text": "生体認証ログイン + 銀行レベルの暗号化により、データを常に安全に保ちます。"
+      "text": "Face ID や指紋でアプリをロックできます。予算を開けるのは、あなたと共有相手だけです。"
     }
   },
   "home": {

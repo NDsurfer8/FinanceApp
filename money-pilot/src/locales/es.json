@@ -201,7 +201,7 @@
       },
       "data_security": {
         "question": "¿Están seguros mis datos financieros?",
-        "answer": "¡Por supuesto! Usamos cifrado estándar de la industria y la seguridad de Firebase. Tus datos son privados y solo tú puedes acceder a ellos."
+        "answer": "Tu presupuesto se guarda en tu cuenta y viaja por conexiones cifradas. Solo tú, y quien comparta tu presupuesto contigo, puede abrirlo. Nunca pedimos el acceso a tu banco."
       },
       "export_data": {
         "question": "¿Cómo exporto mis datos?",
@@ -318,11 +318,10 @@
     "title": "Privacidad y Seguridad",
     "subtitle": "Gestiona la seguridad de tu cuenta y privacidad de datos",
     "account_security": "Seguridad de Cuenta",
-    "account_security_description": "Tu cuenta está protegida con cifrado de nivel industrial y medidas de seguridad.",
+    "account_security_description": "Solo tú, y quien comparta tu presupuesto contigo, puede abrirlo. Viaja por conexiones cifradas.",
     "strong": "Fuerte",
     "password": "Contraseña",
     "enabled": "Habilitado",
-    "encryption": "Cifrado",
     "active": "Activo",
     "session": "Sesión",
     "security_settings": "Configuración de Seguridad",
@@ -335,8 +334,6 @@
     "biometric_authentication_description": "Usa huella dactilar o ID facial para desbloquear la app",
     "auto_lock": "Bloqueo Automático",
     "auto_lock_description": "Bloquear automáticamente la app después de 5 minutos de inactividad",
-    "data_encryption": "Cifrado de Datos",
-    "data_encryption_description": "Cifrar todos los datos financieros en el dispositivo",
     "change_password": "Cambiar Contraseña",
     "change_password_description": "Actualizar la contraseña de tu cuenta",
     "login_history": "Historial de Inicio de Sesión",
@@ -363,9 +360,6 @@
     "disable": "Deshabilitar",
     "biometric_disabled": "Autenticación Biométrica Deshabilitada",
     "biometric_disabled_message": "La autenticación biométrica ha sido deshabilitada y las claves han sido eliminadas.",
-    "encryption_updated": "Cifrado Actualizado",
-    "encryption_enabled_message": "El cifrado de datos ha sido habilitado. Todos los nuevos datos financieros serán cifrados.",
-    "encryption_disabled_message": "El cifrado de datos ha sido deshabilitado. Los nuevos datos no serán cifrados.",
     "failed_to_update_setting": "Error al actualizar configuración. Por favor intenta de nuevo.",
     "enter_current_password": "Ingresa tu contraseña actual:",
     "continue": "Continuar",
@@ -407,7 +401,7 @@
     "feature_expense_tracking": "Seguimiento de Gastos e Ingresos",
     "feature_budget_management": "Gestión Inteligente de Presupuestos",
     "feature_notifications": "Notificaciones en Tiempo Real",
-    "feature_encryption": "Cifrado Seguro de Datos",
+    "feature_encryption": "Bloqueo con Face ID o huella",
     "quick_actions": "Acciones Rápidas",
     "share_app": "Compartir App",
     "rate_app": "Calificar App",
@@ -467,7 +461,7 @@
     },
     "slide6": {
       "title": "Tu Seguridad es Primero",
-      "text": "Inicio de sesión biométrico + encriptación de grado bancario mantienen tus datos seguros en todo momento."
+      "text": "Bloquea la app con Face ID o tu huella. Solo tú, y quien tú elijas para compartir, puede abrir tu presupuesto."
     }
   },
   "home": {

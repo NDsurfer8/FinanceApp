@@ -201,7 +201,7 @@
       },
       "data_security": {
         "question": "我的财务数据安全吗？",
-        "answer": "当然！我们使用行业标准加密和 Firebase 安全机制。您的数据是私密的，只有您可以访问。"
+        "answer": "你的预算保存在你的账户中，并通过加密连接传输。只有你和与你共享预算的人才能打开它。我们绝不会索要你的银行登录信息。"
       },
       "export_data": {
         "question": "如何导出我的数据？",
@@ -318,11 +318,10 @@
     "title": "隐私和安全",
     "subtitle": "管理您的账户安全和数据隐私",
     "account_security": "账户安全",
-    "account_security_description": "您的账户受到行业标准加密和安全措施保护。",
+    "account_security_description": "只有你和与你共享预算的人才能打开它。它通过加密连接传输。",
     "strong": "强",
     "password": "密码",
     "enabled": "已启用",
-    "encryption": "加密",
     "active": "活跃",
     "session": "会话",
     "security_settings": "安全设置",
@@ -335,8 +334,6 @@
     "biometric_authentication_description": "使用指纹或面部ID解锁应用",
     "auto_lock": "自动锁定",
     "auto_lock_description": "在5分钟不活动后自动锁定应用",
-    "data_encryption": "数据加密",
-    "data_encryption_description": "加密设备上的所有财务数据",
     "change_password": "更改密码",
     "change_password_description": "更新您的账户密码",
     "login_history": "登录历史",
@@ -363,9 +360,6 @@
     "disable": "禁用",
     "biometric_disabled": "生物识别认证已禁用",
     "biometric_disabled_message": "生物识别认证已禁用，密钥已删除。",
-    "encryption_updated": "加密已更新",
-    "encryption_enabled_message": "数据加密已启用。所有新的财务数据将被加密。",
-    "encryption_disabled_message": "数据加密已禁用。新数据将不会被加密。",
     "failed_to_update_setting": "更新设置失败。请重试。",
     "enter_current_password": "输入您当前的密码：",
     "continue": "继续",
@@ -407,7 +401,7 @@
     "feature_expense_tracking": "支出和收入跟踪",
     "feature_budget_management": "智能预算管理",
     "feature_notifications": "实时通知",
-    "feature_encryption": "安全数据加密",
+    "feature_encryption": "面容 ID 或指纹锁定",
     "quick_actions": "快速操作",
     "share_app": "分享应用",
     "rate_app": "评价应用",
@@ -467,7 +461,7 @@
     },
     "slide6": {
       "title": "您的安全第一",
-      "text": "生物识别登录 + 银行级加密确保您的数据始终安全。"
+      "text": "使用面容 ID 或指纹锁定应用。只有你和你选择共享的人才能打开你的预算。"
     }
   },
   "home": {

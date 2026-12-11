@@ -22,8 +22,6 @@ import {
 } from "firebase/auth";
 import { deleteUserAccount } from "../services/userData";
 import {
-  getEncryptionEnabled,
-  setEncryptionEnabled,
   getBiometricAuthEnabled,
   setBiometricAuthEnabled,
   getAutoLockEnabled,
@@ -80,14 +78,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         enabled: true,
       },
       {
-        id: "data-encryption",
-        title: t("privacy_security.data_encryption"),
-        description: t("privacy_security.data_encryption_description"),
-        icon: "shield-checkmark",
-        type: "switch",
-        enabled: true,
-      },
-      {
         id: "change-password",
         title: t("privacy_security.change_password"),
         description: t("privacy_security.change_password_description"),
@@ -123,9 +113,8 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
 
   const loadSettings = async () => {
     try {
-      const [encryptionEnabled, biometricAuthEnabled, autoLockEnabled] =
+      const [biometricAuthEnabled, autoLockEnabled] =
         await Promise.all([
-          getEncryptionEnabled(),
           getBiometricAuthEnabled(),
           getAutoLockEnabled(),
         ]);
@@ -133,8 +122,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       setSettings((prevSettings) =>
         prevSettings.map((setting) => {
           switch (setting.id) {
-            case "data-encryption":
-              return { ...setting, enabled: encryptionEnabled };
             case "biometric-auth":
               return { ...setting, enabled: biometricAuthEnabled };
             case "auto-lock":
@@ -266,9 +253,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       } else {
         // Handle other settings normally
         switch (settingId) {
-          case "data-encryption":
-            await setEncryptionEnabled(newEnabled);
-            break;
           case "auto-lock":
             await setAutoLockEnabled(newEnabled);
             break;
@@ -282,17 +266,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
             s.id === settingId ? { ...s, enabled: newEnabled } : s
           )
         );
-
-        // Show confirmation for encryption toggle
-        if (settingId === "data-encryption") {
-          Alert.alert(
-            t("privacy_security.encryption_updated"),
-            newEnabled
-              ? t("privacy_security.encryption_enabled_message")
-              : t("privacy_security.encryption_disabled_message"),
-            [{ text: t("common.ok") }]
-          );
-        }
       }
     } catch (error) {
       console.error("Error toggling setting:", error);
@@ -651,14 +624,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
                 {t("privacy_security.password")}
-              </Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: "#16a34a" }]}>
-                {t("privacy_security.enabled")}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                {t("privacy_security.encryption")}
               </Text>
             </View>
             <View style={styles.statItem}>
