@@ -565,6 +565,7 @@
     "short_until": "{{date}} まで不足",
     "after_date": "{{date}} 以降",
     "expected_total": "これから入る分",
+    "expected_month_total": "見込み合計",
     "none_left": "使えるお金はありません",
     "show_month": "今月をすべて表示",
     "show_less": "たたむ",

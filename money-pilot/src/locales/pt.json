@@ -565,6 +565,7 @@
     "short_until": "Falta até {{date}}",
     "after_date": "Depois de {{date}}",
     "expected_total": "A receber",
+    "expected_month_total": "Total esperado",
     "none_left": "Nada disponível para gastar",
     "show_month": "Ver o mês inteiro",
     "show_less": "Ver menos",

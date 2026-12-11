@@ -565,6 +565,7 @@
     "short_until": "Short until {{date}}",
     "after_date": "After {{date}}",
     "expected_total": "Still to come",
+    "expected_month_total": "Expected total",
     "none_left": "Nothing left to spend",
     "show_month": "Show the whole month",
     "show_less": "Show less",

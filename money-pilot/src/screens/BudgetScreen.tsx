@@ -1232,19 +1232,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               )}
           </>
         )}
-        {/* The header counts only what has arrived; this is the rest. */}
+        {/* The header counts only what has arrived; this is the month's
+            income once the rest has come too. */}
         {expectedIncome.length > 0 && (
           <View style={styles.expected}>
             <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
-            <Text style={styles.expectedLabel}>{t("home.expected_total")}</Text>
+            <Text style={styles.expectedLabel}>{t("home.expected_month_total")}</Text>
             <Text style={styles.expectedAmount}>
-              +
-              {formatCurrency(
-                expectedIncome.reduce(
-                  (total, tx) => total + (Number(tx.amount) || 0),
-                  0
-                )
-              )}
+              = {formatCurrency(toCents(month.earned))}
             </Text>
           </View>
         )}

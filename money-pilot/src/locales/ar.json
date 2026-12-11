@@ -565,6 +565,7 @@
     "short_until": "عجز حتى {{date}}",
     "after_date": "بعد {{date}}",
     "expected_total": "لم يصل بعد",
+    "expected_month_total": "الإجمالي المتوقع",
     "none_left": "لم يبقَ شيء للإنفاق",
     "show_month": "عرض الشهر كاملًا",
     "show_less": "عرض أقل",

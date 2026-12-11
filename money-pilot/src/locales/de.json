@@ -565,6 +565,7 @@
     "short_until": "Fehlt bis {{date}}",
     "after_date": "Ab {{date}}",
     "expected_total": "Noch erwartet",
+    "expected_month_total": "Erwartete Summe",
     "none_left": "Nichts mehr zum Ausgeben",
     "show_month": "Ganzen Monat zeigen",
     "show_less": "Weniger zeigen",
