@@ -2,7 +2,6 @@ import React from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text } from "./ui/Text";
@@ -14,10 +13,9 @@ import { BandFill } from "./ui/Card";
 /**
  * The top of both tabs, in place of a navigation bar: the date (or the
  * month on screen) as the title, the calendar and the settings gear. Both
- * tabs share the same month, so switching here switches everywhere.
- * Swiping across the bar moves a month at a time; the calendar opens the
- * month day by day or the whole year, where any month can be picked. Away
- * from the current month, one button comes back to it.
+ * tabs share the same month, so switching here switches everywhere. The
+ * calendar opens the month day by day or the whole year, where any month
+ * can be picked. Away from the current month, one button comes back to it.
  */
 export const MonthSwitcher: React.FC<{
   /** The bar is the top of the screen's colour band (see BandFill). */
@@ -37,25 +35,6 @@ export const MonthSwitcher: React.FC<{
   const isCurrent =
     selectedMonth.getMonth() === now.getMonth() &&
     selectedMonth.getFullYear() === now.getFullYear();
-
-  const move = (delta: number) => {
-    tapFeedback();
-    setSelectedMonth(
-      new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() + delta, 1)
-    );
-  };
-
-  // Swipe left for the next month, right for the one before, like turning
-  // the pages of a calendar.
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    .activeOffsetX([-20, 20])
-    .failOffsetY([-14, 14])
-    .onEnd((event) => {
-      if (Math.abs(event.translationX) > 36) {
-        move(event.translationX < 0 ? 1 : -1);
-      }
-    });
 
   // The title: today's date in the current month ("December 12"), the
   // month with its year in another year ("March 2027"), otherwise the month.
@@ -114,7 +93,6 @@ export const MonthSwitcher: React.FC<{
   );
 
   return (
-    <GestureDetector gesture={swipe}>
     <View
       style={[
         styles.bar,
@@ -161,7 +139,6 @@ export const MonthSwitcher: React.FC<{
         t("navigation.settings")
       )}
     </View>
-    </GestureDetector>
   );
 };
 
