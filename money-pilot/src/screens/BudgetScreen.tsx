@@ -18,7 +18,6 @@ import { readingOn, spendableToday } from "../services/monthSummary";
 import {
   isAutoPaid,
   isExpectedIncome,
-  isLateIncome,
   isOccurrence,
 } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
@@ -389,6 +388,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       day: "numeric",
     });
 
+  // Whole calendar days from today to `date`: 0 today, 1 tomorrow, -1
+  // yesterday. Rounded, so a clock change in between does not matter.
+  const daysUntil = (date: number) => {
+    const now = new Date();
+    const day = new Date(date);
+    return Math.round(
+      (new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime() -
+        new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
+        86400000
+    );
+  };
+  // When pay still to come arrives, counted in days.
+  const arrivesText = (date: number) => {
+    const days = daysUntil(date);
+    if (days < -1) return t("home.late_days", { count: -days });
+    if (days === -1) return t("home.late_yesterday");
+    if (days === 0) return t("home.arrives_today");
+    if (days === 1) return t("home.arrives_tomorrow");
+    return t("home.arrives_in", { count: days });
+  };
+
   const incomeRow = (transaction: any, index: number, isLast: boolean) => (
             <TransactionRow
               key={transaction.id || index}
@@ -402,20 +422,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 : {})}
               subtitle={
                 expectedIncome.includes(transaction)
-                  ? // "Not counted yet" only while today's amount really is
-                    // held to what is in hand.
-                    t(
-                      isLateIncome(transaction, new Date())
-                        ? "home.expected_late"
-                        : today?.waiting || transaction.awaitsConfirming
-                        ? "home.expected_on"
-                        : "home.expected_plain",
-                      {
-                      date: new Date(transaction.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
+                  ? // How far off it is, in days: "Arrives in 5 days".
+                    arrivesText(transaction.date)
                   : isTicked(transaction)
                   ? // In the Received fold: when it came in.
                     `${t("home.received")} · ${shortDate(transaction.date)}`
@@ -648,7 +656,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           onPress={() => addTransaction("income")}
           style={[styles.card, styles.start, glass ? glassClear : {}]}
         >
-          <GlassFill radius={22} />
+          <GlassFill radius={20} />
           <View style={styles.startIcon}>
             <Ionicons name="wallet" size={26} color={colors.primary} />
           </View>
@@ -865,14 +873,22 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                     perDay: formatCurrency(picked.allowance),
                   })
                 : today.waiting
-                ? t(today.waiting.late ? "home.pay_late" : "home.pay_not_counted", {
-                    name: today.waiting.name,
-                    amount: formatCurrency(today.waiting.amount),
-                    date: new Date(today.waiting.date).toLocaleDateString(
-                      i18n.language,
-                      { weekday: "short", month: "short", day: "numeric" }
-                    ),
-                  })
+                ? t(
+                    today.waiting.late
+                      ? "home.pay_late"
+                      : daysUntil(today.waiting.date) <= 1
+                      ? "home.pay_arrives_tomorrow"
+                      : "home.pay_arrives_in",
+                    {
+                      name: today.waiting.name,
+                      amount: formatCurrency(today.waiting.amount),
+                      count: daysUntil(today.waiting.date),
+                      date: new Date(today.waiting.date).toLocaleDateString(
+                        i18n.language,
+                        { weekday: "short", month: "short", day: "numeric" }
+                      ),
+                    }
+                  )
                 : today.roll
                 ? t("home.rolled_note", {
                     spent: formatCurrency(today.spentToday),
@@ -919,15 +935,40 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               ))}
             </Animated.View>
           )}
-          {beenAway && (
+          {/* The two things to do with the number, part of the same card:
+              check a purchase before buying, and put the number right
+              from the bank balance instead of logging every purchase.
+              After a few quiet days the second one is marked. */}
+          <View style={styles.actions}>
             <Pressable
-              onPress={catchUp}
-              style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.6 }]}
+              onPress={() => {
+                tapFeedback();
+                navigation.navigate("Afford");
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
             >
-              <Text style={styles.nudgeText}>{t("home.catch_up_nudge")}</Text>
-              <Ionicons name="chevron-forward" size={14} color="#ffffff" />
+              <Ionicons name="pricetag" size={16} color="#ffffff" />
+              <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+                {t("home.afford_button")}
+              </Text>
             </Pressable>
-          )}
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                catchUp();
+              }}
+              accessibilityRole="button"
+              accessibilityHint={beenAway ? t("home.catch_up_nudge") : undefined}
+              style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+            >
+              <Ionicons name="wallet" size={16} color="#ffffff" />
+              <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+                {t("home.update_balance")}
+              </Text>
+              {beenAway && <View style={styles.actionDot} />}
+            </Pressable>
+          </View>
         </PressableScale>
       ) : (
         <Card style={styles.card}>
@@ -995,50 +1036,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Pressable>
           )}
         </Card>
-      )}
-
-      {/* The two things to do with the number: check a purchase against
-          it before buying, and put it right from the bank balance instead
-          of logging every purchase. */}
-      {today && isThisMonth && (
-        <View style={styles.actions}>
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              navigation.navigate("Afford");
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.action,
-              glass ? glassClear : {},
-              pressed && { opacity: 0.6 },
-            ]}
-          >
-            <GlassFill radius={16} />
-            <Ionicons name="pricetag" size={18} color={colors.primary} />
-            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
-              {t("home.afford_button")}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              catchUp();
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.action,
-              glass ? glassClear : {},
-              pressed && { opacity: 0.6 },
-            ]}
-          >
-            <GlassFill radius={16} />
-            <Ionicons name="wallet" size={18} color={colors.primary} />
-            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
-              {t("home.update_balance")}
-            </Text>
-          </Pressable>
-        </View>
       )}
 
       {/* For a guest with a budget worth keeping, now and then. */}
@@ -1377,18 +1374,6 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    nudge: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      gap: 4,
-      marginTop: 14,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      backgroundColor: "rgba(255,255,255,0.2)",
-    },
-    nudgeText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
     fixLink: {
       flexDirection: "row",
       alignItems: "center",
@@ -1454,10 +1439,10 @@ const makeStyles = (colors: ThemeColors) =>
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 20,
       paddingHorizontal: 18,
       paddingVertical: 8,
-      marginBottom: 24,
+      marginBottom: 28,
     },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {
@@ -1481,10 +1466,10 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 10,
+      marginBottom: 8,
       paddingHorizontal: 4,
     },
-    sectionTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
+    sectionTitle: { fontSize: 19, fontWeight: "700", color: colors.text },
     link: { flexDirection: "row", alignItems: "center" },
     linkText: {
       fontSize: 15,
@@ -1545,20 +1530,30 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
     },
     // Brand green in both themes, dark enough for white text.
-    // Under the main card: two equal buttons.
-    actions: { flexDirection: "row", gap: 10, marginTop: -12, marginBottom: 24 },
+    // At the foot of the main card: two equal buttons, light on its colour.
+    actions: { flexDirection: "row", gap: 10, marginTop: 16 },
     action: {
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      minHeight: 48,
-      paddingHorizontal: 12,
-      borderRadius: 16,
-      backgroundColor: colors.surface,
+      gap: 7,
+      minHeight: 44,
+      paddingHorizontal: 10,
+      borderRadius: 14,
+      backgroundColor: "rgba(255,255,255,0.18)",
     },
-    actionText: { fontSize: 15, fontWeight: "600", color: colors.primary, flexShrink: 1 },
+    actionPressed: { backgroundColor: "rgba(255,255,255,0.3)" },
+    actionText: { fontSize: 15, fontWeight: "600", color: "#ffffff", flexShrink: 1 },
+    actionDot: {
+      position: "absolute",
+      top: 7,
+      right: 9,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: "#fbbf24",
+    },
     todayCard: {
       backgroundColor: colors.hero,
       paddingVertical: 18,
