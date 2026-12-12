@@ -43,6 +43,9 @@ export type TodayWidgetProps = {
   warn?: boolean;
   /** How much of today's amount is spent, 0 to 1. Leave out for no bar. */
   progress?: number;
+  /** The labels of the medium widget's two buttons. */
+  affordLabel?: string;
+  addLabel?: string;
 };
 
 const TodayWidget = (
@@ -68,7 +71,7 @@ const TodayWidget = (
   // money you do not have.
   const figure = props.warn ? "#fbbf24" : ink;
   // The small widget is one tap target: it opens Quick add. The medium one
-  // has room for two buttons of its own: photograph a receipt, or open Quick add.
+  // has two buttons of its own: "Can I afford it?" and Quick add.
   const medium = environment.widgetFamily === "systemMedium";
   const chip = { type: "hierarchical", style: "quaternary" } as const;
   return (
@@ -143,28 +146,56 @@ const TodayWidget = (
     </VStack>
     <Spacer />
     {medium ? (
-      <VStack spacing={10}>
-        <Link destination="budgetgeek://quick-add?camera=1">
-          <Image
-            systemName="camera.fill"
-            size={20}
+      <VStack spacing={8}>
+        <Link destination="budgetgeek://afford">
+          <HStack
+            spacing={5}
             modifiers={[
-              foregroundStyle(ink),
-              frame({ minWidth: 52, maxWidth: 52, minHeight: 52, maxHeight: 52 }),
-              background(chip, shapes.circle()),
+              frame({ minWidth: 100, maxWidth: 100, minHeight: 46, maxHeight: 46 }),
+              background(chip, shapes.capsule()),
             ]}
-          />
+          >
+            <Image
+              systemName="tag.fill"
+              size={14}
+              modifiers={[foregroundStyle(ink)]}
+            />
+            <Text
+              modifiers={[
+                font({ size: 13, weight: "semibold", design: "rounded" }),
+                foregroundStyle(ink),
+                lineLimit(1),
+                minimumScaleFactor(0.6),
+              ]}
+            >
+              {props.affordLabel || "Afford it?"}
+            </Text>
+          </HStack>
         </Link>
         <Link destination="budgetgeek://quick-add">
-          <Image
-            systemName="sparkles"
-            size={22}
+          <HStack
+            spacing={5}
             modifiers={[
-              foregroundStyle(ink),
-              frame({ minWidth: 52, maxWidth: 52, minHeight: 52, maxHeight: 52 }),
-              background(chip, shapes.circle()),
+              frame({ minWidth: 100, maxWidth: 100, minHeight: 46, maxHeight: 46 }),
+              background(chip, shapes.capsule()),
             ]}
-          />
+          >
+            <Image
+              systemName="sparkles"
+              size={14}
+              modifiers={[foregroundStyle(ink)]}
+            />
+            <Text
+              modifiers={[
+                font({ size: 13, weight: "semibold", design: "rounded" }),
+                foregroundStyle(ink),
+                lineLimit(1),
+                minimumScaleFactor(0.6),
+              ]}
+            >
+              {props.addLabel || "Quick add"}
+            </Text>
+          </HStack>
         </Link>
       </VStack>
     ) : null}
@@ -176,4 +207,6 @@ export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidget, {
   amount: "",
   caption: "Budget Geek",
   note: "Open the app to see today’s number",
+  affordLabel: "Afford it?",
+  addLabel: "Quick add",
 });

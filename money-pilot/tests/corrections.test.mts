@@ -269,10 +269,11 @@ test("a balance given before any pay: only that is spendable until payday", () =
   const now = clock(5);
   const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 18))];
   const txs = [entry("expense", 100, at(DEC, 2))];
-  // Nothing received and no balance given: the app cannot know what is in
-  // hand, so there is only the month's plan.
+  // Nothing received, no balance given and no history: nothing from before
+  // is assumed, so the 100 spent leaves this month short until payday.
   const before = reading(txs, rec, 0, now);
-  assert.equal(before.cash, null);
+  assert.equal(before.cash!.untilPayday, -100);
+  assert.equal(before.today!.waiting!.short, 100);
   const done = setBalance(txs, rec, 0, now, 400);
   // Once the balance is known, the pay still to come is not spendable.
   assert.equal(done.plan.until, at(DEC, 15));
@@ -458,4 +459,103 @@ test("before a payday, money in hand rolls over too and is never outrun", () => 
   const last = reading(txs, rec, 0, clock(15)).today!;
   assert.equal(toCents(last.perDay), 1500);
   assert.equal(last.waiting!.inHand, 1500);
+});
+
+test("spending entered for a later day is still in the bank, not handed back", () => {
+  // Pay of 5000 arrived on the 1st; rent of 1000 was entered on the 2nd for
+  // the 28th. On the 11th the bank still shows all 5000, because the rent
+  // has not gone out. That is what the entries say too: no correction, and
+  // the rent is still taken off what is left.
+  const txs = [
+    entry("income", 5000, at(DEC, 1)),
+    entry("expense", 1000, at(DEC, 28), { createdAt: at(DEC, 2) }),
+  ];
+  const plan = planCorrection({
+    transactions: txs,
+    recurringTransactions: [],
+    goal: 0,
+    now: clock(11),
+    balance: 5000,
+  });
+  assert.equal(plan.entry, null);
+  assert.equal(plan.bills, 1000, "the rent is still to come out");
+  assert.equal(plan.result, 4000);
+});
+
+test("the balance preview keeps back this paycheck's share of the saving, as the card does", () => {
+  // Saving 1000; 2000 received on the 1st, 2000 more on the 20th.
+  const pay = repeating("income", 2000, at(DEC, 20), { createdAt: at(10, 1) });
+  const txs = [entry("income", 2000, at(DEC, 1))];
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [pay], goal: 1000, now: clock(11), balance: 1500 });
+  const after = plan.entry ? [...txs, { ...plan.entry, id: "c" }] : txs;
+  const card = spendableToday(
+    summarizeMonth(after, [pay], 2026, DEC).income,
+    summarizeMonth(after, [pay], 2026, DEC).expenses,
+    toCents(4000 + (plan.entry ? (plan.entry.type === "income" ? 1 : -1) * plan.entry.amount : 0) - 1000),
+    clock(11),
+    true,
+    1000
+  );
+  assert.equal(plan.result, card?.waiting?.inHand);
+  assert.equal(plan.result, 1000);
+});
+
+test("an overdue bill marked as already paid is not taken off twice", () => {
+  const rentBill = repeating("expense", 800, at(10, 3), { createdAt: at(9, 1) });
+  const txs = [entry("income", 3000, at(DEC, 1))];
+  // Not ticked: the 800 is taken off the balance as still to come out.
+  const unsure = planCorrection({ transactions: txs, recurringTransactions: [rentBill], goal: 0, now: clock(11), balance: 2200 });
+  assert.equal(unsure.bills, 800);
+  // Marked as already paid on its day (what the balance screen saves):
+  const paid = {
+    id: "p",
+    type: "expense",
+    amount: 800,
+    description: "Item",
+    recurringTransactionId: rentBill.id,
+    date: at(DEC, 3),
+    createdAt: at(DEC, 11),
+    paidByCheck: true,
+  };
+  const plan = planCorrection({ transactions: [...txs, paid], recurringTransactions: [rentBill], goal: 0, now: clock(11), balance: 2200 });
+  assert.equal(plan.entry, null, "the entries already say 2200");
+  assert.equal(plan.bills, 0);
+  assert.equal(plan.result, 2200);
+});
+
+import { setIncomeConfirmedFrom } from "../src/services/recurring";
+test("pay that has arrived but was not ticked is not counted twice when marked on the balance screen", () => {
+  setIncomeConfirmedFrom(at(9, 1));
+  const salary = repeating("income", 4000, at(10, 1), { createdAt: at(9, 1) });
+  const rentPaid = entry("expense", 1500, at(DEC, 1));
+  // Not marked: the balance looks like money from nowhere, and the 4000 is
+  // still to come on top of it.
+  const unsure = planCorrection({ transactions: [rentPaid], recurringTransactions: [salary], goal: 0, now: clock(2), balance: 2500 });
+  assert.equal(unsure.entry?.type, "income");
+  // Marked as received on its day (what the balance screen saves):
+  const received = {
+    id: "r",
+    type: "income",
+    amount: 4000,
+    description: "Item",
+    recurringTransactionId: salary.id,
+    date: at(DEC, 1),
+    createdAt: at(DEC, 2),
+    paidByCheck: true,
+  };
+  const plan = planCorrection({ transactions: [rentPaid, received], recurringTransactions: [salary], goal: 0, now: clock(2), balance: 2500 });
+  setIncomeConfirmedFrom(null);
+  assert.equal(plan.entry, null);
+  assert.equal(plan.result, 2500);
+});
+
+import { monthFigures } from "../src/services/monthSummary";
+test("the reset button names the figure the card will show", () => {
+  // Saving 1000; 2000 received, 2000 to come on the 20th; no correction.
+  const pay = repeating("income", 2000, at(DEC, 20), { createdAt: at(10, 1) });
+  const txs = [entry("income", 2000, at(DEC, 1)), entry("expense", 100, at(DEC, 5))];
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [pay], goal: 1000, now: clock(11) });
+  const card = monthFigures(txs, [pay], 1000, clock(11)).today!;
+  assert.equal(plan.calculated, card.waiting!.inHand);
+  assert.equal(plan.calculated, 1400);
 });

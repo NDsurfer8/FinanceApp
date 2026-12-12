@@ -8,6 +8,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
+import { isRefund } from "../services/monthSummary";
 import { useData } from "../contexts/DataContext";
 import { entriesToExport } from "../services/exportData";
 import { tapFeedback } from "../utils/feedback";
@@ -59,16 +60,22 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
           (tx) => !tx.isAdjustment && (!isOccurrence(tx) || isAutoPaid(tx))
         ),
         ...month.adjustments,
+        // Refunds: money back for something bought, listed with the
+        // spending they reverse and taken off it.
+        ...month.income.filter(isRefund),
       ].sort(
         (a, b) =>
           (b.date || 0) - (a.date || 0) ||
           (b.createdAt || 0) - (a.createdAt || 0)
       ),
-    [month.expenses, month.adjustments]
+    [month.expenses, month.adjustments, month.income]
   );
   const totalExpenses = expenses
     .filter((tx) => !tx.isAdjustment)
-    .reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
+    .reduce(
+      (total, tx) => total + (isRefund(tx) ? -1 : 1) * (Number(tx.amount) || 0),
+      0
+    );
 
   // Search looks through everything that has happened, in every month:
   // names, categories, notes and amounts.
@@ -89,11 +96,21 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       )
       .reverse();
   }, [needle, transactions, recurringTransactions, t]);
+  // Refunds take spending back; they are not money received.
   const foundSpent = found
-    .filter((entry) => entry.type === "expense" && !entry.isAdjustment)
-    .reduce((total, entry) => total + (Number(entry.amount) || 0), 0);
+    .filter(
+      (entry) =>
+        (entry.type === "expense" || isRefund(entry)) && !entry.isAdjustment
+    )
+    .reduce(
+      (total, entry) =>
+        total + (isRefund(entry) ? -1 : 1) * (Number(entry.amount) || 0),
+      0
+    );
   const foundReceived = found
-    .filter((entry) => entry.type === "income" && !entry.isAdjustment)
+    .filter(
+      (entry) => entry.type === "income" && !entry.isAdjustment && !isRefund(entry)
+    )
     .reduce((total, entry) => total + (Number(entry.amount) || 0), 0);
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -128,7 +145,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       }
       group.items.push(transaction);
       if (!transaction.isAdjustment) {
-        group.total += Number(transaction.amount) || 0;
+        group.total +=
+          (isRefund(transaction) ? -1 : 1) * (Number(transaction.amount) || 0);
       }
     });
 

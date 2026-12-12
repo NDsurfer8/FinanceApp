@@ -2,6 +2,8 @@
 // card. No React and no device APIs here, so it can be tested.
 import type { GoalSource } from "./savingsPlan";
 import { monthFigures, shortfallOf } from "./monthSummary";
+import { formatMoney, roundMoney } from "../utils/money";
+import { say, shortDay } from "./notifyText";
 
 export type BudgetStatus = {
   /** Income for the month, corrections aside. */
@@ -28,13 +30,16 @@ export const budgetStatusOf = (
   transactions: any[],
   recurringTransactions: any[],
   goal: GoalSource,
-  now: Date
+  now: Date,
+  /** Money from earlier months in the budget's history (see cashInHand). */
+  carried = 0
 ): BudgetStatus => {
   const { month, left, saving, today } = monthFigures(
     transactions,
     recurringTransactions,
     goal,
-    now
+    now,
+    carried
   );
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return {
@@ -43,7 +48,7 @@ export const budgetStatusOf = (
     remainingBudget: left,
     budgetLimit: month.earned,
     daysLeft: Math.max(0, daysInMonth - now.getDate()),
-    todayAmount: today ? Math.max(Math.round(today.left * 100) / 100, 0) : 0,
+    todayAmount: today ? Math.max(roundMoney(today.left), 0) : 0,
     shortfall: shortfallOf(left, saving),
     untilPayday: today?.waiting
       ? // Late pay is not expected "on" a day that has gone: the figure
@@ -51,7 +56,7 @@ export const budgetStatusOf = (
         { amount: today.waiting.inHand, date: today.waiting.until }
       : null,
     rolledOver: today?.roll
-      ? Math.max(Math.round(today.roll.rolledOver * 100) / 100, 0)
+      ? Math.max(roundMoney(today.roll.rolledOver), 0)
       : 0,
   };
 };
@@ -70,43 +75,53 @@ export const budgetMessage = (
   if (hideAmounts) {
     return status.shortfall
       ? {
-          title: "⚠️ Budget Alert",
-          body: "Your spending cushion is getting tight. Check your budget before your next purchase.",
+          title: say("alert_title", "⚠️ Budget Alert"),
+          body: say(
+            "tight_private",
+            "Your spending cushion is getting tight. Check your budget before your next purchase."
+          ),
         }
       : {
-          title: "💰 Budget Update",
-          body: "Your budget update is ready. Open Budget Geek to see it.",
+          title: say("update_title", "💰 Budget Update"),
+          body: say("update_private", "Your budget update is ready. Open Budget Geek to see it."),
         };
   }
-  const money = (value: number) => `$${Math.abs(value).toFixed(2)}`;
+  const money = (value: number) => formatMoney(Math.abs(value));
   if (status.shortfall) {
     return status.shortfall.intoSavings
       ? {
-          title: "💰 Budget Update",
-          body: `This month is ${money(status.shortfall.amount)} into your savings.`,
+          title: say("update_title", "💰 Budget Update"),
+          body: say("into_savings", "This month is {{amount}} into your savings.", {
+            amount: money(status.shortfall.amount),
+          }),
         }
       : {
-          title: "⚠️ Budget Alert",
-          body: `You're ${money(status.shortfall.amount)} over this month.`,
+          title: say("alert_title", "⚠️ Budget Alert"),
+          body: say("over", "You're {{amount}} over this month.", {
+            amount: money(status.shortfall.amount),
+          }),
         };
   }
-  const today = `Today you can spend ${money(status.todayAmount)}.`;
+  const today = say("today", "Today you can spend {{amount}}.", {
+    amount: money(status.todayAmount),
+  });
   const title =
     reminderType === "weekly"
-      ? "📊 End of Month Budget Check"
-      : "💰 Monthly Budget Update";
+      ? say("month_end_title", "📊 End of Month Budget Check")
+      : say("monthly_title", "💰 Monthly Budget Update");
   if (status.untilPayday) {
-    const date = new Date(status.untilPayday.date).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
     return {
       title,
-      body: `You have ${money(status.untilPayday.amount)} until ${date}. ${today}`,
+      body: `${say("until", "You have {{amount}} until {{date}}.", {
+        amount: money(status.untilPayday.amount),
+        date: shortDay(status.untilPayday.date),
+      })} ${today}`,
     };
   }
   return {
     title,
-    body: `You have ${money(status.remainingBudget)} left this month. ${today}`,
+    body: `${say("left_month", "You have {{amount}} left this month.", {
+      amount: money(status.remainingBudget),
+    })} ${today}`,
   };
 };

@@ -10,6 +10,9 @@ import { Card } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { summarizeMonth } from "../hooks/useMonthData";
+import { keptBack } from "../services/monthSummary";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { tapFeedback } from "../utils/feedback";
 
 interface YearScreenProps {
@@ -29,6 +32,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { transactions, recurringTransactions } = useData();
+  const { plan } = useSavingsGoal();
   const { selectedMonth, setSelectedMonth } = useSelectedMonth();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -53,6 +57,13 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
           monthIndex
         );
         const date = new Date(year, monthIndex, 1);
+        // This month and the ones ahead keep the monthly saving back, as
+        // the Budget card does; months gone by are shown as they were.
+        const index = monthIndexOf(date);
+        const goal =
+          index >= monthIndexOf(new Date())
+            ? keptBack(goalFor(plan, index), totalIncome)
+            : 0;
         return {
           monthIndex,
           name: date.toLocaleDateString(i18n.language, { month: "short" }),
@@ -63,11 +74,11 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
           // what the month left over.
           moneyIn: earned,
           moneyOut: spent,
-          left: totalIncome - totalExpenses,
+          left: totalIncome - totalExpenses - goal,
           empty: totalIncome === 0 && totalExpenses === 0,
         };
       }),
-    [transactions, recurringTransactions, year, i18n.language]
+    [transactions, recurringTransactions, plan, year, i18n.language]
   );
 
   const totalIn = months.reduce((sum, month) => sum + month.moneyIn, 0);

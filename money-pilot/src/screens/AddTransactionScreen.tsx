@@ -27,6 +27,12 @@ import {
 } from "../services/userData";
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
+import { queuePending, sendPending, tempIdOf } from "../services/outbox";
+import { cardEntry, cardOwed, withPaymentType } from "../services/creditCard";
+import { normalizeNumber } from "../utils/typedAmount";
+import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
+
+import { toCents } from "../services/monthSummary";
 import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import {
@@ -44,6 +50,7 @@ import {
   withMonthValues,
   atNoon,
   withAutoPay,
+  dayKeyOf,
   findEarlyBillMatch,
   findEntryForBill,
 } from "../services/recurring";
@@ -167,7 +174,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
   const [formState, setFormData] = useState({
     description: editMode ? transaction?.description || "" : startDescription || "",
-    amount: editMode ? transaction?.amount?.toString() || "" : startAmount || "",
+    // An amount handed over (from Quick Add's review, or "Can I afford
+    // it?") is read the same way as one typed here: "12,50" is 12.50.
+    amount: editMode
+      ? transaction?.amount?.toString() || ""
+      : startAmount
+      ? normalizeNumber(String(startAmount))
+      : "",
     category: editMode ? transaction?.category || "" : startCategory || "",
     type: editMode
       ? transaction?.type || initialType || "expense"
@@ -197,14 +210,48 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     const total = isSum(text) ? evaluateSum(text) : null;
     setFormData((prev) => ({
       ...prev,
+      // Always whole cents: a typed 9.995 is saved as 10.00, as it is shown.
       amount: isSum(text)
         ? total !== null && total > 0
           ? String(total)
           : ""
-        : text,
+        : Number.isFinite(parseFloat(text))
+        ? String(toCents(parseFloat(text)))
+        : "",
     }));
   };
   const [note, setNote] = useState<string>(transaction?.note || "");
+  // Whether debit or credit was picked here; if not, paying a bill uses the
+  // bill's own way of paying.
+  const [paymentChosen, setPaymentChosen] = useState(!!editMode);
+  // A refund: the category in any language, or an entry already marked as
+  // one whose category was left as it was (see utils/categoryNames).
+  const isRefundShown = (category: string) =>
+    isRefundCategory(category) ||
+    (!!editMode && transaction?.refund === true && category === transaction?.category);
+  // The bill this new entry will settle, as it stands, so the screen shows
+  // the bill's own way of paying until another is picked.
+  const likelyBill = useMemo(() => {
+    if (editMode || formState.type !== "expense" || formState.isRecurring) return null;
+    const amount = parseFloat(removeCommas(formState.amount));
+    if (!(amount > 0)) return null;
+    const date = atNoon(formState.date);
+    const input = {
+      description: formState.description.trim(),
+      amount,
+      type: "expense" as const,
+      date,
+    };
+    return (
+      findBillMatch(recurringTransactions, entriesOfMonth(transactions, date), input)?.template ??
+      findEarlyBillMatch(recurringTransactions, transactions, input)?.template ??
+      null
+    );
+  }, [editMode, formState.type, formState.isRecurring, formState.amount, formState.date, formState.description, recurringTransactions, transactions]);
+  const shownPayment: "debit" | "credit" =
+    !paymentChosen && likelyBill?.paymentType
+      ? likelyBill.paymentType
+      : formState.paymentType;
   // A note belongs to one saved entry, so it is not offered while setting
   // up something that repeats.
   const canNote = editMode ? !isOccurrence(transaction) : !formState.isRecurring;
@@ -318,10 +365,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       category,
       description: formState.description.trim() || category,
     };
+    // A refund is income marked as such: money back for something bought,
+    // to the card it was bought on or to the bank (see monthSummary.isRefund).
+    const isRefundEntry =
+      formData.type === "income" && isRefundShown(formData.category);
     const paymentField =
-      formData.type === "expense"
+      formData.type === "expense" || isRefundEntry
         ? { paymentType: formData.paymentType }
         : {};
+    const refundField =
+      formData.type === "income" ? { refund: isRefundEntry ? true : null } : {};
     // For a bill, autopay; for income, direct deposit: either way it
     // happens on its day without anyone ticking it.
     const autoPayField = { autoPay: !!formData.autoPay };
@@ -362,34 +415,73 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         ) {
           // How often it comes was changed. What has already come round
           // stays as it was: the old series ends before this one, and a
-          // new one starts here with the new rhythm.
-          const ended = stoppedBefore(template, transaction);
-          await (ended ? saveTemplate(ended) : removeTemplate(template));
+          // new one starts here with the new rhythm. The new one is made
+          // first, so a failure can never leave the bill gone altogether.
+          //
+          // Autopay / direct deposit keeps its history: the new series is
+          // automatic over the same days the old one was, and a switch
+          // made now applies from today, as it does on any edit.
+          const oldStart = new Date(
+            template.startDate || template.createdAt || Date.now()
+          );
+          const history = {
+            autoPay: !!template.autoPay,
+            ...(template.autoPay
+              ? {
+                  autoPayFrom:
+                    Number(template.autoPayFrom) ||
+                    new Date(
+                      oldStart.getFullYear(),
+                      oldStart.getMonth(),
+                      oldStart.getDate()
+                    ).getTime(),
+                }
+              : {}),
+            ...(template.autoPayPeriods
+              ? { autoPayPeriods: template.autoPayPeriods }
+              : {}),
+          };
+          const fresh = TransactionActionsService.createRecurringTemplate(
+            {
+              description: formData.description,
+              amount: formData.amount,
+              category: formData.category,
+              type: formData.type,
+              frequency: formData.frequency,
+              date: formData.date,
+              ...paymentField,
+              endDate: undefined,
+            },
+            user.uid
+          );
           const result =
             await TransactionBusinessService.createNewRecurringTransaction(
-              TransactionActionsService.createRecurringTemplate(
-                {
-                  description: formData.description,
-                  amount: formData.amount,
-                  category: formData.category,
-                  type: formData.type,
-                  frequency: formData.frequency,
-                  date: formData.date,
-                  ...paymentField,
-                  ...autoPayField,
-                  endDate: undefined,
-                },
-                user.uid
+              withAutoPay(
+                { ...fresh, ...history },
+                !!formData.autoPay,
+                Date.now()
               )
             );
-          await Promise.all([
-            refreshTransactions(),
-            refreshRecurringTransactions(),
-          ]);
           if (!result.success) {
             Alert.alert(t("common.error"), t("errors.server_error"));
             return;
           }
+          try {
+            const ended = stoppedBefore(template, transaction);
+            await (ended ? saveTemplate(ended) : removeTemplate(template));
+          } catch (error) {
+            // The old one could not be ended: take the new one back out
+            // rather than count both.
+            const newId = result.data?.recurringTransactionId;
+            if (newId) await removeTemplate({ id: newId }).catch(() => {});
+            await refreshRecurringTransactions().catch(() => {});
+            Alert.alert(t("common.error"), t("errors.server_error"));
+            return;
+          }
+          await Promise.all([
+            refreshTransactions(),
+            refreshRecurringTransactions(),
+          ]);
           remindAgain();
           successFeedback();
           navigation.goBack();
@@ -439,20 +531,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           }
           // Autopay switched here applies from today on: what was
           // already counted, or missed, before today stays as it was.
-          await saveTemplate(
-            withAutoPay(
-              // Another day picked: the bill moves to that day every month.
-              {
-                ...(new Date(formData.date).getDate() !==
-                occurrenceDate.getDate()
-                  ? withDueDay(next, new Date(formData.date).getDate())
-                  : next),
-                ...paymentField,
-              },
-              !!formData.autoPay,
-              Date.now()
-            )
-          );
+          // Another day picked: the bill moves to that day every month.
+          const moved =
+            new Date(formData.date).getDate() !== occurrenceDate.getDate()
+              ? withDueDay(
+                  next,
+                  new Date(formData.date).getDate(),
+                  occurrenceYear,
+                  occurrenceMonth
+                )
+              : next;
+          // A change of debit/credit applies from today on: charges already
+          // made keep the label they had.
+          const labelled =
+            formData.type === "expense"
+              ? withPaymentType(moved, formData.paymentType, Date.now())
+              : moved;
+          await saveTemplate(withAutoPay(labelled, !!formData.autoPay, Date.now()));
           remindAgain();
 
           successFeedback();
@@ -474,25 +569,46 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             user.uid
           );
 
-          const result = await TransactionBusinessService.convertToRecurring(
-            transaction,
-            template,
-            user.uid
-          );
+          // The entry is kept, as the series' first payment: it was paid
+          // (or received), and that stays so. Deleting it would put the
+          // money back and show the bill as still to pay.
+          const result =
+            await TransactionBusinessService.createNewRecurringTransaction(
+              template
+            );
 
           if (result.success) {
-            // Remove the original transaction from UI
+            const newId = result.data?.recurringTransactionId;
+            const linked = {
+              ...transaction,
+              description: formData.description,
+              amount: parseFloat(removeCommas(formData.amount)),
+              category: formData.category,
+              type: formData.type as "income" | "expense",
+              date: atNoon(formData.date),
+              updatedAt: Date.now(),
+              ...noteField,
+              ...paymentField,
+              recurringTransactionId: newId,
+              // A series by days knows its payments by day.
+              ...(template.everyDays
+                ? { occurrenceKey: dayKeyOf(atNoon(formData.date)) }
+                : {}),
+            };
             updateDataOptimistically({
               transactions: (current) =>
-                current.filter((item) => item.id !== transaction.id),
+                current.map((item) =>
+                  item.id === transaction.id ? linked : item
+                ),
             });
+            await updateTransaction({ ...linked, userId: user.uid });
 
             // Refresh DataContext to update other screens and ensure consistency
             await Promise.all([
               refreshTransactions(),
               refreshRecurringTransactions(),
             ]);
-
+            remindAgain();
             successFeedback();
             navigation.goBack();
           } else {
@@ -510,6 +626,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             updatedAt: Date.now(),
             ...noteField,
             ...paymentField,
+            ...refundField,
           };
           // A payment moved into another month no longer settles the bill
           // of the month it was made for. Left linked, it would mark the new
@@ -641,6 +758,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 amount: template.amount,
                 type: template.type,
                 startDate: template.startDate,
+                everyDays: template.everyDays,
               })
             : undefined;
           if (existing) {
@@ -706,31 +824,66 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           isManual: true, // Mark as manual transaction for matching
           ...noteField,
           ...paymentField,
+          // Paying a bill: its own way of paying, unless another was picked.
+          ...(bill && !paymentChosen && bill.paymentType && formData.type === "expense"
+            ? { paymentType: bill.paymentType }
+            : {}),
+          ...(isRefundEntry ? { refund: true } : {}),
         };
 
-        // Optimistic update - add to UI immediately
-        const tempTransaction = { ...newTransaction, id: `temp-${Date.now()}` };
-        tempId = tempTransaction.id;
-        updateDataOptimistically({
-          transactions: (current) => [...current, tempTransaction],
-        });
+        // A credit card paid from the bank, entered as spending: it is a
+        // payment to the card, not spending (the purchases were counted when
+        // they were made), so it is saved as one and never counted twice.
+        // The category may be in any language (see utils/categoryNames).
+        // Ordered by when it is entered, so a correction of what is owed
+        // made earlier the same day comes before it.
+        const cardPayment =
+          !bill &&
+          newTransaction.type === "expense" &&
+          isCreditCardCategory(newTransaction.category) &&
+          (newTransaction as any).paymentType !== "credit" &&
+          cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
+        const toSave: any = cardPayment
+          ? cardEntry("paid", newTransaction.amount, new Date(), user.uid, new Date(newTransaction.date))
+          : newTransaction;
 
-        // Save to database in background
-        const savedTransaction = await saveTransaction(newTransaction);
-
-        // Swap the placeholder for the saved entry, on top of whatever else
-        // changed while it was saving.
-        const savedEntry = { ...newTransaction, id: savedTransaction };
+        // Kept on the phone first and sent from there, as a quick add is:
+        // the sheet closes at once, and closing the app or losing signal
+        // now cannot lose the entry (see services/outbox).
+        const uid = user.uid;
+        const { outboxId, stored } = queuePending(uid, toSave);
+        const waitingId = tempIdOf(outboxId);
         updateDataOptimistically({
           transactions: (current) => [
-            ...current.filter(
-              (item) =>
-                item.id !== tempTransaction.id && item.id !== savedTransaction
-            ),
-            savedEntry,
+            ...current,
+            { ...toSave, id: waitingId },
           ],
         });
-        if (bill) {
+        sendPending(
+          uid,
+          { outboxId, tx: toSave },
+          { save: saveTransaction, remove: removeTransaction },
+          stored
+        )
+          .then((savedId) =>
+            updateDataOptimistically({
+              // Swap only the id: the row may have been edited meanwhile.
+              transactions: (current) =>
+                savedId
+                  ? current.map((item) =>
+                      item.id === waitingId ? { ...item, id: savedId } : item
+                    )
+                  : current.filter((item) => item.id !== waitingId),
+            })
+          )
+          .catch(() => {
+            // Not lost: it stays in the list and in the outbox, and is sent
+            // again when the app is next opened or returned to.
+            showToast({ message: t("quick.kept_on_phone") });
+          });
+        if (cardPayment) {
+          showToast({ message: t("home.card_saved_as_payment") });
+        } else if (bill) {
           showToast({
             message: paidEarlyFor
               ? t("home.marked_paid_for", {
@@ -746,18 +899,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           });
         }
 
-        // Refresh bill reminders when a new transaction is added (only if enabled)
-        if (user) {
-          const billRemindersEnabled = await AsyncStorage.getItem(
-            `notification_bill-reminders`
-          );
-          const isBillRemindersEnabled = billRemindersEnabled === "true";
-
-          if (isBillRemindersEnabled) {
-            await billReminderService.scheduleAllBillReminders(user.uid);
-          }
-        }
-
+        remindAgain();
         successFeedback();
         navigation.goBack();
       }
@@ -1112,21 +1254,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
-        {/* Paid with a debit or a credit card. */}
-        {!isIncome && (
+        {/* Paid with a debit or a credit card (or, for a refund, back to
+            which). */}
+        {(!isIncome || isRefundShown(formData.category)) && (
           <View style={[styles.row, styles.divider]}>
             <Text style={[styles.rowLabel, { flex: 1 }]}>
               {t("home.paid_with")}
             </Text>
             <View style={styles.payment}>
               {(["debit", "credit"] as const).map((paymentType) => {
-                const active = formData.paymentType === paymentType;
+                const active = shownPayment === paymentType;
                 return (
                   <Pressable
                     key={paymentType}
                     onPress={() => {
                       if (active) return;
                       tapFeedback();
+                      setPaymentChosen(true);
                       setFormData((prev) => ({ ...prev, paymentType }));
                     }}
                     style={[

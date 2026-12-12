@@ -1,0 +1,302 @@
+// Regression tests for the money rules, in plain cases. Every figure is
+// worked out by the same functions the screens, widget and reminders use.
+// Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cardOwed, cardEntry } from "../src/services/creditCard.ts";
+import { monthFigures, summarizeMonth } from "../src/services/monthSummary.ts";
+import { planCorrection } from "../src/services/correction.ts";
+import { carryInto } from "../src/services/savings.ts";
+import { setIncomeConfirmedFrom } from "../src/services/recurring.ts";
+import { withMonthFromServer } from "../src/services/liveMerge.ts";
+
+const noon = (day: number, month = 11, year = 2026) => new Date(year, month, day, 12).getTime();
+const clock = (day: number, hour = 10, month = 11, year = 2026) => new Date(year, month, day, hour);
+let n = 1;
+const entry = (type: string, amount: number, date: number, extra: any = {}) => ({
+  id: `e${n++}`,
+  type,
+  amount,
+  date,
+  createdAt: date - 3600000 + n,
+  description: "x",
+  category: "Other",
+  userId: "u",
+  ...extra,
+});
+const credit = (amount: number, day: number, month = 11) =>
+  entry("expense", amount, noon(day, month), { paymentType: "credit" });
+const refund = (amount: number, day: number, paymentType = "credit") =>
+  entry("income", amount, noon(day), { refund: true, paymentType });
+const card = (action: "paid" | "set", amount: number, day: number, month = 11) =>
+  cardEntry(action, amount, new Date(2026, month, day, 15), "u");
+const pay = (amount: number, day: number, month = 11) => entry("income", amount, noon(day, month));
+const repeating = (type: string, amount: number, start: number, extra: any = {}) => ({
+  id: `r${n++}`,
+  type,
+  amount,
+  name: "Item",
+  category: "Other",
+  frequency: "monthly",
+  startDate: start,
+  createdAt: noon(1, 9),
+  isActive: true,
+  userId: "u",
+  ...extra,
+});
+
+// ---------------------------------------------------------------- cards
+
+test("credit purchase then paying the card: spent once, owed to zero", () => {
+  const txs = [pay(3000, 1), credit(200, 3), card("paid", 200, 8)];
+  assert.equal(cardOwed(txs, [], clock(10)).owed, 0);
+  const month = summarizeMonth(txs, [], 2026, 11);
+  assert.equal(month.spent, 200, "the payment is not a second expense");
+  assert.equal(month.earned, 3000);
+});
+
+test("full and partial refunds to the card: owed and spending go down, income does not go up", () => {
+  const full = [pay(3000, 1), credit(100, 3), refund(100, 5)];
+  assert.equal(cardOwed(full, [], clock(10)).owed, 0);
+  const fullMonth = summarizeMonth(full, [], 2026, 11);
+  assert.equal(fullMonth.spent, 0);
+  assert.equal(fullMonth.earned, 3000);
+  const partial = [pay(3000, 1), credit(100, 3), refund(40, 5)];
+  assert.equal(cardOwed(partial, [], clock(10)).owed, 60);
+  assert.equal(summarizeMonth(partial, [], 2026, 11).spent, 60);
+});
+
+test("a refund after the statement was paid leaves a credit on the card", () => {
+  const txs = [pay(3000, 1), credit(100, 2), card("paid", 100, 5), refund(30, 7)];
+  assert.equal(cardOwed(txs, [], clock(10)).owed, -30);
+  // The credit is used up by the next purchases.
+  assert.equal(cardOwed([...txs, credit(50, 9)], [], clock(10)).owed, 20);
+});
+
+test("a refund to the bank lowers spending but not what is owed", () => {
+  const txs = [pay(3000, 1), credit(100, 3), refund(100, 5, "debit")];
+  assert.equal(cardOwed(txs, [], clock(10)).owed, 100);
+  assert.equal(summarizeMonth(txs, [], 2026, 11).spent, 0);
+});
+
+test("partial payments: the rest carries over months and statement cycles", () => {
+  const txs = [
+    credit(500, 10, 10),
+    card("paid", 200, 25, 10), // November: 300 left
+    credit(150, 4), // December
+    card("paid", 100, 20), // December: 350 left
+  ];
+  assert.equal(cardOwed(txs, [], new Date(2026, 10, 30, 12), 0).owed, 300);
+  assert.equal(cardOwed(txs, [], clock(21), 0).owed, 350);
+  assert.equal(cardOwed(txs, [], new Date(2027, 0, 5, 12), 0).owed, 350);
+});
+
+test("correcting what is owed changes no income, spending or savings figure", () => {
+  const txs = [pay(3000, 1), credit(100, 3)];
+  const before = summarizeMonth(txs, [], 2026, 11);
+  const after = summarizeMonth([...txs, card("set", 900, 6)], [], 2026, 11);
+  assert.equal(after.earned, before.earned);
+  assert.equal(after.spent, before.spent);
+  assert.equal(after.totalIncome, before.totalIncome);
+  assert.equal(after.totalExpenses, before.totalExpenses);
+  assert.equal(cardOwed([...txs, card("set", 900, 6)], [], clock(10)).owed, 900);
+});
+
+test("updating the balance with a refund on the card: no money appears from nowhere", () => {
+  // 3000 in, 200 on the card, 50 refunded to the card: the bank still
+  // shows 3000; 150 is owed.
+  const txs = [pay(3000, 1), credit(200, 3), refund(50, 5)];
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now: clock(10), balance: 3000 });
+  assert.equal(plan.owed, 150);
+  assert.equal(plan.entry, null);
+});
+
+// ---------------------------------------------------------------- income and cash
+
+test("no starting cash, no history: bills before the first pay show as short until it comes", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const salary = repeating("income", 3000, noon(15, 10));
+  const rent = repeating("expense", 1200, noon(1, 10));
+  const today = monthFigures([], [salary, rent], 0, clock(5)).today!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(today.waiting!.short, 1200);
+  assert.equal(today.left, 0);
+});
+
+test("money from earlier months that the history records covers bills before payday", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const salary = repeating("income", 3000, noon(15, 10));
+  const rent = repeating("expense", 1200, noon(1, 10));
+  // November was tracked: 3000 in, its own 1200 rent: 1800 left over.
+  const txs = [pay(3000, 15, 10)];
+  const carried = carryInto(txs, [salary, rent], 2026 * 12 + 9, 2026 * 12 + 11, clock(5));
+  const today = monthFigures(txs, [salary, rent], 0, clock(5), carried).today!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(carried, 1800);
+  assert.equal(today.waiting!.short, 0);
+  assert.ok(today.waiting!.inHand > 0);
+});
+
+test("pay confirmed late counts from when it was confirmed, and its scheduled day is kept", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const salary = repeating("income", 3000, noon(1, 10));
+  const nextPay = repeating("income", 1000, noon(20, 10));
+  const rent = repeating("expense", 1500, noon(2, 10));
+  const paidRent = entry("expense", 1500, noon(2), { recurringTransactionId: rent.id });
+  // On the 3rd, before ticking: nothing known in hand, rent paid: short.
+  const before = monthFigures([paidRent], [salary, nextPay, rent], 0, clock(3)).today!;
+  // Ticked on the 3rd: dated the 3rd, scheduled for the 1st.
+  const ticked = entry("income", 3000, noon(3), {
+    recurringTransactionId: salary.id,
+    scheduledFor: noon(1),
+    paidByCheck: true,
+  });
+  const after = monthFigures([paidRent, ticked], [salary, nextPay, rent], 0, clock(3)).today!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(before.waiting!.short, 1500);
+  assert.equal(after.waiting!.short, 0);
+  assert.equal(after.waiting!.received, 3000);
+  assert.equal(ticked.scheduledFor, noon(1));
+});
+
+test("adding income never lowers today's amount, whatever day it is dated", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const salary = repeating("income", 4000, noon(15, 10));
+  const rent = repeating("expense", 1500, noon(1, 10));
+  const base = [entry("expense", 1500, noon(1), { recurringTransactionId: rent.id }), entry("expense", 40, noon(2))];
+  const was = monthFigures(base, [salary, rent], 0, clock(5)).today!;
+  for (const day of [1, 2, 5]) {
+    const now = monthFigures([...base, pay(20, day)], [salary, rent], 0, clock(5)).today!;
+    assert.ok(now.left >= was.left, `refund dated the ${day}th`);
+    assert.ok(now.waiting!.short <= was.waiting!.short, `short, refund dated the ${day}th`);
+  }
+  setIncomeConfirmedFrom(null);
+});
+
+test("year end: December's leftover is carried into January, and January's bills come round", () => {
+  const rent = repeating("expense", 1000, noon(1, 0, 2026), { createdAt: noon(1, 0, 2026) });
+  const txs = [pay(3000, 1), entry("expense", 500, noon(10))];
+  // December: 3000 − 1000 rent − 500 = 1500 left over.
+  const carried = carryInto(txs, [rent], 2026 * 12 + 11, 2027 * 12, new Date(2027, 0, 2));
+  assert.equal(carried, 1500);
+  const january = summarizeMonth(txs, [rent], 2027, 0);
+  assert.equal(january.totalExpenses, 1000);
+});
+
+// ---------------------------------------------------------------- shared budget
+
+test("a partner's card payment and a deleted purchase arrive on the other phone", () => {
+  const purchase = credit(80, 3);
+  const mine = [pay(3000, 1), purchase];
+  const fromServer = [pay(3000, 1), card("paid", 80, 9)].map((tx, i) => ({ ...tx, id: `s${i}` }));
+  const seenBefore = new Set([String(purchase.id)]);
+  const merged = withMonthFromServer(mine, seenBefore, fromServer);
+  assert.equal(merged.filter((tx) => tx.id === purchase.id).length, 0, "the deleted purchase goes");
+  assert.equal(cardOwed(merged, [], clock(10)).owed, -80, "both phones compute from the same entries");
+});
+
+// --- Second review round ----------------------------------------------------
+
+test("card payment entered after a correction the same day lowers what is owed", () => {
+  // "I owe 500" set at 15:00; a 500 payment entered at 18:00 the same day.
+  const set = cardEntry("set", 500, new Date(2026, 11, 10, 15), "u");
+  const paid = cardEntry("paid", 500, new Date(2026, 11, 10, 18), "u", new Date(2026, 11, 10));
+  assert.equal(cardOwed([set, paid], [], clock(10, 20)).owed, 0);
+  // Paid at 9:00, then the card app's 500 typed in at 11:00: 500 is owed.
+  const early = cardEntry("paid", 500, new Date(2026, 11, 10, 9), "u");
+  const later = cardEntry("set", 500, new Date(2026, 11, 10, 11), "u");
+  assert.equal(cardOwed([early, later], [], clock(10, 20)).owed, 500);
+});
+
+test("a credit on the card can be set, and is saved as a positive amount", () => {
+  const set = cardEntry("set", -60, new Date(2026, 11, 10, 15), "u");
+  assert.equal(set.amount, 60);
+  assert.equal((set as any).cardCredit, true);
+  assert.equal(cardOwed([set], [], clock(10, 20)).owed, -60);
+  // A purchase after it uses the credit up first.
+  assert.equal(cardOwed([set, credit(100, 11)], [], clock(12)).owed, 40);
+});
+
+test("two card payments of the same amount on the same day are both kept", async () => {
+  const { mergePending } = await import("../src/services/outboxMerge.ts");
+  const first = { ...cardEntry("paid", 100, new Date(2026, 11, 10, 9, 0, 0, 1), "u"), id: "saved1" };
+  const second = cardEntry("paid", 100, new Date(2026, 11, 10, 9, 0, 0, 2), "u");
+  const merged = mergePending([{ outboxId: "o1", tx: second } as any], [first]);
+  assert.equal(merged.waiting.length, 1);
+  assert.equal(merged.list.length, 2);
+});
+
+test("savings behind are never money to spend, with or without a balance given", () => {
+  // Earlier months overspent by 1,500. Rent of 1,000 still to pay, pay of
+  // 6,000 received. The bank really holds 4,500 before rent: 3,500 after.
+  const txs = [pay(6000, 1)];
+  const rent = repeating("expense", 1000, noon(20, 10));
+  const plain = monthFigures(txs, [rent], 0, clock(10), -1500);
+  assert.equal(plain.left, 3500);
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [rent], goal: 0, now: clock(10), balance: 4500, carried: -1500, uid: "u" });
+  assert.equal(plan.entry, null);
+  assert.equal(plan.result, 3500);
+});
+
+test("a balance given stays right when savings change afterwards", () => {
+  // December: 2,000 pay received. The bank shows 2,300 with 300 saved
+  // from November. Later, a November paycheck is ticked late: savings go
+  // up to 2,300, but the bank this month has not changed.
+  const salary = repeating("income", 1000, noon(25, 10));
+  const txs = [pay(2000, 1)];
+  const now = clock(10);
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [salary], goal: 0, now, balance: 2300, carried: 300, uid: "u" });
+  // It matched: nothing to correct, but the balance is kept (as nothing).
+  assert.equal(plan.entry, null);
+  assert.equal(plan.pin.amount, 0);
+  const saved = [...txs, { ...plan.pin, id: "c1" }];
+  // Not listed, and changes no sum.
+  assert.equal(summarizeMonth(saved, [salary], 2026, 11).adjustments.length, 0);
+  const before = monthFigures(saved, [salary], 0, now, 300).today!;
+  const after = monthFigures(saved, [salary], 0, now, 2300).today!;
+  assert.equal(after.waiting?.inHand, before.waiting?.inHand);
+  assert.equal(after.perDay, before.perDay);
+});
+
+test("a refund the same day gives back today's spending", () => {
+  const txs = [pay(3000, 1), entry("expense", 50, noon(10)), refund(50, 10, "debit")];
+  const withRefund = monthFigures(txs, [], 0, clock(10, 20)).today!;
+  const without = monthFigures([pay(3000, 1)], [], 0, clock(10, 20)).today!;
+  assert.equal(withRefund.spentToday, 0);
+  assert.equal(withRefund.left, without.left);
+});
+
+test("the card's due date moves to next month once this month's has passed", async () => {
+  const { cardDueDate } = await import("../src/services/creditCard.ts");
+  assert.equal(new Date(cardDueDate(new Date(2026, 11, 3), 5)).getDate(), 5);
+  assert.equal(new Date(cardDueDate(new Date(2026, 11, 3), 5)).getMonth(), 11);
+  const next = new Date(cardDueDate(new Date(2026, 11, 20), 5));
+  assert.equal(next.getMonth(), 0);
+  assert.equal(next.getFullYear(), 2027);
+  // The 31st in a short month: its last day.
+  assert.equal(new Date(cardDueDate(new Date(2027, 1, 2), 31)).getDate(), 28);
+});
+
+test("credit labels from before the app kept card debt are not made into a debt", () => {
+  // A bill on credit and autopay since early 2025, and a purchase marked
+  // credit in October 2026, from when "Credit" was only a label.
+  const gym = repeating("expense", 40, new Date(2025, 1, 8, 12).getTime(), {
+    createdAt: new Date(2025, 1, 1, 12).getTime(),
+    autoPay: true,
+    paymentType: "credit",
+  });
+  const old = credit(300, 5, 9);
+  // Only December's charge is owed.
+  assert.equal(cardOwed([old], [gym], clock(10)).owed, 40);
+});
+
+test("the week strip shows a past day as it stood, not with income entered later", async () => {
+  const { readingOn } = await import("../src/services/monthSummary.ts");
+  const base = [pay(3000, 1)];
+  // 300 of income dated the 3rd but only entered on the 20th.
+  const late = { ...entry("income", 300, noon(3)), createdAt: noon(20) };
+  const leftBase = 3000;
+  const before = readingOn(base, [], leftBase, new Date(2026, 11, 4, 12));
+  const withLate = readingOn([...base, late], [], leftBase + 300, new Date(2026, 11, 4, 12));
+  assert.equal(withLate.allowance, before.allowance);
+});

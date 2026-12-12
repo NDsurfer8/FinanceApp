@@ -10,7 +10,11 @@ import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
+import { carryStartOf } from "./savingsPlan";
+import { carryInto } from "./savings";
 import { setIncomeConfirmedFrom } from "./recurring";
+import { formatMoney } from "../utils/money";
+import { say } from "./notifyText";
 
 // The words of a budget reminder: see budgetStatus.ts.
 export const createBudgetNotificationContent = budgetMessage;
@@ -133,8 +137,11 @@ export class BudgetReminderService {
       const notificationId = await notificationService.scheduleNotification(
         {
           id: `weekly-budget-check-${Date.now()}`,
-          title: "📊 Weekly Budget Check",
-          body: "Time to review your budget progress! See how you're doing this month.",
+          title: say("weekly_title", "📊 Weekly Budget Check"),
+          body: say(
+            "weekly",
+            "Time to review your budget progress! See how you're doing this month."
+          ),
           data: {
             type: "weekly-budget-check",
             shouldReschedule: true, // Flag to reschedule after firing
@@ -188,8 +195,11 @@ export class BudgetReminderService {
       return await notificationService.scheduleNotification(
         {
           id: `weekly-budget-check-${Date.now()}`,
-          title: "📊 Weekly Budget Check",
-          body: "Time to review your budget progress! See how you're doing this month.",
+          title: say("weekly_title", "📊 Weekly Budget Check"),
+          body: say(
+            "weekly",
+            "Time to review your budget progress! See how you're doing this month."
+          ),
           data: {
             type: "weekly-budget-check",
             shouldReschedule: true,
@@ -236,25 +246,32 @@ export class BudgetReminderService {
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(9, 0, 0, 0); // 9 AM
 
-      let title = "⚠️ Budget Alert";
+      let title = say("alert_title", "⚠️ Budget Alert");
       let body = "";
 
       if (overBudgetCategories.length === 1) {
         const category = overBudgetCategories[0];
-        body = `${
-          category.categoryName
-        } is over budget by $${category.overAmount.toFixed(2)}.`;
+        body = say("category_over", "{{name}} is over budget by {{amount}}.", {
+          name: category.categoryName,
+          amount: formatMoney(category.overAmount),
+        });
       } else {
-        body = `You're over budget in ${
-          overBudgetCategories.length
-        } categories by $${totalOverBudget.toFixed(2)} total.`;
+        body = say(
+          "categories_over",
+          "You're over budget in {{count}} categories by {{amount}} total.",
+          { count: overBudgetCategories.length, amount: formatMoney(totalOverBudget) }
+        );
       }
 
       if (await amountsHidden()) {
         body =
           overBudgetCategories.length === 1
-            ? `${overBudgetCategories[0].categoryName} is over budget.`
-            : `You're over budget in ${overBudgetCategories.length} categories.`;
+            ? say("category_over_private", "{{name}} is over budget.", {
+                name: overBudgetCategories[0].categoryName,
+              })
+            : say("categories_over_private", "You're over budget in {{count}} categories.", {
+                count: overBudgetCategories.length,
+              });
       }
 
       // Use a consistent ID to prevent duplicates
@@ -466,7 +483,9 @@ export class BudgetReminderService {
         return (
           transactionDate.getMonth() === currentMonth &&
           transactionDate.getFullYear() === currentYear &&
-          transaction.type === "expense"
+          transaction.type === "expense" &&
+          // A balance correction is not spending in any category.
+          !transaction.isAdjustment
         );
       });
 
@@ -538,6 +557,7 @@ export class BudgetReminderService {
     at: Date = new Date()
   ): Promise<BudgetStatus> {
     try {
+      let carryStart: number | null = null;
       const [transactions, recurringTransactions, savingsPlan] =
         await Promise.all([
           getUserTransactions(userId),
@@ -550,6 +570,7 @@ export class BudgetReminderService {
               if (plan.incomeFrom !== null && plan.incomeFrom > 0) {
                 setIncomeConfirmedFrom(plan.incomeFrom);
               }
+              carryStart = carryStartOf(plan, at);
               return plan.saving;
             })
             .catch(() => ({})),
@@ -561,7 +582,15 @@ export class BudgetReminderService {
         transactions,
         recurringTransactions,
         savingsPlan,
-        at
+        at,
+        // Money from earlier months, as the card counts it.
+        carryInto(
+          transactions,
+          recurringTransactions,
+          carryStart,
+          at.getFullYear() * 12 + at.getMonth(),
+          at
+        )
       );
     } catch (error) {
       console.error("Error getting budget status:", error);

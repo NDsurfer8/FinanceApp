@@ -10,8 +10,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 
+import type { Pending } from "./outboxMerge";
 import {
-  Pending,
   isPendingId,
   mergePending,
   outboxIdOf,
@@ -65,8 +65,8 @@ export const queuePending = (uid: string, tx: any) => {
   return { outboxId, stored };
 };
 
-/** Takes an entry out. False when it was not there any more. */
-export const removePending = (uid: string, outboxId: string) =>
+/** Takes an entry out of the outbox. False when it was not there any more. */
+const take = (uid: string, outboxId: string) =>
   inTurn(async () => {
     const list = await load(uid);
     const rest = list.filter((item) => item.outboxId !== outboxId);
@@ -75,17 +75,46 @@ export const removePending = (uid: string, outboxId: string) =>
     return true;
   });
 
-/** Changes an entry that is still waiting (it was edited before it was sent). */
+// Entries the person deleted (or undid) while they were waiting. Only these
+// are removed again if their send lands anyway; an entry taken out of the
+// outbox because the database turned out to have it already is kept.
+const dropped = new Set<string>();
+
+/** The person deleted a waiting entry. False when it was not there any more. */
+export const removePending = (uid: string, outboxId: string) => {
+  dropped.add(outboxId);
+  return take(uid, outboxId);
+};
+
+/** The database already has this entry: it needs no sending. */
+export const settleArrived = (uid: string, outboxId: string) =>
+  take(uid, outboxId);
+
+/**
+ * Changes an entry that is still waiting (it was edited before it was
+ * sent). False when it was not there any more (already sent).
+ */
 export const replacePending = (uid: string, outboxId: string, tx: any) =>
   inTurn(async () => {
     const list = await load(uid);
+    if (!list.some((item) => item.outboxId === outboxId)) return false;
     await store(
       uid,
       list.map((item) => (item.outboxId === outboxId ? { outboxId, tx } : item))
     );
+    return true;
   });
 
 const sending = new Map<string, Promise<string | null>>();
+// Where each entry sent from here was saved, by its outbox id: a screen
+// opened before the send finished still holds the waiting id, and an edit
+// or delete made there must reach the saved entry.
+const sent = new Map<string, string>();
+
+/** The send under way for an entry, if one is. */
+export const sendingOf = (outboxId: string) => sending.get(outboxId);
+/** The id an entry was saved under, once it has been sent from here. */
+export const sentIdOf = (outboxId: string) => sent.get(outboxId);
 /**
  * Sends one waiting entry. Gives the id it was saved under, or null when
  * it was taken out of the outbox in the meantime (deleted or undone), in
@@ -103,6 +132,9 @@ export const sendPending = (
 ): Promise<string | null> => {
   const running = sending.get(item.outboxId);
   if (running) return running;
+  // Already saved from here: never saved a second time.
+  const already = sent.get(item.outboxId);
+  if (already) return Promise.resolve(already);
   const work = (async () => {
     // Kept on the phone before it is sent; if even that fails, still send.
     await stored.catch(() => {});
@@ -111,11 +143,15 @@ export const sendPending = (
       (await pendingOf(uid)).find((entry) => entry.outboxId === item.outboxId) ||
       item;
     const id = await io.save(current.tx);
-    const wasWaiting = await removePending(uid, item.outboxId);
-    if (!wasWaiting) {
+    const wasWaiting = await take(uid, item.outboxId);
+    // Gone from the outbox in the meantime. Deleted by the person: the
+    // copy just saved goes too. Taken out because a refresh found it in
+    // the database (or the phone's copy could not be kept): it stays.
+    if (!wasWaiting && dropped.has(item.outboxId)) {
       await io.remove(uid, id).catch(() => {});
       return null;
     }
+    sent.set(item.outboxId, id);
     return id;
   })();
   sending.set(item.outboxId, work);

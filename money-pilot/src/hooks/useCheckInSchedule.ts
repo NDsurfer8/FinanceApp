@@ -12,6 +12,8 @@ import {
   readCheckInSettings,
 } from "../services/checkInSchedule";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
+import { carryInto } from "../services/savings";
+import { useCarryOverSetting } from "./useCarryOver";
 
 // Long enough for a run of changes (a save, then its refresh) to settle.
 const SETTLE_MS = 1500;
@@ -28,6 +30,7 @@ export const useCheckInSchedule = () => {
   const { formatCurrency, selectedCurrency } = useCurrency();
   // By month: mornings next month use next month's saving.
   const { plan: goal } = useSavingsGoal();
+  const { carryStart } = useCarryOverSetting();
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -75,6 +78,15 @@ export const useCheckInSchedule = () => {
             recurringTransactions: recurringTransactions || [],
             goal,
             now: new Date(),
+            // Money from earlier months, as the card counts it.
+            carriedFor: (at) =>
+              carryInto(
+                list,
+                repeating,
+                carryStart,
+                at.getFullYear() * 12 + at.getMonth(),
+                at
+              ),
             ...settings,
             words: {
               money: (amount) => formatCurrency(amount),
@@ -124,6 +136,7 @@ export const useCheckInSchedule = () => {
     transactions,
     recurringTransactions,
     goal,
+    carryStart,
     tick,
     i18n.language,
     selectedCurrency,

@@ -27,6 +27,8 @@ export const useTodayWidget = (
     /** The budget was in use before this month: see summarizeMonth. */
     usedBefore: boolean;
     hasIncome: boolean;
+    /** Money from earlier months (see monthSummary.cashInHand). */
+    carried?: number;
   } | null,
   todayKey: string
 ) => {
@@ -46,6 +48,8 @@ export const useTodayWidget = (
         amount: "",
         caption: t("widget.app_name"),
         note: t("widget.open_app"),
+        affordLabel: t("widget.afford"),
+        addLabel: t("quick.title"),
       };
 
       if (!month.hasIncome) {
@@ -73,11 +77,14 @@ export const useTodayWidget = (
           month.left,
           at,
           month.usedBefore,
-          month.saving
+          month.saving,
+          month.carried ?? 0
         );
         const waiting = reading?.waiting;
+        // The day the money in hand is counted up to, as on the card: for
+        // pay that is late, tomorrow at the earliest, never a day gone by.
         const payday = waiting
-          ? new Date(waiting.date).toLocaleDateString(i18n.language, {
+          ? new Date(waiting.until).toLocaleDateString(i18n.language, {
               month: "short",
               day: "numeric",
             })
@@ -94,7 +101,11 @@ export const useTodayWidget = (
         entries.push({
           date: at,
           props: {
-            amount: formatCurrency(
+            // Short until payday carries a minus, as on the card, so the
+            // amber figure cannot be read as money to spend.
+            amount: tight && waiting.short > 0
+              ? `−${formatCurrency(waiting.short)}`
+              : formatCurrency(
               tight
                 ? waiting.short
                 : shortfall && overMonth
@@ -125,6 +136,8 @@ export const useTodayWidget = (
               ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
               : 0,
             note: "",
+            affordLabel: t("widget.afford"),
+            addLabel: t("quick.title"),
           },
         });
       }

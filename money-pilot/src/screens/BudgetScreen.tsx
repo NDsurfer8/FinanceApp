@@ -10,21 +10,22 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
+import { cardDueDate, cardDueDay, cardOwed } from "../services/creditCard";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
-import { readingOn, spendableToday } from "../services/monthSummary";
+import { behindOf, isRefund, keptBack, readingOn, spendableToday } from "../services/monthSummary";
 import {
   isAutoPaid,
   isExpectedIncome,
-  isLateIncome,
   isOccurrence,
 } from "../services/recurring";
 import { useToday } from "../hooks/useToday";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
+import { carryInto } from "../services/savings";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
@@ -41,7 +42,7 @@ interface BudgetScreenProps {
 export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const { colors, glass } = useTheme();
   const { t, i18n } = useTranslation();
-  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
+  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter, selectedCurrency } =
     useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
@@ -57,6 +58,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // The monthly saving, as it is for each month: a change applies from its
   // month on, and months gone by keep what they had.
   const { plan: savingsPlan, goalIn } = useSavingsGoal();
+  // Money from earlier months, as recorded by the budget's own history.
+  const { carryStart } = useCarryOverSetting();
+  const carriedNow = useCarryInto(new Date());
   const goal = goalIn(selectedMonth);
   // How the number was reached, folded away until the card is tapped.
   const [why, setWhy] = useState<null | "today" | "other">(null);
@@ -102,7 +106,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, todayKey]);
 
-  // Nothing entered for over a week: the numbers have probably drifted, so
+  // Nothing entered for three days: the numbers have probably drifted, so
   // the way to put them right is offered in words, not just the pencil.
   const beenAway = useMemo(() => {
     if (transactions.length === 0) return false;
@@ -111,7 +115,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         (tx: any) => tx.updatedAt || tx.createdAt || tx.date || 0
       )
     );
-    return Date.now() - latest > 7 * 24 * 60 * 60 * 1000;
+    return Date.now() - latest > 3 * 24 * 60 * 60 * 1000;
   }, [transactions]);
 
   // The pencil asks for the balance; what that leaves to spend is worked
@@ -141,6 +145,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         left: number;
         keptBack: number;
         usedBefore: boolean;
+        carried: number;
       }
     >();
     const monthOf = (year: number, monthIndex: number) => {
@@ -156,15 +161,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         // The saving was kept back on those days too, last month's included,
         // at the amount that month had.
         const monthGoal = goalFor(savingsPlan, key);
-        const keptBack = monthGoal > 0 && summary.totalIncome > 0 ? monthGoal : 0;
+        const kept = keptBack(monthGoal, summary.totalIncome);
+        // Money from earlier months, as that month's card counted it.
+        const carried = carryInto(
+          transactions,
+          recurringTransactions,
+          carryStart,
+          key,
+          now
+        );
         info = {
           income: summary.income,
           expenses: summary.expenses,
           usedBefore: summary.usedBefore,
-          keptBack,
+          keptBack: kept,
           left: toCents(
-            summary.totalIncome - summary.totalExpenses - keptBack
+            summary.totalIncome -
+              summary.totalExpenses -
+              kept +
+              behindOf(summary.income, summary.expenses, carried)
           ),
+          carried,
         };
         months.set(key, info);
       }
@@ -184,7 +201,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         info.left,
         day,
         info.usedBefore,
-        info.keptBack
+        info.keptBack,
+        info.carried
       );
       return {
         key: day.getTime(),
@@ -199,9 +217,21 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, recurringTransactions, savingsPlan, i18n.language, todayKey]);
+  }, [transactions, recurringTransactions, savingsPlan, carryStart, i18n.language, todayKey, selectedCurrency]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
+  // What is owed on credit cards now: shown among this month's bills once
+  // a card is in use. Already counted as spent, so not held back again.
+  const card = useMemo(
+    () => cardOwed(transactions, recurringTransactions, new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, todayKey]
+  );
+  const showCard = isThisMonth && card.inUse;
+  const openCard = () => {
+    tapFeedback();
+    navigation.navigate("Card");
+  };
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Repeating expenses are the month's bills: set aside before anything else.
@@ -246,8 +276,10 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, todayKey]);
-  const setAside = goal > 0 && totalIncome > 0 && !isPastMonth ? goal : 0;
-  const left = toCents(monthLeft - setAside);
+  const setAside = isPastMonth ? 0 : keptBack(goal, totalIncome);
+  // Earlier months overspent: this month makes it up (see behindOf).
+  const behind = isThisMonth ? behindOf(income, expenses, carriedNow) : 0;
+  const left = toCents(monthLeft - setAside + behind);
   // Spending past what is left eats into the saving before it is "over".
   const savingsUsed = Math.min(Math.max(-left, 0), setAside);
   const intoSavings = setAside > 0 && left < 0 && monthLeft >= 0;
@@ -267,9 +299,20 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     if (!isCurrentMonth || totalIncome <= 0) return null;
 
     // Income that has not arrived yet is held back: see spendableToday.
-    return spendableToday(income, expenses, left, now, month.usedBefore, setAside);
+    // Money from earlier months that the budget's history records is part
+    // of what is in hand; nothing else from before is assumed.
+    return spendableToday(
+      income,
+      expenses,
+      left,
+      now,
+      month.usedBefore,
+      setAside,
+      carriedNow
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore, setAside]);
+    // The currency too: amounts are rounded to its decimals.
+  }, [selectedMonth, totalIncome, income, expenses, left, todayKey, month.usedBefore, setAside, carriedNow, selectedCurrency]);
 
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
@@ -292,16 +335,22 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const widgetMonth = useMemo(() => {
     const currentGoal = goalFor(savingsPlan, monthIndexOf(thisMonthDate));
     const kept =
-      currentGoal > 0 && current.totalIncome > 0 ? currentGoal : 0;
+      keptBack(currentGoal, current.totalIncome);
     return {
       income: current.income,
       expenses: current.expenses,
-      left: toCents(current.totalIncome - current.totalExpenses - kept),
+      left: toCents(
+        current.totalIncome -
+          current.totalExpenses -
+          kept +
+          behindOf(current.income, current.expenses, carriedNow)
+      ),
       saving: kept,
       usedBefore: current.usedBefore,
       hasIncome: current.totalIncome > 0,
+      carried: carriedNow,
     };
-  }, [current, savingsPlan, thisMonthDate]);
+  }, [current, savingsPlan, thisMonthDate, carriedNow, selectedCurrency]);
   useTodayWidget(widgetMonth, String(todayKey));
 
   // Income of the current month that is still to come (a paycheck later
@@ -318,7 +367,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     return income.filter((tx) => isExpectedIncome(tx, now));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, income, todayKey]);
-  const earnedIncome = income.filter((tx) => !tx.isAdjustment);
+  // Refunds are spending taken back: they are listed on the Expenses tab,
+  // not here as income.
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx));
   // Repeating income is ticked when it arrives, like a bill when it is
   // paid; until then it is expected, not received.
   const isTickable = (tx: any) =>
@@ -389,6 +440,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       day: "numeric",
     });
 
+  // Whole calendar days from today to `date`: 0 today, 1 tomorrow, -1
+  // yesterday. Rounded, so a clock change in between does not matter.
+  const daysUntil = (date: number) => {
+    const now = new Date();
+    const day = new Date(date);
+    return Math.round(
+      (new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime() -
+        new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
+        86400000
+    );
+  };
+  // When pay still to come arrives, counted in days.
+  const arrivesText = (date: number) => {
+    const days = daysUntil(date);
+    if (days < -1) return t("home.late_days", { count: -days });
+    if (days === -1) return t("home.late_yesterday");
+    if (days === 0) return t("home.arrives_today");
+    if (days === 1) return t("home.arrives_tomorrow");
+    return t("home.arrives_in", { count: days });
+  };
+
   const incomeRow = (transaction: any, index: number, isLast: boolean) => (
             <TransactionRow
               key={transaction.id || index}
@@ -402,20 +474,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 : {})}
               subtitle={
                 expectedIncome.includes(transaction)
-                  ? // "Not counted yet" only while today's amount really is
-                    // held to what is in hand.
-                    t(
-                      isLateIncome(transaction, new Date())
-                        ? "home.expected_late"
-                        : today?.waiting || transaction.awaitsConfirming
-                        ? "home.expected_on"
-                        : "home.expected_plain",
-                      {
-                      date: new Date(transaction.date).toLocaleDateString(
-                        i18n.language,
-                        { month: "short", day: "numeric" }
-                      ),
-                    })
+                  ? // How far off it is, in days: "Arrives in 5 days".
+                    arrivesText(transaction.date)
                   : isTicked(transaction)
                   ? // In the Received fold: when it came in.
                     `${t("home.received")} · ${shortDate(transaction.date)}`
@@ -452,8 +512,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   // The sum behind today's number, line by line. It follows whichever of
   // the two limits is in force: the month's plan, or what is in hand until
   // the next payday.
+  // Below nothing (refunds larger than the spending), shown as money back,
+  // so the rows still add up.
   const minus = (value: number) =>
-    toCents(value) > 0 ? `−${formatCurrency(value)}` : formatCurrency(0);
+    toCents(value) > 0
+      ? `−${formatCurrency(value)}`
+      : toCents(value) < 0
+      ? `+${formatCurrency(-value)}`
+      : formatCurrency(0);
   // Each of the two figures has its own sum, and each sum ends in exactly
   // the number and the label that are on the card.
   type WhyRow = { label: string; value: string; strong?: boolean };
@@ -481,6 +547,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     if (why === "today" && tight && waiting && basis.kind === "hand") {
       // Short, or nothing in hand, until the next pay.
       row(t("home.money_in_so_far"), formatCurrency(basis.received));
+      if (basis.carried) row(t("home.savings_note"), signed(basis.carried));
       row(t("home.spent_and_paid"), minus(basis.paidBefore));
       row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
       correction(basis.correction);
@@ -511,6 +578,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     } else if (why === "today") {
       if (basis.kind === "hand") {
         row(t("home.money_in_so_far"), formatCurrency(basis.received));
+        if (basis.carried) row(t("home.savings_note"), signed(basis.carried));
         row(t("home.spent_and_paid"), minus(basis.paidBefore));
         row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
         correction(basis.correction);
@@ -537,6 +605,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     } else if (tight && waiting && !waiting.afterPayCapped) {
       // What there will be once the pay arrives.
       row(t("home.money_in_so_far"), formatCurrency(waiting.received));
+      if (waiting.carried) row(t("home.savings_note"), signed(waiting.carried));
       row(
         t("home.arriving_on", { date: payday }),
         `+${formatCurrency(waiting.arriving)}`
@@ -560,6 +629,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     } else if (waiting && !tight) {
       // What is in hand until the next pay.
       row(t("home.money_in_so_far"), formatCurrency(waiting.received));
+      if (waiting.carried) row(t("home.savings_note"), signed(waiting.carried));
       row(t("home.spent_paid"), minus(waiting.paid));
       row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
       correction(waiting.correction);
@@ -572,8 +642,11 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     } else {
       // The whole month.
       monthRows();
-      row(t("budget.spent"), minus(month.spent - billsTotal));
+      // Bills have their own row above: this is the rest of the spending,
+      // named so it is not mistaken for the Expenses tab's "Spent".
+      row(t("home.spent_everyday"), minus(month.spent - billsTotal));
       correction(month.adjustment);
+      if (behind < 0) row(t("home.savings_note"), signed(behind));
       row(
         tight ? t("home.after_date", { date: payday }) : t("home.this_month"),
         formatCurrency(tight && waiting ? waiting.afterPay : left),
@@ -648,7 +721,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           onPress={() => addTransaction("income")}
           style={[styles.card, styles.start, glass ? glassClear : {}]}
         >
-          <GlassFill radius={22} />
+          <GlassFill radius={20} />
           <View style={styles.startIcon}>
             <Ionicons name="wallet" size={26} color={colors.primary} />
           </View>
@@ -714,16 +787,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 color="rgba(255,255,255,0.8)"
               />
             </View>
-            {/* Tapping the card explains the number; the pencil corrects it. */}
-            <Pressable
-              onPress={catchUp}
-              hitSlop={14}
-              accessibilityRole="button"
-              accessibilityLabel={t("home.catch_up_title")}
-              style={({ pressed }) => pressed && { opacity: 0.5 }}
-            >
-              <Ionicons name="sync" size={18} color="rgba(255,255,255,0.85)" />
-            </Pressable>
           </View>
           {/* The two answers side by side: what is left for today, and what
               is left for the whole month. */}
@@ -868,21 +931,37 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               style={[styles.heroNote, styles.onColor, { flex: 1 }]}
               numberOfLines={2}
             >
-              {picked
+              {!picked &&
+              today.waiting &&
+              today.waiting.short > 0 &&
+              !today.waiting.correction &&
+              !today.waiting.carried
+                ? // Short only because nothing is known about money from
+                  // before this month: say how to tell the app.
+                  t("home.balance_hint")
+                : picked
                 ? t("home.spent_day_of", {
                     day: picked.label,
                     spent: formatCurrency(picked.spent),
                     perDay: formatCurrency(picked.allowance),
                   })
                 : today.waiting
-                ? t(today.waiting.late ? "home.pay_late" : "home.pay_not_counted", {
-                    name: today.waiting.name,
-                    amount: formatCurrency(today.waiting.amount),
-                    date: new Date(today.waiting.date).toLocaleDateString(
-                      i18n.language,
-                      { weekday: "short", month: "short", day: "numeric" }
-                    ),
-                  })
+                ? t(
+                    today.waiting.late
+                      ? "home.pay_late"
+                      : daysUntil(today.waiting.date) <= 1
+                      ? "home.pay_arrives_tomorrow"
+                      : "home.pay_arrives_in",
+                    {
+                      name: today.waiting.name,
+                      amount: formatCurrency(today.waiting.amount),
+                      count: daysUntil(today.waiting.date),
+                      date: new Date(today.waiting.date).toLocaleDateString(
+                        i18n.language,
+                        { weekday: "short", month: "short", day: "numeric" }
+                      ),
+                    }
+                  )
                 : today.roll
                 ? t("home.rolled_note", {
                     spent: formatCurrency(today.spentToday),
@@ -929,15 +1008,40 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               ))}
             </Animated.View>
           )}
-          {beenAway && (
+          {/* The two things to do with the number, part of the same card:
+              check a purchase before buying, and put the number right
+              from the bank balance instead of logging every purchase.
+              After a few quiet days the second one is marked. */}
+          <View style={styles.actions}>
             <Pressable
-              onPress={catchUp}
-              style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.6 }]}
+              onPress={() => {
+                tapFeedback();
+                navigation.navigate("Afford");
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
             >
-              <Text style={styles.nudgeText}>{t("home.catch_up_nudge")}</Text>
-              <Ionicons name="chevron-forward" size={14} color="#ffffff" />
+              <Ionicons name="pricetag" size={16} color="#ffffff" />
+              <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+                {t("home.afford_button")}
+              </Text>
             </Pressable>
-          )}
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                catchUp();
+              }}
+              accessibilityRole="button"
+              accessibilityHint={beenAway ? t("home.catch_up_nudge") : undefined}
+              style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+            >
+              <Ionicons name="wallet" size={16} color="#ffffff" />
+              <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+                {t("home.update_balance")}
+              </Text>
+              {beenAway && <View style={styles.actionDot} />}
+            </Pressable>
+          </View>
         </PressableScale>
       ) : (
         <Card style={styles.card}>
@@ -1140,10 +1244,36 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </Pressable>
       </View>
       <Card style={styles.card}>
+        {showCard && (
+          <TransactionRow
+            transaction={{
+              id: "credit-card",
+              type: "expense",
+              amount: Math.abs(card.owed),
+              description: t("home.card_title"),
+              category: "Credit Card",
+            }}
+            subtitle={
+              card.owed > 0
+                ? t("home.card_due", {
+                    date: shortDate(cardDueDate(new Date(), cardDueDay(transactions))),
+                  })
+                : card.owed < 0
+                ? t("home.card_credit")
+                : t("home.card_nothing_owed")
+            }
+            paid={card.owed <= 0}
+            onTogglePaid={openCard}
+            onPress={openCard}
+            isLast={bills.length === 0}
+          />
+        )}
         {bills.length === 0 ? (
+          showCard ? null : (
           <Pressable onPress={addBill} style={styles.empty}>
             <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
           </Pressable>
+          )
         ) : (
           <>
             {unpaidBills.map((transaction, index) =>
@@ -1343,18 +1473,6 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    nudge: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      gap: 4,
-      marginTop: 14,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      backgroundColor: "rgba(255,255,255,0.2)",
-    },
-    nudgeText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
     fixLink: {
       flexDirection: "row",
       alignItems: "center",
@@ -1420,10 +1538,10 @@ const makeStyles = (colors: ThemeColors) =>
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 20,
       paddingHorizontal: 18,
       paddingVertical: 8,
-      marginBottom: 24,
+      marginBottom: 28,
     },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {
@@ -1447,10 +1565,10 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 10,
+      marginBottom: 8,
       paddingHorizontal: 4,
     },
-    sectionTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
+    sectionTitle: { fontSize: 19, fontWeight: "700", color: colors.text },
     link: { flexDirection: "row", alignItems: "center" },
     linkText: {
       fontSize: 15,
@@ -1511,6 +1629,30 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
     },
     // Brand green in both themes, dark enough for white text.
+    // At the foot of the main card: two equal buttons, light on its colour.
+    actions: { flexDirection: "row", gap: 10, marginTop: 16 },
+    action: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 7,
+      minHeight: 44,
+      paddingHorizontal: 10,
+      borderRadius: 14,
+      backgroundColor: "rgba(255,255,255,0.18)",
+    },
+    actionPressed: { backgroundColor: "rgba(255,255,255,0.3)" },
+    actionText: { fontSize: 15, fontWeight: "600", color: "#ffffff", flexShrink: 1 },
+    actionDot: {
+      position: "absolute",
+      top: 7,
+      right: 9,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: "#fbbf24",
+    },
     todayCard: {
       backgroundColor: colors.hero,
       paddingVertical: 18,

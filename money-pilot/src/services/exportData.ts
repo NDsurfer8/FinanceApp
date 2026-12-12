@@ -2,7 +2,8 @@
 // money: a summary sheet (totals by month, income by source, spending by
 // category), the categories laid out month by month, and a ledger with one
 // row per entry. No React here, so the figures can be checked on their own.
-import { summarizeMonth, toCents } from "./monthSummary";
+import { summarizeMonth, toCents, isRefund } from "./monthSummary";
+import { moneyDigits } from "../utils/money";
 import {
   isAutoPaid,
   isExpectedIncome,
@@ -131,17 +132,22 @@ export const entriesToExport = (
       )
     );
   }
-  return rows.sort(
-    (a, b) =>
-      (a.date || 0) - (b.date || 0) || (a.createdAt || 0) - (b.createdAt || 0)
-  );
+  return rows
+    // A balance that matched the entries: a correction of nothing.
+    .filter((tx) => !(tx.isAdjustment && Number(tx.amount) === 0))
+    .sort(
+      (a, b) =>
+        (a.date || 0) - (b.date || 0) || (a.createdAt || 0) - (b.createdAt || 0)
+    );
 };
 
 const amountOf = (entry: any) => toCents(Number(entry.amount) || 0);
-// Sums are kept in whole cents, so a year of entries adds up to exactly the
-// same figure whichever way it is grouped.
-const centsOf = (entry: any) => Math.round(amountOf(entry) * 100);
-const money = (cents: number) => cents / 100;
+// Sums are kept in the currency's smallest unit (cents; yen; thousandths
+// of a dinar), so a year of entries adds up to exactly the same figure
+// whichever way it is grouped.
+const unit = () => 10 ** moneyDigits();
+const centsOf = (entry: any) => Math.round(amountOf(entry) * unit());
+const money = (cents: number) => cents / unit();
 
 /** The workbook for the given budget, or null when there is nothing in it. */
 export const buildExport = (
@@ -200,6 +206,14 @@ export const buildExport = (
     const amount = centsOf(entry);
     if (entry.isAdjustment) {
       month.corrections += correctionOf(entry);
+    } else if (isRefund(entry)) {
+      // Money back for something bought: spending reversed, not income.
+      month.expenses -= amount;
+      const name = labels.categoryName(entry.category || "") || "—";
+      categories.set(name, (categories.get(name) || 0) - amount);
+      const row = grid.get(name) || new Map<number, number>();
+      row.set(key, (row.get(key) || 0) - amount);
+      grid.set(name, row);
     } else if (entry.type === "income") {
       month.income += amount;
       const name = String(entry.description || "").trim() || labels.income;
@@ -254,7 +268,10 @@ export const buildExport = (
     ledgerHeadings,
     ...entries.map((entry): Cell[] => {
       const isCorrection = Boolean(entry.isAdjustment);
-      const isIncome = entry.type === "income";
+      // A refund is spending reversed, as on the summary: a minus amount
+      // in its category's Expenses, not income.
+      const refund = isRefund(entry);
+      const isIncome = entry.type === "income" && !refund;
       const category = entry.category ? labels.categoryName(entry.category) : "";
       const amount: Cell = { value: amountOf(entry), style: "money" };
       return [
@@ -264,7 +281,11 @@ export const buildExport = (
         // A balance correction is neither, and is named as such.
         isCorrection ? labels.corrections : isIncome ? labels.income : category,
         !isCorrection && isIncome ? amount : null,
-        !isCorrection && !isIncome ? amount : null,
+        !isCorrection && !isIncome
+          ? refund
+            ? ({ value: -amountOf(entry), style: "money" } as Cell)
+            : amount
+          : null,
         ...(hasCorrections
           ? [
               isCorrection

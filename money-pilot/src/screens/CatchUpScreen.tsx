@@ -9,13 +9,15 @@ import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { planCorrection } from "../services/correction";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
-import { useCarryInto } from "../hooks/useCarryOver";
+import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { removeTransaction, saveTransaction } from "../services/userData";
-import { atNoon } from "../services/recurring";
-import { successFeedback, warningFeedback } from "../utils/feedback";
+import { atNoon, isAutoPaid, isLateIncome, isOccurrence } from "../services/recurring";
+import { summarizeMonth } from "../services/monthSummary";
+import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+import { cleanTypedAmount } from "../utils/typedAmount";
 
 // Catch-ups are written to the database one at a time, in the order they
 // were pressed, even if the screen is closed and reopened in between.
@@ -49,13 +51,77 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   // What earlier months left over is in the bank balance too.
   const thisMonth = useMemo(() => new Date(), []);
   const carried = useCarryInto(thisMonth);
+  // With leftover not carried into savings, the app knows nothing of money
+  // from earlier months: all of the balance is taken as this month's.
+  const carryOff = !useCarryOverSetting().carryOver;
   const [amount, setAmount] = useState("");
+  // An overdrawn account: the keypad has no minus key, so a button says it.
+  const [overdrawn, setOverdrawn] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
-  const target = parseFloat(amount);
+  const target = (overdrawn ? -1 : 1) * parseFloat(amount);
   const typed = amount !== "" && !Number.isNaN(target);
   const canSave = typed && !!user?.uid;
+
+  // Bills whose day has passed without being ticked, and pay whose day has
+  // passed without being marked received. Someone catching up has often
+  // paid or been paid without saying so: the bank balance then already
+  // shows it, and counting it again (a bill taken off twice, pay counted
+  // once in the balance and once as still to come) would be wrong. So each
+  // is asked about, and one marked is ticked when this is saved.
+  const overdue = useMemo(() => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const month = summarizeMonth(
+      transactions,
+      recurringTransactions,
+      now.getFullYear(),
+      now.getMonth()
+    );
+    return [
+      ...month.expenses.filter(
+        (tx: any) => isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < today
+      ),
+      ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < today),
+    ].sort((a: any, b: any) => a.date - b.date);
+  }, [transactions, recurringTransactions]);
+  const [paidIds, setPaidIds] = useState<string[]>([]);
+  const payments = useMemo(
+    () =>
+      overdue
+        .filter((bill: any) => paidIds.includes(bill.id))
+        .map((bill: any) => ({
+          description: bill.description,
+          amount: bill.amount,
+          category: bill.category,
+          type: (bill.type === "income" ? "income" : "expense") as
+            | "income"
+            | "expense",
+          // Dated today, when it was confirmed: the real day is not known,
+          // and is not guessed. The day it was scheduled for is kept apart.
+          date: atNoon(Date.now()),
+          scheduledFor: bill.date,
+          userId: user?.uid || "",
+          recurringTransactionId: bill.recurringTransactionId,
+          ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
+          ...(bill.type !== "income" && bill.paymentType
+            ? { paymentType: bill.paymentType }
+            : {}),
+          isManual: true,
+          paidByCheck: true,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        })),
+    [overdue, paidIds, user?.uid]
+  );
+  const withPayments = useMemo(
+    () => [
+      ...transactions,
+      ...payments.map((entry, index) => ({ ...entry, id: `temp-paid-catchup-${index}` })),
+    ],
+    [transactions, payments]
+  );
 
   // What saving would do, worked out as the balance is typed: the bills
   // still to come out are taken off, and what that leaves is shown. Before
@@ -63,14 +129,14 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const plan = useMemo(
     () =>
       planCorrection({
-        transactions,
+        transactions: withPayments,
         recurringTransactions,
         goal,
         now: new Date(),
         balance: typed ? target : undefined,
         carried,
       }),
-    [transactions, recurringTransactions, goal, typed, target, carried]
+    [withPayments, recurringTransactions, goal, typed, target, carried]
   );
   const { replaced } = plan;
   const until = plan.until
@@ -112,8 +178,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     // One reading of the clock for all of it: which corrections are
     // replaced and the month the new one belongs to cannot disagree, even
     // if the screen was left open over midnight at the end of a month.
-    const { entry, replaced: old } = planCorrection({
-      transactions,
+    const { entry: changed, pin, replaced: old } = planCorrection({
+      transactions: withPayments,
       recurringTransactions,
       goal,
       now,
@@ -127,11 +193,16 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       },
     });
 
+    // Nothing to correct still keeps the balance given (see correction.ts).
+    const entry = changed ?? pin;
     // Show the result at once; the writes follow, one catch-up at a time.
     const tempId = `temp-catchup-${Date.now()}`;
     const toRemove = savedIds(old);
+    const paidNow = payments;
+    const paidTemps = paidNow.map((_, index) => `temp-paid-catchup-${tempId}-${index}`);
     updateTransactionsOptimistically((current) => [
       ...current.filter((tx) => !old.includes(tx)),
+      ...paidNow.map((payment, index) => ({ ...payment, id: paidTemps[index] })),
       ...(entry ? [{ ...entry, id: tempId }] : []),
     ]);
     successFeedback();
@@ -143,6 +214,16 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         // Corrections saved by a catch-up that was still running when this
         // one was pressed are removed too, so only one is ever left.
         const ids = [...new Set([...toRemove, ...live])];
+        // Bills marked as already paid are ticked first: the correction
+        // was worked out with them paid.
+        for (let index = 0; index < paidNow.length; index++) {
+          const paidId = await saveTransaction(paidNow[index]);
+          updateTransactionsOptimistically((current) =>
+            current.map((tx) =>
+              tx.id === paidTemps[index] ? { ...paidNow[index], id: paidId } : tx
+            )
+          );
+        }
         // The new one is saved before the old ones are removed, so a save
         // that fails leaves the earlier correction in place, not none.
         const id = entry ? await saveTransaction(entry) : null;
@@ -218,6 +299,26 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              setOverdrawn((value) => !value);
+            }}
+            hitSlop={8}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: overdrawn }}
+            accessibilityLabel={t("home.overdrawn")}
+            style={[
+              styles.sign,
+              overdrawn && { backgroundColor: colors.warning },
+            ]}
+          >
+            <Text
+              style={[styles.signText, overdrawn && { color: "#ffffff" }]}
+            >
+              −
+            </Text>
+          </Pressable>
           {!symbolAfter && (
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
@@ -231,9 +332,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             )}
             <TextInput
               value={amount}
-              onChangeText={(value) =>
-                setAmount(value.replace(",", ".").replace(/[^0-9.]/g, ""))
-              }
+              onChangeText={(value) => setAmount(cleanTypedAmount(value))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.catch_up_balance_question")}
@@ -246,6 +345,53 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           )}
         </View>
       </View>
+      {/* Bills past their day and not ticked: paid already, or not? */}
+      {overdue.length > 0 && (
+        <View style={styles.working}>
+          <Text style={[styles.workingLabel, styles.workingStrong, { marginBottom: 4 }]}>
+            {t("home.catch_up_overdue")}
+          </Text>
+          {overdue.map((bill: any) => {
+            const on = paidIds.includes(bill.id);
+            return (
+              <Pressable
+                key={bill.id}
+                onPress={() => {
+                  tapFeedback();
+                  setPaidIds((ids) =>
+                    on ? ids.filter((id) => id !== bill.id) : [...ids, bill.id]
+                  );
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                style={({ pressed }) => [styles.workingRow, pressed && { opacity: 0.6 }]}
+              >
+                <Ionicons
+                  name={on ? "checkmark-circle" : "ellipse-outline"}
+                  size={22}
+                  color={on ? colors.success : colors.textTertiary}
+                />
+                <Text style={[styles.workingLabel, { marginLeft: 8 }]} numberOfLines={1}>
+                  {bill.description} ·{" "}
+                  {new Date(bill.date).toLocaleDateString(i18n.language, {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </Text>
+                <Text
+                  style={[
+                    styles.workingValue,
+                    bill.type === "income" && { color: colors.success },
+                  ]}
+                >
+                  {bill.type === "income" ? "+" : ""}
+                  {formatCurrency(bill.amount)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       {/* The working, so the number on the Budget card is no surprise:
           the balance, less what still has to come out of it. */}
       {typed && (
@@ -287,6 +433,19 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Text>
             </View>
           )}
+          {/* Still in the bank, but already counted as spent: it goes out
+              when the card is paid. */}
+          {plan.owed !== 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>
+                {plan.owed > 0 ? t("home.card_owed") : t("home.card_credit")}
+              </Text>
+              <Text style={styles.workingValue}>
+                {plan.owed > 0 ? "−" : "+"}
+                {formatCurrency(Math.abs(plan.owed))}
+              </Text>
+            </View>
+          )}
           {plan.saving > 0 && (
             <View style={styles.workingRow}>
               <Text style={styles.workingLabel}>{t("home.save_title")}</Text>
@@ -318,6 +477,11 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         </View>
       )}
       <Text style={styles.note}>{t("home.catch_up_balance_note")}</Text>
+      {carryOff && (
+        <Text style={[styles.note, { color: colors.warning }]}>
+          {t("home.catch_up_carry_off")}
+        </Text>
+      )}
       {/* The correction in force, said once and quietly, with the way to
           take it back right under it. */}
       {replaced.length > 0 &&
@@ -370,6 +534,17 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 14,
     },
     amountRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    // Turns the balance negative, for an overdrawn account.
+    sign: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+      marginRight: 4,
+    },
+    signText: { fontSize: 24, fontWeight: "700", color: colors.textSecondary },
     amountSymbol: {
       fontSize: 40,
       fontWeight: "700",

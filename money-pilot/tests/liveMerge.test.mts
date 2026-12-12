@@ -84,7 +84,12 @@ test("repeating items follow the database, keeping one still being saved", () =>
   assert.equal(next.find((item) => item.id === "r1").amount, 950);
 });
 
-test("the month watched is the one new entries are filed under", () => {
-  assert.equal(monthPathOf(Date.UTC(2026, 11, 10, 12)), "2026-12");
-  assert.equal(monthPathOf(Date.UTC(2027, 0, 1, 0)), "2027-01");
+test("the watched month is the one today's entries are filed under", () => {
+  // 5 pm on Dec 31 in Los Angeles is already January in UTC, but an entry
+  // made then is saved at local noon on Dec 31: filed under December.
+  if (new Date(2026, 11, 31, 17).getTimezoneOffset() === 480) {
+    assert.equal(monthPathOf(new Date(2026, 11, 31, 17).getTime()), "2026-12");
+  }
+  const noonToday = new Date(2026, 11, 15, 12);
+  assert.equal(monthPathOf(noonToday.getTime()), noonToday.toISOString().slice(0, 7));
 });

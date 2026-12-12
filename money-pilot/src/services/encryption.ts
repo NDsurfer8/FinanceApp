@@ -277,6 +277,10 @@ export const encryptFields = async (
       encryptedData[`${field}Encrypted`] = await encryptValue(data[field]);
       // Keep original field for Firebase validation
       encryptedData[field] = data[field];
+    } else if (data[field] === null) {
+      // Cleared (a note taken out): the encrypted copy goes too, or the
+      // old value would be read back from it.
+      encryptedData[`${field}Encrypted`] = null;
     }
   }
 

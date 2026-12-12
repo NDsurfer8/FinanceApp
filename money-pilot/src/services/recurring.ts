@@ -59,12 +59,16 @@ const startOfTomorrow = (now: Date) =>
 
 /**
  * Income that has not been received as far as the budget knows: its day
- * is still to come, or it waits to be confirmed and has not been.
+ * is still to come, or it waits to be confirmed and has not been. That
+ * includes income entered by hand for a later day (a bonus entered ahead):
+ * it counts from its day, not before.
  */
 export const isExpectedIncome = (entry: any, now: Date) =>
-  isOccurrence(entry) &&
-  entry.type === "income" &&
-  (entry.date >= startOfTomorrow(now) || !!entry.awaitsConfirming);
+  entry?.type === "income" &&
+  !entry.isAdjustment &&
+  (isOccurrence(entry)
+    ? entry.date >= startOfTomorrow(now) || !!entry.awaitsConfirming
+    : entry.date >= startOfTomorrow(now));
 
 /** Expected income whose day has come or gone without it being confirmed. */
 export const isLateIncome = (entry: any, now: Date) =>
@@ -84,23 +88,48 @@ const list = (value: any): string[] =>
 const startOf = (template: any) =>
   new Date(template.startDate || template.createdAt || 0);
 
-// The day of the month an item that comes once a month falls on: the day
-// it was given since (`dueDay`), or the day it started on. A month shorter
-// than that takes its last day.
-const monthDayOf = (template: any): number => {
-  const day = Math.floor(Number(template?.dueDay));
-  return day >= 1 && day <= 31 ? day : startOf(template).getDate();
+// The day of the month an item that comes once a month falls on in a
+// given month. A change of day ("rent is now due on the 5th") applies from
+// the month it was made for on (`dueDays`, by month); months before keep
+// the day they had, so history does not move. `dueDay` is the older form,
+// one day for the whole series. Otherwise it is the day it started on. A
+// month shorter than that takes its last day.
+const monthDayOf = (template: any, year: number, monthIndex: number): number => {
+  const valid = (value: any) => {
+    const day = Math.floor(Number(value));
+    return day >= 1 && day <= 31 ? day : 0;
+  };
+  const key = monthKeyOf(year, monthIndex);
+  const changes = Object.keys(template?.dueDays || {})
+    .filter((from) => from <= key && valid(template.dueDays[from]))
+    .sort();
+  if (changes.length > 0) {
+    return valid(template.dueDays[changes[changes.length - 1]]);
+  }
+  return valid(template?.dueDay) || startOf(template).getDate();
 };
 
 /**
- * Moves an item that comes once a month to another day of the month. An
- * item that repeats by days is left alone: its days follow from its start.
- * Payments already saved keep the day they were made.
+ * Moves an item that comes once a month to another day of the month, from
+ * the given month on. Earlier months keep their day. An item that repeats
+ * by days is left alone: its days follow from its start. Payments already
+ * saved keep the day they were made.
  */
-export const withDueDay = (template: any, day: number): any =>
+export const withDueDay = (
+  template: any,
+  day: number,
+  year: number,
+  monthIndex: number
+): any =>
   template?.everyDays === 7 || template?.everyDays === 14 || !(day >= 1 && day <= 31)
     ? template
-    : { ...template, dueDay: Math.floor(day) };
+    : {
+        ...template,
+        dueDays: {
+          ...(template.dueDays || {}),
+          [monthKeyOf(year, monthIndex)]: Math.floor(day),
+        },
+      };
 
 const DAY_MS = 86400000;
 
@@ -343,21 +372,20 @@ export const occurrencesForMonth = (
       if (!occursInMonth(template, year, monthIndex) || linked.length > 0) {
         return [];
       }
-      const day = Math.min(monthDayOf(template), lastDay);
+      const day = Math.min(monthDayOf(template, year, monthIndex), lastDay);
       return [row(template, key, new Date(year, monthIndex, day, 12))];
     }
 
-    // Repeats by days. A saved entry settles the day it names; one that
-    // names no day of this month (logged by hand, or its day has since been
-    // removed) settles the earliest day still open, so an entry is never
-    // counted on top of the occurrence it paid.
+    // Repeats by days. A saved entry settles the day it names. One that
+    // names no day (logged by hand) settles the earliest day still open, so
+    // it is never counted on top of the occurrence it paid. One that names a
+    // day the series no longer has (it was ended or skipped after being
+    // paid) is a payment for that day only: it settles no other.
     const days = daysInMonth(template, year, monthIndex);
     const open = days.filter(
       (day) => !linked.some((entry) => entry.occurrenceKey === day)
     );
-    const loose = linked.filter(
-      (entry) => !days.includes(entry.occurrenceKey)
-    ).length;
+    const loose = linked.filter((entry) => !entry.occurrenceKey).length;
     return open.slice(loose).map((day) => ({
       ...row(template, day, dateOfKey(day)),
       occurrenceKey: day,
@@ -728,13 +756,24 @@ export const findEntryForBill = (
     amount: number;
     type: "income" | "expense";
     startDate: number;
+    /** 7 or 14 for one that repeats by days. */
+    everyDays?: number;
   }
 ): any | undefined => {
   const amount = Number(bill.amount) || 0;
   const distance = (item: any) => Math.abs((Number(item.amount) || 0) - amount);
+  // An item that repeats by days starts on its own day: a payment from
+  // weeks before is an earlier one, not this one's first. A few days early
+  // still counts (pay that came before the day it was set up for).
+  const start = new Date(bill.startDate);
+  const earliest =
+    bill.everyDays === 7 || bill.everyDays === 14
+      ? new Date(start.getFullYear(), start.getMonth(), start.getDate() - 3).getTime()
+      : -Infinity;
   return entriesOfMonth(entries, bill.startDate)
     .filter(
       (item) =>
+        Number(item.date) >= earliest &&
         item.type === bill.type &&
         !item.recurringTransactionId &&
         !item.isAdjustment &&

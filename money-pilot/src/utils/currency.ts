@@ -1,4 +1,5 @@
 import { getLocales } from "expo-localization";
+import { minorDigitsOf } from "./money";
 
 // Currency configuration for each supported language
 export const CURRENCY_CONFIG = {
@@ -108,11 +109,14 @@ export const formatCurrency = (
     const currency = getCurrencyByCode(currencyCode);
     const formatLocale = locale || currency.locale;
 
+    // The currency's own decimals, the same the app's sums are rounded to
+    // (see utils/money), so what is shown always adds up.
+    const digits = minorDigitsOf(currencyCode);
     return new Intl.NumberFormat(formatLocale, {
       style: "currency",
       currency: currencyCode,
-      minimumFractionDigits: currencyCode === "JPY" ? 0 : 2,
-      maximumFractionDigits: currencyCode === "JPY" ? 0 : 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(amount);
   } catch (error) {
     console.error("Currency formatting error:", error);
@@ -191,27 +195,17 @@ export const getCurrencySymbol = (
   return currency.symbol;
 };
 
-// Check if currency symbol should be placed after the amount
-export const isCurrencySymbolAfter = (currencyCode: CurrencyCode): boolean => {
-  const afterSymbolCurrencies = [
-    "EUR",
-    "GBP",
-    "CHF",
-    "SEK",
-    "NOK",
-    "DKK",
-    "PLN",
-    "CZK",
-    "HUF",
-    "RUB",
-    "BRL",
-    "KRW",
-    "THB",
-    "TRY",
-    "ILS",
-  ];
-  return afterSymbolCurrencies.includes(currencyCode);
-};
+// Whether the symbol comes after the amount: the currencies whose totals
+// (formatCurrency, with each one's locale) are written that way, so amount
+// fields and totals always put it on the same side. A fixed list: the
+// phone's own number formatting cannot be asked part by part on iOS.
+const SYMBOL_AFTER = new Set([
+  "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RUB", "ILS",
+  "AED", "SAR", "EGP", "QAR", "KWD", "BHD", "OMR", "JOD", "LBP",
+  "MAD", "TND", "DZD", "LYD", "SDG", "XOF", "XAF",
+]);
+export const isCurrencySymbolAfter = (currencyCode: CurrencyCode): boolean =>
+  SYMBOL_AFTER.has(currencyCode);
 
 // Get device currency based on locale
 export const getDeviceCurrency = (): CurrencyCode => {

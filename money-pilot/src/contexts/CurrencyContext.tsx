@@ -14,7 +14,9 @@ import {
   formatCurrency as formatCurrencyUtil,
   getCurrencySymbol as getCurrencySymbolUtil,
   isCurrencySymbolAfter as isCurrencySymbolAfterUtil,
+  getCurrencyByCode,
 } from "../utils/currency";
+import { setActiveCurrency } from "../utils/money";
 import { useTranslation } from "react-i18next";
 
 interface CurrencyContextType {
@@ -47,6 +49,12 @@ export const CurrencyProvider: React.FC<CurrencyProviderProps> = ({
   useEffect(() => {
     loadSavedCurrency();
   }, []);
+
+  // Rounding everywhere (the figures on screen, notifications written away
+  // from the screens) follows the currency. Set while rendering, before the
+  // screens below work out their figures, so none of them rounds with the
+  // previous currency's decimals.
+  setActiveCurrency(selectedCurrency, getCurrencyByCode(selectedCurrency).locale);
 
   // Auto-select currency based on language when language changes
   useEffect(() => {

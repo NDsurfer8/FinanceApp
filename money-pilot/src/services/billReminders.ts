@@ -4,6 +4,8 @@ import { getUserTransactions, getUserRecurringTransactions } from "./userData";
 import * as Notifications from "expo-notifications";
 import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { formatMoney } from "../utils/money";
+import { say } from "./notifyText";
 
 export interface BillReminder {
   id: string;
@@ -140,23 +142,28 @@ export class BillReminderService {
       // Left out when amounts are hidden from notifications.
       const amountText = (await amountsHidden())
         ? ""
-        : ` Amount: $${amount.toFixed(2)}`;
+        : ` ${say("bill_amount", "Amount: {{amount}}", { amount: formatMoney(amount) })}`;
       const plan = [
         {
           id: `bill-reminder-${billName}-${dueDate.getTime()}-${stamp}`,
           type: "bill-reminder",
           when: at(reminderDays),
-          title: "📅 Bill Due Soon",
-          body: `${billName} is due in ${reminderDays} day${
-            reminderDays > 1 ? "s" : ""
-          }.${amountText}`,
+          title: say("bill_soon_title", "📅 Bill Due Soon"),
+          body: `${
+            reminderDays === 1
+              ? say("bill_tomorrow", "{{name}} is due tomorrow.", { name: billName })
+              : say("bill_soon", "{{name}} is due in {{count}} days.", {
+                  name: billName,
+                  count: reminderDays,
+                })
+          }${amountText}`,
         },
         {
           id: `bill-due-today-${billName}-${dueDate.getTime()}-${stamp}`,
           type: "bill-due-today",
           when: at(0),
-          title: "🚨 Bill Due Today",
-          body: `${billName} is due today!${amountText}`,
+          title: say("bill_today_title", "🚨 Bill Due Today"),
+          body: `${say("bill_today", "{{name}} is due today!", { name: billName })}${amountText}`,
         },
       ];
       for (const reminder of plan) {

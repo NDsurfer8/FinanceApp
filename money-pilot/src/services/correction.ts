@@ -15,14 +15,18 @@
 // entries alone, never on top of the old one.
 import {
   balanceByEntries,
+  behindOf,
   billsStillDue,
   cashInHand,
   isCorrection,
+  keptBack,
   shortfallOf,
+  spendableToday,
   summarizeMonth,
   toCents,
 } from "./monthSummary";
 import { isExpectedIncome } from "./recurring";
+import { cardOwed } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
 
@@ -45,7 +49,9 @@ const figures = (
   transactions: any[],
   recurringTransactions: any[],
   goal: GoalSource,
-  now: Date
+  now: Date,
+  /** Money from earlier months (see cashInHand). */
+  carried = 0
 ) => {
   const month = summarizeMonth(
     transactions,
@@ -55,8 +61,8 @@ const figures = (
   );
   // The monthly saving is not spending money, as on the Budget screen.
   const amount = goalIn(goal, now);
-  const saving = amount > 0 && month.totalIncome > 0 ? amount : 0;
-  const cash = cashInHand(month.income, month.expenses, now);
+  const saving = keptBack(amount, month.totalIncome);
+  const cash = cashInHand(month.income, month.expenses, now, carried);
   const tomorrow = new Date(
     now.getFullYear(),
     now.getMonth(),
@@ -72,7 +78,13 @@ const figures = (
     saving,
     cash,
     toCome,
-    left: toCents(month.totalIncome - month.totalExpenses - saving),
+    // Earlier months overspent come off the month, as on the card.
+    left: toCents(
+      month.totalIncome -
+        month.totalExpenses -
+        saving +
+        behindOf(month.income, month.expenses, carried)
+    ),
     balance: balanceByEntries(month.income, month.expenses, now),
   };
 };
@@ -103,15 +115,27 @@ export const planCorrection = (options: {
   const { transactions, recurringTransactions, goal, now } = options;
   const replaced = correctionsThisMonth(transactions, now);
   const rest = transactions.filter((tx: any) => !replaced.includes(tx));
-  const clean = figures(rest, recurringTransactions, goal, now);
   const carried = toCents(options.carried ?? 0);
+  const clean = figures(rest, recurringTransactions, goal, now, carried);
+  // What is owed on credit cards is still in the bank (it leaves when the
+  // card is paid), but it was counted as spent when it was bought. So it
+  // is taken off the balance before comparing; otherwise it would come
+  // back as money to spend.
+  const owed = cardOwed(transactions, recurringTransactions, now).owed;
 
   let entry: any = null;
+  // When the entries already add up to the balance: nothing to correct,
+  // but the balance is still kept, with the savings figure it was checked
+  // against (see carriedAt), as an entry of nothing. It is in no list,
+  // sum or export.
+  let pin: any = null;
   if (options.balance !== undefined) {
-    const difference = toCents(clean.balance + carried - options.balance);
-    if (difference !== 0) {
+    const difference = toCents(
+      clean.balance + carried - (options.balance - owed)
+    );
+    {
       const at = now.getTime();
-      entry = {
+      const made = {
         description:
           difference > 0
             ? options.labels?.less ?? "Spending not tracked"
@@ -126,10 +150,15 @@ export const planCorrection = (options: {
         // What was answered, so the entry can explain itself later.
         adjustmentBasis: "balance" as const,
         adjustmentTo: toCents(options.balance),
-        adjustmentFrom: toCents(clean.balance + carried),
+        adjustmentFrom: toCents(clean.balance + carried + owed),
+        // The savings figure it was worked out against: kept with it, so a
+        // later change to savings cannot move what this balance says.
+        carriedAt: carried,
         createdAt: at,
         updatedAt: at,
       };
+      if (difference !== 0) entry = made;
+      else pin = { ...made, amount: 0, type: "income" as const, category: "Other Income" };
     }
   }
 
@@ -142,7 +171,8 @@ export const planCorrection = (options: {
           entry ? [...rest, { ...entry, id: "preview" }] : rest,
           recurringTransactions,
           goal,
-          now
+          now,
+          carried
         );
   // A month with nothing left is shown as that on the card, whatever is
   // in hand until payday, and in the card's words: into the saving, or
@@ -156,11 +186,29 @@ export const planCorrection = (options: {
     cash ? cash.payday : Infinity
   );
   const cleanShort = shortfallOf(clean.left, clean.saving);
+  // While pay is on its way, the card keeps back this paycheck's share of
+  // the saving from what is in hand: the preview takes it off too, read
+  // from the same function, so the two say the same.
+  const savingNow = cash
+    ? spendableToday(
+        after.month.income,
+        after.month.expenses,
+        after.left,
+        now,
+        after.month.usedBefore,
+        after.saving,
+        carried
+      )?.waiting?.saving ?? 0
+    : 0;
   return {
     replaced,
     entry,
+    /** Saved instead of `entry` when that is null: see `pin` above. */
+    pin,
     /** Earlier months' leftover taken off the balance (see `carried`). */
     carried,
+    /** Owed on credit cards, taken off the balance (see `owed`). */
+    owed,
     /** The payday the figure runs to, or null when it is for the month. */
     until,
     /** Bills still to come out: before that payday, or in the month. */
@@ -168,7 +216,11 @@ export const planCorrection = (options: {
     /** Pay still to come, counted only in the month's figure. */
     toCome: until ? 0 : after.toCome,
     /** The monthly saving kept back, only in the month's figure. */
-    saving: until || (shortfall && !shortfall.intoSavings) ? 0 : after.saving,
+    saving: until
+      ? savingNow
+      : shortfall && !shortfall.intoSavings
+      ? 0
+      : after.saving,
     /** True when the month is short only by part of the monthly saving. */
     intoSavings: !!shortfall?.intoSavings,
     /** What is left to spend: until payday (may be below zero), or the
@@ -176,13 +228,24 @@ export const planCorrection = (options: {
     result: shortfall
       ? -shortfall.amount
       : cash
-      ? cash.untilPayday
+      ? toCents(cash.untilPayday - savingNow)
       : after.left,
     /** The same figure with no correction at all. */
     calculated: cleanShort
       ? -cleanShort.amount
       : clean.cash
-      ? clean.cash.untilPayday
+      ? toCents(
+          clean.cash.untilPayday -
+            (spendableToday(
+              clean.month.income,
+              clean.month.expenses,
+              clean.left,
+              now,
+              clean.month.usedBefore,
+              clean.saving,
+              carried
+            )?.waiting?.saving ?? 0)
+        )
       : clean.left,
   };
 };
