@@ -433,11 +433,14 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           )}
           {/* Still in the bank, but already counted as spent: it goes out
               when the card is paid. */}
-          {plan.owed > 0 && (
+          {plan.owed !== 0 && (
             <View style={styles.workingRow}>
-              <Text style={styles.workingLabel}>{t("home.card_owed")}</Text>
+              <Text style={styles.workingLabel}>
+                {plan.owed > 0 ? t("home.card_owed") : t("home.card_credit")}
+              </Text>
               <Text style={styles.workingValue}>
-                −{formatCurrency(plan.owed)}
+                {plan.owed > 0 ? "−" : "+"}
+                {formatCurrency(Math.abs(plan.owed))}
               </Text>
             </View>
           )}

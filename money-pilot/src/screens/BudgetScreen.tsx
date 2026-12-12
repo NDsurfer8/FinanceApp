@@ -10,12 +10,12 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
-import { cardDueDate, cardOwed } from "../services/creditCard";
+import { cardDueDate, cardDueDay, cardOwed } from "../services/creditCard";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
-import { keptBack, readingOn, spendableToday } from "../services/monthSummary";
+import { isRefund, keptBack, readingOn, spendableToday } from "../services/monthSummary";
 import {
   isAutoPaid,
   isExpectedIncome,
@@ -355,7 +355,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     return income.filter((tx) => isExpectedIncome(tx, now));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, income, todayKey]);
-  const earnedIncome = income.filter((tx) => !tx.isAdjustment);
+  // Refunds are spending taken back: they are listed on the Expenses tab,
+  // not here as income.
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx));
   // Repeating income is ticked when it arrives, like a bill when it is
   // paid; until then it is expected, not received.
   const isTickable = (tx: any) =>
@@ -1229,13 +1231,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             transaction={{
               id: "credit-card",
               type: "expense",
-              amount: card.owed,
+              amount: Math.abs(card.owed),
               description: t("home.card_title"),
               category: "Credit Card",
             }}
             subtitle={
               card.owed > 0
-                ? t("home.card_due", { date: shortDate(cardDueDate(new Date())) })
+                ? t("home.card_due", {
+                    date: shortDate(cardDueDate(new Date(), cardDueDay(transactions))),
+                  })
+                : card.owed < 0
+                ? t("home.card_credit")
                 : t("home.card_nothing_owed")
             }
             paid={card.owed <= 0}

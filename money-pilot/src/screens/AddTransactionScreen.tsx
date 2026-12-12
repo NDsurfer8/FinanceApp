@@ -28,7 +28,7 @@ import {
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
-import { withPaymentType } from "../services/creditCard";
+import { cardEntry, cardOwed, withPaymentType } from "../services/creditCard";
 import { normalizeNumber } from "../utils/typedAmount";
 
 import { toCents } from "../services/monthSummary";
@@ -220,6 +220,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     }));
   };
   const [note, setNote] = useState<string>(transaction?.note || "");
+  // Whether debit or credit was picked here; if not, paying a bill uses the
+  // bill's own way of paying.
+  const [paymentChosen, setPaymentChosen] = useState(!!editMode);
   // A note belongs to one saved entry, so it is not offered while setting
   // up something that repeats.
   const canNote = editMode ? !isOccurrence(transaction) : !formState.isRecurring;
@@ -333,10 +336,17 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       category,
       description: formState.description.trim() || category,
     };
+    // A refund is income marked as such: money back for something bought,
+    // to the card it was bought on or to the bank (see monthSummary.isRefund).
+    const isRefundEntry =
+      formData.type === "income" &&
+      formData.category === t("add_transaction.income_categories.refund");
     const paymentField =
-      formData.type === "expense"
+      formData.type === "expense" || isRefundEntry
         ? { paymentType: formData.paymentType }
         : {};
+    const refundField =
+      formData.type === "income" ? { refund: isRefundEntry ? true : null } : {};
     // For a bill, autopay; for income, direct deposit: either way it
     // happens on its day without anyone ticking it.
     const autoPayField = { autoPay: !!formData.autoPay };
@@ -588,6 +598,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             updatedAt: Date.now(),
             ...noteField,
             ...paymentField,
+            ...refundField,
           };
           // A payment moved into another month no longer settles the bill
           // of the month it was made for. Left linked, it would mark the new
@@ -785,7 +796,45 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           isManual: true, // Mark as manual transaction for matching
           ...noteField,
           ...paymentField,
+          // Paying a bill: its own way of paying, unless another was picked.
+          ...(bill && !paymentChosen && bill.paymentType && formData.type === "expense"
+            ? { paymentType: bill.paymentType }
+            : {}),
+          ...(isRefundEntry ? { refund: true } : {}),
         };
+
+        // A credit card paid from the bank, entered as spending: it is a
+        // payment to the card, not spending (the purchases were counted when
+        // they were made), so it is saved as one and never counted twice.
+        if (
+          !bill &&
+          newTransaction.type === "expense" &&
+          newTransaction.category === "Credit Card" &&
+          (newTransaction as any).paymentType !== "credit" &&
+          cardOwed(getTransactions(), recurringTransactions, new Date()).inUse
+        ) {
+          const payment = cardEntry("paid", newTransaction.amount, new Date(newTransaction.date), user.uid);
+          updateDataOptimistically({
+            transactions: (current) => [...current, payment],
+          });
+          saveTransaction(payment as any)
+            .then((savedId) =>
+              updateDataOptimistically({
+                transactions: (current) =>
+                  current.map((item) => (item.id === payment.id ? { ...item, id: savedId } : item)),
+              })
+            )
+            .catch(() => {
+              updateDataOptimistically({
+                transactions: (current) => current.filter((item) => item.id !== payment.id),
+              });
+              Alert.alert(t("common.error"), t("errors.server_error"));
+            });
+          showToast({ message: t("home.card_saved_as_payment") });
+          successFeedback();
+          navigation.goBack();
+          return;
+        }
 
         // Kept on the phone first and sent from there, as a quick add is:
         // the sheet closes at once, and closing the app or losing signal
@@ -1192,8 +1241,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
-        {/* Paid with a debit or a credit card. */}
-        {!isIncome && (
+        {/* Paid with a debit or a credit card (or, for a refund, back to
+            which). */}
+        {(!isIncome ||
+          formData.category === t("add_transaction.income_categories.refund")) && (
           <View style={[styles.row, styles.divider]}>
             <Text style={[styles.rowLabel, { flex: 1 }]}>
               {t("home.paid_with")}
@@ -1207,6 +1258,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                     onPress={() => {
                       if (active) return;
                       tapFeedback();
+                      setPaymentChosen(true);
                       setFormData((prev) => ({ ...prev, paymentType }));
                     }}
                     style={[

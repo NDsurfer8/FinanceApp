@@ -10,8 +10,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 
+import type { Pending } from "./outboxMerge";
 import {
-  Pending,
   isPendingId,
   mergePending,
   outboxIdOf,
@@ -132,6 +132,9 @@ export const sendPending = (
 ): Promise<string | null> => {
   const running = sending.get(item.outboxId);
   if (running) return running;
+  // Already saved from here: never saved a second time.
+  const already = sent.get(item.outboxId);
+  if (already) return Promise.resolve(already);
   const work = (async () => {
     // Kept on the phone before it is sent; if even that fails, still send.
     await stored.catch(() => {});

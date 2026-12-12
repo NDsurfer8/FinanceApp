@@ -2,7 +2,7 @@
 // money: a summary sheet (totals by month, income by source, spending by
 // category), the categories laid out month by month, and a ledger with one
 // row per entry. No React here, so the figures can be checked on their own.
-import { summarizeMonth, toCents } from "./monthSummary";
+import { summarizeMonth, toCents, isRefund } from "./monthSummary";
 import {
   isAutoPaid,
   isExpectedIncome,
@@ -200,6 +200,14 @@ export const buildExport = (
     const amount = centsOf(entry);
     if (entry.isAdjustment) {
       month.corrections += correctionOf(entry);
+    } else if (isRefund(entry)) {
+      // Money back for something bought: spending reversed, not income.
+      month.expenses -= amount;
+      const name = labels.categoryName(entry.category || "") || "—";
+      categories.set(name, (categories.get(name) || 0) - amount);
+      const row = grid.get(name) || new Map<number, number>();
+      row.set(key, (row.get(key) || 0) - amount);
+      grid.set(name, row);
     } else if (entry.type === "income") {
       month.income += amount;
       const name = String(entry.description || "").trim() || labels.income;
