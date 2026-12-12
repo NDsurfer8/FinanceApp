@@ -760,11 +760,12 @@ test("a typed balance includes earlier savings: they are not counted twice", () 
   assert.equal(short.entry.amount, 200);
   assert.equal(short.result, 800);
 
-  // Earlier months overspent by 300: the bank shows that much less, and
-  // this month is not charged for it a second time.
+  // Earlier months overspent by 300: the bank shows that much less. The
+  // entries already explain it (nothing to correct), and the month has
+  // only the 700 the bank holds to spend, never 1,000.
   const behind = planCorrection({ transactions: txs.slice(2), recurringTransactions: [], goal: 0, now, balance: 700, carried: -300, uid: "u" });
   assert.equal(behind.entry, null);
-  assert.equal(behind.result, 1000);
+  assert.equal(behind.result, 700);
 });
 
 test("a budget already in use: quiet first days of a new month carry over", () => {

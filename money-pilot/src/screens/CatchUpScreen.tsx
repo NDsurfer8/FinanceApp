@@ -178,7 +178,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     // One reading of the clock for all of it: which corrections are
     // replaced and the month the new one belongs to cannot disagree, even
     // if the screen was left open over midnight at the end of a month.
-    const { entry, replaced: old } = planCorrection({
+    const { entry: changed, pin, replaced: old } = planCorrection({
       transactions: withPayments,
       recurringTransactions,
       goal,
@@ -193,6 +193,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       },
     });
 
+    // Nothing to correct still keeps the balance given (see correction.ts).
+    const entry = changed ?? pin;
     // Show the result at once; the writes follow, one catch-up at a time.
     const tempId = `temp-catchup-${Date.now()}`;
     const toRemove = savedIds(old);

@@ -15,6 +15,7 @@
 // entries alone, never on top of the old one.
 import {
   balanceByEntries,
+  behindOf,
   billsStillDue,
   cashInHand,
   isCorrection,
@@ -77,7 +78,13 @@ const figures = (
     saving,
     cash,
     toCome,
-    left: toCents(month.totalIncome - month.totalExpenses - saving),
+    // Earlier months overspent come off the month, as on the card.
+    left: toCents(
+      month.totalIncome -
+        month.totalExpenses -
+        saving +
+        behindOf(month.income, month.expenses, carried)
+    ),
     balance: balanceByEntries(month.income, month.expenses, now),
   };
 };
@@ -117,13 +124,18 @@ export const planCorrection = (options: {
   const owed = cardOwed(transactions, recurringTransactions, now).owed;
 
   let entry: any = null;
+  // When the entries already add up to the balance: nothing to correct,
+  // but the balance is still kept, with the savings figure it was checked
+  // against (see carriedAt), as an entry of nothing. It is in no list,
+  // sum or export.
+  let pin: any = null;
   if (options.balance !== undefined) {
     const difference = toCents(
       clean.balance + carried - (options.balance - owed)
     );
-    if (difference !== 0) {
+    {
       const at = now.getTime();
-      entry = {
+      const made = {
         description:
           difference > 0
             ? options.labels?.less ?? "Spending not tracked"
@@ -139,9 +151,14 @@ export const planCorrection = (options: {
         adjustmentBasis: "balance" as const,
         adjustmentTo: toCents(options.balance),
         adjustmentFrom: toCents(clean.balance + carried + owed),
+        // The savings figure it was worked out against: kept with it, so a
+        // later change to savings cannot move what this balance says.
+        carriedAt: carried,
         createdAt: at,
         updatedAt: at,
       };
+      if (difference !== 0) entry = made;
+      else pin = { ...made, amount: 0, type: "income" as const, category: "Other Income" };
     }
   }
 
@@ -186,6 +203,8 @@ export const planCorrection = (options: {
   return {
     replaced,
     entry,
+    /** Saved instead of `entry` when that is null: see `pin` above. */
+    pin,
     /** Earlier months' leftover taken off the balance (see `carried`). */
     carried,
     /** Owed on credit cards, taken off the balance (see `owed`). */

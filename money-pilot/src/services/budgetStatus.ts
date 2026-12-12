@@ -2,7 +2,7 @@
 // card. No React and no device APIs here, so it can be tested.
 import type { GoalSource } from "./savingsPlan";
 import { monthFigures, shortfallOf } from "./monthSummary";
-import { formatMoney } from "../utils/money";
+import { formatMoney, roundMoney } from "../utils/money";
 import { say, shortDay } from "./notifyText";
 
 export type BudgetStatus = {
@@ -48,7 +48,7 @@ export const budgetStatusOf = (
     remainingBudget: left,
     budgetLimit: month.earned,
     daysLeft: Math.max(0, daysInMonth - now.getDate()),
-    todayAmount: today ? Math.max(Math.round(today.left * 100) / 100, 0) : 0,
+    todayAmount: today ? Math.max(roundMoney(today.left), 0) : 0,
     shortfall: shortfallOf(left, saving),
     untilPayday: today?.waiting
       ? // Late pay is not expected "on" a day that has gone: the figure
@@ -56,7 +56,7 @@ export const budgetStatusOf = (
         { amount: today.waiting.inHand, date: today.waiting.until }
       : null,
     rolledOver: today?.roll
-      ? Math.max(Math.round(today.roll.rolledOver * 100) / 100, 0)
+      ? Math.max(roundMoney(today.roll.rolledOver), 0)
       : 0,
   };
 };

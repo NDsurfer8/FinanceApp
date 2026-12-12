@@ -19,8 +19,8 @@ owner's approval.
 
 1. [ ] **Database rules** — `firebase deploy --only database`.
        Required *before* the new build reaches anyone: credit card entries
-       (`type: "card"`, `cardAction: paid | set | due`, `dueDay`) are refused
-       by the rules now live.
+       (`type: "card"`, `cardAction: paid | set | due`, `dueDay`,
+       `cardCredit`) are refused by the rules now live.
 2. [ ] **Functions** — `firebase deploy --only functions`, if not already
        done since the Quick Add changes.
 3. [ ] **New store build** — the widget's "Afford it?" button needs a build;
@@ -45,6 +45,11 @@ Each with a fresh test account and invented numbers.
 - [ ] **Can I afford it?**: a price that fits today; one that fits spread
       over the coming days; one that does not (shows the most that fits);
       the day before payday with little in hand says no.
+- [ ] **Savings behind**: after a month that overspent, the new month's
+      "this month" figure is lower by that much, with a "Left over from
+      earlier months" minus line; it never shows more than the bank holds.
+- [ ] **Balance kept**: Update balance, then tick last month's paycheck
+      late: today's number does not change.
 - [ ] **Update balance**: an overdue bill marked "paid already" and a late
       paycheck marked "received" are not counted twice; the overdrawn "−"
       button; the result matches the card after saving; Reset.
@@ -70,6 +75,16 @@ Each with a fresh test account and invented numbers.
 - [ ] Update balance with money owed on the card: the owed line is taken
       off; no correction when the bank balance is typed exactly.
 - [ ] A partner on the shared budget sees the same owed amount.
+- [ ] In Spanish (or any language but English): a "Tarjeta de Crédito"
+      expense paid by Debit is saved as a card payment, not spending.
+- [ ] Correct what I owe → "Credit on card": the row shows a credit, and
+      the history line says so.
+- [ ] Offline: pay the card from the card screen, close the app, reopen
+      online: the payment is there once.
+- [ ] Entering a bill set to Credit by hand: the switch shows Credit before
+      anything is tapped; tapping Debit saves it as Debit.
+- [ ] Edit an old refund saved in another language: it stays a refund.
+- [ ] The due date shows next month's day once this month's has passed.
 
 ## 5. Appearance and platforms
 
@@ -99,7 +114,9 @@ only. None of the following has been seen on a phone:
   currencies.
 - Currency minor units on screen (yen, won, dinars), and the symbol
   position in amount fields.
-- Offline saving through the outbox for entries from the Add screen.
+- Offline saving through the outbox for entries from the Add screen and
+  the card screen.
+- The owed / credit switch on "Correct what I owe".
 - Hermes (the phone's JavaScript engine) behaviour of `Intl` formatting;
   tests run in Node.
 - Android, entirely.
