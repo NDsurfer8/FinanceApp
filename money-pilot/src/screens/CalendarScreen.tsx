@@ -338,10 +338,12 @@ const makeStyles = (colors: ThemeColors) =>
     },
     legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
     legendText: { fontSize: 13, color: colors.textSecondary },
+    // The day's details, straight on the page under a hairline.
     detail: {
-      backgroundColor: colors.surface,
-      borderRadius: 20,
-      padding: 16,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      paddingTop: 16,
+      paddingHorizontal: 4,
       gap: 10,
     },
     detailTitle: {

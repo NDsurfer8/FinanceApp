@@ -97,9 +97,10 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.border,
         },
-        // Solid, so the delete action lying underneath never shows through.
-        // On glass the row is clear and Delete fades in as the row slides.
-        !glass && { backgroundColor: colors.surfaceSolid },
+        // Rows sit straight on the page, no card. Solid in the page's own
+        // colour, so the delete action lying underneath never shows
+        // through. On glass the row is clear and Delete fades in as it slides.
+        !glass && { backgroundColor: colors.backdrop },
         pressed && { opacity: 0.6 },
       ]}
     >
@@ -119,7 +120,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
                   transaction.type === "expense"
                     ? colors.textTertiary
                     : colors.primary,
-                borderColor: colors.surfaceSolid,
+                borderColor: colors.backdrop,
               },
             ]}
             accessible

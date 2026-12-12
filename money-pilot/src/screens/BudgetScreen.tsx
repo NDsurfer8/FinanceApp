@@ -30,7 +30,6 @@ import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
-import { Card, GlassFill, glassClear } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { tapFeedback } from "../utils/feedback";
@@ -40,7 +39,7 @@ interface BudgetScreenProps {
 }
 
 export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
-  const { colors, glass } = useTheme();
+  const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter, selectedCurrency } =
     useCurrency();
@@ -259,6 +258,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
+  // The band at the top: the theme's own colour, chosen in Settings.
+  const band = totalIncome > 0 ? colors.hero : undefined;
   const payday = today?.waiting
     ? new Date(today.waiting.until).toLocaleDateString(i18n.language, {
         month: "short",
@@ -645,26 +646,24 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
       selectedMonth: selectedMonth.getTime(),
     });
 
-  const barColor = (ratio: number) =>
-    ratio > 1 ? colors.error : ratio >= 0.8 ? colors.warning : colors.primary;
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-    <MonthSwitcher />
+    <MonthSwitcher tint={band} />
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
+      {/* Pulling down past the top shows more of the band, not a gap. */}
+      {band && <View style={[styles.bandOverscroll, { backgroundColor: band }]} />}
       {/* The headline */}
       {totalIncome <= 0 ? (
         // Nothing to work from yet: one clear first step.
         <PressableScale
           haptic
           onPress={() => addTransaction("income")}
-          style={[styles.card, styles.start, glass ? glassClear : {}]}
+          style={styles.start}
         >
-          <GlassFill radius={20} />
           <View style={styles.startIcon}>
             <Ionicons name="wallet" size={26} color={colors.primary} />
           </View>
@@ -710,14 +709,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           )}
         </PressableScale>
       ) : today ? (
-        <PressableScale
+        <Pressable
           onPress={() => {
             tapFeedback();
             setWhy((open) => (open ? null : "today"));
           }}
-          scaleTo={0.985}
           accessibilityState={{ expanded: !!why }}
-          style={[styles.card, styles.todayCard]}
+          style={[styles.band, { backgroundColor: band }]}
         >
           <View style={styles.cardTop}>
             <View style={styles.captionRow}>
@@ -727,7 +725,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               <Ionicons
                 name={why ? "chevron-up" : "chevron-down"}
                 size={14}
-                color="rgba(255,255,255,0.8)"
+                color={colors.onBand}
               />
             </View>
           </View>
@@ -759,8 +757,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                   {
                     color:
                       (tight ? today.waiting!.short > 0 : today.left < 0)
-                        ? "#fbbf24"
-                        : "#ffffff",
+                        ? colors.onBandWarning
+                        : colors.onBand,
                   },
                 ]}
                 numberOfLines={1}
@@ -846,7 +844,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                     <View
                       style={{
                         height: `${Math.max(fill * 100, spent > 0 ? 12 : 0)}%`,
-                        backgroundColor: over ? "#fbbf24" : "#ffffff",
+                        backgroundColor: over ? colors.onBandWarning : colors.onBand,
                         opacity: day.isToday || over ? 1 : 0.7,
                       }}
                     />
@@ -868,7 +866,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               is some, otherwise today's spending so far. */}
           <View style={styles.monthLine}>
             {today.waiting && !picked && (
-              <Ionicons name="time" size={15} color="#ffffff" />
+              <Ionicons name="time" size={15} color={colors.onBand} />
             )}
             <Text
               style={[styles.heroNote, styles.onColor, { flex: 1 }]}
@@ -964,7 +962,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               accessibilityRole="button"
               style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
             >
-              <Ionicons name="pricetag" size={16} color="#ffffff" />
+              <Ionicons name="pricetag" size={16} color={colors.onBand} />
               <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
                 {t("home.afford_button")}
               </Text>
@@ -978,17 +976,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               accessibilityHint={beenAway ? t("home.catch_up_nudge") : undefined}
               style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
             >
-              <Ionicons name="wallet" size={16} color="#ffffff" />
+              <Ionicons name="wallet" size={16} color={colors.onBand} />
               <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
                 {t("home.update_balance")}
               </Text>
               {beenAway && <View style={styles.actionDot} />}
             </Pressable>
           </View>
-        </PressableScale>
+        </Pressable>
       ) : (
-        <Card style={styles.card}>
-          <Text style={[styles.caption, { marginTop: 10 }]}>
+        <View style={[styles.band, { backgroundColor: band }]}>
+          <Text style={[styles.caption, styles.onColor, { marginTop: 10 }]}>
             {intoSavings
               ? t("home.into_savings")
               : isOver
@@ -1003,37 +1001,29 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             format={formatCurrency}
             style={[
               styles.hero,
-              isOver && {
-                color: intoSavings ? colors.warning : colors.error,
-              },
+              { color: isOver ? colors.onBandWarning : colors.onBand },
             ]}
             numberOfLines={1}
             adjustsFontSizeToFit
           />
           <ProgressBar
             ratio={isOver ? 1 : spentRatio}
-            color={
-              intoSavings
-                ? colors.warning
-                : isOver
-                ? colors.error
-                : barColor(spentRatio)
-            }
-            trackColor={colors.surfaceSecondary}
+            color={isOver ? colors.onBandWarning : colors.onBand}
+            trackColor={colors.bandSoft}
           />
           <View style={styles.totals}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.caption}>{t("budget.income")}</Text>
-              <Text style={[styles.total, { color: colors.success }]}>
+              <Text style={[styles.caption, styles.onColor]}>{t("budget.income")}</Text>
+              <Text style={[styles.total, styles.onColor]}>
                 {formatCurrency(month.earned)}
               </Text>
             </View>
             <View style={{ flex: 1, alignItems: "flex-end" }}>
-              <Text style={styles.caption}>{t("budget.spent")}</Text>
+              <Text style={[styles.caption, styles.onColor]}>{t("budget.spent")}</Text>
               {/* Money that has actually gone out: everyday spending and
                   paid bills, the same figure as on the Expenses tab. Bills
                   still to pay are in the Bills section. */}
-              <Text style={styles.total}>
+              <Text style={[styles.total, styles.onColor]}>
                 {formatCurrency(toCents(month.spent - unpaidTotal))}
               </Text>
             </View>
@@ -1047,15 +1037,17 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 pressed && { opacity: 0.5 },
               ]}
             >
-              <Ionicons name="sync" size={15} color={colors.primary} />
-              <Text style={styles.linkText}>{t("home.catch_up_title")}</Text>
+              <Ionicons name="sync" size={15} color={colors.onBand} />
+              <Text style={[styles.linkText, styles.onColor]}>{t("home.catch_up_title")}</Text>
             </Pressable>
           )}
-        </Card>
+        </View>
       )}
 
       {/* For a guest with a budget worth keeping, now and then. */}
-      <BackupNudge />
+      <View style={styles.gutter}>
+        <BackupNudge />
+      </View>
 
       {/* A brand-new account sees only the one first step above. The
           sections appear once there is something to put in them. */}
@@ -1095,7 +1087,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Text style={styles.linkText}>{t("common.add")}</Text>
         </Pressable>
       </View>
-      <Card style={styles.card}>
+      <View style={styles.list}>
         {earnedIncome.length === 0 ? (
           <Pressable
             onPress={() => addTransaction("income")}
@@ -1156,7 +1148,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               )}
           </>
         )}
-      </Card>
+      </View>
 
       {/* Bills: repeating expenses */}
       <View style={styles.sectionHeader}>
@@ -1186,7 +1178,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           <Text style={styles.linkText}>{t("common.add")}</Text>
         </Pressable>
       </View>
-      <Card style={styles.card}>
+      <View style={styles.list}>
         {showCard && (
           <TransactionRow
             transaction={{
@@ -1264,13 +1256,13 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
               )}
           </>
         )}
-      </Card>
+      </View>
 
       {/* Savings: the monthly amount kept back, and what has built up. */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{t("home.savings")}</Text>
       </View>
-      <Card style={styles.card}>
+      <View style={styles.list}>
         <Pressable
           // A month gone by keeps the saving it had; this month and the
           // ones ahead can be changed, from the month on screen on.
@@ -1366,7 +1358,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Text>
           </Pressable>
         )}
-      </Card>
+      </View>
 
         </>
       )}
@@ -1401,7 +1393,27 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    content: { padding: 16, paddingTop: 6, paddingBottom: 110 },
+    content: { paddingBottom: 110 },
+    // The colour band at the top: full width, its foot rounded off into
+    // the page. Not a card: it is the top of the screen.
+    band: {
+      paddingHorizontal: 20,
+      paddingTop: 6,
+      paddingBottom: 24,
+      borderBottomLeftRadius: 32,
+      borderBottomRightRadius: 32,
+      marginBottom: 26,
+    },
+    bandOverscroll: {
+      position: "absolute",
+      top: -1000,
+      left: 0,
+      right: 0,
+      height: 1000,
+    },
+    gutter: { paddingHorizontal: 20 },
+    // A section's rows, straight on the page.
+    list: { paddingHorizontal: 20, marginBottom: 30 },
     fabArea: {
       position: "absolute",
       top: 0,
@@ -1479,13 +1491,6 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "500",
       color: colors.textSecondary,
     },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 20,
-      paddingHorizontal: 18,
-      paddingVertical: 8,
-      marginBottom: 28,
-    },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {
       fontSize: 44,
@@ -1508,10 +1513,10 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 8,
-      paddingHorizontal: 4,
+      marginBottom: 2,
+      paddingHorizontal: 20,
     },
-    sectionTitle: { fontSize: 19, fontWeight: "700", color: colors.text },
+    sectionTitle: { fontSize: 22, fontWeight: "800", color: colors.text },
     link: { flexDirection: "row", alignItems: "center" },
     linkText: {
       fontSize: 15,
@@ -1553,7 +1558,7 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    start: { alignItems: "center", paddingVertical: 26 },
+    start: { alignItems: "center", paddingVertical: 40, paddingHorizontal: 24 },
     startIcon: {
       width: 56,
       height: 56,
@@ -1571,8 +1576,7 @@ const makeStyles = (colors: ThemeColors) =>
       textAlign: "center",
       paddingHorizontal: 12,
     },
-    // Brand green in both themes, dark enough for white text.
-    // At the foot of the main card: two equal buttons, light on its colour.
+    // At the foot of the band: two equal buttons, soft on its colour.
     actions: { flexDirection: "row", gap: 10, marginTop: 16 },
     action: {
       flex: 1,
@@ -1583,10 +1587,10 @@ const makeStyles = (colors: ThemeColors) =>
       minHeight: 44,
       paddingHorizontal: 10,
       borderRadius: 14,
-      backgroundColor: "rgba(255,255,255,0.18)",
+      backgroundColor: colors.bandSoft,
     },
-    actionPressed: { backgroundColor: "rgba(255,255,255,0.3)" },
-    actionText: { fontSize: 15, fontWeight: "600", color: "#ffffff", flexShrink: 1 },
+    actionPressed: { opacity: 0.6 },
+    actionText: { fontSize: 15, fontWeight: "700", color: colors.onBand, flexShrink: 1 },
     actionDot: {
       position: "absolute",
       top: 7,
@@ -1594,12 +1598,7 @@ const makeStyles = (colors: ThemeColors) =>
       width: 8,
       height: 8,
       borderRadius: 4,
-      backgroundColor: "#fbbf24",
-    },
-    todayCard: {
-      backgroundColor: colors.hero,
-      paddingVertical: 18,
-      paddingHorizontal: 20,
+      backgroundColor: colors.onBandWarning,
     },
     figures: {
       flexDirection: "row",
@@ -1620,7 +1619,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 14,
       paddingTop: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: "rgba(255,255,255,0.35)",
+      borderTopColor: colors.bandLine,
     },
     whyRow: {
       flexDirection: "row",
@@ -1633,7 +1632,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 4,
       paddingTop: 9,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: "rgba(255,255,255,0.25)",
+      borderTopColor: colors.bandLine,
     },
     whyLabel: { flex: 1, fontSize: 14, opacity: 0.9 },
     whyValue: { fontSize: 14, fontVariant: ["tabular-nums"], opacity: 0.9 },
@@ -1660,10 +1659,10 @@ const makeStyles = (colors: ThemeColors) =>
       width: StyleSheet.hairlineWidth,
       alignSelf: "stretch",
       marginHorizontal: 14,
-      backgroundColor: "rgba(255,255,255,0.45)",
+      backgroundColor: colors.bandLine,
     },
     figureAmount: {
-      fontSize: 36,
+      fontSize: 52,
       fontWeight: "800",
       fontVariant: ["tabular-nums"],
     },
@@ -1683,23 +1682,22 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 9,
       overflow: "hidden",
       justifyContent: "flex-end",
-      backgroundColor: "rgba(255,255,255,0.2)",
+      backgroundColor: colors.bandSoft,
     },
     glassToday: {
-      backgroundColor: "rgba(255,255,255,0.32)",
-      borderWidth: 1.5,
-      borderColor: "#ffffff",
+      borderWidth: 2,
+      borderColor: colors.onBand,
     },
     weekLetter: { fontSize: 11, fontWeight: "700", marginTop: 4 },
     todayHero: { fontSize: 56, marginBottom: 14 },
-    onColor: { color: "#ffffff" },
+    onColor: { color: colors.onBand },
     breakdown: {
       flexDirection: "row",
       gap: 12,
       marginTop: 18,
       paddingTop: 14,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: "rgba(255,255,255,0.35)",
+      borderTopColor: colors.bandLine,
     },
     breakdownLabel: { fontSize: 12, fontWeight: "500", opacity: 0.8 },
     breakdownValue: {

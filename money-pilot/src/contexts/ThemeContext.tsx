@@ -103,6 +103,17 @@ const lightColors = {
   // Chart colors
   chartGrid: "#e4ddf1",
   chartText: "#655f7c",
+
+  // The band at the top of each tab is the theme's own colour (`hero`,
+  // chosen in Settings). These are for what sits on it.
+  /** Text and icons on the band. */
+  onBand: "#ffffff",
+  /** Over, or short until payday, on the band. */
+  onBandWarning: "#fbbf24",
+  /** Soft fills on the band (buttons, the week's glasses). */
+  bandSoft: "rgba(255,255,255,0.18)",
+  /** Hairlines on the band. */
+  bandLine: "rgba(255,255,255,0.3)",
 };
 
 const darkColors: typeof lightColors = {
@@ -168,6 +179,11 @@ const darkColors: typeof lightColors = {
   // Chart colors
   chartGrid: "#363149",
   chartText: "#b8b2cc",
+
+  onBand: "#ffffff",
+  onBandWarning: "#fbbf24",
+  bandSoft: "rgba(255,255,255,0.18)",
+  bandLine: "rgba(255,255,255,0.3)",
 };
 
 export type ThemeColors = typeof lightColors;

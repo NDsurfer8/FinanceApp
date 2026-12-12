@@ -36,8 +36,14 @@ const MONTH_COLORS = [
  * tapping the title opens the year, where any month can be picked. Away
  * from the current month, one button comes back to it.
  */
-export const MonthSwitcher: React.FC = () => {
+export const MonthSwitcher: React.FC<{
+  /** The colour band the bar sits in (see the theme's mood colours). */
+  tint?: string;
+}> = ({ tint }) => {
   const { colors } = useTheme();
+  // On a band: its own ink, and soft fills instead of surfaces.
+  const ink = tint ? colors.onBand : colors.text;
+  const fill = tint ? colors.bandSoft : colors.surface;
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -84,10 +90,10 @@ export const MonthSwitcher: React.FC = () => {
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 },
+        { backgroundColor: fill, opacity: pressed ? 0.6 : 1 },
       ]}
     >
-      <Ionicons name={icon} size={19} color={colors.text} />
+      <Ionicons name={icon} size={19} color={ink} />
     </Pressable>
   );
 
@@ -96,7 +102,7 @@ export const MonthSwitcher: React.FC = () => {
     <View
       style={[
         styles.bar,
-        { paddingTop: insets.top + 8, backgroundColor: colors.background },
+        { paddingTop: insets.top + 8, backgroundColor: tint ?? colors.background },
       ]}
     >
       <Pressable
@@ -110,26 +116,26 @@ export const MonthSwitcher: React.FC = () => {
       >
         {/* A small calendar page showing the year: the way into the year
             view. */}
-        <View style={[styles.page, { backgroundColor: colors.surface }]}>
+        <View style={[styles.page, { backgroundColor: fill }]}>
           <View
             style={[
               styles.pageTop,
               { backgroundColor: MONTH_COLORS[selectedMonth.getMonth()] },
             ]}
           />
-          <Text style={[styles.pageYear, { color: colors.text }]}>
+          <Text style={[styles.pageYear, { color: ink }]}>
             {selectedMonth.getFullYear()}
           </Text>
         </View>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={[styles.titleText, { color: colors.text }]}
+          style={[styles.titleText, { color: ink }]}
         >
           {label}
         </Text>
         {/* Says the title can be tapped to pick a month. */}
-        <Ionicons name="chevron-down" size={18} color={colors.textTertiary} />
+        <Ionicons name="chevron-down" size={18} color={tint ? ink : colors.textTertiary} />
       </Pressable>
 
       {!isCurrent && (
@@ -142,10 +148,10 @@ export const MonthSwitcher: React.FC = () => {
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.today,
-            { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 },
+            { backgroundColor: fill, opacity: pressed ? 0.6 : 1 },
           ]}
         >
-          <Text style={[styles.todayText, { color: colors.primary }]}>
+          <Text style={[styles.todayText, { color: tint ? ink : colors.primary }]}>
             {t("home.today")}
           </Text>
         </Pressable>
