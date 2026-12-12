@@ -53,6 +53,8 @@
     "join_vectorfi": "Budget Geekに参加して財務の追跡を開始しましょう"
   },
   "navigation": {
+    "today": "今日",
+    "plan": "プラン",
     "budget": "予算",
     "settings": "設定"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "削除しました",
     "card_saved_as_payment": "カードの支払いとして保存しました",
     "catch_up_title": "残りを更新",
+    "left_month_line": "今月の残り {{amount}}",
     "catch_up_question": "今月あといくら使えますか？",
     "catch_up_note": "アプリの表示は {{left}} です。保存すると差額が1件として追加され、今日から正しい数字になります。",
     "catch_up_expense": "未記録の支出",
@@ -834,5 +837,8 @@
     "left_today": "今日の残り",
     "year_view": "年間",
     "month_view": "月間"
+  },
+  "plan": {
+    "still_to_pay": "支払い予定"
   }
 }

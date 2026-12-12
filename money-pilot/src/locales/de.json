@@ -53,6 +53,8 @@
     "join_vectorfi": "Treten Sie Budget Geek bei, um Ihre Finanzen zu verfolgen"
   },
   "navigation": {
+    "today": "Heute",
+    "plan": "Plan",
     "budget": "Budget",
     "settings": "Einstellungen"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "Gelöscht",
     "card_saved_as_payment": "Als Kreditkartenzahlung gespeichert",
     "catch_up_title": "Restbetrag aktualisieren",
+    "left_month_line": "Noch {{amount}} diesen Monat",
     "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
     "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",
     "catch_up_expense": "Nicht erfasste Ausgaben",
@@ -834,5 +837,8 @@
     "left_today": "Heute übrig",
     "year_view": "Jahr",
     "month_view": "Monat"
+  },
+  "plan": {
+    "still_to_pay": "Noch zu zahlen"
   }
 }

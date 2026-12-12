@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
+import { AddButton } from "../components/AddButton";
 import { BandFill } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
@@ -339,23 +339,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         )}
       </ScrollView>
 
-      {/* The safe area here already accounts for the floating tab bar. */}
-      <SafeAreaView
-        edges={["bottom", "right"]}
-        pointerEvents="box-none"
-        style={styles.fabArea}
-      >
-        <PressableScale
-          haptic
-          scaleTo={0.92}
-          onPress={addExpense}
-          accessibilityRole="button"
-          accessibilityLabel={t("home.add_expense")}
-          style={styles.fab}
-        >
-          <Ionicons name="add" size={32} color={colors.buttonText} />
-        </PressableScale>
-      </SafeAreaView>
+      <AddButton onPress={addExpense} accessibilityLabel={t("home.add_expense")} />
     </View>
   );
 };
@@ -458,29 +442,5 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       marginTop: 6,
       textAlign: "center",
-    },
-    fabArea: {
-      position: "absolute",
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      justifyContent: "flex-end",
-      alignItems: "flex-end",
-    },
-    fab: {
-      width: 62,
-      height: 62,
-      borderRadius: 31,
-      marginRight: 20,
-      marginBottom: 16,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.primary,
-      shadowColor: colors.shadow,
-      shadowOpacity: 0.25,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 6,
     },
   });
