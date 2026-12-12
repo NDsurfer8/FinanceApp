@@ -821,13 +821,17 @@
     "open": "Monatskalender",
     "previous": "Vorheriger Monat",
     "next": "Nächster Monat",
-    "over": "Überzogen",
     "bill_due": "Rechnung fällig",
     "payday": "Zahltag",
     "spent": "Ausgegeben",
     "spent_of": "{{spent}} von {{perDay}}",
     "expected": "erwartet",
     "received": "erhalten",
-    "nothing": "Nichts an diesem Tag"
+    "nothing": "Nichts an diesem Tag",
+    "bill_paid": "Rechnung bezahlt",
+    "from_before": "Von früheren Tagen",
+    "rolls_on": "Geht in den nächsten Tag",
+    "over_ahead": "Überzogen: wird von den nächsten Tagen abgezogen",
+    "left_today": "Heute übrig"
   }
 }

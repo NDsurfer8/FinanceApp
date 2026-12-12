@@ -81,12 +81,19 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
   const over = (day: MonthDay) =>
     day.allowance !== null && toCents(day.spent) > toCents(day.allowance);
+  const signedShort = (value: number) =>
+    toCents(value) < 0 ? `−${formatMoneyShort(-value)}` : `+${formatMoneyShort(value)}`;
+  const signed = (value: number) =>
+    toCents(value) < 0 ? `−${formatCurrency(-value)}` : `+${formatCurrency(value)}`;
 
   const cell = (day: MonthDay | null, index: number) => {
     if (!day) return <View key={`blank-${index}`} style={styles.cell} />;
     const selected = day.day === pickedDay.day;
     const billDue = day.bills.some((item) => !item.paid);
+    const billPaid = day.bills.length > 0 && !billDue;
     const payday = day.income.length > 0;
+    // What the day left: rolled on to the next day (+) or overspent (−).
+    const leftover = day.leftover;
     return (
       <Pressable
         key={day.day}
@@ -110,25 +117,25 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         ]}
       >
         <Text style={[styles.dayNumber, selected && styles.onPrimary]}>{day.day}</Text>
-        {day.logged || (day.when !== "future" && day.spent !== 0) ? (
+        {leftover !== null ? (
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
             style={[
               styles.daySpent,
-              { color: over(day) ? colors.warning : colors.textSecondary },
+              { color: leftover < 0 ? colors.warning : colors.primary },
               selected && styles.onPrimary,
             ]}
           >
-            {formatMoneyShort(day.spent)}
+            {signedShort(leftover)}
           </Text>
         ) : (
           <View style={styles.daySpacer} />
         )}
         <View style={styles.dots}>
           {billDue && <View style={[styles.dot, { backgroundColor: colors.error }]} />}
+          {billPaid && <View style={[styles.dot, { backgroundColor: colors.textTertiary }]} />}
           {payday && <View style={[styles.dot, { backgroundColor: colors.success }]} />}
-          {over(day) && <View style={[styles.dot, { backgroundColor: colors.warning }]} />}
         </View>
       </Pressable>
     );
@@ -151,8 +158,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     year: "numeric",
   });
   const legend = [
-    { color: colors.warning, label: t("calendar.over") },
     { color: colors.error, label: t("calendar.bill_due") },
+    { color: colors.textTertiary, label: t("calendar.bill_paid") },
     { color: colors.success, label: t("calendar.payday") },
   ];
 
@@ -216,6 +223,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             day: "numeric",
           })}
         </Text>
+        {pickedDay.rolledOver > 0 &&
+          line("from", t("calendar.from_before"), signed(pickedDay.rolledOver))}
         {pickedDay.allowance !== null &&
           line(
             "spent",
@@ -225,6 +234,17 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               perDay: formatCurrency(pickedDay.allowance),
             }),
             over(pickedDay) ? colors.warning : undefined
+          )}
+        {pickedDay.leftover !== null &&
+          line(
+            "leftover",
+            pickedDay.leftover < 0
+              ? t("calendar.over_ahead")
+              : pickedDay.when === "today"
+              ? t("calendar.left_today")
+              : t("calendar.rolls_on"),
+            signed(pickedDay.leftover),
+            pickedDay.leftover < 0 ? colors.warning : colors.primary
           )}
         {pickedDay.entries.map((entry) =>
           line(

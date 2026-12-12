@@ -821,13 +821,17 @@
     "open": "Calendário do mês",
     "previous": "Mês anterior",
     "next": "Próximo mês",
-    "over": "Acima",
     "bill_due": "Conta a pagar",
     "payday": "Dia de pagamento",
     "spent": "Gasto",
     "spent_of": "{{spent}} de {{perDay}}",
     "expected": "previsto",
     "received": "recebido",
-    "nothing": "Nada neste dia"
+    "nothing": "Nada neste dia",
+    "bill_paid": "Conta paga",
+    "from_before": "De dias anteriores",
+    "rolls_on": "Passa para o dia seguinte",
+    "over_ahead": "Acima: sai dos próximos dias",
+    "left_today": "Resta hoje"
   }
 }

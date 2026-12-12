@@ -821,13 +821,17 @@
     "open": "Month calendar",
     "previous": "Previous month",
     "next": "Next month",
-    "over": "Over",
     "bill_due": "Bill due",
     "payday": "Payday",
     "spent": "Spent",
     "spent_of": "{{spent}} of {{perDay}}",
     "expected": "expected",
     "received": "received",
-    "nothing": "Nothing on this day"
+    "nothing": "Nothing on this day",
+    "bill_paid": "Bill paid",
+    "from_before": "From earlier days",
+    "rolls_on": "Rolls to the next day",
+    "over_ahead": "Over: comes off the days ahead",
+    "left_today": "Left today"
   }
 }

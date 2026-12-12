@@ -112,3 +112,29 @@ test("a refund the same day takes that day's spending back", () => {
   // Both are listed on the day.
   assert.equal(day.entries.length, 2);
 });
+
+test("each day shows what came in from earlier days and what it passes on", () => {
+  const txs = [entry("income", 3100, noon(1)), entry("expense", 40, noon(3)), entry("expense", 600, noon(5))];
+  const days = monthDays(source(txs), 2026, 11);
+  // Nothing spent on the 1st: all 100 rolls to the 2nd.
+  assert.equal(days[0].leftover, 100);
+  assert.equal(days[1].rolledOver, 100);
+  // The 3rd had 300 and spent 40: 260 rolls on.
+  assert.equal(days[2].allowance, 300);
+  assert.equal(days[2].leftover, 260);
+  assert.equal(days[3].rolledOver, 260);
+  // The 5th had 460 and spent 600: 140 over, taken from the days ahead,
+  // so nothing rolls into the 6th.
+  assert.equal(days[4].leftover, -140);
+  assert.equal(days[5].rolledOver, 0);
+  assert.ok((days[5].allowance ?? 0) < 100);
+  // Days to come have nothing to pass on yet.
+  assert.equal(days[20].leftover, null);
+});
+
+test("bills on autopay show as paid once their day has come", () => {
+  const gym = repeating("expense", 40, noon(5, 10), { autoPay: true, name: "Gym" });
+  const days = monthDays(source([entry("income", 3100, noon(1))], [gym]), 2026, 11);
+  assert.equal(days[4].bills.length, 1);
+  assert.equal(days[4].bills[0].paid, true);
+});

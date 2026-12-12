@@ -821,13 +821,17 @@
     "open": "月のカレンダー",
     "previous": "前の月",
     "next": "次の月",
-    "over": "超過",
     "bill_due": "支払い予定",
     "payday": "給料日",
     "spent": "使った額",
     "spent_of": "{{perDay}} 中 {{spent}}",
     "expected": "予定",
     "received": "受取済み",
-    "nothing": "この日は記録なし"
+    "nothing": "この日は記録なし",
+    "bill_paid": "支払い済み",
+    "from_before": "前日までの繰り越し",
+    "rolls_on": "翌日に繰り越し",
+    "over_ahead": "超過：この先の日から差し引き",
+    "left_today": "今日の残り"
   }
 }

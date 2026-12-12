@@ -821,13 +821,17 @@
     "open": "Calendario del mes",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
-    "over": "Excedido",
     "bill_due": "Factura pendiente",
     "payday": "Día de pago",
     "spent": "Gastado",
     "spent_of": "{{spent}} de {{perDay}}",
     "expected": "esperado",
     "received": "recibido",
-    "nothing": "Nada este día"
+    "nothing": "Nada este día",
+    "bill_paid": "Factura pagada",
+    "from_before": "De días anteriores",
+    "rolls_on": "Pasa al día siguiente",
+    "over_ahead": "Excedido: se descuenta de los próximos días",
+    "left_today": "Queda hoy"
   }
 }

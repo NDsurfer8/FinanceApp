@@ -821,13 +821,17 @@
     "open": "本月日历",
     "previous": "上个月",
     "next": "下个月",
-    "over": "超支",
     "bill_due": "待付账单",
     "payday": "发薪日",
     "spent": "已花",
     "spent_of": "{{spent}} / {{perDay}}",
     "expected": "预计",
     "received": "已收到",
-    "nothing": "这一天没有记录"
+    "nothing": "这一天没有记录",
+    "bill_paid": "账单已付",
+    "from_before": "前几天结余",
+    "rolls_on": "转入下一天",
+    "over_ahead": "超支：从之后几天扣除",
+    "left_today": "今天剩余"
   }
 }

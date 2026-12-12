@@ -39,6 +39,11 @@ export interface DayFigures {
   spent: number;
   /** Anything was entered as spent that day. */
   logged: boolean;
+  /** Unspent money from earlier days that came into this day's amount. */
+  rolledOver: number;
+  /** What the day left: above zero it rolls into the next day; below zero
+   * it was overspent, and comes off the days ahead. Null for days to come. */
+  leftover: number | null;
 }
 
 export interface MonthDay extends DayFigures {
@@ -99,7 +104,15 @@ export const dayReader = (source: DaysSource) => {
     const start = startOfDay(day);
     const date = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime();
     if (start > today) {
-      return { date, when: "future", allowance: null, spent: 0, logged: false };
+      return {
+        date,
+        when: "future",
+        allowance: null,
+        spent: 0,
+        logged: false,
+        rolledOver: 0,
+        leftover: null,
+      };
     }
     const info = month(day);
     const reading = readingOn(
@@ -117,6 +130,8 @@ export const dayReader = (source: DaysSource) => {
       allowance: reading.allowance,
       spent: reading.spent,
       logged: reading.logged,
+      rolledOver: toCents(reading.rolledOver),
+      leftover: toCents(toCents(reading.allowance) - reading.spent),
     };
   };
 
