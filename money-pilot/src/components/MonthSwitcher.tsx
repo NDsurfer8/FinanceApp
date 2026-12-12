@@ -9,6 +9,7 @@ import { Text } from "./ui/Text";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { tapFeedback } from "../utils/feedback";
+import { BandFill } from "./ui/Card";
 
 // The band on the little calendar page, one colour per month, moving
 // through the year like the seasons: icy blues in winter, greens in
@@ -37,11 +38,12 @@ const MONTH_COLORS = [
  * from the current month, one button comes back to it.
  */
 export const MonthSwitcher: React.FC<{
-  /** The colour band the bar sits in (see the theme's mood colours). */
-  tint?: string;
-}> = ({ tint }) => {
+  /** The bar is the top of the screen's colour band (see BandFill). */
+  onBand?: boolean;
+}> = ({ onBand }) => {
   const { colors } = useTheme();
-  // On a band: its own ink, and soft fills instead of surfaces.
+  // On the band: its own ink, and soft fills instead of surfaces.
+  const tint = onBand;
   const ink = tint ? colors.onBand : colors.text;
   const fill = tint ? colors.bandSoft : colors.surface;
   const { t, i18n } = useTranslation();
@@ -102,9 +104,11 @@ export const MonthSwitcher: React.FC<{
     <View
       style={[
         styles.bar,
-        { paddingTop: insets.top + 8, backgroundColor: tint ?? colors.background },
+        { paddingTop: insets.top + 8 },
+        tint ? styles.onBand : { backgroundColor: colors.background },
       ]}
     >
+      {tint && <BandFill />}
       <Pressable
         onPress={() => {
           tapFeedback();
@@ -186,6 +190,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
+  onBand: { overflow: "hidden" },
   title: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   page: {
     width: 44,

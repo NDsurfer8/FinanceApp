@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
+import { BandFill } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
 import { isRefund } from "../services/monthSummary";
@@ -166,7 +167,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher tint={colors.hero} />
+      <MonthSwitcher onBand />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
@@ -175,9 +176,12 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         keyboardDismissMode="on-drag"
       >
         {/* Pulling down past the top shows more of the band, not a gap. */}
-        <View style={[styles.bandOverscroll, { backgroundColor: colors.hero }]} />
+        <View style={styles.bandOverscroll}>
+          <BandFill />
+        </View>
         {/* The band: what was spent (or found), as the top of the screen. */}
         <View style={styles.band}>
+          <BandFill />
           <Text style={styles.caption}>
             {needle
               ? found.length === 0
@@ -362,7 +366,7 @@ const makeStyles = (colors: ThemeColors) =>
     // The colour band at the top, as on Budget: not a card, the top of
     // the screen, its foot rounded off into the page.
     band: {
-      backgroundColor: colors.hero,
+      overflow: "hidden",
       paddingHorizontal: 20,
       paddingTop: 6,
       paddingBottom: 26,
@@ -376,6 +380,7 @@ const makeStyles = (colors: ThemeColors) =>
       left: 0,
       right: 0,
       height: 1000,
+      overflow: "hidden",
     },
     search: {
       flexDirection: "row",

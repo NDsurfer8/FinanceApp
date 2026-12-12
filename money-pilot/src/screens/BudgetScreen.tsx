@@ -10,6 +10,7 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
+import { BandFill } from "../components/ui/Card";
 import { cardDueDate, cardDueDay, cardOwed } from "../services/creditCard";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
@@ -258,8 +259,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   // More income is on its way and nothing is in hand until it arrives.
   const tight = !!today?.waiting && today.waiting.inHand <= 0;
-  // The band at the top: the theme's own colour, chosen in Settings.
-  const band = totalIncome > 0 ? colors.hero : undefined;
+  // The colour band at the top (see BandFill), once there is a month to
+  // show in it.
+  const band = totalIncome > 0;
   const payday = today?.waiting
     ? new Date(today.waiting.until).toLocaleDateString(i18n.language, {
         month: "short",
@@ -648,14 +650,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-    <MonthSwitcher tint={band} />
+    <MonthSwitcher onBand={band} />
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
       {/* Pulling down past the top shows more of the band, not a gap. */}
-      {band && <View style={[styles.bandOverscroll, { backgroundColor: band }]} />}
+      {band && (
+        <View style={styles.bandOverscroll}>
+          <BandFill />
+        </View>
+      )}
       {/* The headline */}
       {totalIncome <= 0 ? (
         // Nothing to work from yet: one clear first step.
@@ -715,8 +721,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             setWhy((open) => (open ? null : "today"));
           }}
           accessibilityState={{ expanded: !!why }}
-          style={[styles.band, { backgroundColor: band }]}
+          style={styles.band}
         >
+          <BandFill />
           <View style={styles.cardTop}>
             <View style={styles.captionRow}>
               <Text style={[styles.caption, styles.onColor, { opacity: 0.85 }]}>
@@ -985,7 +992,8 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
           </View>
         </Pressable>
       ) : (
-        <View style={[styles.band, { backgroundColor: band }]}>
+        <View style={styles.band}>
+          <BandFill />
           <Text style={[styles.caption, styles.onColor, { marginTop: 10 }]}>
             {intoSavings
               ? t("home.into_savings")
@@ -1403,6 +1411,7 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomLeftRadius: 32,
       borderBottomRightRadius: 32,
       marginBottom: 26,
+      overflow: "hidden",
     },
     bandOverscroll: {
       position: "absolute",
@@ -1410,6 +1419,7 @@ const makeStyles = (colors: ThemeColors) =>
       left: 0,
       right: 0,
       height: 1000,
+      overflow: "hidden",
     },
     gutter: { paddingHorizontal: 20 },
     // A section's rows, straight on the page.
