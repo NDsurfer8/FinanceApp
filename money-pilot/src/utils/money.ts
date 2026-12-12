@@ -52,3 +52,20 @@ export const formatMoney = (amount: number): string => {
     return `${amount.toFixed(active.digits)} ${active.code}`;
   }
 };
+
+/**
+ * An amount in whole units, for tight spaces such as a calendar day:
+ * "$43" for 42.50. Never used where amounts are added up by the reader.
+ */
+export const formatMoneyShort = (amount: number): string => {
+  try {
+    return new Intl.NumberFormat(active.locale, {
+      style: "currency",
+      currency: active.code,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${Math.round(amount)} ${active.code}`;
+  }
+};

@@ -52,6 +52,34 @@ export const GlassFill: React.FC<{ radius: number }> = ({ radius }) => {
   );
 };
 
+/**
+ * The colour band at the top of each tab, drawn behind its contents: the
+ * theme's own colour (chosen in Settings), as a solid fill, or in the Glass
+ * theme as a pane of Liquid Glass tinted with it. The caller gives the
+ * band its shape and `overflow: "hidden"`, so the glass is cut to it.
+ */
+export const BandFill: React.FC = () => {
+  const { glass, isDark, colors } = useTheme();
+  if (!glass) {
+    return (
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.hero }]}
+      />
+    );
+  }
+  const GlassView = glassView();
+  return (
+    <GlassView
+      glassEffectStyle="regular"
+      tintColor={colors.hero}
+      colorScheme={isDark ? "dark" : "light"}
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+    />
+  );
+};
+
 const styles = StyleSheet.create({
   clear: { backgroundColor: "transparent" },
 });

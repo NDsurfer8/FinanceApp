@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
+import { AddButton } from "../components/AddButton";
+import { BandFill } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
 import { isRefund } from "../services/monthSummary";
@@ -16,7 +17,6 @@ import { categoryLabel } from "../utils/categories";
 import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
-import { Card, GlassFill, glassClear } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 
@@ -41,7 +41,7 @@ const dayKey = (timestamp: number) => {
 export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   navigation,
 }) => {
-  const { colors, glass } = useTheme();
+  const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
@@ -167,7 +167,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher />
+      <MonthSwitcher onBand />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
@@ -175,7 +175,32 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <Card style={styles.search}>
+        {/* Pulling down past the top shows more of the band, not a gap. */}
+        <View style={styles.bandOverscroll}>
+          <BandFill />
+        </View>
+        {/* The band: what was spent (or found), as the top of the screen. */}
+        <View style={styles.band}>
+          <BandFill />
+          <Text style={styles.caption}>
+            {needle
+              ? found.length === 0
+                ? t("home.search_none")
+                : t("home.search_found", { number: found.length })
+              : t("budget.spent")}
+          </Text>
+          <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
+            {formatCurrency(
+              !needle
+                ? totalExpenses
+                : foundSpent > 0 || foundReceived === 0
+                ? foundSpent
+                : foundReceived
+            )}
+          </Text>
+        </View>
+
+        <View style={styles.search}>
           <Ionicons name="search" size={17} color={colors.textTertiary} />
           <TextInput
             value={query}
@@ -201,30 +226,11 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               />
             </Pressable>
           )}
-        </Card>
-
-        <View style={styles.summary}>
-          <Text style={styles.caption}>
-            {needle
-              ? found.length === 0
-                ? t("home.search_none")
-                : t("home.search_found", { number: found.length })
-              : t("budget.spent")}
-          </Text>
-          <Text style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>
-            {formatCurrency(
-              !needle
-                ? totalExpenses
-                : foundSpent > 0 || foundReceived === 0
-                ? foundSpent
-                : foundReceived
-            )}
-          </Text>
         </View>
 
         {needle ? (
           found.length > 0 && (
-            <Card style={styles.card}>
+            <View style={styles.list}>
               {found.map((transaction, index) => (
                 <TransactionRow
                   key={transaction.id || index}
@@ -251,15 +257,14 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   }
                 />
               ))}
-            </Card>
+            </View>
           )
         ) : days.length === 0 ? (
           <PressableScale
             haptic
             onPress={addExpense}
-            style={[styles.empty, glass ? glassClear : {}]}
+            style={styles.empty}
           >
-            <GlassFill radius={22} />
             <View style={styles.emptyIcon}>
               <Ionicons name="receipt-outline" size={26} color={colors.primary} />
             </View>
@@ -275,7 +280,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 </Text>
                 <Text style={styles.dayTotal}>{formatCurrency(day.total)}</Text>
               </View>
-              <Card style={styles.card}>
+              <View style={styles.list}>
                 {day.items.map((transaction, index) => (
                   <TransactionRow
                     key={transaction.id || index}
@@ -308,7 +313,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                     }
                   />
                 ))}
-              </Card>
+              </View>
             </View>
           ))
         )}
@@ -334,52 +339,57 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         )}
       </ScrollView>
 
-      {/* The safe area here already accounts for the floating tab bar. */}
-      <SafeAreaView
-        edges={["bottom", "right"]}
-        pointerEvents="box-none"
-        style={styles.fabArea}
-      >
-        <PressableScale
-          haptic
-          scaleTo={0.92}
-          onPress={addExpense}
-          accessibilityRole="button"
-          accessibilityLabel={t("home.add_expense")}
-          style={styles.fab}
-        >
-          <Ionicons name="add" size={32} color={colors.buttonText} />
-        </PressableScale>
-      </SafeAreaView>
+      <AddButton onPress={addExpense} accessibilityLabel={t("home.add_expense")} />
     </View>
   );
 };
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    content: { padding: 16, paddingTop: 6, paddingBottom: 120 },
+    content: { paddingBottom: 120 },
+    // The colour band at the top, as on Budget: not a card, the top of
+    // the screen, its foot rounded off into the page.
+    band: {
+      overflow: "hidden",
+      paddingHorizontal: 20,
+      paddingTop: 6,
+      paddingBottom: 26,
+      borderBottomLeftRadius: 32,
+      borderBottomRightRadius: 32,
+      marginBottom: 18,
+    },
+    bandOverscroll: {
+      position: "absolute",
+      top: -1000,
+      left: 0,
+      right: 0,
+      height: 1000,
+      overflow: "hidden",
+    },
     search: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      height: 40,
-      paddingHorizontal: 12,
-      borderRadius: 14,
+      height: 44,
+      paddingHorizontal: 14,
+      borderRadius: 22,
       backgroundColor: colors.surface,
-      marginBottom: 16,
+      marginHorizontal: 20,
+      marginBottom: 18,
     },
+    // A day's rows, straight on the page.
+    list: { paddingHorizontal: 20, marginBottom: 22 },
     searchInput: {
       flex: 1,
       fontSize: 16,
       color: colors.text,
       paddingVertical: 0,
     },
-    summary: { paddingHorizontal: 4, marginBottom: 20 },
-    caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
+    caption: { fontSize: 15, fontWeight: "700", color: colors.onBand, opacity: 0.85 },
     hero: {
-      fontSize: 44,
+      fontSize: 52,
       fontWeight: "800",
-      color: colors.text,
+      color: colors.onBand,
       marginTop: 2,
       fontVariant: ["tabular-nums"],
     },
@@ -395,8 +405,8 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "baseline",
       gap: 12,
-      marginBottom: 8,
-      marginHorizontal: 6,
+      marginBottom: 2,
+      marginHorizontal: 20,
     },
     dayTotal: {
       fontSize: 13,
@@ -412,17 +422,9 @@ const makeStyles = (colors: ThemeColors) =>
       paddingVertical: 12,
     },
     moreText: { fontSize: 15, fontWeight: "700", color: colors.primary },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      paddingHorizontal: 18,
-      paddingVertical: 4,
-      marginBottom: 20,
-    },
     empty: {
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      padding: 28,
+      paddingVertical: 36,
+      paddingHorizontal: 28,
       alignItems: "center",
     },
     emptyIcon: {
@@ -440,29 +442,5 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       marginTop: 6,
       textAlign: "center",
-    },
-    fabArea: {
-      position: "absolute",
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      justifyContent: "flex-end",
-      alignItems: "flex-end",
-    },
-    fab: {
-      width: 62,
-      height: 62,
-      borderRadius: 31,
-      marginRight: 20,
-      marginBottom: 16,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.primary,
-      shadowColor: colors.shadow,
-      shadowOpacity: 0.25,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 6,
     },
   });

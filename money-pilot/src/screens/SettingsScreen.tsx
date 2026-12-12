@@ -654,7 +654,7 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.textSecondary,
     },
-    swatches: { flexDirection: "row", alignItems: "center", gap: 6 },
+    swatches: { flexDirection: "row", alignItems: "center", gap: 4 },
     swatchRing: {
       width: 30,
       height: 30,

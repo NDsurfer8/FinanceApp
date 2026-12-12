@@ -56,10 +56,12 @@ import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
 import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
 import { ToastHost } from "./Toast";
 import { YearScreen } from "../screens/YearScreen";
+import { CalendarScreen } from "../screens/CalendarScreen";
 import { BiometricAuthOverlay } from "./BiometricAuthOverlay";
 import { HeaderButton } from "./ui/HeaderButton";
 import {
-  BudgetScreen,
+  TodayScreen,
+  PlanScreen,
   ExpensesScreen,
   QuickAddScreen,
   CategoryLimitScreen,
@@ -618,6 +620,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       </Stack.Group>
 
       <Stack.Screen name="Year" component={YearScreen} />
+      <Stack.Screen name="Calendar" component={CalendarScreen} />
       <Stack.Screen
         name="Settings"
         options={{ title: t("navigation.settings") }}
@@ -668,8 +671,11 @@ const makeTab = (
   return TabRoot;
 };
 
-const BudgetTab = makeTab("Budget", BudgetScreen);
+// Three tabs, one question each: what can I spend today, where did my
+// money go, and what comes in and goes out.
+const BudgetTab = makeTab("Budget", TodayScreen);
 const ExpensesTab = makeTab("Expenses", ExpensesScreen);
+const PlanTab = makeTab("Plan", PlanScreen);
 
 const MainTabs: React.FC = () => {
   const { colors } = useTheme();
@@ -689,10 +695,10 @@ const MainTabs: React.FC = () => {
           name="Budget"
           component={BudgetTab}
           options={{
-            title: t("navigation.budget"),
+            title: t("navigation.today"),
             tabBarIcon: ({ focused }) => ({
               type: "sfSymbol",
-              name: focused ? "chart.pie.fill" : "chart.pie",
+              name: focused ? "sun.max.fill" : "sun.max",
             }),
           }}
         />
@@ -700,10 +706,21 @@ const MainTabs: React.FC = () => {
           name="Expenses"
           component={ExpensesTab}
           options={{
-            title: t("budget.expenses"),
+            title: t("budget.spent"),
             tabBarIcon: ({ focused }) => ({
               type: "sfSymbol",
               name: focused ? "creditcard.fill" : "creditcard",
+            }),
+          }}
+        />
+        <NativeTab.Screen
+          name="Plan"
+          component={PlanTab}
+          options={{
+            title: t("navigation.plan"),
+            tabBarIcon: ({ focused }) => ({
+              type: "sfSymbol",
+              name: focused ? "list.bullet.rectangle.fill" : "list.bullet.rectangle",
             }),
           }}
         />
@@ -738,10 +755,10 @@ const MainTabs: React.FC = () => {
         name="Budget"
         component={BudgetTab}
         options={{
-          title: t("navigation.budget"),
+          title: t("navigation.today"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={focused ? "pie-chart" : "pie-chart-outline"}
+              name={focused ? "sunny" : "sunny-outline"}
               color={color}
               size={size}
             />
@@ -752,10 +769,24 @@ const MainTabs: React.FC = () => {
         name="Expenses"
         component={ExpensesTab}
         options={{
-          title: t("budget.expenses"),
+          title: t("budget.spent"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? "card" : "card-outline"}
+              color={color}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <JsTab.Screen
+        name="Plan"
+        component={PlanTab}
+        options={{
+          title: t("navigation.plan"),
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "list" : "list-outline"}
               color={color}
               size={size}
             />

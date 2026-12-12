@@ -53,6 +53,8 @@
     "join_vectorfi": "अपने वित्त को ट्रैक करना शुरू करने के लिए Budget Geek में शामिल हों"
   },
   "navigation": {
+    "today": "आज",
+    "plan": "योजना",
     "budget": "बजट",
     "settings": "सेटिंग्स"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "हटाया गया",
     "card_saved_as_payment": "कार्ड भुगतान के रूप में सेव किया",
     "catch_up_title": "बची राशि अपडेट करें",
+    "left_month_line": "इस महीने {{amount}} बाकी",
     "catch_up_question": "इस महीने खर्च के लिए आपके पास कितना बचा है?",
     "catch_up_note": "ऐप {{left}} दिखा रहा है। सेव करने पर अंतर की एक एंट्री जुड़ेगी, ताकि आज से सब सही रहे।",
     "catch_up_expense": "दर्ज न किया गया खर्च",
@@ -815,5 +818,27 @@
     "categories_over": "बजट से ऊपर श्रेणियाँ: {{count}}, कुल {{amount}}।",
     "category_over_private": "{{name}} बजट से ऊपर है।",
     "categories_over_private": "बजट से ऊपर श्रेणियाँ: {{count}}।"
+  },
+  "calendar": {
+    "title": "कैलेंडर",
+    "previous": "पिछला महीना",
+    "next": "अगला महीना",
+    "bill_due": "बिल बाकी",
+    "payday": "वेतन दिवस",
+    "spent": "खर्च",
+    "spent_of": "{{perDay}} में से {{spent}}",
+    "expected": "अपेक्षित",
+    "received": "मिला",
+    "nothing": "इस दिन कुछ नहीं",
+    "bill_paid": "बिल चुकाया",
+    "from_before": "पिछले दिनों से",
+    "rolls_on": "अगले दिन में जाता है",
+    "over_ahead": "ज़्यादा खर्च: आगे के दिनों से घटेगा",
+    "left_today": "आज बाकी",
+    "year_view": "साल",
+    "month_view": "महीना"
+  },
+  "plan": {
+    "still_to_pay": "चुकाना बाकी"
   }
 }

@@ -71,6 +71,8 @@
     }
   },
   "navigation": {
+    "today": "Today",
+    "plan": "Plan",
     "budget": "Budget",
     "settings": "Settings"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "Deleted",
     "card_saved_as_payment": "Saved as a credit card payment",
     "catch_up_title": "Update what's left",
+    "left_month_line": "{{amount}} left this month",
     "catch_up_question": "How much do you have left to spend this month?",
     "catch_up_note": "The app shows {{left}}. Saving adds one correction for the difference, so everything is right from today.",
     "catch_up_expense": "Spending not tracked",
@@ -815,5 +818,27 @@
     "categories_over": "You're over budget in {{count}} categories by {{amount}} total.",
     "category_over_private": "{{name}} is over budget.",
     "categories_over_private": "You're over budget in {{count}} categories."
+  },
+  "calendar": {
+    "title": "Calendar",
+    "previous": "Previous month",
+    "next": "Next month",
+    "bill_due": "Bill due",
+    "payday": "Payday",
+    "spent": "Spent",
+    "spent_of": "{{spent}} of {{perDay}}",
+    "expected": "expected",
+    "received": "received",
+    "nothing": "Nothing on this day",
+    "bill_paid": "Bill paid",
+    "from_before": "From earlier days",
+    "rolls_on": "Rolls to the next day",
+    "over_ahead": "Over: comes off the days ahead",
+    "left_today": "Left today",
+    "year_view": "Year",
+    "month_view": "Month"
+  },
+  "plan": {
+    "still_to_pay": "Still to pay"
   }
 }

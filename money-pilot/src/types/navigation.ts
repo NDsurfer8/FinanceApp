@@ -16,6 +16,7 @@ export type RootStackParamList = {
   SavingsGoal: { month?: number } | undefined;
   CategoryLimit: { categoryId?: string; name?: string } | undefined;
   Year: undefined;
+  Calendar: undefined;
   Settings: undefined;
   EditProfile: undefined;
   NotificationSettings: undefined;
@@ -32,6 +33,10 @@ export type RootStackParamList = {
 };
 
 export type BottomTabParamList = {
+  /** Today: what can be spent today. Named Budget so links into it last. */
   Budget: undefined;
+  /** Spent: where the money went. */
   Expenses: undefined;
+  /** Plan: pay, bills and savings. */
+  Plan: undefined;
 };

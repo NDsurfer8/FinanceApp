@@ -53,6 +53,8 @@
     "join_vectorfi": "انضم إلى Budget Geek لبدء تتبع أموالك"
   },
   "navigation": {
+    "today": "اليوم",
+    "plan": "الخطة",
     "budget": "الميزانية",
     "settings": "الإعدادات"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "تم الحذف",
     "card_saved_as_payment": "حُفظ كسداد للبطاقة",
     "catch_up_title": "تحديث المتبقي",
+    "left_month_line": "متبقٍ {{amount}} هذا الشهر",
     "catch_up_question": "كم بقي لديك للإنفاق هذا الشهر؟",
     "catch_up_note": "يعرض التطبيق {{left}}. عند الحفظ يُضاف قيد واحد بالفرق، ليصبح كل شيء صحيحًا من اليوم.",
     "catch_up_expense": "إنفاق غير مسجَّل",
@@ -815,5 +818,27 @@
     "categories_over": "فئات تجاوزت الميزانية: {{count}}، بإجمالي {{amount}}.",
     "category_over_private": "{{name}} تجاوزت الميزانية.",
     "categories_over_private": "فئات تجاوزت الميزانية: {{count}}."
+  },
+  "calendar": {
+    "title": "التقويم",
+    "previous": "الشهر السابق",
+    "next": "الشهر التالي",
+    "bill_due": "فاتورة مستحقة",
+    "payday": "يوم الراتب",
+    "spent": "المصروف",
+    "spent_of": "{{spent}} من {{perDay}}",
+    "expected": "متوقع",
+    "received": "تم الاستلام",
+    "nothing": "لا شيء في هذا اليوم",
+    "bill_paid": "فاتورة مدفوعة",
+    "from_before": "من الأيام السابقة",
+    "rolls_on": "ينتقل إلى اليوم التالي",
+    "over_ahead": "تجاوز: يُخصم من الأيام القادمة",
+    "left_today": "المتبقي اليوم",
+    "year_view": "السنة",
+    "month_view": "الشهر"
+  },
+  "plan": {
+    "still_to_pay": "المتبقي للدفع"
   }
 }

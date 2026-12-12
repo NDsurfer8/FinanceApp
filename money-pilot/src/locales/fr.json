@@ -53,6 +53,8 @@
     "join_vectorfi": "Rejoignez Budget Geek pour commencer à suivre vos finances"
   },
   "navigation": {
+    "today": "Aujourd’hui",
+    "plan": "Plan",
     "budget": "Budget",
     "settings": "Paramètres"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "Supprimé",
     "card_saved_as_payment": "Enregistré comme paiement de la carte",
     "catch_up_title": "Mettre à jour ce qui reste",
+    "left_month_line": "Il reste {{amount}} ce mois-ci",
     "catch_up_question": "Combien vous reste-t-il à dépenser ce mois-ci ?",
     "catch_up_note": "L'app affiche {{left}}. L'enregistrement ajoute une entrée pour la différence, pour que tout soit juste dès aujourd'hui.",
     "catch_up_expense": "Dépenses non suivies",
@@ -815,5 +818,27 @@
     "categories_over": "Catégories au-dessus du budget : {{count}}, {{amount}} au total.",
     "category_over_private": "{{name}} dépasse son budget.",
     "categories_over_private": "Catégories au-dessus du budget : {{count}}."
+  },
+  "calendar": {
+    "title": "Calendrier",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "bill_due": "Facture à payer",
+    "payday": "Jour de paie",
+    "spent": "Dépensé",
+    "spent_of": "{{spent}} sur {{perDay}}",
+    "expected": "attendu",
+    "received": "reçu",
+    "nothing": "Rien ce jour-là",
+    "bill_paid": "Facture payée",
+    "from_before": "Des jours précédents",
+    "rolls_on": "Passe au jour suivant",
+    "over_ahead": "Dépassé : retiré des jours à venir",
+    "left_today": "Reste aujourd’hui",
+    "year_view": "Année",
+    "month_view": "Mois"
+  },
+  "plan": {
+    "still_to_pay": "Reste à payer"
   }
 }

@@ -53,6 +53,8 @@
     "join_vectorfi": "加入Budget Geek开始追踪您的财务"
   },
   "navigation": {
+    "today": "今天",
+    "plan": "计划",
     "budget": "预算",
     "settings": "设置"
   },
@@ -598,6 +600,7 @@
     "card_deleted": "已删除",
     "card_saved_as_payment": "已记为信用卡还款",
     "catch_up_title": "更新剩余金额",
+    "left_month_line": "本月还剩 {{amount}}",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
     "catch_up_expense": "未记录的支出",
@@ -815,5 +818,27 @@
     "categories_over": "超出预算的类别：{{count}} 个，共 {{amount}}。",
     "category_over_private": "{{name}} 超出预算。",
     "categories_over_private": "超出预算的类别：{{count}} 个。"
+  },
+  "calendar": {
+    "title": "日历",
+    "previous": "上个月",
+    "next": "下个月",
+    "bill_due": "待付账单",
+    "payday": "发薪日",
+    "spent": "已花",
+    "spent_of": "{{spent}} / {{perDay}}",
+    "expected": "预计",
+    "received": "已收到",
+    "nothing": "这一天没有记录",
+    "bill_paid": "账单已付",
+    "from_before": "前几天结余",
+    "rolls_on": "转入下一天",
+    "over_ahead": "超支：从之后几天扣除",
+    "left_today": "今天剩余",
+    "year_view": "全年",
+    "month_view": "本月"
+  },
+  "plan": {
+    "still_to_pay": "待付"
   }
 }

@@ -1,0 +1,179 @@
+// The month day by day: what each day had to spend and what was spent,
+// with the bills and pay that fall on it. One place works this out for the
+// week strip on the Budget card and for the month calendar, so the two can
+// never disagree. No React here, so it can be tested.
+
+import {
+  behindOf,
+  isCorrection,
+  isRefund,
+  keptBack,
+  readingOn,
+  summarizeMonth,
+  toCents,
+} from "./monthSummary";
+import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
+import { carryInto } from "./savings";
+import { goalFor } from "./savingsPlan";
+import type { SavingsPlan } from "./savingsPlan";
+
+export interface DaysSource {
+  transactions: any[];
+  recurringTransactions: any[];
+  /** The budget's monthly saving, by month. */
+  plan: SavingsPlan | null | undefined;
+  /** "Put leftover into savings": the first month counted, or null. */
+  carryStart: number | null;
+  now: Date;
+}
+
+export interface DayFigures {
+  /** Noon on the day. */
+  date: number;
+  /** Before today, today, or still to come. */
+  when: "past" | "today" | "future";
+  /** What there was to spend that day (with what had rolled over); null
+   * for days still to come. */
+  allowance: number | null;
+  /** Everyday spending that day, less refunds made the same day. */
+  spent: number;
+  /** Anything was entered as spent that day. */
+  logged: boolean;
+  /** Unspent money from earlier days that came into this day's amount. */
+  rolledOver: number;
+  /** What the day left: above zero it rolls into the next day; below zero
+   * it was overspent, and comes off the days ahead. Null for days to come. */
+  leftover: number | null;
+}
+
+export interface MonthDay extends DayFigures {
+  /** Day of the month, 1 to 31. */
+  day: number;
+  /** Spending, refunds and income entered by hand that day. */
+  entries: any[];
+  /** Repeating bills on that day, and whether each is paid. */
+  bills: { bill: any; paid: boolean }[];
+  /** Pay on that day: received, or still expected. */
+  income: { entry: any; expected: boolean }[];
+}
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+const sameDay = (value: number, day: Date) =>
+  startOfDay(new Date(value)) === startOfDay(day);
+
+/**
+ * Reads days from one source of entries, working each month out once.
+ * Each day is read by the same sum as today's amount, as it stood at the
+ * end of that day (see monthSummary.readingOn).
+ */
+export const dayReader = (source: DaysSource) => {
+  const { transactions, recurringTransactions, plan, carryStart, now } = source;
+  const months = new Map<number, ReturnType<typeof monthOf>>();
+  function monthOf(year: number, monthIndex: number) {
+    const key = year * 12 + monthIndex;
+    const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex);
+    // The saving was kept back on those days too, at that month's amount.
+    const kept = keptBack(goalFor(plan, key), summary.totalIncome);
+    // Money from earlier months, as that month's card counted it.
+    const carried = carryInto(transactions, recurringTransactions, carryStart, key, now);
+    return {
+      summary,
+      kept,
+      carried,
+      left: toCents(
+        summary.totalIncome -
+          summary.totalExpenses -
+          kept +
+          behindOf(summary.income, summary.expenses, carried)
+      ),
+    };
+  }
+  const month = (day: Date) => {
+    const key = day.getFullYear() * 12 + day.getMonth();
+    let info = months.get(key);
+    if (!info) {
+      info = monthOf(day.getFullYear(), day.getMonth());
+      months.set(key, info);
+    }
+    return info;
+  };
+  const today = startOfDay(now);
+
+  const read = (day: Date): DayFigures => {
+    const start = startOfDay(day);
+    const date = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime();
+    if (start > today) {
+      return {
+        date,
+        when: "future",
+        allowance: null,
+        spent: 0,
+        logged: false,
+        rolledOver: 0,
+        leftover: null,
+      };
+    }
+    const info = month(day);
+    const reading = readingOn(
+      info.summary.income,
+      info.summary.expenses,
+      info.left,
+      day,
+      info.summary.usedBefore,
+      info.kept,
+      info.carried
+    );
+    return {
+      date,
+      when: start === today ? "today" : "past",
+      allowance: reading.allowance,
+      spent: reading.spent,
+      logged: reading.logged,
+      rolledOver: toCents(reading.rolledOver),
+      leftover: toCents(toCents(reading.allowance) - reading.spent),
+    };
+  };
+
+  return { read, month };
+};
+
+/** The last `count` days, today last: the week strip. */
+export const recentDays = (source: DaysSource, count = 7): DayFigures[] => {
+  const { read } = dayReader(source);
+  const { now } = source;
+  return Array.from({ length: count }, (_, index) =>
+    read(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (count - 1 - index)))
+  );
+};
+
+/** Every day of a month, with what happened or is due on it. */
+export const monthDays = (
+  source: DaysSource,
+  year: number,
+  monthIndex: number
+): MonthDay[] => {
+  const { read, month } = dayReader(source);
+  const nowMs = source.now.getTime();
+  const { income, expenses } = month(new Date(year, monthIndex, 1)).summary;
+  const isBill = (tx: any) => !!tx.recurringTransactionId || isOccurrence(tx);
+  const last = new Date(year, monthIndex + 1, 0).getDate();
+  return Array.from({ length: last }, (_, index) => {
+    const day = new Date(year, monthIndex, index + 1);
+    const on = (tx: any) => sameDay(Number(tx.date), day);
+    return {
+      ...read(day),
+      day: index + 1,
+      entries: [
+        ...expenses.filter((tx) => on(tx) && !isBill(tx) && !isCorrection(tx)),
+        ...income.filter((tx) => on(tx) && !isBill(tx) && !isCorrection(tx)),
+      ].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)),
+      bills: expenses
+        .filter((tx) => on(tx) && isBill(tx))
+        .map((bill) => ({ bill, paid: !isOccurrence(bill) || isAutoPaid(bill, nowMs) })),
+      income: income
+        .filter((tx) => on(tx) && isBill(tx) && !isRefund(tx))
+        .map((entry) => ({ entry, expected: isExpectedIncome(entry, source.now) })),
+    };
+  });
+};
