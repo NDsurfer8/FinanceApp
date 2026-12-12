@@ -56,6 +56,7 @@ import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
 import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
 import { ToastHost } from "./Toast";
 import { YearScreen } from "../screens/YearScreen";
+import { CalendarScreen } from "../screens/CalendarScreen";
 import { BiometricAuthOverlay } from "./BiometricAuthOverlay";
 import { HeaderButton } from "./ui/HeaderButton";
 import {
@@ -618,6 +619,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       </Stack.Group>
 
       <Stack.Screen name="Year" component={YearScreen} />
+      <Stack.Screen name="Calendar" component={CalendarScreen} />
       <Stack.Screen
         name="Settings"
         options={{ title: t("navigation.settings") }}

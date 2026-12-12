@@ -815,5 +815,19 @@
     "categories_over": "فئات تجاوزت الميزانية: {{count}}، بإجمالي {{amount}}.",
     "category_over_private": "{{name}} تجاوزت الميزانية.",
     "categories_over_private": "فئات تجاوزت الميزانية: {{count}}."
+  },
+  "calendar": {
+    "title": "التقويم",
+    "open": "تقويم الشهر",
+    "previous": "الشهر السابق",
+    "next": "الشهر التالي",
+    "over": "تجاوز",
+    "bill_due": "فاتورة مستحقة",
+    "payday": "يوم الراتب",
+    "spent": "المصروف",
+    "spent_of": "{{spent}} من {{perDay}}",
+    "expected": "متوقع",
+    "received": "تم الاستلام",
+    "nothing": "لا شيء في هذا اليوم"
   }
 }

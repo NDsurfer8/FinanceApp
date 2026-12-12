@@ -16,6 +16,7 @@ export type RootStackParamList = {
   SavingsGoal: { month?: number } | undefined;
   CategoryLimit: { categoryId?: string; name?: string } | undefined;
   Year: undefined;
+  Calendar: undefined;
   Settings: undefined;
   EditProfile: undefined;
   NotificationSettings: undefined;

@@ -815,5 +815,19 @@
     "categories_over": "予算超過のカテゴリ：{{count}}、合計 {{amount}}。",
     "category_over_private": "{{name}} が予算を超えています。",
     "categories_over_private": "予算超過のカテゴリ：{{count}}。"
+  },
+  "calendar": {
+    "title": "カレンダー",
+    "open": "月のカレンダー",
+    "previous": "前の月",
+    "next": "次の月",
+    "over": "超過",
+    "bill_due": "支払い予定",
+    "payday": "給料日",
+    "spent": "使った額",
+    "spent_of": "{{perDay}} 中 {{spent}}",
+    "expected": "予定",
+    "received": "受取済み",
+    "nothing": "この日は記録なし"
   }
 }

@@ -815,5 +815,19 @@
     "categories_over": "Catégories au-dessus du budget : {{count}}, {{amount}} au total.",
     "category_over_private": "{{name}} dépasse son budget.",
     "categories_over_private": "Catégories au-dessus du budget : {{count}}."
+  },
+  "calendar": {
+    "title": "Calendrier",
+    "open": "Calendrier du mois",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "over": "Dépassé",
+    "bill_due": "Facture à payer",
+    "payday": "Jour de paie",
+    "spent": "Dépensé",
+    "spent_of": "{{spent}} sur {{perDay}}",
+    "expected": "attendu",
+    "received": "reçu",
+    "nothing": "Rien ce jour-là"
   }
 }

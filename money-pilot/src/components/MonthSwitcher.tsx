@@ -150,6 +150,15 @@ export const MonthSwitcher: React.FC = () => {
           </Text>
         </Pressable>
       )}
+      {/* The month day by day: what each day had and what went out. */}
+      {button(
+        "calendar-outline",
+        () => {
+          tapFeedback();
+          navigation.navigate("Calendar");
+        },
+        t("calendar.open")
+      )}
       {button(
         "settings-outline",
         () => {

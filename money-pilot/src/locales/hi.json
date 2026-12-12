@@ -815,5 +815,19 @@
     "categories_over": "बजट से ऊपर श्रेणियाँ: {{count}}, कुल {{amount}}।",
     "category_over_private": "{{name}} बजट से ऊपर है।",
     "categories_over_private": "बजट से ऊपर श्रेणियाँ: {{count}}।"
+  },
+  "calendar": {
+    "title": "कैलेंडर",
+    "open": "महीने का कैलेंडर",
+    "previous": "पिछला महीना",
+    "next": "अगला महीना",
+    "over": "ज़्यादा खर्च",
+    "bill_due": "बिल बाकी",
+    "payday": "वेतन दिवस",
+    "spent": "खर्च",
+    "spent_of": "{{perDay}} में से {{spent}}",
+    "expected": "अपेक्षित",
+    "received": "मिला",
+    "nothing": "इस दिन कुछ नहीं"
   }
 }

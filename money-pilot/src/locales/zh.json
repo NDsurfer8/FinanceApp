@@ -815,5 +815,19 @@
     "categories_over": "超出预算的类别：{{count}} 个，共 {{amount}}。",
     "category_over_private": "{{name}} 超出预算。",
     "categories_over_private": "超出预算的类别：{{count}} 个。"
+  },
+  "calendar": {
+    "title": "日历",
+    "open": "本月日历",
+    "previous": "上个月",
+    "next": "下个月",
+    "over": "超支",
+    "bill_due": "待付账单",
+    "payday": "发薪日",
+    "spent": "已花",
+    "spent_of": "{{spent}} / {{perDay}}",
+    "expected": "预计",
+    "received": "已收到",
+    "nothing": "这一天没有记录"
   }
 }

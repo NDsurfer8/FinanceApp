@@ -815,5 +815,19 @@
     "categories_over": "Kategorien über Budget: {{count}}, insgesamt {{amount}}.",
     "category_over_private": "{{name}} liegt über dem Budget.",
     "categories_over_private": "Kategorien über Budget: {{count}}."
+  },
+  "calendar": {
+    "title": "Kalender",
+    "open": "Monatskalender",
+    "previous": "Vorheriger Monat",
+    "next": "Nächster Monat",
+    "over": "Überzogen",
+    "bill_due": "Rechnung fällig",
+    "payday": "Zahltag",
+    "spent": "Ausgegeben",
+    "spent_of": "{{spent}} von {{perDay}}",
+    "expected": "erwartet",
+    "received": "erhalten",
+    "nothing": "Nichts an diesem Tag"
   }
 }

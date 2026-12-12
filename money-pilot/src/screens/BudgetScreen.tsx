@@ -14,8 +14,9 @@ import { cardDueDate, cardDueDay, cardOwed } from "../services/creditCard";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
-import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
-import { behindOf, isRefund, keptBack, readingOn, spendableToday } from "../services/monthSummary";
+import { toCents, useMonthData } from "../hooks/useMonthData";
+import { behindOf, isRefund, keptBack, spendableToday } from "../services/monthSummary";
+import { recentDays } from "../services/monthDays";
 import {
   isAutoPaid,
   isExpectedIncome,
@@ -25,7 +26,6 @@ import { useToday } from "../hooks/useToday";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
-import { carryInto } from "../services/savings";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { useData } from "../contexts/DataContext";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
@@ -129,95 +129,38 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     transactions.length === 0 &&
     recurringTransactions.length === 0;
 
+  const startOfDayOf = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   // The last seven days for the strip on the headline card: what was spent
   // each day against the amount there was for that day, with whatever had
   // rolled over by then. Each is read by the same sum as today's number, as
   // it stood at the end of that day. A day with nothing entered is shown as
   // blank, not as a good day.
-  const lastWeek = useMemo(() => {
-    const now = new Date();
-    const thisMonth = now.getFullYear() * 12 + now.getMonth();
-    const months = new Map<
-      number,
-      {
-        income: any[];
-        expenses: any[];
-        left: number;
-        keptBack: number;
-        usedBefore: boolean;
-        carried: number;
-      }
-    >();
-    const monthOf = (year: number, monthIndex: number) => {
-      const key = year * 12 + monthIndex;
-      let info = months.get(key);
-      if (!info) {
-        const summary = summarizeMonth(
-          transactions,
-          recurringTransactions,
-          year,
-          monthIndex
-        );
-        // The saving was kept back on those days too, last month's included,
-        // at the amount that month had.
-        const monthGoal = goalFor(savingsPlan, key);
-        const kept = keptBack(monthGoal, summary.totalIncome);
-        // Money from earlier months, as that month's card counted it.
-        const carried = carryInto(
-          transactions,
-          recurringTransactions,
-          carryStart,
-          key,
-          now
-        );
-        info = {
-          income: summary.income,
-          expenses: summary.expenses,
-          usedBefore: summary.usedBefore,
-          keptBack: kept,
-          left: toCents(
-            summary.totalIncome -
-              summary.totalExpenses -
-              kept +
-              behindOf(summary.income, summary.expenses, carried)
-          ),
-          carried,
+  const lastWeek = useMemo(
+    () =>
+      recentDays({
+        transactions,
+        recurringTransactions,
+        plan: savingsPlan,
+        carryStart,
+        now: new Date(),
+      }).map((day) => {
+        const date = new Date(day.date);
+        return {
+          key: startOfDayOf(date),
+          letter: date
+            .toLocaleDateString(i18n.language, { weekday: "narrow" })
+            .toUpperCase(),
+          label: date.toLocaleDateString(i18n.language, { weekday: "long" }),
+          spent: day.spent,
+          allowance: day.allowance ?? 0,
+          logged: day.logged,
+          isToday: day.when === "today",
         };
-        months.set(key, info);
-      }
-      return info;
-    };
-
-    return Array.from({ length: 7 }, (_, index) => {
-      const day = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - (6 - index)
-      );
-      const info = monthOf(day.getFullYear(), day.getMonth());
-      const reading = readingOn(
-        info.income,
-        info.expenses,
-        info.left,
-        day,
-        info.usedBefore,
-        info.keptBack,
-        info.carried
-      );
-      return {
-        key: day.getTime(),
-        letter: day
-          .toLocaleDateString(i18n.language, { weekday: "narrow" })
-          .toUpperCase(),
-        label: day.toLocaleDateString(i18n.language, { weekday: "long" }),
-        spent: reading.spent,
-        allowance: reading.allowance,
-        logged: reading.logged,
-        isToday: index === 6,
-      };
-    });
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, recurringTransactions, savingsPlan, carryStart, i18n.language, todayKey, selectedCurrency]);
+    [transactions, recurringTransactions, savingsPlan, carryStart, i18n.language, todayKey, selectedCurrency]
+  );
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
   // What is owed on credit cards now: shown among this month's bills once

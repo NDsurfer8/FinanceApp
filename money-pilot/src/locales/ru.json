@@ -815,5 +815,19 @@
     "categories_over": "Категорий с превышением: {{count}}, всего {{amount}}.",
     "category_over_private": "{{name}}: превышение бюджета.",
     "categories_over_private": "Категорий с превышением: {{count}}."
+  },
+  "calendar": {
+    "title": "Календарь",
+    "open": "Календарь месяца",
+    "previous": "Предыдущий месяц",
+    "next": "Следующий месяц",
+    "over": "Перерасход",
+    "bill_due": "Счёт к оплате",
+    "payday": "День зарплаты",
+    "spent": "Потрачено",
+    "spent_of": "{{spent}} из {{perDay}}",
+    "expected": "ожидается",
+    "received": "получено",
+    "nothing": "В этот день ничего"
   }
 }

@@ -815,5 +815,19 @@
     "categories_over": "You're over budget in {{count}} categories by {{amount}} total.",
     "category_over_private": "{{name}} is over budget.",
     "categories_over_private": "You're over budget in {{count}} categories."
+  },
+  "calendar": {
+    "title": "Calendar",
+    "open": "Month calendar",
+    "previous": "Previous month",
+    "next": "Next month",
+    "over": "Over",
+    "bill_due": "Bill due",
+    "payday": "Payday",
+    "spent": "Spent",
+    "spent_of": "{{spent}} of {{perDay}}",
+    "expected": "expected",
+    "received": "received",
+    "nothing": "Nothing on this day"
   }
 }

@@ -815,5 +815,19 @@
     "categories_over": "Categorias acima do orçamento: {{count}}, {{amount}} no total.",
     "category_over_private": "{{name}} passou do orçamento.",
     "categories_over_private": "Categorias acima do orçamento: {{count}}."
+  },
+  "calendar": {
+    "title": "Calendário",
+    "open": "Calendário do mês",
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "over": "Acima",
+    "bill_due": "Conta a pagar",
+    "payday": "Dia de pagamento",
+    "spent": "Gasto",
+    "spent_of": "{{spent}} de {{perDay}}",
+    "expected": "previsto",
+    "received": "recebido",
+    "nothing": "Nada neste dia"
   }
 }
