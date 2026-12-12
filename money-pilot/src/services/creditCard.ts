@@ -19,7 +19,7 @@
 // What is owed is worked out from the entries each time, never stored, so
 // it cannot drift from them.
 
-import { toCents, isCorrection } from "./monthSummary";
+import { toCents, isCorrection, isRefund } from "./monthSummary";
 import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
 
 export const CARD_TYPE = "card";
@@ -93,8 +93,10 @@ const chargedToCard = (template: any, date: number) => {
 const MAX_MONTHS = 24;
 
 export interface CardOwed {
-  /** What is owed on cards now. Never below zero. */
+  /** What is owed on cards now. Below zero: a credit on the card. */
   owed: number;
+  /** Refunded to the card since then. */
+  refunds: number;
   /** The last "set" it starts from, if any. */
   setAt: number | null;
   /** Credit spending since then. */
@@ -191,28 +193,72 @@ export const cardOwed = (
   const paidEntries = cards.filter(
     (tx) => tx.cardAction === "paid" && after(tx, mark)
   );
+  // Refunds to a card lower what is owed (below nothing, as a credit).
+  const refunded = transactions.filter(
+    (tx) =>
+      isRefund(tx) &&
+      tx.paymentType === "credit" &&
+      !isOccurrence(tx) &&
+      due(tx) &&
+      after(tx, mark)
+  );
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
   const spent = toCents(
     sum(spentEntries.map((tx) => Number(tx.amount) || 0)) + sum(autoCharged)
   );
   const paid = toCents(sum(paidEntries.map((tx) => Number(tx.amount) || 0)));
+  const refunds = toCents(sum(refunded.map((tx) => Number(tx.amount) || 0)));
   const base = mark ? Number(mark.amount) || 0 : 0;
   return {
-    owed: Math.max(toCents(base + spent - paid), 0),
+    // Below zero is a credit on the card: more refunded or paid than owed.
+    owed: toCents(base + spent - paid - refunds),
     setAt: mark ? Number(mark.date) : null,
     spent,
     paid,
-    inUse: !!mark || spent > 0 || paidEntries.length > 0,
+    refunds,
+    inUse: !!mark || spent > 0 || paidEntries.length > 0 || refunded.length > 0,
   };
 };
 
-/** The day the card is due in the month of `now`: its last day. */
-export const cardDueDate = (now: Date) =>
-  new Date(now.getFullYear(), now.getMonth() + 1, 0, 12).getTime();
+/**
+ * The day of the month the card's statement is due: the last one set on
+ * the card screen (a "due" entry), or the month's last day.
+ */
+export const cardDueDay = (transactions: any[]): number | null => {
+  const set = transactions
+    .filter((tx) => isCardEntry(tx) && tx.cardAction === "due")
+    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
+  const day = Math.floor(Number(set?.dueDay));
+  return day >= 1 && day <= 31 ? day : null;
+};
 
-/** A card entry, ready to save: a payment, or a corrected amount owed. */
+/** The day the card is due in the month of `now` (its last day if none). */
+export const cardDueDate = (now: Date, day: number | null = null) => {
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    day ? Math.min(day, last) : last,
+    12
+  ).getTime();
+};
+
+/** Card entries shown in its history: payments and amounts set, newest first. */
+export const cardHistory = (transactions: any[]) =>
+  transactions
+    .filter((tx) => isCardEntry(tx) && (tx.cardAction === "paid" || tx.cardAction === "set"))
+    .sort(
+      (a, b) =>
+        (Number(b.date) || 0) - (Number(a.date) || 0) ||
+        (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
+    );
+
+/**
+ * A card entry, ready to save: a payment, a corrected amount owed, or the
+ * day the statement is due (`amount` is then the day).
+ */
 export const cardEntry = (
-  action: "paid" | "set",
+  action: "paid" | "set" | "due",
   amount: number,
   now: Date,
   userId: string
@@ -220,7 +266,9 @@ export const cardEntry = (
   id: `card-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
   type: CARD_TYPE,
   cardAction: action,
-  amount: toCents(Math.max(amount, 0)),
+  ...(action === "due"
+    ? { amount: 0, dueDay: Math.min(Math.max(Math.floor(amount), 1), 31) }
+    : { amount: toCents(Math.max(amount, 0)) }),
   description: "",
   category: "",
   date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),

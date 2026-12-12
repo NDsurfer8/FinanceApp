@@ -48,7 +48,9 @@ const figures = (
   transactions: any[],
   recurringTransactions: any[],
   goal: GoalSource,
-  now: Date
+  now: Date,
+  /** Money from earlier months (see cashInHand). */
+  carried = 0
 ) => {
   const month = summarizeMonth(
     transactions,
@@ -59,7 +61,7 @@ const figures = (
   // The monthly saving is not spending money, as on the Budget screen.
   const amount = goalIn(goal, now);
   const saving = keptBack(amount, month.totalIncome);
-  const cash = cashInHand(month.income, month.expenses, now);
+  const cash = cashInHand(month.income, month.expenses, now, carried);
   const tomorrow = new Date(
     now.getFullYear(),
     now.getMonth(),
@@ -106,8 +108,8 @@ export const planCorrection = (options: {
   const { transactions, recurringTransactions, goal, now } = options;
   const replaced = correctionsThisMonth(transactions, now);
   const rest = transactions.filter((tx: any) => !replaced.includes(tx));
-  const clean = figures(rest, recurringTransactions, goal, now);
   const carried = toCents(options.carried ?? 0);
+  const clean = figures(rest, recurringTransactions, goal, now, carried);
   // What is owed on credit cards is still in the bank (it leaves when the
   // card is paid), but it was counted as spent when it was bought. So it
   // is taken off the balance before comparing; otherwise it would come
@@ -152,7 +154,8 @@ export const planCorrection = (options: {
           entry ? [...rest, { ...entry, id: "preview" }] : rest,
           recurringTransactions,
           goal,
-          now
+          now,
+          carried
         );
   // A month with nothing left is shown as that on the card, whatever is
   // in hand until payday, and in the card's words: into the saving, or
@@ -176,7 +179,8 @@ export const planCorrection = (options: {
         after.left,
         now,
         after.month.usedBefore,
-        after.saving
+        after.saving,
+        carried
       )?.waiting?.saving ?? 0
     : 0;
   return {
@@ -219,7 +223,8 @@ export const planCorrection = (options: {
               clean.left,
               now,
               clean.month.usedBefore,
-              clean.saving
+              clean.saving,
+              carried
             )?.waiting?.saving ?? 0)
         )
       : clean.left,

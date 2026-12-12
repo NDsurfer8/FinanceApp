@@ -42,7 +42,8 @@
               // "card": money paid to a credit card, or what is owed on it
               // set from the card's own app (see services/creditCard).
               "type": { ".validate": "newData.val() === 'income' || newData.val() === 'expense' || newData.val() === 'card'" },
-              "cardAction": { ".validate": "newData.val() === 'paid' || newData.val() === 'set'" },
+              "cardAction": { ".validate": "newData.val() === 'paid' || newData.val() === 'set' || newData.val() === 'due'" },
+              "dueDay": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 31" },
               "date": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 32503680000000" },
               "amount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000" },
               "description": { ".validate": "newData.isString() && newData.val().length <= 500" },

@@ -3,6 +3,7 @@
 // purchase as if it were spent now. Nothing is saved.
 
 import { monthFigures, toCents } from "./monthSummary";
+import { moneyDigits } from "../utils/money";
 import type { GoalSource } from "./savingsPlan";
 
 export type AffordAnswer =
@@ -47,11 +48,13 @@ export const affordCheck = (
   recurringTransactions: any[],
   goal: GoalSource,
   now: Date,
-  price: number
+  price: number,
+  /** Money from earlier months, as the card counts it (see cashInHand). */
+  carried = 0
 ): AffordAnswer | null => {
   const amount = toCents(price);
   if (!(amount > 0)) return null;
-  const before = monthFigures(transactions, recurringTransactions, goal, now);
+  const before = monthFigures(transactions, recurringTransactions, goal, now, carried);
   if (!before.today) return null;
 
   const verdict = (cost: number): AffordAnswer => {
@@ -70,12 +73,12 @@ export const affordCheck = (
     const withIt = [...transactions, purchase(cost, now)];
     // Not if buying it today leaves anything short before the next pay
     // arrives, however good the days after payday look.
-    const nowAfter = monthFigures(withIt, recurringTransactions, goal, now).today;
+    const nowAfter = monthFigures(withIt, recurringTransactions, goal, now, carried).today;
     if (!nowAfter || (nowAfter.waiting && nowAfter.waiting.short > 0)) {
       return { kind: "no", most: 0 };
     }
-    const after = monthFigures(withIt, recurringTransactions, goal, tomorrow).today;
-    const plain = monthFigures(transactions, recurringTransactions, goal, tomorrow)
+    const after = monthFigures(withIt, recurringTransactions, goal, tomorrow, carried).today;
+    const plain = monthFigures(transactions, recurringTransactions, goal, tomorrow, carried)
       .today;
     if (
       after &&
@@ -97,13 +100,15 @@ export const affordCheck = (
 
   // The most that still fits, to the cent: the answer only gets worse as
   // the price goes up, so halve the gap until it closes.
+  // In the currency's smallest units: cents, whole yen, or a thousandth.
+  const unit = 10 ** moneyDigits();
   let low = 0;
-  let high = Math.round(amount * 100);
+  let high = Math.round(amount * unit);
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2);
-    if (verdict(middle / 100).kind === "no") high = middle;
+    if (verdict(middle / unit).kind === "no") high = middle;
     else low = middle;
   }
-  return { kind: "no", most: low / 100 };
+  return { kind: "no", most: low / unit };
 };
 

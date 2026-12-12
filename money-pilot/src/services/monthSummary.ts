@@ -9,12 +9,12 @@ import {
 } from "./recurring";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
+import { roundMoney } from "../utils/money";
 
 /** Rounds a money amount to whole cents. */
-// Rounded to cents the way money is written: half a cent up, as Intl
-// formats it (9.995 shows as 10.00, so it must count as 10.00 too; plain
-// Math.round(value * 100) reads 999.4999… and gives 9.99). Never -0, which
-// would show as "-$0.00".
+// Rounded to the currency's smallest unit, the way money is written (see
+// utils/money.roundMoney): cents for most, whole yen, thousandths of a
+// dinar. The name is kept from when every currency used cents.
 /**
  * The monthly saving a month keeps back: none without income, and never
  * more than the month's income (no more can be put aside than came in, so
@@ -24,10 +24,7 @@ import type { GoalSource } from "./savingsPlan";
 export const keptBack = (goal: number, totalIncome: number) =>
   goal > 0 && totalIncome > 0 ? Math.min(goal, totalIncome) : 0;
 
-export const toCents = (value: number) =>
-  (Math.sign(value) *
-    Math.round(Number((Math.abs(value) * 100).toFixed(6)))) /
-    100 || 0;
+export const toCents = (value: number) => roundMoney(value);
 
 // Newest day first; entries of the same day in the order they were made.
 const byNewest = (a: any, b: any) =>
@@ -89,10 +86,18 @@ export const summarizeMonth = (
     adjustments,
     /** Their net effect on what is left: more (+) or less (−). */
     adjustment,
-    /** Income without corrections. */
-    earned: toCents(sum(income.filter((tx) => !isCorrection(tx)))),
-    /** Expenses without corrections. */
-    spent: toCents(sum(expenses.filter((tx) => !isCorrection(tx)))),
+    /** Income without corrections, and without refunds (they give money
+     * back that was spent; they are not money earned). */
+    earned: toCents(
+      sum(income.filter((tx) => !isCorrection(tx) && !isRefund(tx)))
+    ),
+    /** Expenses without corrections, less refunds: what was really spent. */
+    spent: toCents(
+      sum(expenses.filter((tx) => !isCorrection(tx))) -
+        sum(income.filter((tx) => isRefund(tx) && !isCorrection(tx)))
+    ),
+    /** Refunds: money back for something bought (see isRefund). */
+    refunds: toCents(sum(income.filter((tx) => isRefund(tx) && !isCorrection(tx)))),
   };
 };
 
@@ -101,6 +106,14 @@ const sumOf = (items: any[]) =>
 
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/**
+ * A refund: money back for something bought, saved as income marked
+ * `refund` (to the card it was bought on, or to the bank). It adds to what
+ * is left like any income, but in what was earned and spent it counts as
+ * spending reversed, never as money earned.
+ */
+export const isRefund = (tx: any) => tx?.type === "income" && tx?.refund === true;
 
 /** A correction entry: not income earned, not money spent. */
 export const isCorrection = (tx: any) => !!tx?.isAdjustment;
@@ -200,7 +213,17 @@ export const billsStillDue = (expenses: any[], now: Date, before = Infinity) => 
  * says what the real balance is, so from then on what is in hand is known
  * even if no pay has come in this month.
  */
-export const cashInHand = (income: any[], expenses: any[], now: Date) => {
+export const cashInHand = (
+  income: any[],
+  expenses: any[],
+  now: Date,
+  /**
+   * Money from earlier months, as the budget's own history records it
+   * (what tracked months left over, or overspent: see savings.carryInto).
+   * Nothing else from before this month is ever assumed to exist.
+   */
+  carried = 0
+) => {
   const today = startOfDay(now);
   const tomorrow = startOfDay(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
@@ -216,40 +239,15 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   );
   const received = sumOf(arrived);
   const next = expected[0];
-  // With nothing received and no balance given, the app cannot know what
-  // is in hand (people live on last month's pay), so the month's plan is
-  // all there is to go by. Once a balance has been given, it is known.
+  if (!next) return null;
+  // What is in hand is what is known: money from earlier months that the
+  // budget's history records, a balance given this month (a correction),
+  // and income received this month. Nothing else is assumed, so bills
+  // that come before the first pay with no history and no balance given
+  // show as short until payday, which is honest: updating the balance
+  // says what is really there.
   const corrected = [...income, ...expenses].some(isCorrection);
-  if (!next || (received <= 0 && !corrected)) return null;
-  // What is in hand is worked out from this month's income. A refund or a
-  // gift that is small next to the pay expected says nothing about it:
-  // alone it does not switch this on (adding income must never lower
-  // today's amount).
-  const payLike = (tx: any) =>
-    !!tx.recurringTransactionId ||
-    isOccurrence(tx) ||
-    (Number(tx.amount) || 0) >= 0.1 * (Number(next.amount) || 0);
-  const paycheckIn =
-    arrived.some(payLike) || received >= 0.1 * (Number(next.amount) || 0);
-  if (!corrected && !paycheckIn) return null;
-  // Whatever went out before this month's first income came in was paid
-  // from money the app does not know about (last month's): it is left out,
-  // not set against this month's income. A balance given since says what
-  // is really in hand, so then nothing is left out.
-  // The first day income of that size came in (a small refund dated
-  // earlier does not move it).
-  const counted = arrived.filter(payLike);
-  const firstIn = (counted.length ? counted : arrived).length
-    ? Math.min(
-        ...(counted.length ? counted : arrived).map((tx) =>
-          startOfDay(new Date(tx.date))
-        )
-      )
-    : -Infinity;
-  const fromEarlierMoney = (tx: any) =>
-    !corrected &&
-    startOfDay(new Date(tx.date)) < firstIn &&
-    (isOccurrence(tx) ? isAutoPaid(tx, now.getTime()) : !isCorrection(tx));
+  const known = toCents(carried);
 
   const payday = dayOf(next);
   const late = next.date < tomorrow;
@@ -258,13 +256,8 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   // it counts like a bill on its own day, before payday or after it.
   const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
   const owing = (tx: any) =>
-    !fromEarlierMoney(tx) &&
-    (isOccurrence(tx) || (saved(tx) && tx.date >= tomorrow));
-  const paid = sumOf(
-    expenses.filter(
-      (tx) => saved(tx) && tx.date < tomorrow && !fromEarlierMoney(tx)
-    )
-  );
+    isOccurrence(tx) || (saved(tx) && tx.date >= tomorrow);
+  const paid = sumOf(expenses.filter((tx) => saved(tx) && tx.date < tomorrow));
   const dueFirst = sumOf(
     expenses.filter((tx) => owing(tx) && tx.date < payday)
   );
@@ -292,9 +285,15 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
     laterDate: later ? (later.date as number) : null,
     /** In hand until that payday, after the bills due before it. May be
      * below zero when spending has run ahead of the money. */
-    untilPayday: toCents(received + correction - paid - dueFirst),
+    untilPayday: toCents(known + received + correction - paid - dueFirst),
     /** In hand once that pay has arrived. */
-    afterPayday: toCents(received + arriving + correction - paid - dueByThen),
+    afterPayday: toCents(
+      known + received + arriving + correction - paid - dueByThen
+    ),
+    /** Money from earlier months counted in these (see `carried`). */
+    carried: known,
+    /** A balance was given this month. */
+    corrected,
   };
 };
 
@@ -423,7 +422,9 @@ export const spendableToday = (
   /** The budget was already in use before this month (see summarizeMonth). */
   usedBefore = false,
   /** The monthly saving included in `left`. */
-  saving = 0
+  saving = 0,
+  /** Money from earlier months in the budget's history (see cashInHand). */
+  carried = 0
 ) => {
   const today = startOfDay(now);
   const tomorrow = startOfDay(
@@ -450,7 +451,7 @@ export const spendableToday = (
   });
   const plan = month.amount;
 
-  const cash = cashInHand(income, expenses, now);
+  const cash = cashInHand(income, expenses, now, carried);
   if (!cash) {
     return {
       perDay: plan,
@@ -520,6 +521,7 @@ export const spendableToday = (
             pool: inHand,
             days,
             received: toCents(received),
+            carried: cash.carried,
             paidBefore: toCents(paid - spentToday),
             dueFirst: toCents(dueFirst),
             correction: cash.correction,
@@ -534,6 +536,7 @@ export const spendableToday = (
       afterPay,
       // The parts those figures are made of.
       received: toCents(received),
+      carried: cash.carried,
       paid: toCents(paid),
       dueFirst: toCents(dueFirst),
       arriving: toCents(arriving),
@@ -584,7 +587,9 @@ export const monthFigures = (
   recurringTransactions: any[],
   /** The monthly saving: one amount, or the budget's plan by month. */
   goal: GoalSource,
-  now: Date
+  now: Date,
+  /** Money from earlier months in the budget's history (see cashInHand). */
+  carried = 0
 ) => {
   const month = summarizeMonth(
     transactions,
@@ -606,7 +611,8 @@ export const monthFigures = (
       left,
       now,
       month.usedBefore,
-      saving
+      saving,
+      carried
     ),
   };
 };
@@ -625,7 +631,9 @@ export const readingOn = (
   day: Date,
   usedBefore = false,
   /** The monthly saving included in `left`. */
-  saving = 0
+  saving = 0,
+  /** Money from earlier months in the budget's history (see cashInHand). */
+  carried = 0
 ) => {
   const dayStart = startOfDay(day);
   const next = startOfDay(
@@ -652,7 +660,8 @@ export const readingOn = (
     leftThen,
     new Date(next - 1),
     usedBefore,
-    saving
+    saving,
+    carried
   );
   const spentThatDay = sumOf(
     expenses.filter((tx) => everyday(tx) && dayOf(tx) === dayStart)

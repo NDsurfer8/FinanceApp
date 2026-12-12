@@ -39,6 +39,7 @@ import {
 import { keptBack, spendableToday, toCents } from "../services/monthSummary";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { useCarryInto } from "../hooks/useCarryOver";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { billReminderService } from "../services/billReminders";
@@ -506,6 +507,8 @@ const QuickAddForm: React.FC<
   const thisMonth = useMemo(() => new Date(), []);
   const monthNow = useMonthData(thisMonth);
   const { goal } = useSavingsGoal();
+  // Money from earlier months, as the Budget card counts it.
+  const carriedNow = useCarryInto(thisMonth);
 
   // After one entry is saved: what it was, what it did to today, and Undo.
   const tellSaved = (
@@ -533,7 +536,8 @@ const QuickAddForm: React.FC<
           left,
           now,
           monthNow.usedBefore,
-          setAside
+          setAside,
+          carriedNow
         )
       : null;
     const values = {

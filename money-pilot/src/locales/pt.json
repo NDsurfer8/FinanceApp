@@ -583,6 +583,7 @@
     "catch_up_overdue": "Já pagou ou recebeu algum destes?",
     "spent_everyday": "Gastos do dia a dia",
     "catch_up_carry_off": "A economia de meses anteriores não fica separada (Passar o que sobra para a economia está desligado), então todo este saldo conta como dinheiro deste mês. Subtraia o que você já guardou antes de digitar.",
+    "balance_hint": "Tem dinheiro de antes deste mês? Toque em Atualizar saldo.",
     "catch_up_title": "Atualizar o que resta",
     "catch_up_question": "Quanto você ainda tem para gastar este mês?",
     "catch_up_note": "O app mostra {{left}}. Ao salvar, é adicionado um lançamento pela diferença, para que tudo fique certo a partir de hoje.",

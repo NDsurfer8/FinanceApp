@@ -583,6 +583,7 @@
     "catch_up_overdue": "Déjà payé ou reçu l’un d’eux ?",
     "spent_everyday": "Dépenses courantes",
     "catch_up_carry_off": "L’épargne des mois précédents n’est pas mise à part (Mettre le reste en épargne est désactivé) : tout ce solde compte comme l’argent de ce mois. Retirez ce que vous avez épargné avant de le saisir.",
+    "balance_hint": "De l’argent d’avant ce mois-ci ? Touchez Mettre à jour le solde.",
     "catch_up_title": "Mettre à jour ce qui reste",
     "catch_up_question": "Combien vous reste-t-il à dépenser ce mois-ci ?",
     "catch_up_note": "L'app affiche {{left}}. L'enregistrement ajoute une entrée pour la différence, pour que tout soit juste dès aujourd'hui.",

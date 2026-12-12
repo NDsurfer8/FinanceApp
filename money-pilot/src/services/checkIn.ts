@@ -140,6 +140,8 @@ export const planCheckIns = (options: {
   recurringTransactions: any[];
   goal: GoalSource;
   now: Date;
+  /** Money from earlier months for a morning's month (see cashInHand). */
+  carriedFor?: (at: Date) => number;
   hour: number;
   minute: number;
   /** A notification every morning. */
@@ -175,7 +177,8 @@ export const planCheckIns = (options: {
       transactions,
       recurringTransactions,
       goal,
-      at
+      at,
+      options.carriedFor ? options.carriedFor(at) : 0
     );
     // Nothing to say about a month with nothing in it.
     if (status.totalIncome === 0 && status.totalExpenses === 0 && !isPayday) {

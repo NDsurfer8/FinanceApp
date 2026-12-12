@@ -83,7 +83,9 @@ test("logging a small income before payday never lowers today's amount", () => {
   const after = monthFigures([...base, entry("income", 20, 5)], [salary, rent], 300, clock(5)).today!;
   setIncomeConfirmedFrom(null);
   assert.ok(after.left >= before.left, `${after.left} < ${before.left}`);
-  assert.equal(after.waiting?.short ?? 0, 0);
+  // With no history and no balance given, rent paid on the 1st leaves the
+  // month short until payday; the refund makes it 20 less short, never more.
+  assert.equal(before.waiting!.short - after.waiting!.short, 20);
 });
 
 test("a past day in the week strip reads as the card did that day", () => {
@@ -122,4 +124,35 @@ test("a saving larger than income: nothing spent is not 'into your savings'", ()
   // The 1000 spent is what came out of the saving, not 3000.
   assert.equal(shortfall?.amount, 1000);
   assert.equal(keptBack(500, 0), 0, "no income, nothing kept back");
+});
+
+import { setActiveCurrency, minorDigitsOf } from "../src/utils/money.ts";
+import { normalizeNumber } from "../src/utils/typedAmount.ts";
+test("each currency is rounded to its own smallest unit", () => {
+  assert.equal(minorDigitsOf("JPY"), 0);
+  assert.equal(minorDigitsOf("KWD"), 3);
+  assert.equal(minorDigitsOf("USD"), 2);
+  try {
+    // Yen: ¥100,000 over 21 days is ¥4,761.90 a day, shown as ¥4,762.
+    // Spending exactly that leaves ¥0, not "over by ¥0".
+    setActiveCurrency("JPY", "ja-JP");
+    assert.equal(toCents(4761.9), 4762);
+    setIncomeConfirmedFrom(null);
+    const txs = [entry("income", 100000, 11)];
+    const shown = monthFigures(txs, [], 0, clock(11)).today!.perDay;
+    const after = monthFigures(
+      [...txs, entry("expense", toCents(shown), 11, clock(11, 9).getTime())],
+      [],
+      0,
+      clock(11)
+    ).today!;
+    assert.ok(Object.is(after.left, 0), `left ${after.left}`);
+    // Dinars: thousandths kept, and "1.235" typed is 1.235.
+    setActiveCurrency("KWD", "ar-KW");
+    assert.equal(toCents(1.2345), 1.235);
+    assert.equal(normalizeNumber("1.235"), "1.235");
+  } finally {
+    setActiveCurrency("USD", "en-US");
+  }
+  assert.equal(normalizeNumber("1.235"), "1235", "in dollars, thousands");
 });

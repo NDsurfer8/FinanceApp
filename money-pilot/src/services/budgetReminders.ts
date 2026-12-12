@@ -10,6 +10,8 @@ import { occurrencesForMonth } from "./recurring";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
+import { carryStartOf } from "./savingsPlan";
+import { carryInto } from "./savings";
 import { setIncomeConfirmedFrom } from "./recurring";
 import { formatMoney } from "../utils/money";
 import { say } from "./notifyText";
@@ -555,6 +557,7 @@ export class BudgetReminderService {
     at: Date = new Date()
   ): Promise<BudgetStatus> {
     try {
+      let carryStart: number | null = null;
       const [transactions, recurringTransactions, savingsPlan] =
         await Promise.all([
           getUserTransactions(userId),
@@ -567,6 +570,7 @@ export class BudgetReminderService {
               if (plan.incomeFrom !== null && plan.incomeFrom > 0) {
                 setIncomeConfirmedFrom(plan.incomeFrom);
               }
+              carryStart = carryStartOf(plan, at);
               return plan.saving;
             })
             .catch(() => ({})),
@@ -578,7 +582,15 @@ export class BudgetReminderService {
         transactions,
         recurringTransactions,
         savingsPlan,
-        at
+        at,
+        // Money from earlier months, as the card counts it.
+        carryInto(
+          transactions,
+          recurringTransactions,
+          carryStart,
+          at.getFullYear() * 12 + at.getMonth(),
+          at
+        )
       );
     } catch (error) {
       console.error("Error getting budget status:", error);

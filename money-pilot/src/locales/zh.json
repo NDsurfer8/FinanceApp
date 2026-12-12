@@ -583,6 +583,7 @@
     "catch_up_overdue": "这些中有已经付过或收到的吗？",
     "spent_everyday": "日常支出",
     "catch_up_carry_off": "之前月份的储蓄没有单独留出（“结余转入储蓄”已关闭），所以这笔余额全部算作本月的钱。输入前请减去已存下的钱。",
+    "balance_hint": "有本月之前的钱吗？点“更新余额”。",
     "catch_up_title": "更新剩余金额",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",

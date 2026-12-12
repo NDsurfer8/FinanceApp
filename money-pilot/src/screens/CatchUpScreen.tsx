@@ -98,8 +98,10 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           type: (bill.type === "income" ? "income" : "expense") as
             | "income"
             | "expense",
-          // Paid (or received) on its day, as far as anyone knows.
-          date: bill.date,
+          // Dated today, when it was confirmed: the real day is not known,
+          // and is not guessed. The day it was scheduled for is kept apart.
+          date: atNoon(Date.now()),
+          scheduledFor: bill.date,
           userId: user?.uid || "",
           recurringTransactionId: bill.recurringTransactionId,
           ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),

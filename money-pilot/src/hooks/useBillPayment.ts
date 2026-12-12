@@ -131,15 +131,10 @@ export const useBillPayment = () => {
           type: (bill.type === "income" ? "income" : "expense") as
             | "income"
             | "expense",
-          // Pay ticked after its day most likely came on its day: dated so,
-          // so what was paid in between is set against it. Ticked early,
-          // it counts from today, when it was said to have arrived.
-          date:
-            bill.type === "income" && bill.date <= now.getTime()
-              ? bill.date
-              : sameMonth
-              ? atNoon(now.getTime())
-              : bill.date,
+          // Dated the day it was confirmed (paid or received), never moved
+          // to another day: the day it was scheduled for is kept apart.
+          date: sameMonth ? atNoon(now.getTime()) : bill.date,
+          scheduledFor: bill.date,
           userId: uid,
           recurringTransactionId: templateId,
           ...(day ? { occurrenceKey: day } : {}),

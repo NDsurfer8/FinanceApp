@@ -30,13 +30,16 @@ export const budgetStatusOf = (
   transactions: any[],
   recurringTransactions: any[],
   goal: GoalSource,
-  now: Date
+  now: Date,
+  /** Money from earlier months in the budget's history (see cashInHand). */
+  carried = 0
 ): BudgetStatus => {
   const { month, left, saving, today } = monthFigures(
     transactions,
     recurringTransactions,
     goal,
-    now
+    now,
+    carried
   );
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return {

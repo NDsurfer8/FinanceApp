@@ -8,6 +8,7 @@ import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { useCarryInto } from "../hooks/useCarryOver";
 import { affordCheck } from "../services/afford";
 import { tapFeedback } from "../utils/feedback";
 import { cleanTypedAmount } from "../utils/typedAmount";
@@ -24,6 +25,8 @@ export const AffordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     useCurrency();
   const { transactions, recurringTransactions } = useData();
   const { plan } = useSavingsGoal();
+  // Money from earlier months, as the Budget card counts it.
+  const carriedNow = useCarryInto(new Date());
   const [amount, setAmount] = useState("");
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
@@ -36,9 +39,16 @@ export const AffordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const answer = useMemo(
     () =>
       price > 0
-        ? affordCheck(transactions, recurringTransactions, plan, new Date(), price)
+        ? affordCheck(
+            transactions,
+            recurringTransactions,
+            plan,
+            new Date(),
+            price,
+            carriedNow
+          )
         : null,
-    [transactions, recurringTransactions, plan, price]
+    [transactions, recurringTransactions, plan, price, carriedNow]
   );
 
   const fits = answer && answer.kind !== "no";

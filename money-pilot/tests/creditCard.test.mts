@@ -50,8 +50,10 @@ test("purchases dated in the future are not owed yet", () => {
   assert.equal(cardOwed([spend(30, 20)], [], clock(10)).owed, 0);
 });
 
-test("never below zero when more is paid than owed", () => {
-  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10)).owed, 0);
+test("paying more than is owed leaves a credit on the card", () => {
+  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10)).owed, -20);
+  // Later purchases use the credit up first.
+  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4), spend(25, 6)], [], clock(10)).owed, 5);
 });
 
 test("an autopay bill charged to the card is owed from its day", () => {

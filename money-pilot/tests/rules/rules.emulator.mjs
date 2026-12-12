@@ -416,6 +416,14 @@ test("credit card entries: a payment or a set amount, nothing else", async () =>
     put(at("c3"), OWNER, entry("c3", OWNER, { type: "card", cardAction: "spend", amount: 5 })),
     "unknown card action"
   );
+  await allowed(
+    put(at("c6"), OWNER, entry("c6", OWNER, { type: "card", cardAction: "due", amount: 0, dueDay: 25 })),
+    "due day"
+  );
+  await refused(
+    put(at("c7"), OWNER, entry("c7", OWNER, { type: "card", cardAction: "due", amount: 0, dueDay: 40 })),
+    "due day out of range"
+  );
   await refused(put(at("c4"), OWNER, entry("c4", OWNER, { type: "transfer" })), "unknown type");
   await refused(
     put(at("c5"), STRANGER, entry("c5", STRANGER, { type: "card", cardAction: "paid", amount: 1 })),

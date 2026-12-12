@@ -269,10 +269,11 @@ test("a balance given before any pay: only that is spendable until payday", () =
   const now = clock(5);
   const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 18))];
   const txs = [entry("expense", 100, at(DEC, 2))];
-  // Nothing received and no balance given: the app cannot know what is in
-  // hand, so there is only the month's plan.
+  // Nothing received, no balance given and no history: nothing from before
+  // is assumed, so the 100 spent leaves this month short until payday.
   const before = reading(txs, rec, 0, now);
-  assert.equal(before.cash, null);
+  assert.equal(before.cash!.untilPayday, -100);
+  assert.equal(before.today!.waiting!.short, 100);
   const done = setBalance(txs, rec, 0, now, 400);
   // Once the balance is known, the pay still to come is not spendable.
   assert.equal(done.plan.until, at(DEC, 15));

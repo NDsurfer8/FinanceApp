@@ -583,6 +583,7 @@
     "catch_up_overdue": "Schon etwas davon bezahlt oder erhalten?",
     "spent_everyday": "Alltagsausgaben",
     "catch_up_carry_off": "Ersparnisse aus früheren Monaten werden nicht getrennt (Rest ins Sparen übernehmen ist aus), daher zählt dieser ganze Kontostand als Geld dieses Monats. Zieh Erspartes ab, bevor du ihn eingibst.",
+    "balance_hint": "Geld von vor diesem Monat? Tippe auf Kontostand aktualisieren.",
     "catch_up_title": "Restbetrag aktualisieren",
     "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
     "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",

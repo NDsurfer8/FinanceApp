@@ -1,3 +1,5 @@
+import { moneyDigits } from "./money";
+
 /**
  * One number as typed or pasted ("1,234.56", "12,50", "1.234", "$ 40"),
  * as a plain number string ("1234.56"). Money has two decimals, so:
@@ -24,7 +26,11 @@ export const normalizeNumber = (value: string): string => {
     const after = text.length - at - 1;
     // "0,125" or ",125" is a fraction, never thousands.
     const whole = text.slice(0, at);
-    decimal = after === 3 && whole !== "" && !/^0+$/.test(whole) ? null : marks[0] ?? null;
+    // Not for a currency that has three decimals (a dinar's "1.235").
+    decimal =
+      after === 3 && moneyDigits() !== 3 && whole !== "" && !/^0+$/.test(whole)
+        ? null
+        : marks[0] ?? null;
   }
   let out = "";
   const decimalAt = decimal === null ? -1 : text.lastIndexOf(decimal);

@@ -1,4 +1,5 @@
 import { getLocales } from "expo-localization";
+import { minorDigitsOf } from "./money";
 
 // Currency configuration for each supported language
 export const CURRENCY_CONFIG = {
@@ -108,13 +109,14 @@ export const formatCurrency = (
     const currency = getCurrencyByCode(currencyCode);
     const formatLocale = locale || currency.locale;
 
-    // Two decimals (none for yen), the same as the app's sums, which are
-    // kept to the cent: a figure shown with fewer would not add up.
+    // The currency's own decimals, the same the app's sums are rounded to
+    // (see utils/money), so what is shown always adds up.
+    const digits = minorDigitsOf(currencyCode);
     return new Intl.NumberFormat(formatLocale, {
       style: "currency",
       currency: currencyCode,
-      minimumFractionDigits: currencyCode === "JPY" ? 0 : 2,
-      maximumFractionDigits: currencyCode === "JPY" ? 0 : 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(amount);
   } catch (error) {
     console.error("Currency formatting error:", error);

@@ -27,6 +27,8 @@ export const useTodayWidget = (
     /** The budget was in use before this month: see summarizeMonth. */
     usedBefore: boolean;
     hasIncome: boolean;
+    /** Money from earlier months (see monthSummary.cashInHand). */
+    carried?: number;
   } | null,
   todayKey: string
 ) => {
@@ -75,7 +77,8 @@ export const useTodayWidget = (
           month.left,
           at,
           month.usedBefore,
-          month.saving
+          month.saving,
+          month.carried ?? 0
         );
         const waiting = reading?.waiting;
         // The day the money in hand is counted up to, as on the card: for

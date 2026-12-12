@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -8,21 +9,37 @@ import { useAuth } from "../hooks/useAuth";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
-import { cardEntry, cardOwed } from "../services/creditCard";
+import {
+  cardDueDay,
+  cardEntry,
+  cardHistory,
+  cardOwed,
+} from "../services/creditCard";
 import { hasEnded, itemKey } from "../services/quickAddRules";
-import { removeTransaction, saveTransaction } from "../services/userData";
+import {
+  removeTransaction,
+  saveTransaction,
+  updateTransaction,
+} from "../services/userData";
 import { toCents } from "../services/monthSummary";
+import { atNoon } from "../services/recurring";
 import { cleanTypedAmount } from "../utils/typedAmount";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
+// What the screen is for at the moment: paying the card, putting right what
+// is owed from the card's own app, adding interest or a fee, or correcting
+// one of the entries in its history.
+type Mode = "pay" | "set" | "fee";
+
 /**
- * The credit card row among the bills: pay the card, or put right what is
- * owed from the card's own app. Paying is not spending (the purchases were
- * counted when they were made); it only lowers what is owed.
+ * The credit card row among the bills. Paying the card is not spending (the
+ * purchases were counted when they were made); it only lowers what is owed.
+ * Interest and fees are spending charged to the card. Everything saved here
+ * is listed below, and can be changed or deleted.
  */
 export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
@@ -35,9 +52,14 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     () => cardOwed(transactions, recurringTransactions, new Date()).owed,
     [transactions, recurringTransactions]
   );
-  // "pay": what was paid to the card. "set": what is owed now.
-  const [mode, setMode] = useState<"pay" | "set">("pay");
+  const history = useMemo(() => cardHistory(transactions), [transactions]);
+  const dueDay = useMemo(() => cardDueDay(transactions), [transactions]);
+
+  const [mode, setMode] = useState<Mode>("pay");
+  // An entry from the history being corrected, or null for a new one.
+  const [editing, setEditing] = useState<any | null>(null);
   const [amount, setAmount] = useState(owed > 0 ? String(owed) : "");
+  const [dayText, setDayText] = useState(dueDay ? String(dueDay) : "");
   const [saving, setSaving] = useState(false);
   const parsed = parseFloat(amount);
   const value = toCents(parsed);
@@ -65,14 +87,65 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   );
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: t("home.card_pay_title") });
+    navigation.setOptions({ title: t("home.card_title") });
   }, [navigation, t]);
+
+  const startMode = (next: Mode) => {
+    tapFeedback();
+    setMode(next);
+    setEditing(null);
+    setAmount(next === "pay" && owed > 0 ? String(owed) : next === "set" ? String(Math.max(owed, 0)) : "");
+  };
+
+  const fail = () => {
+    warningFeedback();
+    busy.current = false;
+    setSaving(false);
+    Alert.alert(t("common.error"), t("errors.server_error"));
+  };
 
   const save = async () => {
     if (!canSave || !user?.uid || busy.current) return;
     busy.current = true;
     setSaving(true);
-    const entry = cardEntry(mode === "pay" ? "paid" : "set", value, new Date(), user.uid);
+    const uid = user.uid;
+
+    // Correcting an entry in the history: the same entry, a new amount.
+    if (editing) {
+      const changed = { ...editing, amount: value, updatedAt: Date.now() };
+      updateTransactionsOptimistically((current) =>
+        current.map((item) => (item.id === editing.id ? changed : item))
+      );
+      try {
+        await updateTransaction({ ...changed, userId: uid });
+        successFeedback();
+        navigation.goBack();
+      } catch (error) {
+        updateTransactionsOptimistically((current) =>
+          current.map((item) => (item.id === editing.id ? editing : item))
+        );
+        fail();
+      }
+      return;
+    }
+
+    // Interest or a fee: spending, charged to the card.
+    const entry =
+      mode === "fee"
+        ? {
+            id: `fee-${Date.now()}`,
+            type: "expense" as const,
+            amount: value,
+            description: t("home.card_fee"),
+            category: "Credit Card",
+            paymentType: "credit" as const,
+            date: atNoon(Date.now()),
+            userId: uid,
+            isManual: true,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          }
+        : cardEntry(mode === "pay" ? "paid" : "set", value, new Date(), uid);
     updateTransactionsOptimistically((current) => [...current, entry]);
     try {
       const id = await saveTransaction(entry as any);
@@ -81,29 +154,103 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       );
       successFeedback();
       navigation.goBack();
-      if (mode === "pay") {
-        const uid = user.uid;
-        showToast({
-          message: t("home.card_paid_toast", { amount: formatCurrency(value) }),
-          actionLabel: t("common.undo"),
-          onAction: () => {
-            updateTransactionsOptimistically((current) =>
-              current.filter((item) => item.id !== id)
-            );
-            removeTransaction(uid, id).catch(() => {});
-          },
-        });
-      }
+      showToast({
+        message:
+          mode === "pay"
+            ? t("home.card_paid_toast", { amount: formatCurrency(value) })
+            : t("home.catch_up_done"),
+        actionLabel: t("common.undo"),
+        onAction: () => {
+          updateTransactionsOptimistically((current) =>
+            current.filter((item) => item.id !== id)
+          );
+          removeTransaction(uid, id).catch(() => {});
+        },
+      });
     } catch (error) {
       updateTransactionsOptimistically((current) =>
         current.filter((item) => item.id !== entry.id)
       );
-      warningFeedback();
-      busy.current = false;
-      setSaving(false);
+      fail();
+    }
+  };
+
+  // Deleting an entry from the history, with a way back.
+  const remove = (entry: any) => {
+    if (!user?.uid) return;
+    const uid = user.uid;
+    Alert.alert(t("home.card_delete_title"), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => {
+          updateTransactionsOptimistically((current) =>
+            current.filter((item) => item.id !== entry.id)
+          );
+          removeTransaction(uid, entry.id)
+            .then(() =>
+              showToast({
+                message: t("home.card_deleted"),
+                actionLabel: t("common.undo"),
+                onAction: () => {
+                  const { id, ...rest } = entry;
+                  saveTransaction(rest as any)
+                    .then((newId) =>
+                      updateTransactionsOptimistically((current) => [
+                        ...current,
+                        { ...rest, id: newId },
+                      ])
+                    )
+                    .catch(() => Alert.alert(t("common.error"), t("errors.server_error")));
+                },
+              })
+            )
+            .catch(() => {
+              updateTransactionsOptimistically((current) => [...current, entry]);
+              Alert.alert(t("common.error"), t("errors.server_error"));
+            });
+        },
+      },
+    ]);
+  };
+
+  // The day of the month the statement is due.
+  const saveDueDay = async (text: string) => {
+    const day = Math.floor(Number(text));
+    if (!user?.uid || !(day >= 1 && day <= 31) || day === dueDay) return;
+    const entry = cardEntry("due", day, new Date(), user.uid);
+    updateTransactionsOptimistically((current) => [...current, entry]);
+    try {
+      const id = await saveTransaction(entry as any);
+      updateTransactionsOptimistically((current) =>
+        current.map((item) => (item.id === entry.id ? { ...entry, id } : item))
+      );
+    } catch (error) {
+      updateTransactionsOptimistically((current) =>
+        current.filter((item) => item.id !== entry.id)
+      );
       Alert.alert(t("common.error"), t("errors.server_error"));
     }
   };
+
+  const question =
+    editing || mode === "pay"
+      ? t("home.card_pay_question")
+      : mode === "set"
+      ? t("home.card_set_question")
+      : t("home.card_fee_question");
+  const note =
+    mode === "pay"
+      ? t("home.card_pay_note")
+      : mode === "set"
+      ? t("home.card_set_note")
+      : t("home.card_fee_note");
+  const shortDay = (date: number) =>
+    new Date(date).toLocaleDateString(i18n.language, {
+      month: "short",
+      day: "numeric",
+    });
 
   return (
     <KeyboardAwareScrollView
@@ -113,11 +260,11 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       contentInsetAdjustmentBehavior="automatic"
     >
       <Text style={styles.owed}>
-        {t("home.card_owed")}: {formatCurrency(owed)}
+        {owed < 0
+          ? `${t("home.card_credit")}: ${formatCurrency(-owed)}`
+          : `${t("home.card_owed")}: ${formatCurrency(owed)}`}
       </Text>
-      <Text style={styles.question}>
-        {mode === "pay" ? t("home.card_pay_question") : t("home.card_set_question")}
-      </Text>
+      <Text style={styles.question}>{question}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
           {!symbolAfter && <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>}
@@ -133,9 +280,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               keyboardType="decimal-pad"
               autoFocus
               selectTextOnFocus
-              accessibilityLabel={
-                mode === "pay" ? t("home.card_pay_question") : t("home.card_set_question")
-              }
+              accessibilityLabel={question}
               selectionColor={colors.primary}
               style={[styles.amount, styles.amountInput]}
             />
@@ -143,9 +288,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           {symbolAfter && <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>}
         </View>
       </View>
-      <Text style={styles.note}>
-        {mode === "pay" ? t("home.card_pay_note") : t("home.card_set_note")}
-      </Text>
+      {!editing && <Text style={styles.note}>{note}</Text>}
       {duplicate && (
         <Text style={[styles.note, { color: colors.warning }]}>
           {t("home.card_duplicate", { name: duplicate.name })}
@@ -162,23 +305,84 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         ]}
       >
         <Text style={styles.buttonText}>
-          {mode === "pay" ? t("home.card_paid_button") : t("home.card_save")}
+          {editing || mode !== "pay" ? t("home.card_save") : t("home.card_paid_button")}
         </Text>
       </Pressable>
-      <Pressable
-        onPress={() => {
-          tapFeedback();
-          const next = mode === "pay" ? "set" : "pay";
-          setMode(next);
-          setAmount(next === "set" || owed > 0 ? String(owed) : "");
-        }}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
-      >
-        <Text style={styles.linkText}>
-          {mode === "pay" ? t("home.card_set_link") : t("home.card_pay_title")}
-        </Text>
-      </Pressable>
+
+      {/* The other things to do here, as plain links. */}
+      <View style={styles.links}>
+        {(["pay", "set", "fee"] as Mode[])
+          .filter((other) => other !== mode || editing)
+          .map((other) => (
+            <Pressable
+              key={other}
+              onPress={() => startMode(other)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+            >
+              <Text style={styles.linkText}>
+                {other === "pay"
+                  ? t("home.card_pay_title")
+                  : other === "set"
+                  ? t("home.card_set_link")
+                  : t("home.card_fee_link")}
+              </Text>
+            </Pressable>
+          ))}
+      </View>
+
+      {/* The day the statement is due each month. */}
+      <View style={styles.dueRow}>
+        <Text style={styles.dueLabel}>{t("home.card_due_day")}</Text>
+        <TextInput
+          value={dayText}
+          onChangeText={(text) => setDayText(text.replace(/[^0-9]/g, "").slice(0, 2))}
+          onEndEditing={() => saveDueDay(dayText)}
+          keyboardType="number-pad"
+          placeholder={t("home.card_due_last")}
+          placeholderTextColor={colors.textTertiary}
+          accessibilityLabel={t("home.card_due_day")}
+          style={styles.dueInput}
+        />
+      </View>
+
+      {/* Everything saved here, newest first: tap to correct, or delete. */}
+      {history.length > 0 && (
+        <View style={styles.history}>
+          <Text style={styles.historyTitle}>{t("home.card_history")}</Text>
+          {history.map((entry) => (
+            <View key={entry.id} style={styles.historyRow}>
+              <Pressable
+                style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.5 }]}
+                onPress={() => {
+                  tapFeedback();
+                  setEditing(entry);
+                  setMode(entry.cardAction === "set" ? "set" : "pay");
+                  setAmount(String(entry.amount));
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.historyLabel}>
+                  {entry.cardAction === "set"
+                    ? t("home.card_history_set")
+                    : t("home.card_history_paid")}{" "}
+                  · {shortDay(entry.date)}
+                </Text>
+              </Pressable>
+              <Text style={styles.historyAmount}>{formatCurrency(entry.amount)}</Text>
+              <Pressable
+                onPress={() => remove(entry)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.delete")}
+                style={({ pressed }) => [styles.trash, pressed && { opacity: 0.5 }]}
+              >
+                <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      )}
     </KeyboardAwareScrollView>
   );
 };
@@ -205,6 +409,31 @@ const makeStyles = (colors: ThemeColors) =>
     note: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginBottom: 12, paddingHorizontal: 4 },
     button: { minHeight: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 8 },
     buttonText: { fontSize: 17, fontWeight: "600", color: "#ffffff" },
-    link: { alignItems: "center", paddingVertical: 16 },
+    links: { alignItems: "center", marginTop: 8 },
+    link: { paddingVertical: 12 },
     linkText: { fontSize: 15, fontWeight: "600", color: colors.primary },
+    dueRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      paddingHorizontal: 16,
+      minHeight: 52,
+      marginTop: 12,
+    },
+    dueLabel: { fontSize: 16, color: colors.text },
+    dueInput: { fontSize: 16, color: colors.text, minWidth: 90, textAlign: "right" },
+    history: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      paddingHorizontal: 16,
+      paddingVertical: 6,
+      marginTop: 16,
+    },
+    historyTitle: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, paddingVertical: 8 },
+    historyRow: { flexDirection: "row", alignItems: "center", minHeight: 48, gap: 10 },
+    historyLabel: { fontSize: 15, color: colors.text },
+    historyAmount: { fontSize: 15, fontWeight: "600", color: colors.text, fontVariant: ["tabular-nums"] },
+    trash: { padding: 4 },
   });
