@@ -15,6 +15,7 @@
 //   cardAction "paid"   money paid to the card: what is owed goes down
 //   cardAction "set"    "I owe this much now", from the card's own app:
 //                       what is owed starts again from that amount
+//                       (with cardCredit: true, a credit of that amount)
 //
 // What is owed is worked out from the entries each time, never stored, so
 // it cannot drift from them.
@@ -92,6 +93,15 @@ const chargedToCard = (template: any, date: number) => {
 /** Far enough back for any card cycle; older months are not looked at. */
 const MAX_MONTHS = 24;
 
+/**
+ * What is owed is counted from December 2026, when the app began to keep
+ * it. Before then "Credit" on an entry or a bill was only a label: those
+ * purchases may long since have been paid, and the app was never told.
+ * Counting them would make up a debt. "Correct what I owe" sets the real
+ * figure at any time.
+ */
+export const CARD_TRACKING_START = new Date(2026, 11, 1).getTime();
+
 export interface CardOwed {
   /** What is owed on cards now. Below zero: a credit on the card. */
   owed: number;
@@ -115,7 +125,9 @@ export interface CardOwed {
 export const cardOwed = (
   transactions: any[],
   recurringTransactions: any[],
-  now: Date
+  now: Date,
+  /** Nothing before this is owed (see CARD_TRACKING_START). */
+  trackedFrom: number = CARD_TRACKING_START
 ): CardOwed => {
   const nowMs = now.getTime();
   const endOfToday = new Date(
@@ -123,7 +135,10 @@ export const cardOwed = (
     now.getMonth(),
     now.getDate() + 1
   ).getTime();
-  const due = (tx: any) => (Number(tx?.date) || 0) < endOfToday;
+  const due = (tx: any) => {
+    const date = Number(tx?.date) || 0;
+    return date < endOfToday && date >= trackedFrom;
+  };
 
   const cards = transactions
     .filter((tx) => isCardEntry(tx) && due(tx))
@@ -182,6 +197,7 @@ export const cardOwed = (
           );
           return (
             isAutoPaid(row, nowMs) &&
+            Number(row.date) >= trackedFrom &&
             after(row, mark) &&
             chargedToCard(template, Number(row.date))
           );
@@ -208,7 +224,9 @@ export const cardOwed = (
   );
   const paid = toCents(sum(paidEntries.map((tx) => Number(tx.amount) || 0)));
   const refunds = toCents(sum(refunded.map((tx) => Number(tx.amount) || 0)));
-  const base = mark ? Number(mark.amount) || 0 : 0;
+  const base = mark
+    ? (Number(mark.amount) || 0) * (mark.cardCredit === true ? -1 : 1)
+    : 0;
   return {
     // Below zero is a credit on the card: more refunded or paid than owed.
     owed: toCents(base + spent - paid - refunds),
@@ -234,13 +252,18 @@ export const cardDueDay = (transactions: any[]): number | null => {
 
 /** The day the card is due in the month of `now` (its last day if none). */
 export const cardDueDate = (now: Date, day: number | null = null) => {
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  return new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    day ? Math.min(day, last) : last,
-    12
-  ).getTime();
+  const inMonth = (offset: number) => {
+    const last = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0).getDate();
+    return new Date(
+      now.getFullYear(),
+      now.getMonth() + offset,
+      day ? Math.min(day, last) : last,
+      12
+    );
+  };
+  // Once this month's day has passed, the next payment is due next month.
+  const thisMonth = inMonth(0);
+  return thisMonth.getDate() < now.getDate() ? inMonth(1).getTime() : thisMonth.getTime();
 };
 
 /** Card entries shown in its history: payments and amounts set, newest first. */
@@ -260,18 +283,25 @@ export const cardHistory = (transactions: any[]) =>
 export const cardEntry = (
   action: "paid" | "set" | "due",
   amount: number,
+  /** When it is entered: entries on the same day are ordered by this. */
   now: Date,
-  userId: string
+  userId: string,
+  /** The day it is for, when not today. */
+  on: Date = now
 ) => ({
   id: `card-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
   type: CARD_TYPE,
   cardAction: action,
   ...(action === "due"
     ? { amount: 0, dueDay: Math.min(Math.max(Math.floor(amount), 1), 31) }
+    : action === "set" && amount < 0
+    ? // A credit on the card. Amounts are saved as positive numbers (the
+      // database refuses others), so the sign is kept as a mark.
+      { amount: toCents(-amount), cardCredit: true }
     : { amount: toCents(Math.max(amount, 0)) }),
   description: "",
   category: "",
-  date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),
+  date: new Date(on.getFullYear(), on.getMonth(), on.getDate(), 12).getTime(),
   createdAt: now.getTime(),
   updatedAt: now.getTime(),
   userId,

@@ -31,7 +31,8 @@ test("credit purchases add up to what is owed; debit ones do not", () => {
 
 test("paying the card lowers what is owed, and part of it rolls on", () => {
   const txs = [spend(100, 3), spend(50, 20, "credit", 10), card("paid", 120, 8)];
-  assert.equal(cardOwed(txs, [], clock(10)).owed, 30);
+  // From November on (the app tracks cards from December: see below).
+  assert.equal(cardOwed(txs, [], clock(10), 0).owed, 30);
 });
 
 test("a set amount starts again from there; later purchases add to it", () => {
@@ -72,8 +73,11 @@ test("an autopay bill charged to the card is owed from its day", () => {
     userId: "u",
   };
   // November 8 and December 8 have both been charged by December 10.
-  assert.equal(cardOwed([], [gym], clock(10)).owed, 80);
-  assert.equal(cardOwed([], [gym], clock(7)).owed, 40);
+  assert.equal(cardOwed([], [gym], clock(10), 0).owed, 80);
+  assert.equal(cardOwed([], [gym], clock(7), 0).owed, 40);
+  // Counted from December 2026, when the app began keeping what is owed:
+  // November's charge was only labelled "credit" then.
+  assert.equal(cardOwed([], [gym], clock(10)).owed, 40);
 });
 
 test("card entries never change the month's income, spending or today's amount", () => {
@@ -135,7 +139,7 @@ const gymOnCard = (extra: any = {}) => ({
 test("switching autopay off keeps what was already charged to the card", () => {
   // Charged Sep 8 to Dec 8; autopay then switched off on Dec 9.
   const off = withAutoPay(gymOnCard(), false, new Date(2026, DEC, 9, 9).getTime());
-  assert.equal(cardOwed([], [off], clock(10)).owed, 160);
+  assert.equal(cardOwed([], [off], clock(10), 0).owed, 160);
 });
 
 test("a bill moved onto the card owes from that day only, never for months before", () => {

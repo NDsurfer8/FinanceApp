@@ -1,4 +1,5 @@
 import { AddTransactionScreen } from "./AddTransactionScreen";
+import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -36,7 +37,7 @@ import {
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
-import { keptBack, spendableToday, toCents } from "../services/monthSummary";
+import { behindOf, keptBack, spendableToday, toCents } from "../services/monthSummary";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarryInto } from "../hooks/useCarryOver";
@@ -493,11 +494,39 @@ const QuickAddForm: React.FC<
   // Debit or credit said or picked this time (not just last time's): it
   // then wins over a bill's own way of paying.
   const payChosen = useRef(false);
+  const [payPicked, setPayPicked] = useState(false);
   const choosePaidWith = (next: "debit" | "credit") => {
     payChosen.current = true;
+    setPayPicked(true);
     setPaidWith(next);
     AsyncStorage.setItem("quick_add_paid_with", next).catch(() => {});
   };
+  // What the switch shows until one is picked: when the entries all settle
+  // bills with the same way of paying, that one (it is what they are saved
+  // with), otherwise the usual one.
+  const shownPaidWith = useMemo((): "debit" | "credit" => {
+    if (payPicked) return paidWith;
+    const oneOff = items.filter(
+      (item) => item.type === "expense" && item.repeats === "none"
+    );
+    if (oneOff.length === 0) return paidWith;
+    const methods = oneOff.map((item) => {
+      const date = isoDateToTimestamp(item.date);
+      const input = {
+        description: item.description,
+        amount: item.amount,
+        type: item.type,
+        date,
+      };
+      const bill =
+        findBillMatch(recurringTransactions, entriesOfMonth(getTransactions(), date), input)
+          ?.template ??
+        findEarlyBillMatch(recurringTransactions, getTransactions(), input)?.template;
+      return bill?.paymentType ?? null;
+    });
+    const first = methods[0];
+    return first && methods.every((method) => method === first) ? first : paidWith;
+  }, [payPicked, paidWith, items, recurringTransactions, getTransactions]);
   // The word itself, in English or in the app's language.
   const paymentFromWords = (words?: string): "debit" | "credit" | null => {
     const said = (words || "").toLowerCase();
@@ -532,7 +561,10 @@ const QuickAddForm: React.FC<
       when.getDate() === now.getDate();
     const setAside = keptBack(goal, monthNow.totalIncome);
     const left = toCents(
-      monthNow.totalIncome - monthNow.totalExpenses - setAside
+      monthNow.totalIncome -
+        monthNow.totalExpenses -
+        setAside +
+        behindOf(monthNow.income, monthNow.expenses, carriedNow)
     );
     const before = countsToday
       ? spendableToday(
@@ -672,9 +704,7 @@ const QuickAddForm: React.FC<
           if (bill) settled.push(bill.name);
           // A refund: money back, to the card or to the bank (see
           // monthSummary.isRefund), never money earned.
-          const refund =
-            item.type === "income" &&
-            item.category === t("add_transaction.income_categories.refund");
+          const refund = item.type === "income" && isRefundCategory(item.category);
           // Paying a bill: its own way of paying, unless one was said or
           // picked.
           const method =
@@ -684,11 +714,11 @@ const QuickAddForm: React.FC<
           const cardPayment =
             !bill &&
             item.type === "expense" &&
-            item.category === "Credit Card" &&
+            isCreditCardCategory(item.category) &&
             method !== "credit" &&
             cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
           const transaction: any = cardPayment
-            ? cardEntry("paid", item.amount, new Date(entryDate), user.uid)
+            ? cardEntry("paid", item.amount, new Date(), user.uid, new Date(entryDate))
             : {
             id: `${Date.now()}-${added.length}`,
             ...(bill ? { recurringTransactionId: bill.id } : {}),
@@ -1123,13 +1153,14 @@ const QuickAddForm: React.FC<
               <Text style={styles.paidWithLabel}>{t("home.paid_with")}</Text>
               <View style={styles.payment}>
                 {(["debit", "credit"] as const).map((option) => {
-                  const active = paidWith === option;
+                  const active = shownPaidWith === option;
                   return (
                     <Pressable
                       key={option}
                       onPress={() => {
-                        if (active) return;
-                        tapFeedback();
+                        // Tapped even when already shown: it is then this
+                        // entry's choice, over a bill's own way of paying.
+                        if (!(active && payPicked)) tapFeedback();
                         choosePaidWith(option);
                       }}
                       accessibilityRole="button"
