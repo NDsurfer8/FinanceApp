@@ -46,6 +46,8 @@ export const useTodayWidget = (
         amount: "",
         caption: t("widget.app_name"),
         note: t("widget.open_app"),
+        affordLabel: t("widget.afford"),
+        addLabel: t("quick.title"),
       };
 
       if (!month.hasIncome) {
@@ -125,6 +127,8 @@ export const useTodayWidget = (
               ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
               : 0,
             note: "",
+            affordLabel: t("widget.afford"),
+            addLabel: t("quick.title"),
           },
         });
       }

@@ -48,6 +48,7 @@ import { ScreenSkeleton } from "./ui/Skeleton";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
+import { AffordScreen } from "../screens/AffordScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
 import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
@@ -498,6 +499,8 @@ const WidgetLinks: React.FC = () => {
             ? { start: "camera", instant: true }
             : { instant: true }
         );
+      } else if (path === "afford") {
+        navigation.navigate("Afford", { instant: true });
       } else if (path === "add-expense") {
         navigation.navigate("AddTransaction", {
           type: "expense",
@@ -558,6 +561,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="AddTransaction" component={AddTransactionScreen} />
         <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
         <Stack.Screen name="CatchUp" component={CatchUpScreen} />
+        <Stack.Screen name="Afford" component={AffordScreen} />
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>
 

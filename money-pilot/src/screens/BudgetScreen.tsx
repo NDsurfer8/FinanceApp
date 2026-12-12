@@ -102,7 +102,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, todayKey]);
 
-  // Nothing entered for over a week: the numbers have probably drifted, so
+  // Nothing entered for three days: the numbers have probably drifted, so
   // the way to put them right is offered in words, not just the pencil.
   const beenAway = useMemo(() => {
     if (transactions.length === 0) return false;
@@ -111,7 +111,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         (tx: any) => tx.updatedAt || tx.createdAt || tx.date || 0
       )
     );
-    return Date.now() - latest > 7 * 24 * 60 * 60 * 1000;
+    return Date.now() - latest > 3 * 24 * 60 * 60 * 1000;
   }, [transactions]);
 
   // The pencil asks for the balance; what that leaves to spend is worked
@@ -714,16 +714,6 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
                 color="rgba(255,255,255,0.8)"
               />
             </View>
-            {/* Tapping the card explains the number; the pencil corrects it. */}
-            <Pressable
-              onPress={catchUp}
-              hitSlop={14}
-              accessibilityRole="button"
-              accessibilityLabel={t("home.catch_up_title")}
-              style={({ pressed }) => pressed && { opacity: 0.5 }}
-            >
-              <Ionicons name="sync" size={18} color="rgba(255,255,255,0.85)" />
-            </Pressable>
           </View>
           {/* The two answers side by side: what is left for today, and what
               is left for the whole month. */}
@@ -1005,6 +995,50 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
             </Pressable>
           )}
         </Card>
+      )}
+
+      {/* The two things to do with the number: check a purchase against
+          it before buying, and put it right from the bank balance instead
+          of logging every purchase. */}
+      {today && isThisMonth && (
+        <View style={styles.actions}>
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              navigation.navigate("Afford");
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.action,
+              glass ? glassClear : {},
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <GlassFill radius={16} />
+            <Ionicons name="pricetag" size={18} color={colors.primary} />
+            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+              {t("home.afford_button")}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              catchUp();
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.action,
+              glass ? glassClear : {},
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <GlassFill radius={16} />
+            <Ionicons name="wallet" size={18} color={colors.primary} />
+            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+              {t("home.update_balance")}
+            </Text>
+          </Pressable>
+        </View>
       )}
 
       {/* For a guest with a budget worth keeping, now and then. */}
@@ -1511,6 +1545,20 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
     },
     // Brand green in both themes, dark enough for white text.
+    // Under the main card: two equal buttons.
+    actions: { flexDirection: "row", gap: 10, marginTop: -12, marginBottom: 24 },
+    action: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      minHeight: 48,
+      paddingHorizontal: 12,
+      borderRadius: 16,
+      backgroundColor: colors.surface,
+    },
+    actionText: { fontSize: 15, fontWeight: "600", color: colors.primary, flexShrink: 1 },
     todayCard: {
       backgroundColor: colors.hero,
       paddingVertical: 18,
