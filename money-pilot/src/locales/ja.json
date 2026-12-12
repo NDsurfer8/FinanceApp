@@ -832,6 +832,7 @@
     "from_before": "前日までの繰り越し",
     "rolls_on": "翌日に繰り越し",
     "over_ahead": "超過：この先の日から差し引き",
-    "left_today": "今日の残り"
+    "left_today": "今日の残り",
+    "year_view": "年間"
   }
 }

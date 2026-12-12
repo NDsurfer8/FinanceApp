@@ -832,6 +832,7 @@
     "from_before": "前几天结余",
     "rolls_on": "转入下一天",
     "over_ahead": "超支：从之后几天扣除",
-    "left_today": "今天剩余"
+    "left_today": "今天剩余",
+    "year_view": "全年"
   }
 }

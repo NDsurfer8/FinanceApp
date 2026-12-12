@@ -832,6 +832,7 @@
     "from_before": "Von früheren Tagen",
     "rolls_on": "Geht in den nächsten Tag",
     "over_ahead": "Überzogen: wird von den nächsten Tagen abgezogen",
-    "left_today": "Heute übrig"
+    "left_today": "Heute übrig",
+    "year_view": "Jahr"
   }
 }
