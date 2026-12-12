@@ -53,7 +53,7 @@ export const MonthSwitcher: React.FC<{
   // The calendar button: the month day by day, or the whole year.
   const openCalendar = () => {
     tapFeedback();
-    const month = t("calendar.open");
+    const month = t("calendar.month_view");
     const year = t("calendar.year_view");
     const go = (screen: "Calendar" | "Year") => navigation.navigate(screen);
     if (Platform.OS === "ios") {

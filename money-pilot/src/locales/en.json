@@ -818,7 +818,6 @@
   },
   "calendar": {
     "title": "Calendar",
-    "open": "Month calendar",
     "previous": "Previous month",
     "next": "Next month",
     "bill_due": "Bill due",
@@ -833,6 +832,7 @@
     "rolls_on": "Rolls to the next day",
     "over_ahead": "Over: comes off the days ahead",
     "left_today": "Left today",
-    "year_view": "Year"
+    "year_view": "Year",
+    "month_view": "Month"
   }
 }

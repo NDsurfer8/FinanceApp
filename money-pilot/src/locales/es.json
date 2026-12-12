@@ -818,7 +818,6 @@
   },
   "calendar": {
     "title": "Calendario",
-    "open": "Calendario del mes",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "bill_due": "Factura pendiente",
@@ -833,6 +832,7 @@
     "rolls_on": "Pasa al día siguiente",
     "over_ahead": "Excedido: se descuenta de los próximos días",
     "left_today": "Queda hoy",
-    "year_view": "Año"
+    "year_view": "Año",
+    "month_view": "Mes"
   }
 }

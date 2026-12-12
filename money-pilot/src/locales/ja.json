@@ -818,7 +818,6 @@
   },
   "calendar": {
     "title": "カレンダー",
-    "open": "月のカレンダー",
     "previous": "前の月",
     "next": "次の月",
     "bill_due": "支払い予定",
@@ -833,6 +832,7 @@
     "rolls_on": "翌日に繰り越し",
     "over_ahead": "超過：この先の日から差し引き",
     "left_today": "今日の残り",
-    "year_view": "年間"
+    "year_view": "年間",
+    "month_view": "月間"
   }
 }

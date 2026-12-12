@@ -818,7 +818,6 @@
   },
   "calendar": {
     "title": "日历",
-    "open": "本月日历",
     "previous": "上个月",
     "next": "下个月",
     "bill_due": "待付账单",
@@ -833,6 +832,7 @@
     "rolls_on": "转入下一天",
     "over_ahead": "超支：从之后几天扣除",
     "left_today": "今天剩余",
-    "year_view": "全年"
+    "year_view": "全年",
+    "month_view": "本月"
   }
 }
