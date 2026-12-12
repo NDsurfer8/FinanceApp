@@ -318,7 +318,7 @@ const ALL_ACCENTS: {
 }[] = [
   { id: "mint", swatch: "#0e8d6b", premium: false },
   { id: "ocean", swatch: "#2478dc", premium: false },
-  { id: "graphite", swatch: "#3b3f4a", premium: false },
+  { id: "graphite", swatch: "#3b3f4a", premium: true },
   { id: "sunset", swatch: "#d24e62", premium: true },
   { id: "grape", swatch: "#7854e0", premium: true },
   { id: "bubblegum", swatch: "#c84495", premium: true },
