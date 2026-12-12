@@ -14,7 +14,9 @@ import {
   formatCurrency as formatCurrencyUtil,
   getCurrencySymbol as getCurrencySymbolUtil,
   isCurrencySymbolAfter as isCurrencySymbolAfterUtil,
+  getCurrencyByCode,
 } from "../utils/currency";
+import { setActiveCurrency } from "../utils/money";
 import { useTranslation } from "react-i18next";
 
 interface CurrencyContextType {
@@ -47,6 +49,11 @@ export const CurrencyProvider: React.FC<CurrencyProviderProps> = ({
   useEffect(() => {
     loadSavedCurrency();
   }, []);
+
+  // Notifications are written away from the screens: tell them too.
+  useEffect(() => {
+    setActiveCurrency(selectedCurrency, getCurrencyByCode(selectedCurrency).locale);
+  }, [selectedCurrency]);
 
   // Auto-select currency based on language when language changes
   useEffect(() => {

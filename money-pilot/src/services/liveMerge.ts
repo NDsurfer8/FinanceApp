@@ -11,9 +11,18 @@ const sameEntry = (a: any, b: any) =>
   Math.abs((Number(a.amount) || 0) - (Number(b.amount) || 0)) < 0.005 &&
   String(a.description || "") === String(b.description || "");
 
-/** The month an entry made now is filed under in the database. */
-export const monthPathOf = (timestamp: number) =>
-  new Date(timestamp).toISOString().slice(0, 7);
+/**
+ * The month an entry made on the day of `timestamp` is filed under in the
+ * database. Entries are saved at noon local time and filed by that
+ * moment's UTC month, so the same is done here: near midnight at the end
+ * of a month, the instant's own UTC month can be a different one.
+ */
+export const monthPathOf = (timestamp: number) => {
+  const day = new Date(timestamp);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12)
+    .toISOString()
+    .slice(0, 7);
+};
 
 /**
  * The list on screen after the watched month arrived from the database.

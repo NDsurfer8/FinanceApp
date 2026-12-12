@@ -78,8 +78,10 @@ export const useTodayWidget = (
           month.saving
         );
         const waiting = reading?.waiting;
+        // The day the money in hand is counted up to, as on the card: for
+        // pay that is late, tomorrow at the earliest, never a day gone by.
         const payday = waiting
-          ? new Date(waiting.date).toLocaleDateString(i18n.language, {
+          ? new Date(waiting.until).toLocaleDateString(i18n.language, {
               month: "short",
               day: "numeric",
             })
@@ -96,7 +98,11 @@ export const useTodayWidget = (
         entries.push({
           date: at,
           props: {
-            amount: formatCurrency(
+            // Short until payday carries a minus, as on the card, so the
+            // amber figure cannot be read as money to spend.
+            amount: tight && waiting.short > 0
+              ? `−${formatCurrency(waiting.short)}`
+              : formatCurrency(
               tight
                 ? waiting.short
                 : shortfall && overMonth

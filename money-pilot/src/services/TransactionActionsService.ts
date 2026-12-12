@@ -169,30 +169,6 @@ export class TransactionActionsService {
   }
 
   /**
-   * Calculates monthly equivalent amount based on frequency
-   */
-  static calculateMonthlyAmount(
-    amount: string | number,
-    frequency: string
-  ): number {
-    const numAmount =
-      typeof amount === "string" ? parseFloat(amount) || 0 : amount;
-
-    switch (frequency) {
-      // A year has 52 weeks, so an average month has 52/12 (about 4.33),
-      // not 4. Using 4 would lose four weeks of the item every year.
-      case "weekly":
-        return Math.round(((numAmount * 52) / 12) * 100) / 100;
-      case "biweekly":
-        return Math.round(((numAmount * 26) / 12) * 100) / 100;
-      case "monthly":
-        return numAmount; // No multiplication needed
-      default:
-        return numAmount;
-    }
-  }
-
-  /**
    * Creates a recurring transaction template from form data
    */
   static createRecurringTemplate(

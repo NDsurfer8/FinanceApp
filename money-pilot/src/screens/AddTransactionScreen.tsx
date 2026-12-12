@@ -27,6 +27,9 @@ import {
 } from "../services/userData";
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
+import { queuePending, sendPending, tempIdOf } from "../services/outbox";
+
+import { toCents } from "../services/monthSummary";
 import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import {
@@ -44,6 +47,7 @@ import {
   withMonthValues,
   atNoon,
   withAutoPay,
+  dayKeyOf,
   findEarlyBillMatch,
   findEntryForBill,
 } from "../services/recurring";
@@ -197,11 +201,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     const total = isSum(text) ? evaluateSum(text) : null;
     setFormData((prev) => ({
       ...prev,
+      // Always whole cents: a typed 9.995 is saved as 10.00, as it is shown.
       amount: isSum(text)
         ? total !== null && total > 0
           ? String(total)
           : ""
-        : text,
+        : Number.isFinite(parseFloat(text))
+        ? String(toCents(parseFloat(text)))
+        : "",
     }));
   };
   const [note, setNote] = useState<string>(transaction?.note || "");
@@ -362,34 +369,73 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         ) {
           // How often it comes was changed. What has already come round
           // stays as it was: the old series ends before this one, and a
-          // new one starts here with the new rhythm.
-          const ended = stoppedBefore(template, transaction);
-          await (ended ? saveTemplate(ended) : removeTemplate(template));
+          // new one starts here with the new rhythm. The new one is made
+          // first, so a failure can never leave the bill gone altogether.
+          //
+          // Autopay / direct deposit keeps its history: the new series is
+          // automatic over the same days the old one was, and a switch
+          // made now applies from today, as it does on any edit.
+          const oldStart = new Date(
+            template.startDate || template.createdAt || Date.now()
+          );
+          const history = {
+            autoPay: !!template.autoPay,
+            ...(template.autoPay
+              ? {
+                  autoPayFrom:
+                    Number(template.autoPayFrom) ||
+                    new Date(
+                      oldStart.getFullYear(),
+                      oldStart.getMonth(),
+                      oldStart.getDate()
+                    ).getTime(),
+                }
+              : {}),
+            ...(template.autoPayPeriods
+              ? { autoPayPeriods: template.autoPayPeriods }
+              : {}),
+          };
+          const fresh = TransactionActionsService.createRecurringTemplate(
+            {
+              description: formData.description,
+              amount: formData.amount,
+              category: formData.category,
+              type: formData.type,
+              frequency: formData.frequency,
+              date: formData.date,
+              ...paymentField,
+              endDate: undefined,
+            },
+            user.uid
+          );
           const result =
             await TransactionBusinessService.createNewRecurringTransaction(
-              TransactionActionsService.createRecurringTemplate(
-                {
-                  description: formData.description,
-                  amount: formData.amount,
-                  category: formData.category,
-                  type: formData.type,
-                  frequency: formData.frequency,
-                  date: formData.date,
-                  ...paymentField,
-                  ...autoPayField,
-                  endDate: undefined,
-                },
-                user.uid
+              withAutoPay(
+                { ...fresh, ...history },
+                !!formData.autoPay,
+                Date.now()
               )
             );
-          await Promise.all([
-            refreshTransactions(),
-            refreshRecurringTransactions(),
-          ]);
           if (!result.success) {
             Alert.alert(t("common.error"), t("errors.server_error"));
             return;
           }
+          try {
+            const ended = stoppedBefore(template, transaction);
+            await (ended ? saveTemplate(ended) : removeTemplate(template));
+          } catch (error) {
+            // The old one could not be ended: take the new one back out
+            // rather than count both.
+            const newId = result.data?.recurringTransactionId;
+            if (newId) await removeTemplate({ id: newId }).catch(() => {});
+            await refreshRecurringTransactions().catch(() => {});
+            Alert.alert(t("common.error"), t("errors.server_error"));
+            return;
+          }
+          await Promise.all([
+            refreshTransactions(),
+            refreshRecurringTransactions(),
+          ]);
           remindAgain();
           successFeedback();
           navigation.goBack();
@@ -445,7 +491,12 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               {
                 ...(new Date(formData.date).getDate() !==
                 occurrenceDate.getDate()
-                  ? withDueDay(next, new Date(formData.date).getDate())
+                  ? withDueDay(
+                      next,
+                      new Date(formData.date).getDate(),
+                      occurrenceYear,
+                      occurrenceMonth
+                    )
                   : next),
                 ...paymentField,
               },
@@ -474,25 +525,46 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             user.uid
           );
 
-          const result = await TransactionBusinessService.convertToRecurring(
-            transaction,
-            template,
-            user.uid
-          );
+          // The entry is kept, as the series' first payment: it was paid
+          // (or received), and that stays so. Deleting it would put the
+          // money back and show the bill as still to pay.
+          const result =
+            await TransactionBusinessService.createNewRecurringTransaction(
+              template
+            );
 
           if (result.success) {
-            // Remove the original transaction from UI
+            const newId = result.data?.recurringTransactionId;
+            const linked = {
+              ...transaction,
+              description: formData.description,
+              amount: parseFloat(removeCommas(formData.amount)),
+              category: formData.category,
+              type: formData.type as "income" | "expense",
+              date: atNoon(formData.date),
+              updatedAt: Date.now(),
+              ...noteField,
+              ...paymentField,
+              recurringTransactionId: newId,
+              // A series by days knows its payments by day.
+              ...(template.everyDays
+                ? { occurrenceKey: dayKeyOf(atNoon(formData.date)) }
+                : {}),
+            };
             updateDataOptimistically({
               transactions: (current) =>
-                current.filter((item) => item.id !== transaction.id),
+                current.map((item) =>
+                  item.id === transaction.id ? linked : item
+                ),
             });
+            await updateTransaction({ ...linked, userId: user.uid });
 
             // Refresh DataContext to update other screens and ensure consistency
             await Promise.all([
               refreshTransactions(),
               refreshRecurringTransactions(),
             ]);
-
+            remindAgain();
             successFeedback();
             navigation.goBack();
           } else {
@@ -641,6 +713,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 amount: template.amount,
                 type: template.type,
                 startDate: template.startDate,
+                everyDays: template.everyDays,
               })
             : undefined;
           if (existing) {
@@ -708,28 +781,39 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ...paymentField,
         };
 
-        // Optimistic update - add to UI immediately
-        const tempTransaction = { ...newTransaction, id: `temp-${Date.now()}` };
-        tempId = tempTransaction.id;
-        updateDataOptimistically({
-          transactions: (current) => [...current, tempTransaction],
-        });
-
-        // Save to database in background
-        const savedTransaction = await saveTransaction(newTransaction);
-
-        // Swap the placeholder for the saved entry, on top of whatever else
-        // changed while it was saving.
-        const savedEntry = { ...newTransaction, id: savedTransaction };
+        // Kept on the phone first and sent from there, as a quick add is:
+        // the sheet closes at once, and closing the app or losing signal
+        // now cannot lose the entry (see services/outbox).
+        const uid = user.uid;
+        const { outboxId, stored } = queuePending(uid, newTransaction);
+        const waitingId = tempIdOf(outboxId);
         updateDataOptimistically({
           transactions: (current) => [
-            ...current.filter(
-              (item) =>
-                item.id !== tempTransaction.id && item.id !== savedTransaction
-            ),
-            savedEntry,
+            ...current,
+            { ...newTransaction, id: waitingId },
           ],
         });
+        sendPending(
+          uid,
+          { outboxId, tx: newTransaction },
+          { save: saveTransaction, remove: removeTransaction },
+          stored
+        )
+          .then((savedId) =>
+            updateDataOptimistically({
+              transactions: (current) =>
+                savedId
+                  ? current.map((item) =>
+                      item.id === waitingId ? { ...newTransaction, id: savedId } : item
+                    )
+                  : current.filter((item) => item.id !== waitingId),
+            })
+          )
+          .catch(() => {
+            // Not lost: it stays in the list and in the outbox, and is sent
+            // again when the app is next opened or returned to.
+            showToast({ message: t("quick.kept_on_phone") });
+          });
         if (bill) {
           showToast({
             message: paidEarlyFor
@@ -746,18 +830,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           });
         }
 
-        // Refresh bill reminders when a new transaction is added (only if enabled)
-        if (user) {
-          const billRemindersEnabled = await AsyncStorage.getItem(
-            `notification_bill-reminders`
-          );
-          const isBillRemindersEnabled = billRemindersEnabled === "true";
-
-          if (isBillRemindersEnabled) {
-            await billReminderService.scheduleAllBillReminders(user.uid);
-          }
-        }
-
+        remindAgain();
         successFeedback();
         navigation.goBack();
       }

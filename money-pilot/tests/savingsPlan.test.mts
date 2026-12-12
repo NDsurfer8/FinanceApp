@@ -178,7 +178,8 @@ const compare = (txs: any[], rec: any[], goal: number, now: Date) => ({
 const checkReading = (txs: any[], rec: any[], goal: number, now: Date, label: string) => {
   const { without, with: saving } = compare(txs, rec, goal, now);
   const month = saving.month;
-  const kept = goal > 0 && month.totalIncome > 0 ? goal : 0;
+  // Never more than the month's income can be kept back.
+  const kept = goal > 0 && month.totalIncome > 0 ? Math.min(goal, month.totalIncome) : 0;
   // The month's plan keeps all of it back, exactly once.
   assert.equal(saving.left, toCents(without.left - kept), `${label}: month`);
   const today = saving.today;

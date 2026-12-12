@@ -108,3 +108,39 @@ test("nothing to check: no amount, or no budget", () => {
   assert.equal(affordCheck(budget(), [rent], 0, clock(1), 0), null);
   assert.equal(affordCheck([], [rent], 0, clock(1), 10), null);
 });
+
+test("the day before payday: no, if buying it leaves anything short until the pay", () => {
+  // Pay of 2000 every two weeks on direct deposit (Dec 4, 18); rent of 1700
+  // ticked on the 5th. On the 17th, 300 is in hand until tomorrow.
+  setIncomeConfirmedFrom(noon(1, 9));
+  const pay = {
+    id: "pay",
+    type: "income",
+    amount: 2000,
+    name: "Pay",
+    category: "Salary",
+    frequency: "biweekly",
+    everyDays: 14,
+    autoPay: true,
+    startDate: noon(6, 10),
+    createdAt: noon(1, 8),
+    isActive: true,
+    userId: "u",
+  };
+  const bill = { ...rent, id: "rent2", amount: 1700, startDate: noon(5, 0) };
+  const paidRent = {
+    id: "paid-rent",
+    type: "expense",
+    amount: 1700,
+    description: "Rent",
+    recurringTransactionId: "rent2",
+    date: noon(5),
+    createdAt: noon(5),
+    userId: "u",
+  };
+  const now = clock(17);
+  const answer = affordCheck([paidRent], [pay, bill], 0, now, 600) as any;
+  setIncomeConfirmedFrom(null);
+  assert.equal(answer.kind, "no");
+  assert.equal(answer.most, 300);
+});

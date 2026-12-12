@@ -36,7 +36,7 @@ import {
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
-import { spendableToday, toCents } from "../services/monthSummary";
+import { keptBack, spendableToday, toCents } from "../services/monthSummary";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { TransactionActionsService } from "../services/TransactionActionsService";
@@ -68,6 +68,7 @@ import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 import { entryLoggedForReview } from "../services/reviewPrompt";
 import { sortUnderstood } from "../services/quickAddRules";
+import { cleanTypedAmount } from "../utils/typedAmount";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -521,7 +522,7 @@ const QuickAddForm: React.FC<
       when.getFullYear() === now.getFullYear() &&
       when.getMonth() === now.getMonth() &&
       when.getDate() === now.getDate();
-    const setAside = goal > 0 && monthNow.totalIncome > 0 ? goal : 0;
+    const setAside = keptBack(goal, monthNow.totalIncome);
     const left = toCents(
       monthNow.totalIncome - monthNow.totalExpenses - setAside
     );
@@ -586,7 +587,7 @@ const QuickAddForm: React.FC<
     // Amounts can be edited on the review list; use what is typed there.
     const entries = source.map((item) => ({
       ...item,
-      amount: parseFloat(item.amountText.replace(",", ".")),
+      amount: toCents(parseFloat(cleanTypedAmount(item.amountText))),
     }));
     if (entries.some((item) => !(item.amount > 0))) {
       warningFeedback();
@@ -627,6 +628,7 @@ const QuickAddForm: React.FC<
             amount: template.amount,
             type: template.type,
             startDate: template.startDate,
+            everyDays: template.everyDays,
           });
         } else {
           // An entry that is one of this month's repeating items (a bill

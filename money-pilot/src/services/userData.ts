@@ -12,6 +12,8 @@ import {
   outboxIdOf,
   removePending,
   replacePending,
+  sendingOf,
+  sentIdOf,
 } from "./outbox";
 import { budgetUid } from "./sharedBudget";
 import { db, auth } from "./firebase";
@@ -100,7 +102,10 @@ export const saveUserProfile = async (profile: UserProfile): Promise<void> => {
 export interface Transaction {
   id?: string;
   amount: number;
-  type: "income" | "expense";
+  /** "card": a payment to a credit card, or what is owed set from the
+   * card's app. Never income or spending (see services/creditCard). */
+  type: "income" | "expense" | "card";
+  cardAction?: "paid" | "set";
   category: string;
   description: string;
   date: number;
@@ -315,8 +320,13 @@ export const removeTransaction = async (
 ): Promise<void> => {
   if (SAMPLE_BUDGET) return sample.removeTransaction(userId, transactionId);
   // Still waiting to be sent: dropping it from the outbox is the delete.
+  // Already sent from here (the screen still had the waiting id): delete
+  // the saved one. Being sent right now: the send removes it when done.
   if (isPendingId(transactionId)) {
-    await removePending(userId, outboxIdOf(transactionId));
+    const outboxId = outboxIdOf(transactionId);
+    const dropped = await removePending(userId, outboxId);
+    const savedAs = sentIdOf(outboxId);
+    if (!dropped && savedAs) return removeTransaction(userId, savedAs);
     return;
   }
   try {
@@ -373,9 +383,16 @@ export const updateTransaction = async (
 ): Promise<void> => {
   if (SAMPLE_BUDGET) return sample.updateTransaction(transaction);
   // Still waiting to be sent: the waiting copy is changed, and is sent so.
+  // If the send had already started with the old copy, or had finished,
+  // the saved entry is changed once its id is known.
   if (isPendingId(transaction.id)) {
     const { id, ...fields } = transaction;
-    await replacePending(transaction.userId, outboxIdOf(String(id)), fields);
+    const outboxId = outboxIdOf(String(id));
+    const running = sendingOf(outboxId);
+    const replaced = await replacePending(transaction.userId, outboxId, fields);
+    if (replaced && !running) return;
+    const savedAs = running ? await running.catch(() => null) : sentIdOf(outboxId);
+    if (savedAs) return updateTransaction({ ...transaction, id: savedAs });
     return;
   }
   try {

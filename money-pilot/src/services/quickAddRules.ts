@@ -56,9 +56,13 @@ interface Named {
 export const existingItemsFor = (templates: any[], item: Named): any[] => {
   const key = itemKey(item.description);
   if (!key) return [];
+  // A series that was stopped (it has an end that has passed) is no longer
+  // in the budget: describing it again sets it up anew.
+  const now = Date.now();
   return templates.filter(
     (template) =>
       template?.isActive !== false &&
+      !(Number(template?.endDate) > 0 && Number(template.endDate) < now) &&
       template?.type === item.type &&
       itemKey(template?.name) === key
   );

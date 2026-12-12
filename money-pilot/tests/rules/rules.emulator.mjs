@@ -401,3 +401,24 @@ test("a guest left behind can have everything of theirs removed, and only theirs
   await allowed(del(`users/${GUEST}`, GUEST), "guest removes own budget");
   await refused(del(`users/${OWNER}`, GUEST), "guest removes another budget");
 });
+
+test("credit card entries: a payment or a set amount, nothing else", async () => {
+  const at = (id) => `users/${OWNER}/transactions/2026-12/${id}`;
+  await allowed(
+    put(at("c1"), OWNER, entry("c1", OWNER, { type: "card", cardAction: "paid", amount: 120 })),
+    "card payment"
+  );
+  await allowed(
+    put(at("c2"), PARTNER, entry("c2", PARTNER, { type: "card", cardAction: "set", amount: 900 })),
+    "partner sets what is owed"
+  );
+  await refused(
+    put(at("c3"), OWNER, entry("c3", OWNER, { type: "card", cardAction: "spend", amount: 5 })),
+    "unknown card action"
+  );
+  await refused(put(at("c4"), OWNER, entry("c4", OWNER, { type: "transfer" })), "unknown type");
+  await refused(
+    put(at("c5"), STRANGER, entry("c5", STRANGER, { type: "card", cardAction: "paid", amount: 1 })),
+    "stranger"
+  );
+});

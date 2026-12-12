@@ -80,12 +80,20 @@ const payOn = (transactions: any[], recurring: any[], at: Date) => {
       new Date(entry.date).getDate() === at.getDate()
   );
   if (due.length === 0) return null;
+  // Pay that counts by itself (direct deposit) and pay that waits to be
+  // ticked are told apart: each is said as what it is. A name is given
+  // only for a single paycheck; two together are said by their total.
+  const group = (entries: any[]) =>
+    entries.length === 0
+      ? null
+      : {
+          name: entries.length === 1 ? String(entries[0].description || "") : "",
+          amount: entries.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0),
+        };
   return {
-    name: String(due[0].description || ""),
-    amount: due.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0),
-    several: due.length > 1,
-    /** It counts only once it has been marked as received. */
-    awaits: due.some((entry) => !!entry.awaitsConfirming),
+    counts: group(due.filter((entry) => !entry.awaitsConfirming)),
+    /** These count only once they have been marked as received. */
+    waits: group(due.filter((entry) => !!entry.awaitsConfirming)),
   };
 };
 
@@ -185,11 +193,17 @@ export const planCheckIns = (options: {
       if (hideAmounts) {
         body = words.privatePayday;
       } else {
-        const confirm = pay.awaits && !!words.paydayConfirm;
-        const planned = (confirm ? words.paydayConfirm! : words.payday)(
-          pay.name,
-          words.money(pay.amount)
-        );
+        const confirm = !!pay.waits && !!words.paydayConfirm;
+        const planned = [
+          pay.counts && words.payday(pay.counts.name, words.money(pay.counts.amount)),
+          pay.waits &&
+            (confirm ? words.paydayConfirm! : words.payday)(
+              pay.waits.name,
+              words.money(pay.waits.amount)
+            ),
+        ]
+          .filter(Boolean)
+          .join(" ");
         // With the daily check-in on, this is also that morning's figure.
         // Pay that waits to be confirmed is not part of it yet, so the
         // figure is given as it is, not as "with it".

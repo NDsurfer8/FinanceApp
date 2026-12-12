@@ -75,17 +75,31 @@ export const removePending = (uid: string, outboxId: string) =>
     return true;
   });
 
-/** Changes an entry that is still waiting (it was edited before it was sent). */
+/**
+ * Changes an entry that is still waiting (it was edited before it was
+ * sent). False when it was not there any more (already sent).
+ */
 export const replacePending = (uid: string, outboxId: string, tx: any) =>
   inTurn(async () => {
     const list = await load(uid);
+    if (!list.some((item) => item.outboxId === outboxId)) return false;
     await store(
       uid,
       list.map((item) => (item.outboxId === outboxId ? { outboxId, tx } : item))
     );
+    return true;
   });
 
 const sending = new Map<string, Promise<string | null>>();
+// Where each entry sent from here was saved, by its outbox id: a screen
+// opened before the send finished still holds the waiting id, and an edit
+// or delete made there must reach the saved entry.
+const sent = new Map<string, string>();
+
+/** The send under way for an entry, if one is. */
+export const sendingOf = (outboxId: string) => sending.get(outboxId);
+/** The id an entry was saved under, once it has been sent from here. */
+export const sentIdOf = (outboxId: string) => sent.get(outboxId);
 /**
  * Sends one waiting entry. Gives the id it was saved under, or null when
  * it was taken out of the outbox in the meantime (deleted or undone), in
@@ -116,6 +130,7 @@ export const sendPending = (
       await io.remove(uid, id).catch(() => {});
       return null;
     }
+    sent.set(item.outboxId, id);
     return id;
   })();
   sending.set(item.outboxId, work);

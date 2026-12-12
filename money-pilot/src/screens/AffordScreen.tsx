@@ -10,6 +10,7 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { affordCheck } from "../services/afford";
 import { tapFeedback } from "../utils/feedback";
+import { cleanTypedAmount } from "../utils/typedAmount";
 
 /**
  * "Can I afford it?": type a price and see, as it is typed, what it would
@@ -72,9 +73,7 @@ export const AffordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             )}
             <TextInput
               value={amount}
-              onChangeText={(value) =>
-                setAmount(value.replace(",", ".").replace(/[^0-9.]/g, ""))
-              }
+              onChangeText={(value) => setAmount(cleanTypedAmount(value))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.afford_question")}

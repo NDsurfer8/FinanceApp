@@ -39,6 +39,7 @@ import { UserProvider } from "../context/UserContext";
 import { DataProvider } from "../contexts/DataContext";
 import * as Notifications from "expo-notifications";
 import { useCheckInSchedule } from "../hooks/useCheckInSchedule";
+import { useRemindersFollowBudget } from "../hooks/useRemindersFollowBudget";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
@@ -49,6 +50,7 @@ import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { AffordScreen } from "../screens/AffordScreen";
+import { CardScreen } from "../screens/CardScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
 import { SavingsGoalScreen } from "../screens/SavingsGoalScreen";
@@ -459,6 +461,7 @@ let openedWithLinkHandled = false;
 /** Keeps the morning notifications in step with the budget. */
 const CheckIns: React.FC = () => {
   useCheckInSchedule();
+  useRemindersFollowBudget();
   return null;
 };
 
@@ -562,6 +565,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
         <Stack.Screen name="CatchUp" component={CatchUpScreen} />
         <Stack.Screen name="Afford" component={AffordScreen} />
+        <Stack.Screen name="Card" component={CardScreen} />
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>
 

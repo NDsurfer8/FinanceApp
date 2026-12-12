@@ -10,11 +10,12 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
+import { cardDueDate, cardOwed } from "../services/creditCard";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBillPayment } from "../hooks/useBillPayment";
 import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
 import { summarizeMonth, toCents, useMonthData } from "../hooks/useMonthData";
-import { readingOn, spendableToday } from "../services/monthSummary";
+import { keptBack, readingOn, spendableToday } from "../services/monthSummary";
 import {
   isAutoPaid,
   isExpectedIncome,
@@ -155,14 +156,14 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         // The saving was kept back on those days too, last month's included,
         // at the amount that month had.
         const monthGoal = goalFor(savingsPlan, key);
-        const keptBack = monthGoal > 0 && summary.totalIncome > 0 ? monthGoal : 0;
+        const kept = keptBack(monthGoal, summary.totalIncome);
         info = {
           income: summary.income,
           expenses: summary.expenses,
           usedBefore: summary.usedBefore,
-          keptBack,
+          keptBack: kept,
           left: toCents(
-            summary.totalIncome - summary.totalExpenses - keptBack
+            summary.totalIncome - summary.totalExpenses - kept
           ),
         };
         months.set(key, info);
@@ -201,6 +202,18 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   }, [transactions, recurringTransactions, savingsPlan, i18n.language, todayKey]);
   const deleteTransaction = useDeleteTransaction();
   const { isPaid, togglePaid } = useBillPayment();
+  // What is owed on credit cards now: shown among this month's bills once
+  // a card is in use. Already counted as spent, so not held back again.
+  const card = useMemo(
+    () => cardOwed(transactions, recurringTransactions, new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, todayKey]
+  );
+  const showCard = isThisMonth && card.inUse;
+  const openCard = () => {
+    tapFeedback();
+    navigation.navigate("Card");
+  };
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Repeating expenses are the month's bills: set aside before anything else.
@@ -245,7 +258,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, todayKey]);
-  const setAside = goal > 0 && totalIncome > 0 && !isPastMonth ? goal : 0;
+  const setAside = isPastMonth ? 0 : keptBack(goal, totalIncome);
   const left = toCents(monthLeft - setAside);
   // Spending past what is left eats into the saving before it is "over".
   const savingsUsed = Math.min(Math.max(-left, 0), setAside);
@@ -291,7 +304,7 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
   const widgetMonth = useMemo(() => {
     const currentGoal = goalFor(savingsPlan, monthIndexOf(thisMonthDate));
     const kept =
-      currentGoal > 0 && current.totalIncome > 0 ? currentGoal : 0;
+      keptBack(currentGoal, current.totalIncome);
     return {
       income: current.income,
       expenses: current.expenses,
@@ -580,7 +593,9 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
     } else {
       // The whole month.
       monthRows();
-      row(t("budget.spent"), minus(month.spent - billsTotal));
+      // Bills have their own row above: this is the rest of the spending,
+      // named so it is not mistaken for the Expenses tab's "Spent".
+      row(t("home.spent_everyday"), minus(month.spent - billsTotal));
       correction(month.adjustment);
       row(
         tight ? t("home.after_date", { date: payday }) : t("home.this_month"),
@@ -1171,10 +1186,32 @@ export const BudgetScreen: React.FC<BudgetScreenProps> = ({ navigation }) => {
         </Pressable>
       </View>
       <Card style={styles.card}>
+        {showCard && (
+          <TransactionRow
+            transaction={{
+              id: "credit-card",
+              type: "expense",
+              amount: card.owed,
+              description: t("home.card_title"),
+              category: "Credit Card",
+            }}
+            subtitle={
+              card.owed > 0
+                ? t("home.card_due", { date: shortDate(cardDueDate(new Date())) })
+                : t("home.card_nothing_owed")
+            }
+            paid={card.owed <= 0}
+            onTogglePaid={openCard}
+            onPress={openCard}
+            isLast={bills.length === 0}
+          />
+        )}
         {bills.length === 0 ? (
+          showCard ? null : (
           <Pressable onPress={addBill} style={styles.empty}>
             <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
           </Pressable>
+          )
         ) : (
           <>
             {unpaidBills.map((transaction, index) =>

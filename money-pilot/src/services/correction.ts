@@ -18,11 +18,14 @@ import {
   billsStillDue,
   cashInHand,
   isCorrection,
+  keptBack,
   shortfallOf,
+  spendableToday,
   summarizeMonth,
   toCents,
 } from "./monthSummary";
 import { isExpectedIncome } from "./recurring";
+import { cardOwed } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
 
@@ -55,7 +58,7 @@ const figures = (
   );
   // The monthly saving is not spending money, as on the Budget screen.
   const amount = goalIn(goal, now);
-  const saving = amount > 0 && month.totalIncome > 0 ? amount : 0;
+  const saving = keptBack(amount, month.totalIncome);
   const cash = cashInHand(month.income, month.expenses, now);
   const tomorrow = new Date(
     now.getFullYear(),
@@ -105,10 +108,17 @@ export const planCorrection = (options: {
   const rest = transactions.filter((tx: any) => !replaced.includes(tx));
   const clean = figures(rest, recurringTransactions, goal, now);
   const carried = toCents(options.carried ?? 0);
+  // What is owed on credit cards is still in the bank (it leaves when the
+  // card is paid), but it was counted as spent when it was bought. So it
+  // is taken off the balance before comparing; otherwise it would come
+  // back as money to spend.
+  const owed = cardOwed(transactions, recurringTransactions, now).owed;
 
   let entry: any = null;
   if (options.balance !== undefined) {
-    const difference = toCents(clean.balance + carried - options.balance);
+    const difference = toCents(
+      clean.balance + carried - (options.balance - owed)
+    );
     if (difference !== 0) {
       const at = now.getTime();
       entry = {
@@ -126,7 +136,7 @@ export const planCorrection = (options: {
         // What was answered, so the entry can explain itself later.
         adjustmentBasis: "balance" as const,
         adjustmentTo: toCents(options.balance),
-        adjustmentFrom: toCents(clean.balance + carried),
+        adjustmentFrom: toCents(clean.balance + carried + owed),
         createdAt: at,
         updatedAt: at,
       };
@@ -156,11 +166,26 @@ export const planCorrection = (options: {
     cash ? cash.payday : Infinity
   );
   const cleanShort = shortfallOf(clean.left, clean.saving);
+  // While pay is on its way, the card keeps back this paycheck's share of
+  // the saving from what is in hand: the preview takes it off too, read
+  // from the same function, so the two say the same.
+  const savingNow = cash
+    ? spendableToday(
+        after.month.income,
+        after.month.expenses,
+        after.left,
+        now,
+        after.month.usedBefore,
+        after.saving
+      )?.waiting?.saving ?? 0
+    : 0;
   return {
     replaced,
     entry,
     /** Earlier months' leftover taken off the balance (see `carried`). */
     carried,
+    /** Owed on credit cards, taken off the balance (see `owed`). */
+    owed,
     /** The payday the figure runs to, or null when it is for the month. */
     until,
     /** Bills still to come out: before that payday, or in the month. */
@@ -168,7 +193,11 @@ export const planCorrection = (options: {
     /** Pay still to come, counted only in the month's figure. */
     toCome: until ? 0 : after.toCome,
     /** The monthly saving kept back, only in the month's figure. */
-    saving: until || (shortfall && !shortfall.intoSavings) ? 0 : after.saving,
+    saving: until
+      ? savingNow
+      : shortfall && !shortfall.intoSavings
+      ? 0
+      : after.saving,
     /** True when the month is short only by part of the monthly saving. */
     intoSavings: !!shortfall?.intoSavings,
     /** What is left to spend: until payday (may be below zero), or the
@@ -176,7 +205,7 @@ export const planCorrection = (options: {
     result: shortfall
       ? -shortfall.amount
       : cash
-      ? cash.untilPayday
+      ? toCents(cash.untilPayday - savingNow)
       : after.left,
     /** The same figure with no correction at all. */
     calculated: cleanShort

@@ -114,19 +114,65 @@ test("a yearly bill comes round once a year", () => {
 
 // --- moving a bill to another day of the month (services/recurring)
 
-test("a bill moved to another day falls on it every month, short months too", () => {
+test("a bill moved to another day falls on it from that month on, short months too", () => {
   const dayIn = (template: any, year: number, monthIndex: number) =>
     new Date(occurrencesForMonth([template], [], year, monthIndex)[0].date).getDate();
-  const moved = withDueDay(monthly(10, 50), 31);
-  assert.equal(dayIn(moved, 2026, 11), 31);
+  const moved = withDueDay(monthly(10, 50), 31, 2027, 0);
+  // Months before keep the 10th.
+  assert.equal(dayIn(moved, 2026, 11), 10);
+  assert.equal(dayIn(moved, 2026, 0), 10);
+  assert.equal(dayIn(moved, 2027, 0), 31);
   assert.equal(dayIn(moved, 2027, 1), 28);
   assert.equal(dayIn(moved, 2027, 2), 31);
-  // Still one a month, from the month it started.
-  assert.equal(occurrencesForMonth([moved], [], 2026, 0).length, 1);
+  // Moved again later: each month keeps the day it had then.
+  const again = withDueDay(moved, 5, 2027, 3);
+  assert.equal(dayIn(again, 2027, 2), 31);
+  assert.equal(dayIn(again, 2027, 3), 5);
   assert.equal(occurrencesForMonth([moved], [], 2025, 11).length, 0);
 });
 
 test("pay every two weeks is not moved by a day of the month", () => {
   const paycheck = { ...monthly(1, 3000), everyDays: 14 };
-  assert.equal(withDueDay(paycheck, 20), paycheck);
+  assert.equal(withDueDay(paycheck, 20, 2027, 0), paycheck);
+});
+
+import { findEntryForBill } from "../src/services/recurring.ts";
+test("a new pay-every-2-weeks series does not claim a paycheck from weeks before it", () => {
+  const dec = (day: number) => new Date(2026, 11, day, 12).getTime();
+  const logged = { id: "p", type: "income", amount: 500, description: "Paycheck", date: dec(4), createdAt: dec(4) };
+  const bill = { name: "Paycheck", amount: 500, type: "income" as const, startDate: dec(18) };
+  assert.equal(findEntryForBill([logged], { ...bill, everyDays: 14 }), undefined);
+  // A day or two early still counts as its first.
+  const early = { ...logged, id: "q", date: dec(16) };
+  assert.equal(findEntryForBill([early], { ...bill, everyDays: 14 })?.id, "q");
+  // Once a month: this month's payment, whenever in the month it was made.
+  assert.equal(findEntryForBill([logged], bill)?.id, "p");
+});
+
+test("a weekly bill ended after a later week was paid keeps its earlier unpaid weeks", () => {
+  const dec = (day: number) => new Date(2026, 11, day, 12).getTime();
+  // Weekly on Fridays: Dec 4, 11, 18, 25. Dec 25 paid ahead; then the series
+  // is ended after Dec 17.
+  const weekly = {
+    id: "w",
+    name: "Cleaner",
+    type: "expense",
+    category: "Other",
+    amount: 50,
+    frequency: "weekly",
+    everyDays: 7,
+    startDate: dec(4),
+    endDay: "2026-12-17",
+    isActive: true,
+  };
+  const paid = { id: "p", type: "expense", amount: 50, recurringTransactionId: "w", occurrenceKey: "2026-12-25", date: dec(25) };
+  const rows = occurrencesForMonth([weekly], [paid], 2026, 11);
+  assert.deepEqual(rows.map((row: any) => row.occurrenceKey), ["2026-12-04", "2026-12-11"]);
+});
+
+test("a stopped bill is not 'already in your budget': it can be set up again", () => {
+  const stopped = bill("Netflix", { endDate: new Date(2026, 2, 31).getTime() });
+  assert.equal(existingItemsFor([stopped], said("Netflix")).length, 0);
+  const later = bill("Netflix", { endDate: Date.now() + 365 * 86400000 });
+  assert.equal(existingItemsFor([later], said("Netflix")).length, 1);
 });

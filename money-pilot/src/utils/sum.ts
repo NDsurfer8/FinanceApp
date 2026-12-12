@@ -2,8 +2,12 @@
 
 /** Keeps only what an amount or a sum may hold, with one style of operator. */
 export const cleanSum = (text: string): string =>
-  text
-    .replace(/,/g, ".")
+  // A comma is a decimal mark ("12,50"), unless the text also has points:
+  // then commas separate thousands ("1,234.56").
+  (text.includes(".") && text.includes(",")
+    ? text.replace(/,/g, "")
+    : text.replace(/,/g, ".")
+  )
     .replace(/[*x]/gi, "×")
     .replace(/\//g, "÷")
     .replace(/-/g, "−")

@@ -11,7 +11,21 @@ import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
 
 /** Rounds a money amount to whole cents. */
-export const toCents = (value: number) => Math.round(value * 100) / 100;
+// Rounded to cents the way money is written: half a cent up, as Intl
+// formats it (9.995 shows as 10.00, so it must count as 10.00 too; plain
+// Math.round(value * 100) reads 999.4999… and gives 9.99). Never -0, which
+// would show as "-$0.00".
+/**
+ * The monthly saving a month keeps back: none without income, and never
+ * more than the month's income (no more can be put aside than came in, so
+ * a saving set too high reads as "everything is being saved", not as
+ * money spent out of savings).
+ */
+export const keptBack = (goal: number, totalIncome: number) =>
+  goal > 0 && totalIncome > 0 ? Math.min(goal, totalIncome) : 0;
+
+export const toCents = (value: number) =>
+  Math.round(Number((value * 100).toFixed(6))) / 100 || 0;
 
 // Newest day first; entries of the same day in the order they were made.
 const byNewest = (a: any, b: any) =>
@@ -138,8 +152,12 @@ export const balanceByEntries = (income: any[], expenses: any[], now: Date) => {
   const received = sumOf(
     income.filter((tx) => !toCome.includes(tx) && !isCorrection(tx))
   );
+  // Only what has left the bank by today: something entered for a later
+  // day (rent entered ahead for the 28th) is still in the balance.
   const paid = sumOf(
-    expenses.filter((tx) => !isOccurrence(tx) && !isCorrection(tx))
+    expenses.filter(
+      (tx) => !isOccurrence(tx) && !isCorrection(tx) && tx.date < tomorrow
+    )
   );
   const takenByBank = sumOf(
     expenses.filter((tx) => isAutoPaid(tx, now.getTime()))
@@ -149,16 +167,27 @@ export const balanceByEntries = (income: any[], expenses: any[], now: Date) => {
   );
 };
 
-/** Bills not yet paid by anyone: not ticked, and not taken by autopay. */
-export const billsStillDue = (expenses: any[], now: Date, before = Infinity) =>
-  toCents(
+/**
+ * Money still to come out of the bank: bills not yet paid by anyone (not
+ * ticked, not taken by autopay), and anything entered with a date still to
+ * come (rent entered ahead for the 28th has not left the bank yet).
+ */
+export const billsStillDue = (expenses: any[], now: Date, before = Infinity) => {
+  const tomorrow = startOfDay(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  );
+  return toCents(
     sumOf(
       expenses.filter(
         (tx) =>
-          isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < before
+          tx.date < before &&
+          (isOccurrence(tx)
+            ? !isAutoPaid(tx, now.getTime())
+            : !isCorrection(tx) && tx.date >= tomorrow)
       )
     )
   );
+};
 
 /**
  * The money actually in hand while more income is still on its way this
@@ -180,23 +209,44 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   const expected = income
     .filter((tx) => isExpectedIncome(tx, now))
     .sort((a, b) => a.date - b.date);
-  const received = sumOf(
-    income.filter((tx) => !expected.includes(tx) && !isCorrection(tx))
+  const arrived = income.filter(
+    (tx) => !expected.includes(tx) && !isCorrection(tx)
   );
+  const received = sumOf(arrived);
   const next = expected[0];
   // With nothing received and no balance given, the app cannot know what
   // is in hand (people live on last month's pay), so the month's plan is
   // all there is to go by. Once a balance has been given, it is known.
   const corrected = [...income, ...expenses].some(isCorrection);
   if (!next || (received <= 0 && !corrected)) return null;
+  // The same holds when money went out before any of this month's income
+  // came in (rent paid on the 1st, pay on the 15th): it was paid from money
+  // the app does not know about, so this month's income alone cannot say
+  // what is in hand. Without this, logging a small refund would set
+  // today's amount against everything paid from last month's money.
+  if (!corrected) {
+    const firstIn = Math.min(
+      ...arrived.map((tx) => startOfDay(new Date(tx.date)))
+    );
+    const paidBefore = expenses.some(
+      (tx) =>
+        startOfDay(new Date(tx.date)) < firstIn &&
+        (isOccurrence(tx) ? isAutoPaid(tx, now.getTime()) : !isCorrection(tx))
+    );
+    if (paidBefore) return null;
+  }
 
   const payday = dayOf(next);
   const late = next.date < tomorrow;
-  const paid = sumOf(
-    expenses.filter((tx) => !isOccurrence(tx) && !isCorrection(tx))
-  );
+  // Only what has gone out by today. Something entered for a later day
+  // (a bill ticked ahead, rent entered for the 28th) is still to go out:
+  // it counts like a bill on its own day, before payday or after it.
+  const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
+  const owing = (tx: any) =>
+    isOccurrence(tx) || (saved(tx) && tx.date >= tomorrow);
+  const paid = sumOf(expenses.filter((tx) => saved(tx) && tx.date < tomorrow));
   const dueFirst = sumOf(
-    expenses.filter((tx) => isOccurrence(tx) && tx.date < payday)
+    expenses.filter((tx) => owing(tx) && tx.date < payday)
   );
   const correction = correctionOf(income, expenses);
   // Once that pay arrives: any income expected later still (a third payday)
@@ -205,7 +255,7 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   const horizon = later ? dayOf(later) : Infinity;
   const arriving = sumOf(expected.filter((tx) => dayOf(tx) === payday));
   const dueByThen = sumOf(
-    expenses.filter((tx) => isOccurrence(tx) && tx.date < horizon)
+    expenses.filter((tx) => owing(tx) && tx.date < horizon)
   );
   return {
     next,
@@ -385,7 +435,9 @@ export const spendableToday = (
     return {
       perDay: plan,
       spentToday,
-      left: plan - spentToday,
+      // To the cent, as shown: spending exactly the amount on screen
+      // leaves 0, not a sliver below it that reads "over by $0.00".
+      left: toCents(toCents(plan) - spentToday),
       waiting: null,
       basis: fromMonth,
       roll: month.roll,
@@ -437,7 +489,7 @@ export const spendableToday = (
   return {
     perDay,
     spentToday,
-    left: perDay - spentToday,
+    left: toCents(toCents(perDay) - spentToday),
     roll: limit < plan ? hand.roll : month.roll,
     // Held to what is in hand when that is the lower of the two, and
     // whenever nothing is in hand (the card then shows how far short).
@@ -522,7 +574,7 @@ export const monthFigures = (
   );
   // The monthly saving is kept back first, like a bill.
   const amount = goalIn(goal, now);
-  const saving = amount > 0 && month.totalIncome > 0 ? amount : 0;
+  const saving = keptBack(amount, month.totalIncome);
   const left = toCents(month.totalIncome - month.totalExpenses - saving);
   return {
     month,

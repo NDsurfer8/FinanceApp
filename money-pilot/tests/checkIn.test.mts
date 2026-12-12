@@ -194,3 +194,18 @@ test("nothing is planned when it is switched off or there is no budget", () => {
   assert.deepEqual(plan(at(2026, 8, 10), {}, []), []);
   assert.deepEqual(plan(at(2026, 8, 10), { daily: false, payday: true }), []);
 });
+
+import { setIncomeConfirmedFrom } from "../src/services/recurring";
+test("two paychecks on one day: each said as what it is, neither named for both", () => {
+  // Salary on direct deposit and a side gig to tick, both on the 18th.
+  setIncomeConfirmedFrom(at(2026, 7, 1).getTime());
+  const created = at(2026, 7, 1).getTime();
+  const recurring = [
+    { id: "salary", isActive: true, type: "income", name: "Salary", amount: 3000, category: "Salary", everyDays: 14, startDate: at(2026, 8, 4).getTime(), createdAt: created, autoPay: true },
+    { id: "gig", isActive: true, type: "income", name: "Side gig", amount: 500, category: "Salary", everyDays: 14, startDate: at(2026, 8, 4).getTime(), createdAt: created },
+  ];
+  const confirmWords = { ...words, paydayConfirm: (name: string, amount: string) => `${name} ${amount} tick it.` };
+  const paydays = plan(at(2026, 8, 15, 20), { daily: false, payday: true, days: 1, words: confirmWords }, month, recurring);
+  setIncomeConfirmedFrom(null);
+  assert.equal(paydays[0].body, "Salary $3000.00 planned. Side gig $500.00 tick it.");
+});

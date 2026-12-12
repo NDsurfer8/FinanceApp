@@ -108,11 +108,11 @@ export const formatCurrency = (
     const currency = getCurrencyByCode(currencyCode);
     const formatLocale = locale || currency.locale;
 
+    // Each currency's own number of decimals: none for yen or won, three
+    // for the Kuwaiti dinar, two for most.
     return new Intl.NumberFormat(formatLocale, {
       style: "currency",
       currency: currencyCode,
-      minimumFractionDigits: currencyCode === "JPY" ? 0 : 2,
-      maximumFractionDigits: currencyCode === "JPY" ? 0 : 2,
     }).format(amount);
   } catch (error) {
     console.error("Currency formatting error:", error);
@@ -191,26 +191,20 @@ export const getCurrencySymbol = (
   return currency.symbol;
 };
 
-// Check if currency symbol should be placed after the amount
+// Whether the symbol comes after the amount, read from the same format the
+// totals use, so amount fields and totals always put it on the same side.
 export const isCurrencySymbolAfter = (currencyCode: CurrencyCode): boolean => {
-  const afterSymbolCurrencies = [
-    "EUR",
-    "GBP",
-    "CHF",
-    "SEK",
-    "NOK",
-    "DKK",
-    "PLN",
-    "CZK",
-    "HUF",
-    "RUB",
-    "BRL",
-    "KRW",
-    "THB",
-    "TRY",
-    "ILS",
-  ];
-  return afterSymbolCurrencies.includes(currencyCode);
+  try {
+    const parts = new Intl.NumberFormat(getCurrencyByCode(currencyCode).locale, {
+      style: "currency",
+      currency: currencyCode,
+    })
+      .formatToParts(1)
+      .map((part) => part.type);
+    return parts.indexOf("currency") > parts.indexOf("integer");
+  } catch {
+    return false;
+  }
 };
 
 // Get device currency based on locale

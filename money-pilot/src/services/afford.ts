@@ -68,6 +68,12 @@ export const affordCheck = (
     );
     if (tomorrow.getMonth() !== now.getMonth()) return { kind: "no", most: 0 };
     const withIt = [...transactions, purchase(cost, now)];
+    // Not if buying it today leaves anything short before the next pay
+    // arrives, however good the days after payday look.
+    const nowAfter = monthFigures(withIt, recurringTransactions, goal, now).today;
+    if (!nowAfter || (nowAfter.waiting && nowAfter.waiting.short > 0)) {
+      return { kind: "no", most: 0 };
+    }
     const after = monthFigures(withIt, recurringTransactions, goal, tomorrow).today;
     const plain = monthFigures(transactions, recurringTransactions, goal, tomorrow)
       .today;
