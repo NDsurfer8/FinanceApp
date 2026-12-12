@@ -14,7 +14,7 @@ import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { removeTransaction, saveTransaction } from "../services/userData";
-import { atNoon, isAutoPaid, isOccurrence } from "../services/recurring";
+import { atNoon, isAutoPaid, isLateIncome, isOccurrence } from "../services/recurring";
 import { summarizeMonth } from "../services/monthSummary";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 import { cleanTypedAmount } from "../utils/typedAmount";
@@ -64,18 +64,27 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const typed = amount !== "" && !Number.isNaN(target);
   const canSave = typed && !!user?.uid;
 
-  // Bills whose day has passed without being ticked. Someone catching up
-  // has often paid them without saying so: the bank balance then no longer
-  // holds that money, and taking it off again would count it twice. So
-  // each is asked about, and one marked paid is ticked when this is saved.
+  // Bills whose day has passed without being ticked, and pay whose day has
+  // passed without being marked received. Someone catching up has often
+  // paid or been paid without saying so: the bank balance then already
+  // shows it, and counting it again (a bill taken off twice, pay counted
+  // once in the balance and once as still to come) would be wrong. So each
+  // is asked about, and one marked is ticked when this is saved.
   const overdue = useMemo(() => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth())
-      .expenses.filter(
+    const month = summarizeMonth(
+      transactions,
+      recurringTransactions,
+      now.getFullYear(),
+      now.getMonth()
+    );
+    return [
+      ...month.expenses.filter(
         (tx: any) => isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < today
-      )
-      .sort((a: any, b: any) => a.date - b.date);
+      ),
+      ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < today),
+    ].sort((a: any, b: any) => a.date - b.date);
   }, [transactions, recurringTransactions]);
   const [paidIds, setPaidIds] = useState<string[]>([]);
   const payments = useMemo(
@@ -86,13 +95,17 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           description: bill.description,
           amount: bill.amount,
           category: bill.category,
-          type: "expense" as const,
-          // Paid on its day, as far as anyone knows.
+          type: (bill.type === "income" ? "income" : "expense") as
+            | "income"
+            | "expense",
+          // Paid (or received) on its day, as far as anyone knows.
           date: bill.date,
           userId: user?.uid || "",
           recurringTransactionId: bill.recurringTransactionId,
           ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
-          ...(bill.paymentType ? { paymentType: bill.paymentType } : {}),
+          ...(bill.type !== "income" && bill.paymentType
+            ? { paymentType: bill.paymentType }
+            : {}),
           isManual: true,
           paidByCheck: true,
           createdAt: Date.now(),
@@ -361,7 +374,15 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
                     day: "numeric",
                   })}
                 </Text>
-                <Text style={styles.workingValue}>{formatCurrency(bill.amount)}</Text>
+                <Text
+                  style={[
+                    styles.workingValue,
+                    bill.type === "income" && { color: colors.success },
+                  ]}
+                >
+                  {bill.type === "income" ? "+" : ""}
+                  {formatCurrency(bill.amount)}
+                </Text>
               </Pressable>
             );
           })}

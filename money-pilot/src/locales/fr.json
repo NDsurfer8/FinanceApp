@@ -580,7 +580,7 @@
     "card_duplicate": "Vous avez aussi une facture nommée {{name}}. Si c’est pour cette carte, supprimez-la, sinon le même argent compte deux fois.",
     "card_paid_toast": "Carte payée : {{amount}}",
     "card_nothing_owed": "Rien à payer",
-    "catch_up_overdue": "Déjà payé l’une d’elles ?",
+    "catch_up_overdue": "Déjà payé ou reçu l’un d’eux ?",
     "spent_everyday": "Dépenses courantes",
     "catch_up_carry_off": "L’épargne des mois précédents n’est pas mise à part (Mettre le reste en épargne est désactivé) : tout ce solde compte comme l’argent de ce mois. Retirez ce que vous avez épargné avant de le saisir.",
     "catch_up_title": "Mettre à jour ce qui reste",

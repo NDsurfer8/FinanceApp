@@ -580,7 +580,7 @@
     "card_duplicate": "Du hast auch eine Rechnung namens {{name}}. Wenn sie für diese Karte ist, lösche sie, sonst zählt dasselbe Geld doppelt.",
     "card_paid_toast": "Karte bezahlt: {{amount}}",
     "card_nothing_owed": "Nichts offen",
-    "catch_up_overdue": "Schon etwas davon bezahlt?",
+    "catch_up_overdue": "Schon etwas davon bezahlt oder erhalten?",
     "spent_everyday": "Alltagsausgaben",
     "catch_up_carry_off": "Ersparnisse aus früheren Monaten werden nicht getrennt (Rest ins Sparen übernehmen ist aus), daher zählt dieser ganze Kontostand als Geld dieses Monats. Zieh Erspartes ab, bevor du ihn eingibst.",
     "catch_up_title": "Restbetrag aktualisieren",

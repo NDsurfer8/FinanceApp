@@ -25,7 +25,9 @@ export const keptBack = (goal: number, totalIncome: number) =>
   goal > 0 && totalIncome > 0 ? Math.min(goal, totalIncome) : 0;
 
 export const toCents = (value: number) =>
-  Math.round(Number((value * 100).toFixed(6))) / 100 || 0;
+  (Math.sign(value) *
+    Math.round(Number((Math.abs(value) * 100).toFixed(6)))) /
+    100 || 0;
 
 // Newest day first; entries of the same day in the order they were made.
 const byNewest = (a: any, b: any) =>
@@ -219,22 +221,35 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   // all there is to go by. Once a balance has been given, it is known.
   const corrected = [...income, ...expenses].some(isCorrection);
   if (!next || (received <= 0 && !corrected)) return null;
-  // The same holds when money went out before any of this month's income
-  // came in (rent paid on the 1st, pay on the 15th): it was paid from money
-  // the app does not know about, so this month's income alone cannot say
-  // what is in hand. Without this, logging a small refund would set
-  // today's amount against everything paid from last month's money.
-  if (!corrected) {
-    const firstIn = Math.min(
-      ...arrived.map((tx) => startOfDay(new Date(tx.date)))
-    );
-    const paidBefore = expenses.some(
-      (tx) =>
-        startOfDay(new Date(tx.date)) < firstIn &&
-        (isOccurrence(tx) ? isAutoPaid(tx, now.getTime()) : !isCorrection(tx))
-    );
-    if (paidBefore) return null;
-  }
+  // What is in hand is worked out from this month's income. A refund or a
+  // gift that is small next to the pay expected says nothing about it:
+  // alone it does not switch this on (adding income must never lower
+  // today's amount).
+  const payLike = (tx: any) =>
+    !!tx.recurringTransactionId ||
+    isOccurrence(tx) ||
+    (Number(tx.amount) || 0) >= 0.1 * (Number(next.amount) || 0);
+  const paycheckIn =
+    arrived.some(payLike) || received >= 0.1 * (Number(next.amount) || 0);
+  if (!corrected && !paycheckIn) return null;
+  // Whatever went out before this month's first income came in was paid
+  // from money the app does not know about (last month's): it is left out,
+  // not set against this month's income. A balance given since says what
+  // is really in hand, so then nothing is left out.
+  // The first day income of that size came in (a small refund dated
+  // earlier does not move it).
+  const counted = arrived.filter(payLike);
+  const firstIn = (counted.length ? counted : arrived).length
+    ? Math.min(
+        ...(counted.length ? counted : arrived).map((tx) =>
+          startOfDay(new Date(tx.date))
+        )
+      )
+    : -Infinity;
+  const fromEarlierMoney = (tx: any) =>
+    !corrected &&
+    startOfDay(new Date(tx.date)) < firstIn &&
+    (isOccurrence(tx) ? isAutoPaid(tx, now.getTime()) : !isCorrection(tx));
 
   const payday = dayOf(next);
   const late = next.date < tomorrow;
@@ -243,8 +258,13 @@ export const cashInHand = (income: any[], expenses: any[], now: Date) => {
   // it counts like a bill on its own day, before payday or after it.
   const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
   const owing = (tx: any) =>
-    isOccurrence(tx) || (saved(tx) && tx.date >= tomorrow);
-  const paid = sumOf(expenses.filter((tx) => saved(tx) && tx.date < tomorrow));
+    !fromEarlierMoney(tx) &&
+    (isOccurrence(tx) || (saved(tx) && tx.date >= tomorrow));
+  const paid = sumOf(
+    expenses.filter(
+      (tx) => saved(tx) && tx.date < tomorrow && !fromEarlierMoney(tx)
+    )
+  );
   const dueFirst = sumOf(
     expenses.filter((tx) => owing(tx) && tx.date < payday)
   );
@@ -615,7 +635,11 @@ export const readingOn = (
   const everyday = (tx: any) =>
     !tx.recurringTransactionId && !isCorrection(tx) && !isOccurrence(tx);
   const laterCorrection = (tx: any) => isCorrection(tx) && dayOf(tx) >= next;
-  const laterSpending = (tx: any) => everyday(tx) && dayOf(tx) >= next;
+  // Spending dated after the day and entered after it too: not known then.
+  // One entered ahead (rent put in on the 1st for the 10th) was already
+  // part of that day's figures, so it stays.
+  const laterSpending = (tx: any) =>
+    everyday(tx) && dayOf(tx) >= next && !(Number(tx.createdAt) < next);
 
   const leftThen = toCents(
     left -

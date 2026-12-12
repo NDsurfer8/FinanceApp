@@ -44,6 +44,27 @@ export const itemKey = (name: unknown): string => {
   return (specific.length > 0 ? specific : words).join("");
 };
 
+/**
+ * True when a series has stopped before this month: it is no longer in the
+ * budget. One that stops this month still has this month's occurrence, so
+ * it is still there (adding it again would count it twice). An end is kept
+ * as a date in its last month (`endDate`), or as the last day for one that
+ * repeats by days (`endDay`).
+ */
+export const hasEnded = (template: any, now: Date): boolean => {
+  const month = now.getFullYear() * 12 + now.getMonth();
+  const end = Number(template?.endDate);
+  if (end > 0) {
+    const last = new Date(end);
+    if (last.getFullYear() * 12 + last.getMonth() < month) return true;
+  }
+  if (typeof template?.endDay === "string") {
+    const [y, m] = template.endDay.split("-").map(Number);
+    if (y * 12 + (m - 1) < month) return true;
+  }
+  return false;
+};
+
 interface Named {
   type?: string;
   description?: string;
@@ -56,13 +77,10 @@ interface Named {
 export const existingItemsFor = (templates: any[], item: Named): any[] => {
   const key = itemKey(item.description);
   if (!key) return [];
-  // A series that was stopped (it has an end that has passed) is no longer
-  // in the budget: describing it again sets it up anew.
-  const now = Date.now();
   return templates.filter(
     (template) =>
       template?.isActive !== false &&
-      !(Number(template?.endDate) > 0 && Number(template.endDate) < now) &&
+      !hasEnded(template, new Date()) &&
       template?.type === item.type &&
       itemKey(template?.name) === key
   );

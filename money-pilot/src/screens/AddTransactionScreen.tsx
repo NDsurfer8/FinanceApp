@@ -28,6 +28,8 @@ import {
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
+import { withPaymentType } from "../services/creditCard";
+import { normalizeNumber } from "../utils/typedAmount";
 
 import { toCents } from "../services/monthSummary";
 import { useRecurring } from "../hooks/useRecurring";
@@ -171,7 +173,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
   const [formState, setFormData] = useState({
     description: editMode ? transaction?.description || "" : startDescription || "",
-    amount: editMode ? transaction?.amount?.toString() || "" : startAmount || "",
+    // An amount handed over (from Quick Add's review, or "Can I afford
+    // it?") is read the same way as one typed here: "12,50" is 12.50.
+    amount: editMode
+      ? transaction?.amount?.toString() || ""
+      : startAmount
+      ? normalizeNumber(String(startAmount))
+      : "",
     category: editMode ? transaction?.category || "" : startCategory || "",
     type: editMode
       ? transaction?.type || initialType || "expense"
@@ -485,25 +493,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           }
           // Autopay switched here applies from today on: what was
           // already counted, or missed, before today stays as it was.
-          await saveTemplate(
-            withAutoPay(
-              // Another day picked: the bill moves to that day every month.
-              {
-                ...(new Date(formData.date).getDate() !==
-                occurrenceDate.getDate()
-                  ? withDueDay(
-                      next,
-                      new Date(formData.date).getDate(),
-                      occurrenceYear,
-                      occurrenceMonth
-                    )
-                  : next),
-                ...paymentField,
-              },
-              !!formData.autoPay,
-              Date.now()
-            )
-          );
+          // Another day picked: the bill moves to that day every month.
+          const moved =
+            new Date(formData.date).getDate() !== occurrenceDate.getDate()
+              ? withDueDay(
+                  next,
+                  new Date(formData.date).getDate(),
+                  occurrenceYear,
+                  occurrenceMonth
+                )
+              : next;
+          // A change of debit/credit applies from today on: charges already
+          // made keep the label they had.
+          const labelled =
+            formData.type === "expense"
+              ? withPaymentType(moved, formData.paymentType, Date.now())
+              : moved;
+          await saveTemplate(withAutoPay(labelled, !!formData.autoPay, Date.now()));
           remindAgain();
 
           successFeedback();
@@ -801,10 +807,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         )
           .then((savedId) =>
             updateDataOptimistically({
+              // Swap only the id: the row may have been edited meanwhile.
               transactions: (current) =>
                 savedId
                   ? current.map((item) =>
-                      item.id === waitingId ? { ...newTransaction, id: savedId } : item
+                      item.id === waitingId ? { ...item, id: savedId } : item
                     )
                   : current.filter((item) => item.id !== waitingId),
             })

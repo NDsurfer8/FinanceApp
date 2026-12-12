@@ -1,13 +1,17 @@
 // Sums typed straight into an amount field: "12.50+3.20", "84÷3", "20×4−5".
+import { normalizeNumber } from "./typedAmount";
 
 /** Keeps only what an amount or a sum may hold, with one style of operator. */
 export const cleanSum = (text: string): string =>
-  // A comma is a decimal mark ("12,50"), unless the text also has points:
-  // then commas separate thousands ("1,234.56").
-  (text.includes(".") && text.includes(",")
-    ? text.replace(/,/g, "")
-    : text.replace(/,/g, ".")
-  )
+  // Each number's marks are read as on their own (see normalizeNumber):
+  // "1,234.56+10" and "12,50+3" both come out right. While typing, a
+  // trailing mark is kept so "12," can become "12,50".
+  text
+    .replace(/[0-9][0-9.,]*/g, (number) =>
+      /[.,]$/.test(number)
+        ? normalizeNumber(number.slice(0, -1)) + "."
+        : normalizeNumber(number)
+    )
     .replace(/[*x]/gi, "×")
     .replace(/\//g, "÷")
     .replace(/-/g, "−")

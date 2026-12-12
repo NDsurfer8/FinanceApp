@@ -110,3 +110,46 @@ test("updating the balance does not hand credit spending back", () => {
   assert.equal(after.entry, null);
   assert.equal(after.result, 3200);
 });
+
+import { withPaymentType } from "../src/services/creditCard.ts";
+import { withAutoPay } from "../src/services/recurring.ts";
+
+const gymOnCard = (extra: any = {}) => ({
+  id: "gym",
+  type: "expense",
+  amount: 40,
+  name: "Gym",
+  category: "Health",
+  frequency: "monthly",
+  startDate: noon(8, 8), // Sep 8
+  createdAt: noon(1, 8),
+  isActive: true,
+  autoPay: true,
+  paymentType: "credit",
+  userId: "u",
+  ...extra,
+});
+
+test("switching autopay off keeps what was already charged to the card", () => {
+  // Charged Sep 8 to Dec 8; autopay then switched off on Dec 9.
+  const off = withAutoPay(gymOnCard(), false, new Date(2026, DEC, 9, 9).getTime());
+  assert.equal(cardOwed([], [off], clock(10)).owed, 160);
+});
+
+test("a bill moved onto the card owes from that day only, never for months before", () => {
+  const rent = gymOnCard({ id: "rent", amount: 1500, startDate: noon(1, 0), createdAt: noon(1, 0), paymentType: "debit" });
+  const now = new Date(2026, DEC, 10, 9);
+  const moved = withPaymentType(rent, "credit", now.getTime());
+  // Nothing owed for January to December: those were paid from the bank.
+  assert.equal(cardOwed([], [moved], clock(10)).owed, 0);
+  // From January on, each charge goes on the card.
+  assert.equal(cardOwed([], [moved], new Date(2027, 0, 5, 12)).owed, 1500);
+  // Moved back to debit later: what was charged on the card stays owed.
+  const back = withPaymentType(moved, "debit", new Date(2027, 0, 20).getTime());
+  assert.equal(cardOwed([], [back], new Date(2027, 1, 5, 12)).owed, 1500);
+});
+
+test("a bill added today with an earlier start owes nothing for the months before it was added", () => {
+  const added = gymOnCard({ startDate: noon(8, 0), createdAt: noon(9, DEC) });
+  assert.equal(cardOwed([], [added], clock(10)).owed, 0);
+});

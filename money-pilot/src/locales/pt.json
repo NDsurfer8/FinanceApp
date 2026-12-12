@@ -580,7 +580,7 @@
     "card_duplicate": "Você também tem uma conta chamada {{name}}. Se for deste cartão, apague-a, ou o mesmo dinheiro conta duas vezes.",
     "card_paid_toast": "Cartão pago: {{amount}}",
     "card_nothing_owed": "Nada devido",
-    "catch_up_overdue": "Já pagou alguma destas?",
+    "catch_up_overdue": "Já pagou ou recebeu algum destes?",
     "spent_everyday": "Gastos do dia a dia",
     "catch_up_carry_off": "A economia de meses anteriores não fica separada (Passar o que sobra para a economia está desligado), então todo este saldo conta como dinheiro deste mês. Subtraia o que você já guardou antes de digitar.",
     "catch_up_title": "Atualizar o que resta",

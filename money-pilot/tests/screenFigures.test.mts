@@ -24,7 +24,7 @@ test("money rounds half a cent up, as it is shown, and never to -0", () => {
   assert.equal(toCents(1.005), 1.01);
   assert.equal(toCents(0.1 + 0.2), 0.3);
   assert.ok(Object.is(toCents(-0.001), 0), "no -0");
-  assert.equal(toCents(-12.345), -12.34);
+  assert.equal(toCents(-12.345), -12.35, "as the display rounds it");
 });
 
 test("spending exactly today's amount leaves 0, not 'over by $0.00'", () => {

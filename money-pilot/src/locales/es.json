@@ -580,7 +580,7 @@
     "card_duplicate": "También tienes una factura llamada {{name}}. Si es de esta tarjeta, bórrala o el mismo dinero contará dos veces.",
     "card_paid_toast": "Tarjeta pagada: {{amount}}",
     "card_nothing_owed": "No debes nada",
-    "catch_up_overdue": "¿Ya pagaste alguna de estas?",
+    "catch_up_overdue": "¿Ya pagaste o recibiste alguno de estos?",
     "spent_everyday": "Gastos del día a día",
     "catch_up_carry_off": "Los ahorros de meses anteriores no se apartan (Pasar lo sobrante a ahorros está desactivado), así que todo este saldo cuenta como dinero de este mes. Resta lo que hayas ahorrado antes de escribirlo.",
     "catch_up_title": "Actualizar lo que queda",

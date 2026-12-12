@@ -11,10 +11,13 @@ export const setActiveCurrency = (code: string, locale: string) => {
 
 /** An amount in the app's chosen currency, written as the screens write it. */
 export const formatMoney = (amount: number): string => {
+  const digits = active.code === "JPY" ? 0 : 2;
   try {
     return new Intl.NumberFormat(active.locale, {
       style: "currency",
       currency: active.code,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${active.code}`;

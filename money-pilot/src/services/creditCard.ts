@@ -50,6 +50,45 @@ const after = (tx: any, mark: any) => {
   return made > markMade;
 };
 
+const startOfDay = (value: number) => {
+  const day = new Date(value);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+};
+
+/**
+ * A bill's payment label changed (debit to credit, or back). Its charges go
+ * on the card from today, or stop going on it from today: what was charged
+ * before keeps the label it had then, so the change never rewrites history.
+ */
+export const withPaymentType = (
+  template: any,
+  type: "debit" | "credit",
+  at: number
+): any => {
+  const was = template?.paymentType === "credit" ? "credit" : "debit";
+  if (was === type) return { ...template, paymentType: type };
+  const day = startOfDay(at);
+  return type === "credit"
+    ? { ...template, paymentType: "credit", creditFrom: day, creditUntil: null }
+    : { ...template, paymentType: "debit", creditUntil: day };
+};
+
+/**
+ * Whether a charge of this bill on `date` went on a card: the bill is on
+ * credit (or was, until it was switched to debit), from when it was put on
+ * credit and never before the bill was added to the app (months before
+ * that were never tracked, so nothing from them can be owed here).
+ */
+const chargedToCard = (template: any, date: number) => {
+  const from = Math.max(
+    Number(template?.creditFrom) || 0,
+    template?.createdAt ? startOfDay(Number(template.createdAt)) : 0
+  );
+  if (date < from) return false;
+  if (template?.paymentType === "credit") return true;
+  return Number(template?.creditUntil) > 0 && date < Number(template.creditUntil);
+};
+
 /** Far enough back for any card cycle; older months are not looked at. */
 const MAX_MONTHS = 24;
 
@@ -101,11 +140,13 @@ export const cardOwed = (
   // Bills on autopay charged to a card are paid by the card on their day
   // without anything being saved: find those days since the mark.
   const autoCharged: number[] = [];
+  // Whether autopay is on now does not matter: switching it off later
+  // keeps the days it was on (isAutoPaid reads them), and those charges
+  // are still owed.
   const creditTemplates = recurringTransactions.filter(
     (template) =>
       template?.type === "expense" &&
-      template?.paymentType === "credit" &&
-      template?.autoPay
+      (template?.paymentType === "credit" || Number(template?.creditUntil) > 0)
   );
   if (creditTemplates.length > 0) {
     const first = mark
@@ -133,7 +174,16 @@ export const cardOwed = (
         return date.getFullYear() === y && date.getMonth() === m;
       });
       occurrencesForMonth(creditTemplates, entered, y, m)
-        .filter((row) => isAutoPaid(row, nowMs) && after(row, mark))
+        .filter((row) => {
+          const template = creditTemplates.find(
+            (item) => item.id === row.recurringTransactionId
+          );
+          return (
+            isAutoPaid(row, nowMs) &&
+            after(row, mark) &&
+            chargedToCard(template, Number(row.date))
+          );
+        })
         .forEach((row) => autoCharged.push(Number(row.amount) || 0));
     }
   }

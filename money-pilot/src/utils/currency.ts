@@ -108,11 +108,13 @@ export const formatCurrency = (
     const currency = getCurrencyByCode(currencyCode);
     const formatLocale = locale || currency.locale;
 
-    // Each currency's own number of decimals: none for yen or won, three
-    // for the Kuwaiti dinar, two for most.
+    // Two decimals (none for yen), the same as the app's sums, which are
+    // kept to the cent: a figure shown with fewer would not add up.
     return new Intl.NumberFormat(formatLocale, {
       style: "currency",
       currency: currencyCode,
+      minimumFractionDigits: currencyCode === "JPY" ? 0 : 2,
+      maximumFractionDigits: currencyCode === "JPY" ? 0 : 2,
     }).format(amount);
   } catch (error) {
     console.error("Currency formatting error:", error);
@@ -191,21 +193,17 @@ export const getCurrencySymbol = (
   return currency.symbol;
 };
 
-// Whether the symbol comes after the amount, read from the same format the
-// totals use, so amount fields and totals always put it on the same side.
-export const isCurrencySymbolAfter = (currencyCode: CurrencyCode): boolean => {
-  try {
-    const parts = new Intl.NumberFormat(getCurrencyByCode(currencyCode).locale, {
-      style: "currency",
-      currency: currencyCode,
-    })
-      .formatToParts(1)
-      .map((part) => part.type);
-    return parts.indexOf("currency") > parts.indexOf("integer");
-  } catch {
-    return false;
-  }
-};
+// Whether the symbol comes after the amount: the currencies whose totals
+// (formatCurrency, with each one's locale) are written that way, so amount
+// fields and totals always put it on the same side. A fixed list: the
+// phone's own number formatting cannot be asked part by part on iOS.
+const SYMBOL_AFTER = new Set([
+  "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RUB", "ILS",
+  "AED", "SAR", "EGP", "QAR", "KWD", "BHD", "OMR", "JOD", "LBP",
+  "MAD", "TND", "DZD", "LYD", "SDG", "XOF", "XAF",
+]);
+export const isCurrencySymbolAfter = (currencyCode: CurrencyCode): boolean =>
+  SYMBOL_AFTER.has(currencyCode);
 
 // Get device currency based on locale
 export const getDeviceCurrency = (): CurrencyCode => {

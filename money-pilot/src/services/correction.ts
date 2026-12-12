@@ -211,7 +211,17 @@ export const planCorrection = (options: {
     calculated: cleanShort
       ? -cleanShort.amount
       : clean.cash
-      ? clean.cash.untilPayday
+      ? toCents(
+          clean.cash.untilPayday -
+            (spendableToday(
+              clean.month.income,
+              clean.month.expenses,
+              clean.left,
+              now,
+              clean.month.usedBefore,
+              clean.saving
+            )?.waiting?.saving ?? 0)
+        )
       : clean.left,
   };
 };

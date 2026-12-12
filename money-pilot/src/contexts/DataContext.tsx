@@ -17,7 +17,7 @@ import {
 import {
   mergePending,
   pendingOf,
-  removePending,
+  settleArrived,
   sendPending,
   tempIdOf,
 } from "../services/outbox";
@@ -140,7 +140,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       await pendingOf(uid),
       fromServer
     );
-    arrived.forEach((item) => removePending(uid, item.outboxId));
+    arrived.forEach((item) => settleArrived(uid, item.outboxId));
     waiting.forEach((item) => {
       const tempId = tempIdOf(item.outboxId);
       sendPending(uid, item, { save: saveTransaction, remove: removeTransaction })

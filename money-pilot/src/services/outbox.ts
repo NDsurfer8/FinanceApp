@@ -65,8 +65,8 @@ export const queuePending = (uid: string, tx: any) => {
   return { outboxId, stored };
 };
 
-/** Takes an entry out. False when it was not there any more. */
-export const removePending = (uid: string, outboxId: string) =>
+/** Takes an entry out of the outbox. False when it was not there any more. */
+const take = (uid: string, outboxId: string) =>
   inTurn(async () => {
     const list = await load(uid);
     const rest = list.filter((item) => item.outboxId !== outboxId);
@@ -74,6 +74,21 @@ export const removePending = (uid: string, outboxId: string) =>
     await store(uid, rest);
     return true;
   });
+
+// Entries the person deleted (or undid) while they were waiting. Only these
+// are removed again if their send lands anyway; an entry taken out of the
+// outbox because the database turned out to have it already is kept.
+const dropped = new Set<string>();
+
+/** The person deleted a waiting entry. False when it was not there any more. */
+export const removePending = (uid: string, outboxId: string) => {
+  dropped.add(outboxId);
+  return take(uid, outboxId);
+};
+
+/** The database already has this entry: it needs no sending. */
+export const settleArrived = (uid: string, outboxId: string) =>
+  take(uid, outboxId);
 
 /**
  * Changes an entry that is still waiting (it was edited before it was
@@ -125,8 +140,11 @@ export const sendPending = (
       (await pendingOf(uid)).find((entry) => entry.outboxId === item.outboxId) ||
       item;
     const id = await io.save(current.tx);
-    const wasWaiting = await removePending(uid, item.outboxId);
-    if (!wasWaiting) {
+    const wasWaiting = await take(uid, item.outboxId);
+    // Gone from the outbox in the meantime. Deleted by the person: the
+    // copy just saved goes too. Taken out because a refresh found it in
+    // the database (or the phone's copy could not be kept): it stays.
+    if (!wasWaiting && dropped.has(item.outboxId)) {
       await io.remove(uid, id).catch(() => {});
       return null;
     }

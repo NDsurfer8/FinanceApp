@@ -580,7 +580,7 @@
     "card_duplicate": "You also have a bill called {{name}}. If it's for this card, delete it, or the same money counts twice.",
     "card_paid_toast": "Card paid: {{amount}}",
     "card_nothing_owed": "Nothing owed",
-    "catch_up_overdue": "Already paid any of these?",
+    "catch_up_overdue": "Already paid or received any of these?",
     "spent_everyday": "Everyday spending",
     "catch_up_carry_off": "Savings from earlier months aren't kept apart (Put leftover into savings is off), so all of this balance counts as this month's money. Subtract anything you've saved before typing it.",
     "catch_up_title": "Update what's left",

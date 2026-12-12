@@ -171,8 +171,13 @@ test("a weekly bill ended after a later week was paid keeps its earlier unpaid w
 });
 
 test("a stopped bill is not 'already in your budget': it can be set up again", () => {
-  const stopped = bill("Netflix", { endDate: new Date(2026, 2, 31).getTime() });
-  assert.equal(existingItemsFor([stopped], said("Netflix")).length, 0);
+  const now = new Date();
+  const monthsAgo = new Date(now.getFullYear(), now.getMonth() - 2, 15).getTime();
+  assert.equal(existingItemsFor([bill("Netflix", { endDate: monthsAgo })], said("Netflix")).length, 0);
+  // Stopping this month: this month's still counts, so it is still there
+  // (whether its end is before or after today).
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 15).getTime();
+  assert.equal(existingItemsFor([bill("Netflix", { endDate: thisMonth })], said("Netflix")).length, 1);
   const later = bill("Netflix", { endDate: Date.now() + 365 * 86400000 });
   assert.equal(existingItemsFor([later], said("Netflix")).length, 1);
 });

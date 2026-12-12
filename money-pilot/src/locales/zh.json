@@ -580,7 +580,7 @@
     "card_duplicate": "你还有一个名为 {{name}} 的账单。如果是这张卡的，请删除它，否则同一笔钱会算两次。",
     "card_paid_toast": "已还信用卡：{{amount}}",
     "card_nothing_owed": "没有欠款",
-    "catch_up_overdue": "这些中有已经付过的吗？",
+    "catch_up_overdue": "这些中有已经付过或收到的吗？",
     "spent_everyday": "日常支出",
     "catch_up_carry_off": "之前月份的储蓄没有单独留出（“结余转入储蓄”已关闭），所以这笔余额全部算作本月的钱。输入前请减去已存下的钱。",
     "catch_up_title": "更新剩余金额",

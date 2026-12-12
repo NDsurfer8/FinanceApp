@@ -521,3 +521,40 @@ test("an overdue bill marked as already paid is not taken off twice", () => {
   assert.equal(plan.bills, 0);
   assert.equal(plan.result, 2200);
 });
+
+import { setIncomeConfirmedFrom } from "../src/services/recurring";
+test("pay that has arrived but was not ticked is not counted twice when marked on the balance screen", () => {
+  setIncomeConfirmedFrom(at(9, 1));
+  const salary = repeating("income", 4000, at(10, 1), { createdAt: at(9, 1) });
+  const rentPaid = entry("expense", 1500, at(DEC, 1));
+  // Not marked: the balance looks like money from nowhere, and the 4000 is
+  // still to come on top of it.
+  const unsure = planCorrection({ transactions: [rentPaid], recurringTransactions: [salary], goal: 0, now: clock(2), balance: 2500 });
+  assert.equal(unsure.entry?.type, "income");
+  // Marked as received on its day (what the balance screen saves):
+  const received = {
+    id: "r",
+    type: "income",
+    amount: 4000,
+    description: "Item",
+    recurringTransactionId: salary.id,
+    date: at(DEC, 1),
+    createdAt: at(DEC, 2),
+    paidByCheck: true,
+  };
+  const plan = planCorrection({ transactions: [rentPaid, received], recurringTransactions: [salary], goal: 0, now: clock(2), balance: 2500 });
+  setIncomeConfirmedFrom(null);
+  assert.equal(plan.entry, null);
+  assert.equal(plan.result, 2500);
+});
+
+import { monthFigures } from "../src/services/monthSummary";
+test("the reset button names the figure the card will show", () => {
+  // Saving 1000; 2000 received, 2000 to come on the 20th; no correction.
+  const pay = repeating("income", 2000, at(DEC, 20), { createdAt: at(10, 1) });
+  const txs = [entry("income", 2000, at(DEC, 1)), entry("expense", 100, at(DEC, 5))];
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [pay], goal: 1000, now: clock(11) });
+  const card = monthFigures(txs, [pay], 1000, clock(11)).today!;
+  assert.equal(plan.calculated, card.waiting!.inHand);
+  assert.equal(plan.calculated, 1400);
+});

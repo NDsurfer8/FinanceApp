@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -9,7 +9,7 @@ import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { cardEntry, cardOwed } from "../services/creditCard";
-import { itemKey } from "../services/quickAddRules";
+import { hasEnded, itemKey } from "../services/quickAddRules";
 import { removeTransaction, saveTransaction } from "../services/userData";
 import { toCents } from "../services/monthSummary";
 import { cleanTypedAmount } from "../utils/typedAmount";
@@ -39,9 +39,16 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [mode, setMode] = useState<"pay" | "set">("pay");
   const [amount, setAmount] = useState(owed > 0 ? String(owed) : "");
   const [saving, setSaving] = useState(false);
-  const value = toCents(parseFloat(amount));
+  const parsed = parseFloat(amount);
+  const value = toCents(parsed);
+  // Something must be typed: an empty field is not "I owe nothing".
   const canSave =
-    !saving && !!user?.uid && Number.isFinite(value) && (mode === "set" ? value >= 0 : value > 0);
+    !saving &&
+    !!user?.uid &&
+    Number.isFinite(parsed) &&
+    (mode === "set" ? value >= 0 : value > 0);
+  // A second tap before the first save is under way does nothing.
+  const busy = useRef(false);
 
   // A bill made by hand for the card would count the same money twice.
   const duplicate = useMemo(
@@ -49,6 +56,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       recurringTransactions.find(
         (template: any) =>
           template?.isActive !== false &&
+          !hasEnded(template, new Date()) &&
           template?.type === "expense" &&
           (template?.category === "Credit Card" ||
             ["creditcard", "card"].includes(itemKey(template?.name)))
@@ -61,7 +69,8 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   }, [navigation, t]);
 
   const save = async () => {
-    if (!canSave || !user?.uid) return;
+    if (!canSave || !user?.uid || busy.current) return;
+    busy.current = true;
     setSaving(true);
     const entry = cardEntry(mode === "pay" ? "paid" : "set", value, new Date(), user.uid);
     updateTransactionsOptimistically((current) => [...current, entry]);
@@ -90,7 +99,9 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         current.filter((item) => item.id !== entry.id)
       );
       warningFeedback();
+      busy.current = false;
       setSaving(false);
+      Alert.alert(t("common.error"), t("errors.server_error"));
     }
   };
 
