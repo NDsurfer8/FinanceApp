@@ -559,17 +559,6 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 2,
     },
     amountLabel: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
-    rolled: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      marginTop: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 5,
-      borderRadius: 999,
-      backgroundColor: colors.bandSoft,
-    },
-    rolledText: { fontSize: 14, fontWeight: "700", color: colors.onBand },
     line: {
       flexDirection: "row",
       alignItems: "center",
