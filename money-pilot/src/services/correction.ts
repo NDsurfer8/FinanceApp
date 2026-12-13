@@ -15,6 +15,8 @@
 // entries alone, never on top of the old one.
 import {
   balanceByEntries,
+  balanceStepsOf,
+  writeBalanceSteps,
   behindOf,
   carriedOf,
   billsStillDue,
@@ -132,6 +134,14 @@ export const planCorrection = (options: {
     current.balance + carriedOf(current.month.income, current.month.expenses, carried) + owed
   );
 
+  // The balances this one replaces, as the steps they were given in: kept
+  // with it, so each stays on its own day (see balanceStepsOf) and only
+  // what is new falls on today. Typing the balance the app already shows
+  // then changes nothing, however many times it is given in a month.
+  const earlierSteps = writeBalanceSteps(
+    replaced.flatMap(balanceStepsOf).sort((a, b) => a.at - b.at)
+  );
+
   let entry: any = null;
   // When the entries already add up to the balance: nothing to correct,
   // but the balance is still kept, with the savings figure it was checked
@@ -163,10 +173,13 @@ export const planCorrection = (options: {
         // The savings figure it was worked out against: kept with it, so a
         // later change to savings cannot move what this balance says.
         carriedAt: carried,
+        ...(earlierSteps ? { balanceSteps: earlierSteps } : {}),
         createdAt: at,
         updatedAt: at,
       };
-      if (difference !== 0) entry = made;
+      // With earlier steps to keep, it is saved even when the entries add up
+      // to the balance (they may undo an earlier one, today).
+      if (difference !== 0 || earlierSteps) entry = made;
       else pin = { ...made, amount: 0, type: "income" as const, category: "Other Income" };
     }
   }

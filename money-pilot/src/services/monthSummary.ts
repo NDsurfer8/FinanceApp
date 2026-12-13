@@ -125,6 +125,37 @@ export const isRefund = (tx: any) => tx?.type === "income" && tx?.refund === tru
 /** A correction entry: not income earned, not money spent. */
 export const isCorrection = (tx: any) => !!tx?.isAdjustment;
 
+/**
+ * A balance given, as the steps it was made in, each with when it was
+ * given (`at`) and what it changed (more +, less −). There is one balance
+ * entry a month: a new one replaces the last, and keeps the earlier steps
+ * (`balanceSteps`, "at:change;at:change"), so each stays on its own day and
+ * only what is new falls on the day of the latest. The last step is the
+ * entry's own: its whole amount less the earlier ones.
+ */
+export const balanceStepsOf = (tx: any): { at: number; change: number }[] => {
+  const total = (tx?.type === "income" ? 1 : -1) * (Number(tx?.amount) || 0);
+  const earlier = String(tx?.balanceSteps || "")
+    .split(";")
+    .map((part) => part.split(":"))
+    .map(([at, change]) => ({ at: Number(at), change: Number(change) }))
+    .filter((step) => step.at > 0 && Number.isFinite(step.change));
+  const own = toCents(total - earlier.reduce((sum, step) => sum + step.change, 0));
+  return [...earlier, { at: Number(tx?.createdAt) || Number(tx?.date) || 0, change: own }];
+};
+
+/** Writes steps for `balanceSteps` (see balanceStepsOf), oldest first. */
+export const writeBalanceSteps = (steps: { at: number; change: number }[]) => {
+  const kept = steps.filter((step) => step.at > 0 && Math.abs(step.change) >= 0.005);
+  // The field holds a few hundred characters: the oldest are merged if a
+  // month ever has more steps than fit.
+  while (kept.length > 20) {
+    const [a, b] = kept.splice(0, 2);
+    kept.unshift({ at: a.at, change: toCents(a.change + b.change) });
+  }
+  return kept.map((step) => `${step.at}:${toCents(step.change)}`).join(";");
+};
+
 /** The net effect of the corrections among these entries. */
 export const correctionOf = (income: any[], expenses: any[]) =>
   toCents(
@@ -142,11 +173,15 @@ export const spentTodayOf = (income: any[], expenses: any[], now: Date) => {
   const today = startOfDay(now);
   const isToday = (tx: any) => startOfDay(new Date(tx.date)) === today;
   const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
+  // A balance that changed nothing today (one that matched) is as if it
+  // had not been given.
   const since = Math.max(
     0,
     ...[...income, ...expenses]
-      .filter((tx) => isCorrection(tx) && isToday(tx))
-      .map(madeAt)
+      .filter(isCorrection)
+      .flatMap(balanceStepsOf)
+      .filter((step) => step.change !== 0 && startOfDay(new Date(step.at)) === today)
+      .map((step) => step.at)
   );
   const counts = (tx: any) =>
     !tx.recurringTransactionId &&
@@ -503,7 +538,9 @@ const rolling = (options: {
       if (change < 0) rolled += change;
       else share += change / (days - i);
       if (rolled < -0.005) catchUp(i);
-      planned = share;
+      // Only a real difference sets the plan again: a balance that matches
+      // leaves what is shown exactly as it was.
+      if (change) planned = share;
     }
     if (i === dayNumber - 1) break;
     const later = (daily[i] ?? 0) - early;
@@ -533,18 +570,16 @@ const adjustEachDay = (
 ) => {
   const totals: number[] = Array(Math.max(count, 0)).fill(0);
   const first = new Date(start.day);
-  const add = (tx: any, sign: number) => {
-    if (!isCorrection(tx)) return;
-    const date = new Date(startOfDay(new Date(tx.date)));
+  // Each step on its own day (see balanceStepsOf).
+  [...income, ...expenses].filter(isCorrection).flatMap(balanceStepsOf).forEach((step) => {
+    const date = new Date(startOfDay(new Date(step.at)));
     const index = Math.round(
       (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
         Date.UTC(first.getFullYear(), first.getMonth(), first.getDate())) /
         86400000
     );
-    if (index >= 0 && index < totals.length) totals[index] += sign * (Number(tx.amount) || 0);
-  };
-  income.forEach((tx) => add(tx, 1));
-  expenses.forEach((tx) => add(tx, -1));
+    if (index >= 0 && index < totals.length) totals[index] += step.change;
+  });
   return totals.map(toCents);
 };
 
@@ -571,10 +606,15 @@ const spentBeforeBalance = (
     );
   };
   const givenAt: number[] = Array(totals.length).fill(0);
-  [...income, ...expenses].filter(isCorrection).forEach((tx) => {
-    const index = indexOf(tx);
-    if (index >= 0 && index < totals.length) givenAt[index] = Math.max(givenAt[index], madeAt(tx));
-  });
+  // A balance that changed nothing (one that matched) is as if not given.
+  [...income, ...expenses]
+    .filter(isCorrection)
+    .flatMap(balanceStepsOf)
+    .filter((step) => step.change !== 0)
+    .forEach((step) => {
+      const index = indexOf({ date: step.at });
+      if (index >= 0 && index < totals.length) givenAt[index] = Math.max(givenAt[index], step.at);
+    });
   const add = (tx: any, sign: number) => {
     if (tx.recurringTransactionId || isCorrection(tx)) return;
     const index = indexOf(tx);
@@ -730,7 +770,8 @@ export const spendableToday = (
   /**
    * One pay period, from the last payday (or the start of the count) to
    * `periodEnd` (the next payday, or the month's end after its last pay),
-   * with `runMoney` to share out. A payday that starts it brings what the
+   * with `moneyNow` in hand this morning (balances given during the period
+   * are taken back out of it and applied on their days). A payday that starts it brings what the
    * last pay period left over with it. That leftover is not shared out over
    * the new period: like any day's, it rolls into payday in full, and the
    * days get their share of the new pay alone. The new pay's part is the
@@ -740,7 +781,8 @@ export const spendableToday = (
    * payday really had left at its end. Spending that ran ahead of the last
    * pay (nothing left over) is shared out kindly over the period, as is
    * everything when the new pay cannot cover its own bills. A balance given
-   * on payday or after starts afresh, with nothing carried.
+   * on payday or after is applied on its day (see `rolling`), leaving what
+   * was carried in place.
    */
   const payPeriod = (moneyNow: number, periodEnd: number, keptFrom: (pay: number) => number) => {
     // Balances given during the period are applied on their days, so they
@@ -1022,15 +1064,44 @@ export const readingOn = (
     return { ...tx, id: `projected-then-${tx.id}`, date: due };
   };
 
+  // A balance given later may hold steps given by the day (an earlier
+  // balance it replaced): those were known then, and stay, as a balance of
+  // their own given when the last of them was.
+  const knownThen = [...income, ...expenses].filter(laterCorrection).flatMap((tx) => {
+    const steps = balanceStepsOf(tx).filter((step) => step.at < next);
+    if (!steps.length) return [];
+    const total = toCents(steps.reduce((sum, step) => sum + step.change, 0));
+    const last = steps[steps.length - 1];
+    return [
+      {
+        ...tx,
+        type: total >= 0 ? "income" : "expense",
+        amount: Math.abs(total),
+        date: last.at,
+        createdAt: last.at,
+        balanceSteps: writeBalanceSteps(steps.slice(0, -1)),
+      },
+    ];
+  });
   const leftThen = toCents(
     left -
       correctionOf(income.filter(laterCorrection), expenses.filter(laterCorrection)) +
+      correctionOf(
+        knownThen.filter((tx) => tx.type === "income"),
+        knownThen.filter((tx) => tx.type === "expense")
+      ) +
       sumOf(expenses.filter(laterSpending)) -
       sumOf(income.filter(laterIncome))
   );
   const reading = spendableToday(
-    income.filter((tx) => !laterCorrection(tx) && !laterIncome(tx)).map(asThen),
-    expenses.filter((tx) => !laterCorrection(tx) && !laterSpending(tx)).map(asThen),
+    [
+      ...income.filter((tx) => !laterCorrection(tx) && !laterIncome(tx)).map(asThen),
+      ...knownThen.filter((tx) => tx.type === "income"),
+    ],
+    [
+      ...expenses.filter((tx) => !laterCorrection(tx) && !laterSpending(tx)).map(asThen),
+      ...knownThen.filter((tx) => tx.type === "expense"),
+    ],
     leftThen,
     new Date(next - 1),
     usedBefore,

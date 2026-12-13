@@ -304,7 +304,7 @@ test("the monthly saving is kept back once, and changing it re-bases the rollove
 // Corrections
 // ---------------------------------------------------------------------------
 
-test("a balance correction is a new baseline: earlier rollover is not counted again", () => {
+test("a lower balance takes what rolled over first, and shares the rest of the shortfall over the days left", () => {
   const txs = [...december(), spend(60, 1), spend(60, 2), spend(60, 3)];
   near(monthFigures(txs, [], 0, clock(4)).today!.perDay, 220);
   const corrected = setBalance(txs, [], 0, clock(4), 2000);

@@ -610,6 +610,20 @@ test("Update balance with the same amount changes nothing: what rolled over stay
   assert.ok(after.roll && after.roll.rolledOver > 0);
 });
 
+test("a matching balance after an overspend and a morning purchase leaves the breakdown as it was", () => {
+  // 3,100 for December, 1,500 over on the 5th, 30 spent the morning of the 10th.
+  const base = [
+    entry("income", 3100, noon(1)),
+    entry("expense", 1500, noon(5)),
+    entry("expense", 30, noon(10) - 3 * 3600000, { createdAt: noon(10) - 3 * 3600000 }),
+  ];
+  const same = entry("income", 0, noon(10), { isAdjustment: true, createdAt: noon(10) });
+  const without = monthFigures(base, [], 0, clock(11)).today!;
+  const withIt = monthFigures([...base, same], [], 0, clock(11)).today!;
+  assert.equal(Math.round(withIt.perDay * 100) / 100, Math.round(without.perDay * 100) / 100);
+  assert.equal(Math.round(withIt.share * 100) / 100, Math.round(without.share * 100) / 100);
+});
+
 test("a lower balance is spending not entered: it comes off what rolled over first", () => {
   // 3,100 for December (100 a day), nothing entered: 1,000 to spend on the 10th.
   const pay = entry("income", 3100, noon(1));
