@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -51,9 +51,9 @@ const MAX_DAYS = 32;
 /** Days drawn either side of those on screen when the chart first appears. */
 const AHEAD = 2;
 /** Short pieces each day's stretch of the line is drawn with, so it curves. */
-const PIECES = 10;
+const PIECES = 8;
 /** Thin strips each day's stretch of shading is drawn with. */
-const STRIPS = 8;
+const STRIPS = 6;
 /** Over how many points above zero the line blends into the warning colour. */
 const BLEND = 40;
 /** How thick the line is. */
@@ -226,6 +226,16 @@ export const DayPath: React.FC<{
   // once rather than again on every step of a drag.
   const dragRef = useRef<typeof drag | null>(null);
   dragRef.current = tryOn ? drag : null;
+  // Stable, so a bubble only draws again when something about it changes.
+  const toggle = useCallback((index: number) => setOpen((now) => (now === index ? null : index)), []);
+  const settle = (event: { nativeEvent: { contentOffset: { x: number } } }) => {
+    if (!column) return;
+    const at = Math.min(
+      Math.max(Math.round(event.nativeEvent.contentOffset.x / column), 0),
+      Math.max(count - 1, 0)
+    );
+    if (at !== first) setFirst(at);
+  };
 
   // The days drawn: the first ones straight away, then, a moment later, the
   // whole month, so swiping never finds a day still to be drawn.
@@ -261,14 +271,10 @@ export const DayPath: React.FC<{
             scrollEnabled={!holding}
             snapToInterval={column}
             decelerationRate="fast"
-            scrollEventThrottle={16}
-            onScroll={(event) => {
-              const at = Math.min(
-                Math.max(Math.round(event.nativeEvent.contentOffset.x / column), 0),
-                Math.max(count - 1, 0)
-              );
-              if (at !== first) setFirst(at);
-            }}
+            // The height fits the days in view once a swipe settles, not
+            // while it moves: re-fitting mid-swipe moves the whole line.
+            onMomentumScrollEnd={settle}
+            onScrollEndDrag={settle}
             contentContainerStyle={{ width: contentWidth, height: HEIGHT }}
           >
             {/* Shading under the line: today's colour while it is over. */}
@@ -315,7 +321,7 @@ export const DayPath: React.FC<{
                 width={contentWidth}
                 closedW={Math.min(BUBBLE_W, column - 8)}
                 open={open === index}
-                onToggle={() => setOpen(open === index ? null : index)}
+                onToggle={toggle}
                 tried={trying?.index === index ? trying.amount : 0}
                 dragRef={dragRef}
                 canDrag={!!tryOn}
@@ -471,7 +477,7 @@ const Strip = React.memo<LineProps & { left: number; w: number }>(
 );
 
 /** One day: its name and amount on the line; opened, how it is made up. */
-const Bubble: React.FC<{
+const BubbleView: React.FC<{
   day: PathDay;
   /** The middle of its column. */
   x: number;
@@ -479,7 +485,7 @@ const Bubble: React.FC<{
   width: number;
   closedW: number;
   open: boolean;
-  onToggle: () => void;
+  onToggle: (index: number) => void;
   /** A spend being tried on it by dragging. */
   tried: number;
   dragRef: React.MutableRefObject<{
@@ -548,7 +554,7 @@ const Bubble: React.FC<{
         <PressableScale
           haptic
           scaleTo={0.92}
-          onPress={onToggle}
+          onPress={() => onToggle(index)}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${label}: ${money(day.amount)}`}
@@ -606,6 +612,9 @@ const Bubble: React.FC<{
     </GestureDetector>
   );
 };
+
+/** A day's bubble, drawn again only when something about it changes. */
+const Bubble = React.memo(BubbleView);
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
