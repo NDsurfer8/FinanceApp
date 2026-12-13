@@ -1,5 +1,8 @@
-import React, { useLayoutEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated, { SlideInLeft, SlideInRight } from "react-native-reanimated";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { HeaderButton } from "../components/ui/HeaderButton";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -61,15 +64,69 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     days.find((day) => (isThisMonth ? day.when === "today" : day.day === 1)) ??
     days[0];
 
+  // The month is the title ("December"; with its year in another year), so
+  // the screen has one heading. Away from this month, Today goes back.
+  const written = new Date(year, monthIndex, 1).toLocaleDateString(
+    i18n.language,
+    year === now.getFullYear() ? { month: "long" } : { month: "long", year: "numeric" }
+  );
+  const title = written.charAt(0).toUpperCase() + written.slice(1);
   useLayoutEffect(() => {
-    navigation.setOptions({ title: t("calendar.title") });
-  }, [navigation, t]);
+    navigation.setOptions({
+      title,
+      headerRight: isThisMonth
+        ? undefined
+        : () => (
+            <HeaderButton
+              label={t("home.today")}
+              onPress={() => {
+                tapFeedback();
+                setPicked(null);
+                setForward(new Date() > new Date(year, monthIndex, 1));
+                setSelectedMonth(new Date());
+              }}
+            />
+          ),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation, title, isThisMonth, year, monthIndex]);
 
+  // Which way the month moved, so the new one slides in from that side.
+  const [forward, setForward] = useState(true);
   const move = (delta: number) => {
     tapFeedback();
     setPicked(null);
+    setForward(delta > 0);
     setSelectedMonth(new Date(year, monthIndex + delta, 1));
   };
+  // Swiping the calendar sideways changes the month, as in Calendar.
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  const swipe = useRef(0);
+  const panConfig = useMemo(
+    () => ({
+      runOnJS: true,
+      activeOffsetX: [-20, 20] as [number, number],
+      failOffsetY: [-15, 15] as [number, number],
+      onUpdate: (event: { translationX: number }) => {
+        swipe.current = event.translationX;
+      },
+      onFinalize: () => {
+        const moved = swipe.current;
+        swipe.current = 0;
+        if (Math.abs(moved) > 50) moveRef.current(moved < 0 ? 1 : -1);
+      },
+    }),
+    []
+  );
+  const pan = usePanGesture(panConfig);
+  // VoiceOver and TalkBack users cannot swipe the grid: arrows for them.
+  const [screenReader, setScreenReader] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isScreenReaderEnabled().then(setScreenReader).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("screenReaderChanged", setScreenReader);
+    return () => sub.remove();
+  }, []);
 
   // The grid: blank cells before the 1st, so each day sits under its
   // weekday.
@@ -173,10 +230,6 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const figures = counts(pickedDay) && pickedDay.allowance !== null;
   const carriedIn = Math.max(toCents(pickedDay.rolledOver), 0);
 
-  const monthTitle = selectedMonth.toLocaleDateString(i18n.language, {
-    month: "long",
-    year: "numeric",
-  });
   const legend = [
     { color: colors.error, label: t("calendar.bill_due") },
     { color: colors.textTertiary, label: t("calendar.bill_paid") },
@@ -189,6 +242,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
+      {/* Only with a screen reader (the grid is swiped otherwise). */}
+      {screenReader && (
       <View style={styles.header}>
         <Pressable
           onPress={() => move(-1)}
@@ -199,7 +254,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         >
           <Ionicons name="chevron-back" size={20} color={colors.text} />
         </Pressable>
-        <Text style={styles.monthTitle}>{monthTitle}</Text>
+        <Text style={styles.monthTitle}>{title}</Text>
         <Pressable
           onPress={() => move(1)}
           hitSlop={8}
@@ -210,7 +265,13 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           <Ionicons name="chevron-forward" size={20} color={colors.text} />
         </Pressable>
       </View>
+      )}
 
+      <GestureDetector gesture={pan}>
+        <Animated.View
+          key={year * 12 + monthIndex}
+          entering={(forward ? SlideInRight : SlideInLeft).duration(220)}
+        >
       <View style={styles.week}>
         {weekdays.map((letter, index) => (
           <Text key={index} style={[styles.cell, styles.weekday]}>
@@ -223,6 +284,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           {cells.slice(row * 7, row * 7 + 7).map((day, index) => cell(day, row * 7 + index))}
         </View>
       ))}
+        </Animated.View>
+      </GestureDetector>
 
       <View style={styles.legend}>
         {legend.map((item) => (
