@@ -78,11 +78,12 @@ const TodayWidget = (
     : "#00000000";
   const ink = { type: "hierarchical", style: "primary" } as const;
   const quiet = { type: "hierarchical", style: "secondary" } as const;
-  // The one colour on the widget, as in the app: the amount in the theme's
-  // colour, or its warning colour when it is money you do not have. On a
-  // Tinted or Clear home screen, and on the Lock Screen, the system draws it
-  // in its own ink instead.
-  const figure = props.warn
+  // The amount in the system's own ink (white on a dark home screen, as the
+  // app's numbers are), or the warning colour when it is money you do not
+  // have. The bar under it carries the theme's colour. On a Tinted or Clear
+  // home screen, and on the Lock Screen, the system draws both in its ink.
+  const figure = props.warn ? props.warnColor || "#fbbf24" : ink;
+  const bar = props.warn
     ? props.warnColor || "#fbbf24"
     : fullColor && props.color
     ? props.color
@@ -225,7 +226,7 @@ const TodayWidget = (
           value={props.progress}
           modifiers={[
             progressViewStyle("linear"),
-            tint(figure),
+            tint(bar),
           ]}
         />
       ) : null}

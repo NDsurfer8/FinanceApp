@@ -309,7 +309,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                           ? colors.warning
                           : colors.onBandWarning
                         : openLayout
-                        ? colors.primary
+                        ? colors.text
                         : colors.onBand,
                   },
                 ]}
