@@ -907,8 +907,15 @@
     "left": "剩余"
   },
   "first": {
-    "intro": "我们是这样算出来的。",
-    "start": "开始吧"
+    "start": "开始吧",
+    "say_hand": "扣除账单后，在 {{date}} 发薪前你还有 {{left}} 可以花。在那之前每天 {{daily}}，发薪日还会有更多进账！",
+    "say_month": "扣除账单和储蓄后，本月你还有 {{left}} 可以花。本月剩下的每天 {{daily}}。",
+    "after_payday": "从 {{date}} 起：每天约 {{amount}}",
+    "say_over": "本月你的账单比收入多 {{amount}}。我们去“{{plan}}”里看看吧。",
+    "say_saving": "扣除账单后，本月还剩 {{left}}，不够你 {{saving}} 的储蓄。你可以在“{{plan}}”里调低储蓄。",
+    "say_none": "扣除账单后，本月没有可以花的钱了。我们去“{{plan}}”里看看吧。",
+    "say_short": "{{date}} 发薪前的账单比你现在手头的钱多 {{amount}}。发薪日就会好起来。",
+    "look_plan": "查看我的账单"
   },
   "setup": {
     "say_intro": "嗨，我是你的 Budget Geek！我们来算算你每天能花多少钱。只要四个简单步骤，大约一分钟。",
@@ -920,7 +927,6 @@
     "continue": "继续",
     "add_pay": "添加收入",
     "add_bill": "添加账单",
-    "enter_balance": "输入我的余额",
     "pay_month": "本月收入",
     "paid_with_note": "用于日常消费",
     "debit_note": "从银行扣款",

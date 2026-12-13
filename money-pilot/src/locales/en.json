@@ -907,8 +907,15 @@
     "left": "Left"
   },
   "first": {
-    "intro": "Here’s how we worked it out.",
-    "start": "Let’s go"
+    "start": "Let’s go",
+    "say_hand": "You have {{left}} to spend until payday on {{date}}, after your bills. That’s {{daily}} a day until then, and more comes in on payday!",
+    "say_month": "You have {{left}} to spend this month, after your bills and saving. That’s {{daily}} a day for the rest of the month.",
+    "after_payday": "From {{date}}: about {{amount}} a day",
+    "say_over": "Your bills come to {{amount}} more than your pay this month. Let’s take a look at them on {{plan}}.",
+    "say_saving": "After your bills, {{left}} is left this month, which isn’t enough for your saving of {{saving}}. You can lower it on {{plan}}.",
+    "say_none": "After your bills, there’s nothing left to spend this month. Let’s take a look at them on {{plan}}.",
+    "say_short": "Your bills before payday on {{date}} come to {{amount}} more than you have right now. Things pick up again on payday.",
+    "look_plan": "Look at my bills"
   },
   "setup": {
     "say_intro": "Hi, I’m your Budget Geek! Let’s work out how much you can spend each day. Four quick steps, about a minute.",
@@ -920,7 +927,6 @@
     "continue": "Continue",
     "add_pay": "Add pay",
     "add_bill": "Add a bill",
-    "enter_balance": "Enter my balance",
     "pay_month": "Pay this month",
     "paid_with_note": "For everyday purchases",
     "debit_note": "From your bank",

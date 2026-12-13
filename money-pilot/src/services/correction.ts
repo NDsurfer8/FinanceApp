@@ -28,7 +28,7 @@ import {
   summarizeMonth,
   toCents,
 } from "./monthSummary";
-import { isExpectedIncome } from "./recurring";
+import { atNoon, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
 import { cardOwed } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
@@ -277,3 +277,42 @@ export const planCorrection = (options: {
 /** A correction's effect on what is left: more (+) or less (−). */
 export const correctionAmount = (tx: any) =>
   (tx.type === "income" ? 1 : -1) * (Number(tx.amount) || 0);
+
+/**
+ * Bills whose day has passed without being ticked, and pay whose day has
+ * passed without being marked received. Someone giving their balance has
+ * often paid or been paid without saying so: the bank balance then already
+ * shows it, and counting it again would be wrong. So each is asked about
+ * (see CatchUpScreen), and those marked are ticked when the balance is saved.
+ */
+export const overdueOf = (transactions: any[], recurringTransactions: any[], now = new Date()) => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const month = summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth());
+  return [
+    ...month.expenses.filter(
+      (tx: any) => isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < today
+    ),
+    ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < today),
+  ].sort((a: any, b: any) => a.date - b.date);
+};
+
+/** Ticks for those of `overdue` marked as paid (or received). */
+export const paymentsFor = (overdue: any[], uid: string) =>
+  overdue.map((bill: any) => ({
+    description: bill.description,
+    amount: bill.amount,
+    category: bill.category,
+    type: (bill.type === "income" ? "income" : "expense") as "income" | "expense",
+    // Dated today, when it was confirmed: the real day is not known, and is
+    // not guessed. The day it was scheduled for is kept apart.
+    date: atNoon(Date.now()),
+    scheduledFor: bill.date,
+    userId: uid,
+    recurringTransactionId: bill.recurringTransactionId,
+    ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
+    ...(bill.type !== "income" && bill.paymentType ? { paymentType: bill.paymentType } : {}),
+    isManual: true,
+    paidByCheck: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }));

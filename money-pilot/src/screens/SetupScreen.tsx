@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   SlideInLeft,
   SlideInRight,
@@ -22,6 +22,9 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
+import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
+import { useAuth } from "../hooks/useAuth";
+import { cleanTypedAmount } from "../utils/typedAmount";
 import { isCorrection, toCents } from "../services/monthSummary";
 import { periodDays, semiDaysOf } from "../services/recurring";
 import { seeThrough } from "../utils/color";
@@ -42,7 +45,10 @@ const SLIDE_MS = 300;
 export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { formatCurrency } = useCurrency();
+  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } = useCurrency();
+  const { user } = useAuth();
+  const { saveBalance } = useSaveBalance();
+  const [typed, setTyped] = useState("");
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const setup = useSetupChecklist(false);
@@ -99,13 +105,17 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const after = (finished: SetupStep) =>
     go(slideOf(ORDER.find((step) => step !== finished && !done[step]) ?? null));
 
-  // The bank balance is given on its own screen: once it is in, move on.
-  const hadBalance = useRef(balanceSet);
-  useEffect(() => {
-    if (balanceSet && !hadBalance.current && slide === slideOf("balance")) after("balance");
-    hadBalance.current = balanceSet;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [balanceSet]);
+  // The bank balance, typed right on its slide. Bills and pay dated before
+  // today are taken as paid and received: someone starting out has almost
+  // always paid them already, and the bank balance shows it (counting them
+  // again would make the number too low). One can be unticked on Plan.
+  const balance = parseFloat(typed);
+  const canSaveBalance = typed !== "" && Number.isFinite(balance) && !!user?.uid;
+  const saveTyped = () => {
+    if (!canSaveBalance || !user?.uid) return;
+    const paid = paymentsFor(overdueOf(transactions, recurringTransactions), user.uid);
+    if (saveBalance(balance, paid)) after("balance");
+  };
 
   // Back goes to the list of steps; from there, nowhere (setup is the way in).
   useFocusEffect(
@@ -195,7 +205,11 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   const page = (say: string, mood: "rich" | "fine", body: React.ReactNode, footer: React.ReactNode) => (
     <>
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <GeekSays text={say} mood={mood} />
         <View style={styles.content}>{body}</View>
       </ScrollView>
@@ -280,19 +294,48 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       page(
         t("setup.say_balance"),
         "fine",
-        null,
         <>
-          {balanceSet
-            ? button(t("setup.continue"), () => after("balance"))
-            : button(t("setup.enter_balance"), () => navigation.navigate("CatchUp"), "main", false, "wallet")}
-          {!balanceSet &&
-            button(t("guest.not_now"), () => {
-              setup.skipBalance();
-              after("balance");
-            }, "plain")}
-        </>
+          <View style={styles.amountField}>
+            {!isCurrencySymbolAfter() && <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>}
+            <TextInput
+              value={typed}
+              onChangeText={(value) => setTyped(cleanTypedAmount(value))}
+              placeholder="0"
+              placeholderTextColor={colors.textTertiary}
+              keyboardType="decimal-pad"
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={saveTyped}
+              accessibilityLabel={t("onboarding.balance")}
+              selectionColor={colors.primary}
+              style={styles.amountInput}
+            />
+            {isCurrencySymbolAfter() && <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>}
+          </View>
+          {/* Right under the field, so the keyboard never hides them. */}
+          <View style={styles.inline}>
+            {button(t("common.save"), saveTyped, "main", !canSaveBalance)}
+            {button(
+              t(balanceSet ? "setup.continue" : "guest.not_now"),
+              () => {
+                if (!balanceSet) setup.skipBalance();
+                after("balance");
+              },
+              "plain"
+            )}
+          </View>
+        </>,
+        null
       ),
-    [NUMBER]: () => <FirstNumber onDone={finish} />,
+    [NUMBER]: () => (
+      <FirstNumber
+        onDone={finish}
+        onPlan={() => {
+          finish();
+          navigation.navigate("MainTabs", { screen: "Plan" });
+        }}
+      />
+    ),
   };
 
   return (
@@ -384,6 +427,29 @@ const makeStyles = (colors: ThemeColors) =>
     sumLabel: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     sumValue: { fontSize: 16, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
     sumBold: { fontSize: 17, fontWeight: "800", color: colors.text },
+    // The bank balance, typed big on its slide.
+    amountField: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      paddingVertical: 12,
+      borderRadius: 20,
+      borderWidth: 2,
+      borderColor: colors.primary,
+      backgroundColor: colors.surfaceSolid,
+    },
+    amountSymbol: { fontSize: 36, fontWeight: "800", color: colors.textSecondary },
+    amountInput: {
+      minWidth: 80,
+      fontSize: 44,
+      fontWeight: "800",
+      color: colors.text,
+      textAlign: "center",
+      fontVariant: ["tabular-nums"],
+      paddingVertical: 0,
+    },
+    inline: { marginTop: 16, gap: 6 },
     choices: { flexDirection: "row", gap: 12 },
     choice: {
       flex: 1,

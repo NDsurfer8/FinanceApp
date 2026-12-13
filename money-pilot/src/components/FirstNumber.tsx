@@ -11,6 +11,8 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { explainToday } from "../services/explainToday";
+import { daysAhead, shortfallOf } from "../services/monthSummary";
+import { GeekSays } from "./GeekSays";
 import { seeThrough } from "../utils/color";
 import { successFeedback } from "../utils/feedback";
 
@@ -29,24 +31,94 @@ const SIDE = 20;
  * amount), and the slice that is today. The lines are the How sheet's
  * (services/explainToday), so they always add up to the number on Today.
  */
-export const FirstNumber: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+export const FirstNumber: React.FC<{
+  onDone: () => void;
+  /** When the money does not stretch: finish, and look at the bills on Plan. */
+  onPlan: () => void;
+}> = ({ onDone, onPlan }) => {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const b = useBudgetMonth();
 
-  const how = explainToday(b.today, {
+  // How setup ends: a number for the month or until payday, or one of the
+  // times the money does not stretch, each said kindly, with the sum that
+  // shows why. With nothing left for the month there is no daily number;
+  // its lines are still worked out the month's way.
+  const monthShort = !b.today ? shortfallOf(b.left, b.setAside) : null;
+  const outcome: "ok" | "over" | "saving" | "none" | "short" = !b.today
+    ? monthShort
+      ? monthShort.intoSavings
+        ? "saving"
+        : "over"
+      : "none"
+    : b.tight && (b.today.waiting?.short ?? 0) > 0
+    ? "short"
+    : "ok";
+  const how = explainToday(b.today ?? { basis: { kind: "month" }, perDay: 0, spentToday: 0, share: 0 }, {
     income: b.income,
     expenses: b.expenses,
     setAside: b.setAside,
     behind: b.behind,
   });
   const perDay = b.today ? Math.max(b.today.perDay, 0) : 0;
+  // The big figure: the daily number, or how far short.
+  const figure =
+    outcome === "ok" ? perDay : outcome === "short" ? b.today!.waiting!.short : monthShort?.amount ?? 0;
   const lines = how?.have.lines ?? [];
-  const days = Math.min(Math.max(how?.have.days ?? 0, 0), 31);
+  // Slices only for a number to share out.
+  const days = perDay > 0 ? Math.min(Math.max(how?.have.days ?? 0, 0), 31) : 0;
+  // Held to the money until payday: what the days from payday on look like,
+  // from the same forecast as the chart on Today, so it is clear the
+  // number goes up once the pay is in.
+  const afterPayday = useMemo(() => {
+    if (how?.have.kind !== "hand" || !b.today) return null;
+    const ahead = daysAhead(
+      b.income,
+      b.expenses,
+      b.left,
+      new Date(),
+      b.month.usedBefore,
+      b.setAside,
+      b.carriedNow,
+      31
+    );
+    const payday = ahead.find((day) => (day.pay ?? 0) > 0 && !day.short);
+    // Its own share: what each day from then gets, not counting what the
+    // days before it might leave unspent.
+    return payday ? { date: payday.date, amount: Math.max(payday.share, 0) } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow]);
+  const shortDate = (time: number) =>
+    new Date(time).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
+  // The Geek says it in one go, with the real figures.
+  const say = !how
+    ? ""
+    : outcome === "over"
+    ? t("first.say_over", { amount: formatCurrency(figure), plan: t("navigation.plan") })
+    : outcome === "saving"
+    ? t("first.say_saving", { left: formatCurrency(Math.max(b.monthLeft, 0)), saving: formatCurrency(b.setAside), plan: t("navigation.plan") })
+    : outcome === "none"
+    ? t("first.say_none", { plan: t("navigation.plan") })
+    : outcome === "short"
+    ? t("first.say_short", { amount: formatCurrency(figure), date: b.payday })
+    : how.have.kind === "hand"
+    ? t("first.say_hand", { left: formatCurrency(how.have.total), date: b.payday, daily: formatCurrency(perDay) })
+    : t("first.say_month", { left: formatCurrency(how.have.total), daily: formatCurrency(perDay) });
+  const problem = outcome !== "ok";
+  const caption =
+    outcome === "over"
+      ? t("home.over_by")
+      : outcome === "saving"
+      ? t("home.into_savings")
+      : outcome === "none"
+      ? t("home.none_left")
+      : outcome === "short"
+      ? t("home.short_until", { date: b.payday })
+      : t("onboarding.title");
   const sliceWidth = Math.floor((width - SIDE * 2 - GAP * (PER_ROW - 1)) / PER_ROW);
   // The slices come in after the lines; the number counts up once they are in.
   const slicesFrom = 200 + lines.length * ROW_MS + ROW_MS;
@@ -55,11 +127,11 @@ export const FirstNumber: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => {
-      setShown(perDay);
-      successFeedback();
+      setShown(figure);
+      if (outcome === "ok") successFeedback();
     }, numberAt);
     return () => clearTimeout(timer);
-  }, [perDay, numberAt]);
+  }, [figure, numberAt, outcome]);
 
   // Each kind of line with its own icon and color.
   const look = (key: string): { icon: keyof typeof Ionicons.glyphMap; color: string } => {
@@ -90,15 +162,23 @@ export const FirstNumber: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.caption}>{t("onboarding.title")}</Text>
+        <Text style={styles.caption}>{caption}</Text>
         <AnimatedAmount
           value={shown}
           format={formatCurrency}
-          style={styles.amount}
+          style={[styles.amount, problem && figure > 0 ? { color: colors.warning } : {}]}
           numberOfLines={1}
           adjustsFontSizeToFit
         />
-        <Text style={styles.intro}>{t("first.intro")}</Text>
+        {!!say && (
+          <View style={styles.geek}>
+            <GeekSays
+              text={say}
+              // Worried, never cross: this is someone's first minute here.
+              mood={outcome === "ok" ? "rich" : "tight"}
+            />
+          </View>
+        )}
 
         {how && (
           <>
@@ -175,6 +255,18 @@ export const FirstNumber: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                   <Text style={styles.note}>
                     {t(how.have.kind === "hand" ? "how.days_until" : "how.days_month", { count: days })}
                   </Text>
+                  {/* After payday: the number goes up. */}
+                  {afterPayday && (
+                    <View style={styles.after}>
+                      <Ionicons name="trending-up" size={16} color={colors.primary} />
+                      <Text style={styles.afterText}>
+                        {t("first.after_payday", {
+                          date: shortDate(afterPayday.date),
+                          amount: formatCurrency(afterPayday.amount),
+                        })}
+                      </Text>
+                    </View>
+                  )}
                 </Animated.View>
               </>
             )}
@@ -183,8 +275,14 @@ export const FirstNumber: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PressableScale haptic onPress={onDone} style={styles.button}>
-          <Text style={styles.buttonText}>{t("first.start")}</Text>
+        {/* Not stretching: the bills are the place to look first. */}
+        {problem && (
+          <PressableScale haptic onPress={onPlan} style={styles.button}>
+            <Text style={styles.buttonText}>{t("first.look_plan")}</Text>
+          </PressableScale>
+        )}
+        <PressableScale haptic onPress={onDone} style={problem ? [styles.button, styles.plain] : styles.button}>
+          <Text style={[styles.buttonText, problem ? { color: colors.primary } : {}]}>{t("first.start")}</Text>
         </PressableScale>
       </View>
     </View>
@@ -204,7 +302,19 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
       marginTop: 4,
     },
-    intro: { fontSize: 16, color: colors.textSecondary, textAlign: "center", marginTop: 6 },
+    geek: { marginTop: 16 },
+    after: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "center",
+      gap: 6,
+      marginTop: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 18,
+      backgroundColor: seeThrough(colors.primary, 0.12),
+    },
+    afterText: { fontSize: 14, fontWeight: "700", color: colors.text },
     lines: { marginTop: 28 },
     row: {
       flexDirection: "row",
@@ -243,7 +353,8 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     note: { fontSize: 14, color: colors.textSecondary, marginTop: 10, textAlign: "center" },
-    footer: { paddingHorizontal: SIDE, paddingTop: 12 },
+    footer: { paddingHorizontal: SIDE, paddingTop: 12, gap: 6 },
+    plain: { backgroundColor: "transparent" },
     button: {
       backgroundColor: colors.primary,
       borderRadius: 18,

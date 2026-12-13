@@ -907,8 +907,15 @@
     "left": "Queda"
   },
   "first": {
-    "intro": "Así lo calculamos.",
-    "start": "¡Vamos!"
+    "start": "¡Vamos!",
+    "say_hand": "Tienes {{left}} para gastar hasta el día de pago, el {{date}}, después de tus facturas. Son {{daily}} al día hasta entonces, ¡y el día de pago entra más!",
+    "say_month": "Tienes {{left}} para gastar este mes, después de tus facturas y tu ahorro. Son {{daily}} al día por el resto del mes.",
+    "after_payday": "Desde el {{date}}: unos {{amount}} al día",
+    "say_over": "Tus facturas suman {{amount}} más que tu sueldo este mes. Echemos un vistazo en {{plan}}.",
+    "say_saving": "Después de tus facturas quedan {{left}} este mes, que no alcanzan para tu ahorro de {{saving}}. Puedes bajarlo en {{plan}}.",
+    "say_none": "Después de tus facturas no queda nada para gastar este mes. Echemos un vistazo en {{plan}}.",
+    "say_short": "Tus facturas antes del día de pago, el {{date}}, suman {{amount}} más de lo que tienes ahora. Todo mejora el día de pago.",
+    "look_plan": "Ver mis facturas"
   },
   "setup": {
     "say_intro": "¡Hola, soy tu Budget Geek! Vamos a calcular cuánto puedes gastar cada día. Son cuatro pasos rápidos, como un minuto.",
@@ -920,7 +927,6 @@
     "continue": "Continuar",
     "add_pay": "Añadir pago",
     "add_bill": "Añadir factura",
-    "enter_balance": "Introducir mi saldo",
     "pay_month": "Ingresos de este mes",
     "paid_with_note": "Para compras del día a día",
     "debit_note": "De tu banco",

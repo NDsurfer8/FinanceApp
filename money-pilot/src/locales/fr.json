@@ -907,8 +907,15 @@
     "left": "Reste"
   },
   "first": {
-    "intro": "Voici comment nous l’avons calculé.",
-    "start": "C’est parti"
+    "start": "C’est parti",
+    "say_hand": "Il vous reste {{left}} à dépenser jusqu’à la paie du {{date}}, après vos factures. Ça fait {{daily}} par jour d’ici là, et il en rentre plus le jour de paie !",
+    "say_month": "Il vous reste {{left}} à dépenser ce mois-ci, après vos factures et votre épargne. Ça fait {{daily}} par jour pour le reste du mois.",
+    "after_payday": "À partir du {{date}} : environ {{amount}} par jour",
+    "say_over": "Vos factures dépassent votre paie de {{amount}} ce mois-ci. Regardons-les dans {{plan}}.",
+    "say_saving": "Après vos factures, il reste {{left}} ce mois-ci, pas assez pour votre épargne de {{saving}}. Vous pouvez la baisser dans {{plan}}.",
+    "say_none": "Après vos factures, il ne reste rien à dépenser ce mois-ci. Regardons-les dans {{plan}}.",
+    "say_short": "Vos factures avant la paie du {{date}} dépassent de {{amount}} ce que vous avez maintenant. Ça ira mieux le jour de paie.",
+    "look_plan": "Voir mes factures"
   },
   "setup": {
     "say_intro": "Salut, je suis votre Budget Geek ! Calculons combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
@@ -920,7 +927,6 @@
     "continue": "Continuer",
     "add_pay": "Ajouter une paie",
     "add_bill": "Ajouter une facture",
-    "enter_balance": "Saisir mon solde",
     "pay_month": "Paie ce mois-ci",
     "paid_with_note": "Pour les achats du quotidien",
     "debit_note": "Depuis votre compte",
