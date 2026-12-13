@@ -879,10 +879,6 @@
   "today": {
     "ask": "Was hast du ausgegeben?",
     "example": "Probier „Kaffee 5“",
-    "streak": "Tage in Folge",
-    "saved": "diesen Monat gespart",
-    "savings": "Ersparnisse",
-    "bills_paid": "Rechnungen bezahlt",
     "won": "Gestern: {{amount}} unter dem Budget. Super!",
     "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats."
   },
@@ -975,8 +971,8 @@
     "move_title": "Zurücklegen",
     "move_say": "Den Rest von heute in dein Glas legen? Das geht von dem ab, was du ausgeben kannst.",
     "move_button": "Zurücklegen",
-    "save_left": "{{amount}} sparen",
     "moved_toast": "{{amount}} in dein Sparglas gelegt",
-    "moved_desc": "Zurückgelegt"
+    "moved_desc": "Zurückgelegt",
+    "move_today": "Die {{amount}} von heute ins Glas legen"
   }
 }

@@ -40,14 +40,20 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     navigation.setOptions({ title: t("savings.title") });
   }, [navigation, t]);
 
-  const jar = useMemo(() => {
-    const now = new Date();
-    // This month's saving, less any of it spending has had to use.
-    const month = monthFigures(transactions, recurringTransactions, plan ?? 0, now, carriedNow);
-    const used = Math.min(Math.max(-month.left, 0), month.saving);
-    return savingsJar(transactions, recurringTransactions, carryStart, toCents(month.saving - used), now);
+  // This month as Today has it: its saving (less any of it spending has had
+  // to use), and what is left today, which can be moved into the jar.
+  const month = useMemo(
+    () => monthFigures(transactions, recurringTransactions, plan ?? 0, new Date(), carriedNow),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, recurringTransactions, plan, carryStart, carriedNow, todayKey]);
+    [transactions, recurringTransactions, plan, carriedNow, todayKey]
+  );
+  const leftToday =
+    month.today && !(month.today.waiting && month.today.waiting.inHand <= 0) ? toCents(month.today.left) : 0;
+  const jar = useMemo(() => {
+    const used = Math.min(Math.max(-month.left, 0), month.saving);
+    return savingsJar(transactions, recurringTransactions, carryStart, toCents(month.saving - used), new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, recurringTransactions, carryStart, month, todayKey]);
 
   const money = (value: number, signed = false) =>
     value < 0 ? `−${formatCurrency(-value)}` : `${signed ? "+" : ""}${formatCurrency(value)}`;
@@ -115,6 +121,18 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           mood={jar.total > 0 ? "rich" : "fine"}
         />
       </View>
+
+      {/* What is left today, into the jar (it comes out of today's money). */}
+      {leftToday > 0 && (
+        <PressableScale
+          haptic
+          onPress={() => navigation.navigate("MoveToSavings", { amount: leftToday })}
+          style={styles.moveButton}
+        >
+          <Ionicons name="arrow-down-circle" size={20} color={colors.buttonText} />
+          <Text style={styles.moveText}>{t("savings.move_today", { amount: formatCurrency(leftToday) })}</Text>
+        </PressableScale>
+      )}
 
       {/* The monthly saving: it goes in on its own when each month ends. */}
       <PressableScale
@@ -185,6 +203,17 @@ const makeStyles = (colors: ThemeColors) =>
       letterSpacing: -1.5,
     },
     geek: { marginTop: 20, marginBottom: 18 },
+    moveButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      backgroundColor: colors.primary,
+      borderRadius: 16,
+      paddingVertical: 15,
+      marginBottom: 12,
+    },
+    moveText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
     monthly: {
       flexDirection: "row",
       alignItems: "center",

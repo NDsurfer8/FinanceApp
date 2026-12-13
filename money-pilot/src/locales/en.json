@@ -879,10 +879,6 @@
   "today": {
     "ask": "What did you spend?",
     "example": "Try “coffee 5”",
-    "streak": "days in a row",
-    "saved": "saved this month",
-    "savings": "savings",
-    "bills_paid": "bills paid",
     "won": "Yesterday: under budget by {{amount}}. Nice!",
     "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month."
   },
@@ -975,8 +971,8 @@
     "move_title": "Move to savings",
     "move_say": "Move what's left of today into your jar? It comes out of what you can spend.",
     "move_button": "Move to savings",
-    "save_left": "Save {{amount}}",
     "moved_toast": "{{amount}} moved to your savings jar",
-    "moved_desc": "Moved to savings"
+    "moved_desc": "Moved to savings",
+    "move_today": "Move today's {{amount}} into the jar"
   }
 }

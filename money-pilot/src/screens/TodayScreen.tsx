@@ -21,7 +21,7 @@ import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
-// Streak off for now (see the stats row below).
+// Days in a row kept within their amount: a crown on the glasses (see extra).
 import { streakOf, yesterdayOf } from "../services/monthDays";
 import { isOccurrence } from "../services/recurring";
 import { showToast } from "../components/Toast";
@@ -35,7 +35,6 @@ import {
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
 import { DayMood, Extra, Mood } from "../components/DayMood";
-import { SavingsJar } from "../components/ui/SavingsJar";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -136,8 +135,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [transactions, recurringTransactions, savingsPlan, carryStart, b.todayKey]
   );
-  // Off for now, with its place in the stats row below.
-  // const streak = useMemo(() => streakOf(source), [source]);
 
   // The first time the app is opened each day: how yesterday went. A won
   // day is celebrated; an over day is said gently, with no penalty.
@@ -427,22 +424,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </Pressable>
             )}
 
-            {/* What is left today can go into the savings jar, in one tap. */}
-            {!tight && toCents(today.left) > 0 && (
-              <PressableScale
-                haptic
-                onPress={() => navigation.navigate("MoveToSavings", { amount: toCents(today.left) })}
-                accessibilityRole="button"
-                style={styles.save}
-              >
-                <View style={styles.saveJar}>
-                  <SavingsJar level={0.6} color={colors.primary} outline={colors.text} />
-                </View>
-                <Text style={styles.saveText}>
-                  {t("savings.save_left", { amount: formatCurrency(toCents(today.left)) })}
-                </Text>
-              </PressableScale>
-            )}
           </View>
         ) : (
           // Another month: how it stands as a whole.
@@ -496,49 +477,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         )}
 
 
-        {/* Numbers that move every day. Only what is saved for now; the
-            streak and bills paid are switched off (kept below to bring
-            back). */}
-        {today && !checklist.active && (b.goal > 0 || b.savings !== 0) && (
-          <View style={styles.stats}>
-            {/* Off for now: the streak.
-            <View style={styles.stat}>
-              <View style={styles.statTop}>
-                <Ionicons name="flame" size={18} color={streak > 0 ? colors.warning : colors.textTertiary} />
-                <Text style={styles.statValue}>{streak}</Text>
-              </View>
-              <Text style={styles.statLabel}>{t("today.streak")}</Text>
-            </View>
-            */}
-            {(b.goal > 0 || b.savings !== 0) && (
-              <View style={styles.stat}>
-                <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatCurrency(b.goal > 0 ? b.setAside - b.savingsUsed : b.savings)}
-                </Text>
-                <Text style={styles.statLabel}>
-                  {b.goal > 0 ? t("today.saved") : t("today.savings")}
-                </Text>
-              </View>
-            )}
-            {/* Off for now: bills paid.
-            {b.bills.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  navigation.navigate("Plan");
-                }}
-                accessibilityRole="button"
-                style={[styles.stat, styles.statDivider]}
-              >
-                <Text style={styles.statValue}>
-                  {b.paidCount}/{b.bills.length}
-                </Text>
-                <Text style={styles.statLabel}>{t("today.bills_paid")}</Text>
-              </Pressable>
-            )}
-            */}
-          </View>
-        )}
 
 
 
@@ -620,33 +558,6 @@ const makeStyles = (colors: ThemeColors) =>
     lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     numberTap: { alignSelf: "stretch", alignItems: "center" },
-    // Saving what is left today: a small outlined chip with a tiny jar.
-    save: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "center",
-      gap: 4,
-      marginTop: 10,
-      height: 34,
-      paddingRight: 14,
-      paddingLeft: 4,
-      borderRadius: 17,
-      borderWidth: 1.5,
-      borderColor: colors.primary,
-    },
-    saveJar: { width: 22, height: 26, alignItems: "center", justifyContent: "center", transform: [{ scale: 0.42 }] },
-    saveText: { fontSize: 15, fontWeight: "700", color: colors.primary },
-    stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
-    stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
-    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
-    statTop: { flexDirection: "row", alignItems: "center", gap: 4 },
-    statValue: {
-      fontSize: 22,
-      fontWeight: "800",
-      color: colors.text,
-      fontVariant: ["tabular-nums"],
-    },
-    statLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary, marginTop: 2 },
     // Left of the + (20 from the edge, 62 wide, a gap of 12).
     dock: { position: "absolute", left: 16, right: 20 + 62 + 12, flexDirection: "row", gap: 8 },
     dockItem: {

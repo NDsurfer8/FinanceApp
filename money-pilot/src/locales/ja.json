@@ -879,10 +879,6 @@
   "today": {
     "ask": "何に使いましたか？",
     "example": "例:「コーヒー 5」",
-    "streak": "日連続",
-    "saved": "今月の貯金",
-    "savings": "貯金",
-    "bills_paid": "支払い済み",
     "won": "昨日：予算より {{amount}} 少なく済みました。いいね！",
     "lost": "昨日：{{amount}} 超過。残りの日に分けて調整されます。"
   },
@@ -975,8 +971,8 @@
     "move_title": "貯金に移す",
     "move_say": "今日の残りを貯金びんに移しますか？使えるお金から差し引かれます。",
     "move_button": "貯金に移す",
-    "save_left": "{{amount}} を貯金",
     "moved_toast": "{{amount}} を貯金びんに移しました",
-    "moved_desc": "貯金に移動"
+    "moved_desc": "貯金に移動",
+    "move_today": "今日の {{amount}} を貯金びんに移す"
   }
 }

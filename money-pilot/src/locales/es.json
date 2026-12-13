@@ -879,10 +879,6 @@
   "today": {
     "ask": "¿Qué gastaste?",
     "example": "Prueba «café 5»",
-    "streak": "días seguidos",
-    "saved": "ahorrado este mes",
-    "savings": "ahorros",
-    "bills_paid": "facturas pagadas",
     "won": "Ayer: {{amount}} por debajo del presupuesto. ¡Bien!",
     "lost": "Ayer: {{amount}} de más. Se reparte en el resto del mes."
   },
@@ -975,8 +971,8 @@
     "move_title": "Pasar a ahorros",
     "move_say": "¿Pasar lo que te queda hoy a tu frasco? Sale de lo que puedes gastar.",
     "move_button": "Pasar a ahorros",
-    "save_left": "Ahorrar {{amount}}",
     "moved_toast": "{{amount}} pasado a tu frasco de ahorros",
-    "moved_desc": "Pasado a ahorros"
+    "moved_desc": "Pasado a ahorros",
+    "move_today": "Pasar los {{amount}} de hoy al frasco"
   }
 }

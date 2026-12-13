@@ -879,10 +879,6 @@
   "today": {
     "ask": "O que você gastou?",
     "example": "Experimente “café 5”",
-    "streak": "dias seguidos",
-    "saved": "poupado este mês",
-    "savings": "poupança",
-    "bills_paid": "contas pagas",
     "won": "Ontem: {{amount}} abaixo do orçamento. Boa!",
     "lost": "Ontem: {{amount}} acima. Isso é dividido pelo resto do mês."
   },
@@ -975,8 +971,8 @@
     "move_title": "Guardar na poupança",
     "move_say": "Guardar o que sobrou hoje no seu pote? Sai do que você pode gastar.",
     "move_button": "Guardar na poupança",
-    "save_left": "Guardar {{amount}}",
     "moved_toast": "{{amount}} guardado no seu pote",
-    "moved_desc": "Guardado na poupança"
+    "moved_desc": "Guardado na poupança",
+    "move_today": "Guardar os {{amount}} de hoje no pote"
   }
 }
