@@ -28,24 +28,26 @@ export type PathDay = {
 // A little bounce: it overshoots once and settles.
 const SPRING = { damping: 12, stiffness: 190, mass: 0.7 };
 
-const HEIGHT = 196;
-// The line's lowest and highest points, inside the box.
-const LOW_Y = HEIGHT - 36;
-const HIGH_Y = 36;
-const BUBBLE_W = 92;
-const BUBBLE_H = 52;
-const OPEN_W = 116;
+const HEIGHT = 320;
+// Where the line runs, inside the box.
+const LOW_Y = HEIGHT - 70;
+const HIGH_Y = 70;
+const BUBBLE_W = 112;
+const BUBBLE_H = 60;
+const OPEN_W = 136;
 const OPEN_H = 168;
 /** At most this many days are drawn (today and two ahead). */
 const MAX_DAYS = 3;
+/** Thin strips the shading under the line is drawn with. */
+const STRIPS = 40;
 
 /**
  * Where the money is heading: today and the next days, as they stand if
- * nothing more is spent today, joined by a line that climbs while money is
- * kept and drops when it is spent. Every day looks the same, its name and
- * its amount; tapping one springs it open to show how that amount is made
- * up. When an amount changes, its day springs to its new height and the
- * line follows.
+ * nothing more is spent today, on a line running across the screen that
+ * climbs while money is kept and drops when it is spent, shaded below.
+ * Each day is a bubble on the line with its name and amount; tapping one
+ * springs it open to show how that amount is made up. When an amount
+ * changes, its day springs to its new height and the line follows.
  *
  * Every figure comes from the same sums as today's amount (see
  * monthSummary.spendableToday and daysAhead); this only draws them.
@@ -57,16 +59,16 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
   const [width, setWidth] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
 
-  // Each day's point on the line, moved by springs. A fixed number of them,
-  // so the hooks are the same on every render.
+  // Each day's point, moved by springs. A fixed number, so the hooks are
+  // the same on every render.
   const xs = [useSharedValue(0), useSharedValue(0), useSharedValue(0)];
   const ys = [useSharedValue(LOW_Y), useSharedValue(LOW_Y), useSharedValue(LOW_Y)];
+  const count = days.length;
 
   const values = days.map((day) => day.amount);
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 1);
-  const column = width / Math.max(days.length, 1);
-  const bubbleW = Math.max(Math.min(BUBBLE_W, column - 8), 60);
+  const column = width / Math.max(count, 1);
   const target = (index: number) => ({
     x: column * (index + 0.5),
     y: LOW_Y - ((values[index] - low) / (high - low || 1)) * (LOW_Y - HIGH_Y),
@@ -86,25 +88,40 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, days.length, values.join("|")]);
+  }, [width, count, values.join("|")]);
+
+  const over = (days[0]?.amount ?? 0) < 0;
 
   return (
     <View
       style={styles.box}
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
     >
-      {width > 0 && (
-        <Animated.View entering={FadeIn.duration(220)} style={StyleSheet.absoluteFill}>
+      {width > 0 && count > 0 && (
+        <Animated.View entering={FadeIn.duration(260)} style={StyleSheet.absoluteFill}>
+          {/* Faint guides between the days. */}
           {days.slice(1).map((_, index) => (
-            <Segment
-              key={`line-${index}`}
-              ax={xs[index]}
-              ay={ys[index]}
-              bx={xs[index + 1]}
-              by={ys[index + 1]}
-              color={colors.textTertiary}
+            <View key={`guide-${index}`} pointerEvents="none" style={[styles.guide, { left: column * (index + 1) }]} />
+          ))}
+
+          {/* Shading under the line: today's colour while it is over. */}
+          {Array.from({ length: STRIPS }, (_, strip) => (
+            <Strip
+              key={`strip-${strip}`}
+              strip={strip}
+              width={width}
+              xs={xs}
+              ys={ys}
+              count={count}
+              color={strip < STRIPS / count && over ? colors.warning : colors.primary}
             />
           ))}
+
+          {/* The line, from the left edge through each day to the right. */}
+          {Array.from({ length: count + 1 }, (_, part) => (
+            <Segment key={`line-${part}`} part={part} width={width} xs={xs} ys={ys} count={count} color={colors.text} />
+          ))}
+
           {days.map((day, index) => (
             <Bubble
               key={day.date}
@@ -112,7 +129,7 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
               x={xs[index]}
               y={ys[index]}
               width={width}
-              closedW={bubbleW}
+              closedW={Math.min(BUBBLE_W, column - 8)}
               open={open === index}
               onToggle={() => setOpen(open === index ? null : index)}
               styles={styles}
@@ -125,32 +142,75 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
   );
 };
 
-/** The line between two days, stretching and turning as they move. */
+// The line's height at `x`: straight between neighbouring days, carried on
+// at the same slope past the first and the last to the edges.
+const lineAt = (x: number, xs: SharedValue<number>[], ys: SharedValue<number>[], count: number) => {
+  "worklet";
+  if (count === 1) return ys[0].value;
+  let i = 0;
+  while (i < count - 2 && x > xs[i + 1].value) i++;
+  const x0 = xs[i].value;
+  const x1 = xs[i + 1].value;
+  const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+  return ys[i].value + (ys[i + 1].value - ys[i].value) * t;
+};
+
+/** One stretch of the line: edge to first day, day to day, last to edge. */
 const Segment: React.FC<{
-  ax: SharedValue<number>;
-  ay: SharedValue<number>;
-  bx: SharedValue<number>;
-  by: SharedValue<number>;
+  part: number;
+  width: number;
+  xs: SharedValue<number>[];
+  ys: SharedValue<number>[];
+  count: number;
   color: string;
-}> = ({ ax, ay, bx, by, color }) => {
+}> = ({ part, width, xs, ys, count, color }) => {
   const style = useAnimatedStyle(() => {
-    const length = Math.hypot(bx.value - ax.value, by.value - ay.value);
+    const ax = part === 0 ? 0 : xs[part - 1].value;
+    const bx = part === count ? width : xs[part].value;
+    const ay = lineAt(ax, xs, ys, count);
+    const by = lineAt(bx, xs, ys, count);
+    const length = Math.hypot(bx - ax, by - ay) + 1;
     return {
       width: length,
-      left: (ax.value + bx.value) / 2 - length / 2,
-      top: (ay.value + by.value) / 2 - 1.5,
-      transform: [{ rotate: `${Math.atan2(by.value - ay.value, bx.value - ax.value)}rad` }],
+      left: (ax + bx) / 2 - length / 2,
+      top: (ay + by) / 2 - 2,
+      transform: [{ rotate: `${Math.atan2(by - ay, bx - ax)}rad` }],
     };
   });
   return (
     <Animated.View
       pointerEvents="none"
-      style={[{ position: "absolute", height: 3, borderRadius: 2, backgroundColor: color }, style]}
+      style={[{ position: "absolute", height: 4, borderRadius: 2, backgroundColor: color }, style]}
     />
   );
 };
 
-/** One day: its name and amount; opened, how the amount is made up. */
+/** A thin upright strip of the shading, from the line down to the bottom. */
+const Strip: React.FC<{
+  strip: number;
+  width: number;
+  xs: SharedValue<number>[];
+  ys: SharedValue<number>[];
+  count: number;
+  color: string;
+}> = ({ strip, width, xs, ys, count, color }) => {
+  const stripW = width / STRIPS;
+  const style = useAnimatedStyle(() => {
+    const top = lineAt(stripW * (strip + 0.5), xs, ys, count);
+    return { top, height: Math.max(HEIGHT - top, 0) };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        { position: "absolute", left: stripW * strip, width: stripW + 0.5, backgroundColor: color, opacity: 0.1 },
+        style,
+      ]}
+    />
+  );
+};
+
+/** One day: its name and amount on the line; opened, how it is made up. */
 const Bubble: React.FC<{
   day: PathDay;
   x: SharedValue<number>;
@@ -181,7 +241,7 @@ const Bubble: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, closedW]);
 
-  // Centred on its point, kept inside the box.
+  // Centred on the line; kept inside the box.
   const style = useAnimatedStyle(() => ({
     width: w.value,
     height: h.value,
@@ -190,7 +250,7 @@ const Bubble: React.FC<{
   }));
 
   return (
-    <Animated.View style={[styles.place, { zIndex: open ? 2 : 1 }, style]}>
+    <Animated.View style={[styles.place, { zIndex: open ? 3 : 2 }, style]}>
       <PressableScale
         haptic
         scaleTo={0.92}
@@ -200,15 +260,15 @@ const Bubble: React.FC<{
         accessibilityLabel={`${label}: ${money(day.amount)}`}
         style={[styles.bubble, { borderColor: accent }]}
       >
-        <Text style={[styles.label, day.isToday && { color: accent }]}>{label}</Text>
+        <Text style={styles.label}>{label}</Text>
         {open && (
           <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
             <Text style={styles.small}>{t("calendar.from_before")}</Text>
-            <Text style={styles.part} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.part, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
               +{formatCurrency(day.fromEarlier)}
             </Text>
             <Text style={styles.small}>{t("calendar.share")}</Text>
-            <Text style={styles.part} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.part, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
               {formatCurrency(day.share)}
             </Text>
             {!!day.spent && (
@@ -219,7 +279,7 @@ const Bubble: React.FC<{
             <View style={styles.rule} />
           </Animated.View>
         )}
-        <Text style={[styles.amount, over && { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[styles.amount, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
           {money(day.amount)}
         </Text>
       </PressableScale>
@@ -229,33 +289,38 @@ const Bubble: React.FC<{
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    box: { height: HEIGHT, marginHorizontal: 16, marginBottom: 10 },
+    box: { height: HEIGHT, marginBottom: 12, overflow: "hidden" },
+    guide: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      width: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
+    },
     place: { position: "absolute" },
     bubble: {
       flex: 1,
-      borderRadius: 18,
-      borderWidth: 2,
+      borderRadius: 24,
+      borderWidth: 3,
       paddingVertical: 6,
-      paddingHorizontal: 6,
+      paddingHorizontal: 8,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
       backgroundColor: colors.backdrop,
     },
-    label: { fontSize: 11, fontWeight: "700", color: colors.textSecondary },
+    label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
     amount: {
-      fontSize: 15,
+      fontSize: 20,
       fontWeight: "800",
-      color: colors.text,
       fontVariant: ["tabular-nums"],
       paddingHorizontal: 2,
     },
     sum: { alignSelf: "stretch", alignItems: "center", marginTop: 4 },
-    small: { fontSize: 10, fontWeight: "600", color: colors.textSecondary },
+    small: { fontSize: 11, fontWeight: "600", color: colors.textSecondary },
     part: {
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "800",
-      color: colors.text,
       marginBottom: 2,
       fontVariant: ["tabular-nums"],
     },

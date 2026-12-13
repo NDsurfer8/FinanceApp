@@ -10,7 +10,7 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { BandFill } from "../components/ui/Card";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
-import { AddButton } from "../components/AddButton";
+import { AddButton, useFloatingBottom } from "../components/AddButton";
 import { SetupChecklist, useSetupChecklist } from "../components/SetupChecklist";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useMonthData } from "../hooks/useMonthData";
@@ -53,7 +53,15 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     transactions.filter(
       (tx: any) => tx?.type === type && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund
     ).length;
-  const showBand = b.totalIncome > 0 || checklist.active;
+  // Words around the number: the band's ink, or the page's.
+  // An ordinary day: no band; the number sits on the page and the day
+  // chart fills the space under it. Setting up, short before payday and
+  // other months keep the band.
+  const openLayout = !!today && !tight && b.isThisMonth && !checklist.active;
+  const showBand = (b.totalIncome > 0 || checklist.active) && !openLayout;
+  const ink = { color: openLayout ? colors.textSecondary : colors.onBand };
+  // The dock sits level with the +, which is 62 tall.
+  const dockBottom = useFloatingBottom() + 9;
   // A month that is over, said the way the widget and reminders say it:
   // into the saving, or over (earlier months' shortfall included).
   const short = shortfallOf(left, b.setAside);
@@ -257,10 +265,10 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </View>
           </PressableScale>
         ) : today ? (
-          <View style={styles.band}>
-            <BandFill />
+          <View style={openLayout ? styles.open : styles.band}>
+            {!openLayout && <BandFill />}
             <View style={styles.number}>
-              <Text style={[styles.caption, styles.onColor]}>
+              <Text style={[styles.caption, ink]}>
                 {t(tight ? "home.none_left" : "home.left_to_spend")}
               </Text>
               {/* Nothing in hand until payday: how far short, with a minus,
@@ -277,14 +285,18 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   {
                     color:
                       (tight ? today.waiting!.short > 0 : today.left < 0)
-                        ? colors.onBandWarning
+                        ? openLayout
+                          ? colors.warning
+                          : colors.onBandWarning
+                        : openLayout
+                        ? colors.primary
                         : colors.onBand,
                   },
                 ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
-              <Text style={[styles.amountLabel, styles.onColor]}>
+              <Text style={[styles.amountLabel, ink]}>
                 {tight
                   ? t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
                       date: payday,
@@ -297,9 +309,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   today's amount (the same figure as "Rolled over" in the
                   breakdown, in whole cents). */}
               {!tight && today.roll && toCents(today.perDay) - toCents(today.roll.each) > 0 && (
-                <View style={styles.rolled}>
-                  <Ionicons name="trending-up" size={14} color={colors.onBand} />
-                  <Text style={styles.rolledText}>
+                <View style={[styles.rolled, openLayout && { backgroundColor: colors.surface }]}>
+                  <Ionicons name="trending-up" size={14} color={openLayout ? colors.primary : colors.onBand} />
+                  <Text style={[styles.rolledText, openLayout && { color: colors.text }]}>
                     {t("today.rolled_in", {
                       amount: formatCurrency(toCents(today.perDay) - toCents(today.roll.each)),
                     })}
@@ -322,8 +334,10 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 accessibilityRole={line.onPress ? "button" : "text"}
                 style={({ pressed }) => [styles.line, pressed && line.onPress && { opacity: 0.6 }]}
               >
-                {line.icon && <Ionicons name={line.icon} size={16} color={colors.onBand} />}
-                <Text style={[styles.lineText, styles.onColor]} numberOfLines={2}>
+                {line.icon && (
+                  <Ionicons name={line.icon} size={16} color={openLayout ? colors.textSecondary : colors.onBand} />
+                )}
+                <Text style={[styles.lineText, ink]} numberOfLines={2}>
                   {line.text}
                 </Text>
               </Pressable>
@@ -438,38 +452,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
-        {/* Two things to do with the number: check a purchase first, or put
-            it right from the bank balance. */}
-        {!b.isNew && !checklist.active && b.totalIncome > 0 && b.isThisMonth && (
-          <View style={styles.tools}>
-            {[
-              { icon: "pricetag" as const, label: t("home.afford_button"), to: "Afford" },
-              { icon: "wallet" as const, label: t("home.update_balance"), to: "CatchUp" },
-            ].map((action) => (
-              <Pressable
-                key={action.to}
-                onPress={() => {
-                  tapFeedback();
-                  navigation.navigate(action.to);
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.tool, pressed && { opacity: 0.6 }]}
-              >
-                <Ionicons name={action.icon} size={18} color={colors.primary} />
-                {/* Two lines for long labels (German, Russian), shrinking a
-                    little at most, rather than one line of tiny text. */}
-                <Text
-                  style={styles.toolText}
-                  numberOfLines={2}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                >
-                  {action.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
+
 
         {/* For a guest with a budget worth keeping, now and then. */}
         <View style={styles.gutter}>
@@ -485,6 +468,33 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           }
           accessibilityLabel={t("home.add_expense")}
         />
+      )}
+
+      {/* The dock: two things to do with the number, floating at the bottom
+          beside the +, within reach of a thumb. Check a purchase first, or
+          put the number right from the bank balance. */}
+      {!b.isNew && !checklist.active && b.totalIncome > 0 && b.isThisMonth && (
+        <View pointerEvents="box-none" style={[styles.dock, { bottom: dockBottom }]}>
+          {[
+            { icon: "pricetag" as const, label: t("home.afford_button"), to: "Afford" },
+            { icon: "wallet" as const, label: t("home.update_balance"), to: "CatchUp" },
+          ].map((action) => (
+            <PressableScale
+              key={action.to}
+              haptic
+              scaleTo={0.94}
+              onPress={() => navigation.navigate(action.to)}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              style={styles.dockItem}
+            >
+              <Ionicons name={action.icon} size={17} color={colors.primary} />
+              <Text style={styles.dockText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {action.label}
+              </Text>
+            </PressableScale>
+          ))}
+        </View>
       )}
     </View>
   );
@@ -512,6 +522,8 @@ const makeStyles = (colors: ThemeColors) =>
       overflow: "hidden",
     },
     gutter: { paddingHorizontal: 20 },
+    // An ordinary day: the number centred on the page, room above it.
+    open: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 8 },
     onColor: { color: colors.onBand },
     number: { alignItems: "center", paddingVertical: 8 },
     caption: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
@@ -554,27 +566,27 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     statLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary, marginTop: 2 },
-    tools: { flexDirection: "row", gap: 10, marginHorizontal: 20, marginBottom: 16 },
-    tool: {
+    // Left of the + (20 from the edge, 62 wide, a gap of 12).
+    dock: { position: "absolute", left: 16, right: 20 + 62 + 12, flexDirection: "row", gap: 8 },
+    dockItem: {
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      minHeight: 52,
-      paddingHorizontal: 12,
-      borderRadius: 26,
-      backgroundColor: colors.surface,
+      gap: 6,
+      height: 44,
+      paddingHorizontal: 10,
+      borderRadius: 22,
+      backgroundColor: colors.surfaceSolid,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 4,
     },
-    toolText: {
-      fontSize: 15,
-      fontWeight: "700",
-      color: colors.text,
-      flexShrink: 1,
-      textAlign: "center",
-    },
+    dockText: { fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1 },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },
     totals: { flexDirection: "row", marginTop: 16 },
     total: { fontSize: 18, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
