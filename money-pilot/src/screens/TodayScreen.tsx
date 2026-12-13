@@ -17,7 +17,8 @@ import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
-import { streakOf, yesterdayOf } from "../services/monthDays";
+// Streak off for now (see the stats row below).
+import { /* streakOf, */ yesterdayOf } from "../services/monthDays";
 import { showToast } from "../components/Toast";
 import { behindOf, keptBack, toCents } from "../services/monthSummary";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
@@ -59,7 +60,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [transactions, recurringTransactions, savingsPlan, carryStart, b.todayKey]
   );
-  const streak = useMemo(() => streakOf(source), [source]);
+  // Off for now, with its place in the stats row below.
+  // const streak = useMemo(() => streakOf(source), [source]);
 
   // The first time the app is opened each day: how yesterday went. A won
   // day is celebrated; an over day is said gently, with no penalty.
@@ -484,10 +486,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
-        {/* Three numbers that move every day: the streak, what is saved,
-            and how many bills are paid. */}
-        {today && (
+        {/* Numbers that move every day. Only what is saved for now; the
+            streak and bills paid are switched off (kept below to bring
+            back). */}
+        {today && (b.goal > 0 || b.savings !== 0) && (
           <View style={styles.stats}>
+            {/* Off for now: the streak.
             <View style={styles.stat}>
               <View style={styles.statTop}>
                 <Ionicons name="flame" size={18} color={streak > 0 ? colors.warning : colors.textTertiary} />
@@ -495,8 +499,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </View>
               <Text style={styles.statLabel}>{t("today.streak")}</Text>
             </View>
+            */}
             {(b.goal > 0 || b.savings !== 0) && (
-              <View style={[styles.stat, styles.statDivider]}>
+              <View style={styles.stat}>
                 <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
                   {formatCurrency(b.goal > 0 ? b.setAside - b.savingsUsed : b.savings)}
                 </Text>
@@ -505,6 +510,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 </Text>
               </View>
             )}
+            {/* Off for now: bills paid.
             {b.bills.length > 0 && (
               <Pressable
                 onPress={() => {
@@ -520,6 +526,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 <Text style={styles.statLabel}>{t("today.bills_paid")}</Text>
               </Pressable>
             )}
+            */}
           </View>
         )}
 
