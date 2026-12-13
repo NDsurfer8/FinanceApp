@@ -25,8 +25,8 @@ import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
 import { useAuth } from "../hooks/useAuth";
 import { cleanTypedAmount } from "../utils/typedAmount";
-import { isCorrection, toCents } from "../services/monthSummary";
-import { periodDays, semiDaysOf } from "../services/recurring";
+import { isCorrection, summarizeMonth, toCents } from "../services/monthSummary";
+import { isOccurrence, periodDays, semiDaysOf } from "../services/recurring";
 import { seeThrough } from "../utils/color";
 import { successFeedback, tapFeedback } from "../utils/feedback";
 import type { PaidWith } from "../utils/paidWith";
@@ -73,7 +73,32 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     if (template.frequency === "yearly") return t("export.yearly");
     return t("quick.repeats_monthly");
   };
+  // A repeating pay or bill is changed the way Plan does it: by opening one
+  // of its coming dates (this month's, or the next month it falls in).
+  const nextOf = (templateId: string) => {
+    const now = new Date();
+    for (let ahead = 0; ahead < 13; ahead++) {
+      const month = new Date(now.getFullYear(), now.getMonth() + ahead, 1);
+      const { income, expenses } = summarizeMonth(
+        transactions,
+        recurringTransactions,
+        month.getFullYear(),
+        month.getMonth()
+      );
+      const found = [...income, ...expenses]
+        .filter((tx: any) => tx.recurringTransactionId === templateId && isOccurrence(tx))
+        .sort((a: any, b: any) => a.date - b.date)[0];
+      if (found) return found;
+    }
+    return null;
+  };
+  const edit = (transaction: any) => {
+    if (!transaction) return;
+    tapFeedback();
+    navigation.navigate("AddTransaction", { type: transaction.type, editMode: true, transaction });
+  };
   // What has been added so far: each pay and each bill once, with how often.
+  // Tapping one opens it to change.
   const repeating = (type: "income" | "expense") =>
     recurringTransactions
       .filter((item: any) => item?.type === type && item?.isActive !== false)
@@ -82,12 +107,19 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         name: item.name || item.description,
         amount: item.amount,
         often: howOften(item),
+        open: () => edit(nextOf(item.id)),
       }));
   const pays = [
     ...repeating("income"),
     ...transactions
       .filter((tx: any) => tx?.type === "income" && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund)
-      .map((tx: any) => ({ id: tx.id, name: tx.description, amount: tx.amount, often: t("quick.repeats_none") })),
+      .map((tx: any) => ({
+        id: tx.id,
+        name: tx.description,
+        amount: tx.amount,
+        often: t("quick.repeats_none"),
+        open: () => edit(tx),
+      })),
   ];
   const bills = repeating("expense");
   const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
@@ -150,11 +182,20 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     [progress, trackWidth]
   );
 
-  const list = (items: { id: string; name: string; amount: number; often: string }[], icon: keyof typeof Ionicons.glyphMap, tint: string) =>
+  const list = (
+    items: { id: string; name: string; amount: number; often: string; open: () => void }[],
+    icon: keyof typeof Ionicons.glyphMap,
+    tint: string
+  ) =>
     items.length > 0 && (
       <View style={styles.list}>
         {items.map((item) => (
-          <View key={item.id} style={styles.item}>
+          <Pressable
+            key={item.id}
+            onPress={item.open}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
+          >
             <View style={[styles.itemIcon, { backgroundColor: seeThrough(tint, 0.16) }]}>
               <Ionicons name={icon} size={18} color={tint} />
             </View>
@@ -165,7 +206,8 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <Text style={styles.itemOften}>{item.often}</Text>
             </View>
             <Text style={styles.itemAmount}>{formatCurrency(Number(item.amount) || 0)}</Text>
-          </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+          </Pressable>
         ))}
       </View>
     );
