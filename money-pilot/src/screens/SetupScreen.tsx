@@ -23,6 +23,7 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { isCorrection, toCents } from "../services/monthSummary";
+import { periodDays, semiDaysOf } from "../services/recurring";
 import { seeThrough } from "../utils/color";
 import { successFeedback, tapFeedback } from "../utils/feedback";
 import type { PaidWith } from "../utils/paidWith";
@@ -56,18 +57,33 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     setSlide(to);
   }, []);
 
-  // What has been added so far: each pay and each bill once.
+  // How often a repeating one comes, in the words the Add screen uses.
+  const howOften = (template: any) => {
+    const days = periodDays(template);
+    if (days === 7) return t("quick.repeats_weekly");
+    if (days === 14) return t("quick.repeats_biweekly");
+    if (semiDaysOf(template)) return t("quick.repeats_semimonthly");
+    if (template.frequency === "quarterly") return t("export.quarterly");
+    if (template.frequency === "yearly") return t("export.yearly");
+    return t("quick.repeats_monthly");
+  };
+  // What has been added so far: each pay and each bill once, with how often.
+  const repeating = (type: "income" | "expense") =>
+    recurringTransactions
+      .filter((item: any) => item?.type === type && item?.isActive !== false)
+      .map((item: any) => ({
+        id: item.id,
+        name: item.name || item.description,
+        amount: item.amount,
+        often: howOften(item),
+      }));
   const pays = [
-    ...recurringTransactions
-      .filter((item: any) => item?.type === "income" && item?.isActive !== false)
-      .map((item: any) => ({ id: item.id, name: item.name || item.description, amount: item.amount })),
+    ...repeating("income"),
     ...transactions
       .filter((tx: any) => tx?.type === "income" && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund)
-      .map((tx: any) => ({ id: tx.id, name: tx.description, amount: tx.amount })),
+      .map((tx: any) => ({ id: tx.id, name: tx.description, amount: tx.amount, often: t("quick.repeats_none") })),
   ];
-  const bills = recurringTransactions
-    .filter((item: any) => item?.type === "expense" && item?.isActive !== false)
-    .map((item: any) => ({ id: item.id, name: item.name || item.description, amount: item.amount }));
+  const bills = repeating("expense");
   const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
 
   const done: Record<SetupStep, boolean> = {
@@ -124,7 +140,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     [progress, trackWidth]
   );
 
-  const list = (items: { id: string; name: string; amount: number }[], icon: keyof typeof Ionicons.glyphMap, tint: string) =>
+  const list = (items: { id: string; name: string; amount: number; often: string }[], icon: keyof typeof Ionicons.glyphMap, tint: string) =>
     items.length > 0 && (
       <View style={styles.list}>
         {items.map((item) => (
@@ -132,9 +148,12 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <View style={[styles.itemIcon, { backgroundColor: seeThrough(tint, 0.16) }]}>
               <Ionicons name={icon} size={18} color={tint} />
             </View>
-            <Text style={styles.itemName} numberOfLines={1}>
-              {item.name}
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.itemOften}>{item.often}</Text>
+            </View>
             <Text style={styles.itemAmount}>{formatCurrency(Number(item.amount) || 0)}</Text>
           </View>
         ))}
@@ -184,6 +203,8 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     </>
   );
 
+  // Debit or credit for everyday purchases: what Quick add and the Add
+  // screen start on (switching there changes it from then on).
   const choice = (value: PaidWith, icon: keyof typeof Ionicons.glyphMap) => {
     const on = setup.paidWith === value;
     return (
@@ -200,6 +221,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       >
         <Ionicons name={icon} size={30} color={colors.primary} />
         <Text style={styles.choiceText}>{t(`home.${value}`)}</Text>
+        <Text style={styles.choiceNote}>{t(`setup.${value}_note`)}</Text>
       </PressableScale>
     );
   };
@@ -246,7 +268,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       ),
     3: () =>
       page(
-        t("setup.say_paid_with"),
+        t("setup.say_paid_with", { feature: t("quick.title") }),
         "fine",
         <View style={styles.choices}>
           {choice("debit", "card-outline")}
@@ -333,7 +355,8 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     itemIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-    itemName: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
+    itemName: { fontSize: 16, fontWeight: "600", color: colors.text },
+    itemOften: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
     itemAmount: { fontSize: 16, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
     footer: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
     button: {
@@ -372,4 +395,5 @@ const makeStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
     },
     choiceText: { fontSize: 17, fontWeight: "700", color: colors.text },
+    choiceNote: { fontSize: 13, color: colors.textSecondary, textAlign: "center", paddingHorizontal: 8 },
   });

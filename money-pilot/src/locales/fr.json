@@ -914,14 +914,17 @@
     "say_intro": "Salut, je suis votre Budget Geek ! Calculons combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
     "say_pay": "D’abord, votre paie. Ajoutez chaque salaire et sa fréquence, pour que je sache ce qui rentre.",
     "say_bills": "Maintenant vos factures : loyer, téléphone, abonnements. Je les mets de côté en premier, pour qu’elles soient toujours couvertes.",
-    "say_paid_with": "Vous payez plutôt par débit ou par crédit ? Si c’est le crédit, je suivrai ce que vous devez sur la carte.",
+    "say_paid_with": "Débit ou crédit au quotidien ? {{feature}} le remplira pour vous.",
     "say_balance": "Dernière étape ! Combien avez-vous sur votre compte en ce moment ? Ça m’aide à bien démarrer votre montant. Vous pouvez passer.",
     "go": "C’est parti",
     "continue": "Continuer",
     "add_pay": "Ajouter une paie",
     "add_bill": "Ajouter une facture",
     "enter_balance": "Saisir mon solde",
-    "pay_month": "Paie ce mois-ci"
+    "pay_month": "Paie ce mois-ci",
+    "paid_with_note": "Pour les achats du quotidien",
+    "debit_note": "Depuis votre compte",
+    "credit_note": "Payé plus tard"
   },
   "how": {
     "link": "Comment est-ce calculé ?",

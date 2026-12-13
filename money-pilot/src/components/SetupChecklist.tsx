@@ -111,7 +111,7 @@ export const SetupChecklist: React.FC<{
   const steps: { key: SetupStep; title: string; note: string }[] = [
     { key: "pay", title: t("onboarding.pay"), note: t("onboarding.pay_note") },
     { key: "bills", title: t("onboarding.bills"), note: t("onboarding.bills_note") },
-    { key: "paidWith", title: t("onboarding.paid_with"), note: `${t("home.debit")} · ${t("home.credit")}` },
+    { key: "paidWith", title: t("onboarding.paid_with"), note: t("setup.paid_with_note") },
     { key: "balance", title: t("onboarding.balance"), note: t("onboarding.balance_note") },
   ];
 

@@ -914,14 +914,17 @@
     "say_intro": "Hi, I’m your Budget Geek! Let’s work out how much you can spend each day. Four quick steps, about a minute.",
     "say_pay": "First, your pay. Add each paycheck and how often it comes, so I know what’s coming in.",
     "say_bills": "Now your bills, like rent, phone and subscriptions. I set these aside first, so they’re always covered.",
-    "say_paid_with": "Do you usually pay with debit or credit? If it’s credit, I’ll keep track of what you owe on the card.",
+    "say_paid_with": "Debit or credit for everyday buys? {{feature}} fills it in for you.",
     "say_balance": "Last one! What’s in your bank right now? It helps me start your number off right. You can skip this.",
     "go": "Let’s go",
     "continue": "Continue",
     "add_pay": "Add pay",
     "add_bill": "Add a bill",
     "enter_balance": "Enter my balance",
-    "pay_month": "Pay this month"
+    "pay_month": "Pay this month",
+    "paid_with_note": "For everyday purchases",
+    "debit_note": "From your bank",
+    "credit_note": "Paid off later"
   },
   "how": {
     "link": "How is this worked out?",

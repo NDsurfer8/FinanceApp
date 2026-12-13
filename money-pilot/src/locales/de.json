@@ -914,14 +914,17 @@
     "say_intro": "Hi, ich bin dein Budget Geek! Lass uns ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
     "say_pay": "Zuerst dein Gehalt. Füge jede Zahlung hinzu und wie oft sie kommt, damit ich weiß, was reinkommt.",
     "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die lege ich zuerst zur Seite, damit sie immer gedeckt sind.",
-    "say_paid_with": "Zahlst du meistens mit Debit- oder Kreditkarte? Bei Kredit behalte ich im Blick, was du auf der Karte schuldest.",
+    "say_paid_with": "Debit oder Kredit im Alltag? {{feature}} trägt es für dich ein.",
     "say_balance": "Der letzte! Wie viel ist gerade auf deinem Konto? Damit startet deine Zahl genau richtig. Du kannst das auch überspringen.",
     "go": "Los geht’s",
     "continue": "Weiter",
     "add_pay": "Gehalt hinzufügen",
     "add_bill": "Rechnung hinzufügen",
     "enter_balance": "Kontostand eingeben",
-    "pay_month": "Gehalt diesen Monat"
+    "pay_month": "Gehalt diesen Monat",
+    "paid_with_note": "Für alltägliche Einkäufe",
+    "debit_note": "Vom Konto",
+    "credit_note": "Später bezahlt"
   },
   "how": {
     "link": "Wie wird das berechnet?",

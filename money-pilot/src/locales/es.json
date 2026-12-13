@@ -914,14 +914,17 @@
     "say_intro": "¡Hola, soy tu Budget Geek! Vamos a calcular cuánto puedes gastar cada día. Son cuatro pasos rápidos, como un minuto.",
     "say_pay": "Primero, tu sueldo. Añade cada pago y cada cuánto llega, para saber lo que entra.",
     "say_bills": "Ahora tus facturas, como el alquiler, el teléfono y las suscripciones. Las aparto primero para que siempre estén cubiertas.",
-    "say_paid_with": "¿Sueles pagar con débito o con crédito? Si es crédito, llevaré la cuenta de lo que debes en la tarjeta.",
+    "say_paid_with": "¿Débito o crédito para el día a día? {{feature}} lo pondrá por ti.",
     "say_balance": "¡El último! ¿Cuánto tienes ahora en el banco? Me ayuda a que tu número empiece bien. Puedes saltarlo.",
     "go": "¡Vamos!",
     "continue": "Continuar",
     "add_pay": "Añadir pago",
     "add_bill": "Añadir factura",
     "enter_balance": "Introducir mi saldo",
-    "pay_month": "Ingresos de este mes"
+    "pay_month": "Ingresos de este mes",
+    "paid_with_note": "Para compras del día a día",
+    "debit_note": "De tu banco",
+    "credit_note": "Se paga después"
   },
   "how": {
     "link": "¿Cómo se calcula?",
