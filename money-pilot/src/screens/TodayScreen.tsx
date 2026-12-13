@@ -22,17 +22,19 @@ import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
 // Streak off for now (see the stats row below).
-import { /* streakOf, */ yesterdayOf } from "../services/monthDays";
+import { streakOf, yesterdayOf } from "../services/monthDays";
+import { isOccurrence } from "../services/recurring";
 import { showToast } from "../components/Toast";
 import {
   behindOf,
   daysAhead,
+  isCorrection,
   keptBack,
   shortfallOf,
   toCents,
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
-import { DayMood, Mood } from "../components/DayMood";
+import { DayMood, Extra, Mood } from "../components/DayMood";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -272,6 +274,35 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     ? "rich"
     : "fine";
 
+  // Something extra on a special day, one at a time, the most special first:
+  // payday, a week kept within its amounts, December, Halloween, a weekend.
+  const extra: Extra | null = useMemo(() => {
+    if (!b.isThisMonth) return null;
+    const now = new Date();
+    const isToday = (time: number) => {
+      const day = new Date(time);
+      return (
+        day.getFullYear() === now.getFullYear() &&
+        day.getMonth() === now.getMonth() &&
+        day.getDate() === now.getDate()
+      );
+    };
+    const payday = b.income.some(
+      (tx: any) =>
+        (tx.recurringTransactionId || isOccurrence(tx)) &&
+        !tx.refund &&
+        !isCorrection(tx) &&
+        isToday(Number(tx.date))
+    );
+    if (payday) return "party";
+    if (streakOf(source, 7) >= 7) return "crown";
+    if (now.getMonth() === 11 && now.getDate() <= 26) return "santa";
+    if (now.getMonth() === 9 && now.getDate() >= 24) return "pumpkin";
+    if (now.getDay() === 0 || now.getDay() === 6) return "shades";
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.isThisMonth, b.income, source, b.todayKey]);
+
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
       type,
@@ -313,7 +344,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         ) : today ? (
           <View style={styles.open}>
             <View style={styles.number}>
-              <DayMood mood={mood} />
+              <DayMood mood={mood} extra={extra} />
               {/* One label; the small (i) says the number can be tapped. */}
               <Pressable
                 onPress={() => navigation.navigate("HowToday")}
