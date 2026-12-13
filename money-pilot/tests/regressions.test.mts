@@ -363,3 +363,20 @@ test("the coming days show what each would have if nothing more is spent today",
   // Near the month's end: only the days left in it.
   assert.equal(daysAhead(f.month.income, f.month.expenses, f.left, clock(30), f.month.usedBefore, 0, 0, 3).length, 1);
 });
+
+test("after an over day, the coming days show what it took from them", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  // 3,100 for December (100 a day), kept to it, then 300 spent on the 10th.
+  const txs = [pay(3100, 1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, noon(d))), entry("expense", 300, noon(10))];
+  const now = clock(10);
+  const f = monthFigures(txs, [], 0, now);
+  const [tomorrow, next] = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2);
+  // 200 over, shared over the 21 days left: each is about 9.52 lower.
+  assert.equal(tomorrow.share, 100);
+  assert.equal(tomorrow.fromEarlier, -9.52);
+  assert.equal(tomorrow.amount, 90.48);
+  assert.equal(next.share + next.fromEarlier, next.amount);
+  // A day kept to its share shows nothing from earlier days.
+  const kept = monthFigures(txs.slice(0, 10), [], 0, now).today!;
+  assert.equal(Math.round((kept.perDay - kept.share) * 100) / 100, 0);
+});

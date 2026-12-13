@@ -17,7 +17,7 @@ export type PathDay = {
   date: number;
   /** What the day has to spend (today: what is left of it). */
   amount: number;
-  /** Its own share, and what the days before it left. */
+  /** Its own share, and what the days before it left (below zero: took). */
   share: number;
   fromEarlier: number;
   /** Spent on it so far (today only). */
@@ -264,8 +264,12 @@ const Bubble: React.FC<{
         {open && (
           <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
             <Text style={styles.small}>{t("calendar.from_before")}</Text>
-            <Text style={[styles.part, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
-              +{formatCurrency(day.fromEarlier)}
+            <Text
+              style={[styles.part, { color: day.fromEarlier < 0 ? colors.warning : accent }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {day.fromEarlier < 0 ? money(day.fromEarlier) : `+${formatCurrency(day.fromEarlier)}`}
             </Text>
             <Text style={styles.small}>{t("calendar.share")}</Text>
             <Text style={[styles.part, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>

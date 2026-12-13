@@ -71,9 +71,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // by the same sums as today's amount.
   const path = useMemo(() => {
     if (!today || tight || !b.isThisMonth) return null;
-    const fromEarlier = today.roll
-      ? Math.max(toCents(today.perDay) - toCents(today.roll.each), 0)
-      : 0;
+    // Below zero when earlier days went over (see daysAhead).
+    const fromEarlier = toCents(toCents(today.perDay) - toCents(today.share));
     const now = new Date();
     return [
       {

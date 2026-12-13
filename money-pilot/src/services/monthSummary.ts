@@ -436,9 +436,11 @@ const rolling = (options: {
   const rolledOver = each * (dayNumber - 1) - options.spentBefore;
   const shared =
     Math.max(options.money - options.spentBefore, 0) / (days - dayNumber + 1);
+  // `each` is the day's own share either way: after overspending, the
+  // amount is below it, and the gap is what earlier days took.
   return rolledOver > 0.005
-    ? { amount: each + rolledOver, roll: { each, rolledOver } }
-    : { amount: shared, roll: null };
+    ? { amount: each + rolledOver, roll: { each, rolledOver }, each }
+    : { amount: shared, roll: null, each };
 };
 
 /**
@@ -514,6 +516,7 @@ export const spendableToday = (
       waiting: null,
       basis: fromMonth,
       roll: month.roll,
+      share: month.each,
     };
   }
 
@@ -582,6 +585,9 @@ export const spendableToday = (
     spentToday,
     left: toCents(toCents(perDay) - spentToday),
     roll: limit < plan ? hand.roll : month.roll,
+    // The day's own share in that run; the amount less this is what
+    // earlier days added (or, after overspending, took away).
+    share: limit < plan ? hand.each : month.each,
     // Held to what is in hand when that is the lower of the two, and
     // whenever nothing is in hand (the card then shows how far short).
     basis:
@@ -779,9 +785,9 @@ export const daysAhead = (
     const short = !!reading?.waiting && reading.waiting.inHand <= 0;
     const amount = reading ? toCents(short ? 0 : reading.perDay) : 0;
     // How it is made up, as for today: its own share, and what the days
-    // before it left (to the cent, so the two add up to the amount).
-    const fromEarlier =
-      reading?.roll && !short ? Math.max(toCents(amount - toCents(reading.roll.each)), 0) : 0;
+    // before it left or took (to the cent, so the two add up to the amount).
+    // Below zero after overspending: earlier days took that much away.
+    const fromEarlier = reading && !short ? toCents(amount - toCents(reading.share)) : 0;
     days.push({
       date: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime(),
       amount,
