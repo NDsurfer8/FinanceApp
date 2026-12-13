@@ -628,7 +628,6 @@
     "catch_up_expense": "Gastos não registrados",
     "catch_up_income": "Ajuste de saldo",
     "catch_up_done": "Atualizado",
-    "catch_up_reset": "Voltar ao valor calculado ({{left}})",
     "catch_up_nudge": "Esteve fora? Atualize o que resta",
     "search_placeholder": "Buscar em tudo",
     "search_found": "Encontrados: {{number}}",
@@ -666,7 +665,12 @@
     "correction_balance": "Você definiu seu saldo em {{amount}}",
     "each_day": "Cada dia",
     "rolled_over": "Sobra de dias anteriores",
-    "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra"
+    "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra",
+    "catch_up_undo": "Desfazer minha atualização de saldo (voltar para {{left}})",
+    "catch_up_how": "Como funciona",
+    "catch_up_how_1": "Sem um saldo, calculo o que sobra com o que você anotou: o pagamento recebido, menos o que você gastou e as contas pagas.",
+    "catch_up_how_2": "Quando você digita seu saldo, salvo a diferença como um único ajuste, para tudo bater com o seu banco daqui em diante.",
+    "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou."
   },
   "quick": {
     "ai_consent_title": "Ler com IA?",

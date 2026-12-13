@@ -628,7 +628,6 @@
     "catch_up_expense": "Nicht erfasste Ausgaben",
     "catch_up_income": "Saldoanpassung",
     "catch_up_done": "Aktualisiert",
-    "catch_up_reset": "Auf berechneten Betrag zurücksetzen ({{left}})",
     "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren",
     "search_placeholder": "Alles durchsuchen",
     "search_found": "Gefunden: {{number}}",
@@ -666,7 +665,12 @@
     "correction_balance": "Du hast deinen Kontostand auf {{amount}} gesetzt",
     "each_day": "Jeden Tag",
     "rolled_over": "Übertrag aus den Vortagen",
-    "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag"
+    "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag",
+    "catch_up_undo": "Kontostand-Update zurücknehmen (zurück zu {{left}})",
+    "catch_up_how": "So funktioniert’s",
+    "catch_up_how_1": "Ohne Kontostand rechne ich mit dem, was du eingetragen hast: erhaltenes Gehalt minus deine Ausgaben und bezahlte Rechnungen.",
+    "catch_up_how_2": "Wenn du deinen Kontostand eingibst, speichere ich den Unterschied als eine Anpassung, damit ab jetzt alles zu deiner Bank passt.",
+    "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen."
   },
   "quick": {
     "ai_consent_title": "Mit KI lesen?",

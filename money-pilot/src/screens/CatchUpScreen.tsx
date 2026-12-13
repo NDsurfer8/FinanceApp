@@ -41,6 +41,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
   const [overdrawn, setOverdrawn] = useState(false);
+  // "How this works": folded away until asked for.
+  const [showHow, setShowHow] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
@@ -325,12 +327,33 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         >
           <Ionicons name="arrow-undo" size={18} color={colors.primary} />
           <Text style={styles.resetText}>
-            {t("home.catch_up_reset", {
+            {t("home.catch_up_undo", {
               left: formatCurrency(Math.max(plan.calculated, 0)),
             })}
           </Text>
         </Pressable>
       )}
+      {/* How it works, for anyone who wants to know; folded away. */}
+      <Pressable
+        onPress={() => {
+          tapFeedback();
+          setShowHow((open) => !open);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showHow }}
+        hitSlop={8}
+        style={({ pressed }) => [styles.howLink, pressed && { opacity: 0.6 }]}
+      >
+        <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
+        <Text style={styles.howLinkText}>{t("home.catch_up_how")}</Text>
+        <Ionicons name={showHow ? "chevron-up" : "chevron-down"} size={16} color={colors.textSecondary} />
+      </Pressable>
+      {showHow &&
+        (["home.catch_up_how_1", "home.catch_up_how_2", "home.catch_up_how_3"] as const).map((key) => (
+          <Text key={key} style={styles.howText}>
+            {t(key)}
+          </Text>
+        ))}
     </KeyboardAwareScrollView>
   );
 };
@@ -400,6 +423,9 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.primary,
     },
+    howLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", marginTop: 22, paddingVertical: 6 },
+    howLinkText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+    howText: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 8, paddingHorizontal: 6 },
     working: {
       backgroundColor: colors.surface,
       borderRadius: 20,

@@ -628,7 +628,6 @@
     "catch_up_expense": "Dépenses non suivies",
     "catch_up_income": "Ajustement du solde",
     "catch_up_done": "Mis à jour",
-    "catch_up_reset": "Revenir au montant calculé ({{left}})",
     "catch_up_nudge": "De retour ? Mettez à jour ce qui vous reste",
     "search_placeholder": "Rechercher partout",
     "search_found": "Trouvés : {{number}}",
@@ -666,7 +665,12 @@
     "correction_balance": "Vous avez fixé votre solde à {{amount}}",
     "each_day": "Chaque jour",
     "rolled_over": "Reporté des jours précédents",
-    "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté"
+    "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté",
+    "catch_up_undo": "Annuler ma mise à jour du solde (revenir à {{left}})",
+    "catch_up_how": "Comment ça marche",
+    "catch_up_how_1": "Sans solde, je calcule ce qui reste à partir de ce que vous avez saisi : la paie reçue, moins vos dépenses et les factures payées.",
+    "catch_up_how_2": "Quand vous saisissez votre solde, j’enregistre la différence en un seul ajustement, pour que tout corresponde à votre banque désormais.",
+    "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies."
   },
   "quick": {
     "ai_consent_title": "Lire avec l’IA ?",

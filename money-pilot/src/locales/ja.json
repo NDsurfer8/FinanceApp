@@ -628,7 +628,6 @@
     "catch_up_expense": "未記録の支出",
     "catch_up_income": "残高の調整",
     "catch_up_done": "更新しました",
-    "catch_up_reset": "計算上の金額に戻す（{{left}}）",
     "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう",
     "search_placeholder": "すべてを検索",
     "search_found": "見つかった件数：{{number}}",
@@ -666,7 +665,12 @@
     "correction_balance": "残高を{{amount}}に設定",
     "each_day": "1日ごと",
     "rolled_over": "前日までの繰り越し",
-    "rolled_note": "今日 {{spent}} / {{perDay}} 使用 · 繰り越し {{rolled}}"
+    "rolled_note": "今日 {{spent}} / {{perDay}} 使用 · 繰り越し {{rolled}}",
+    "catch_up_undo": "残高の更新を取り消す（残り {{left}} に戻す）",
+    "catch_up_how": "しくみ",
+    "catch_up_how_1": "残高がないときは、入力した内容から残りを計算します：受け取った給料から、使ったお金と支払った請求を引きます。",
+    "catch_up_how_2": "残高を入力すると、その差を1つの調整として保存し、これから先は銀行と合うようにします。",
+    "catch_up_how_3": "いつでも取り消して、入力した内容だけに戻せます。"
   },
   "quick": {
     "ai_consent_title": "AIで読み取りますか？",
