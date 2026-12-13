@@ -1,5 +1,6 @@
-import React, { useLayoutEffect, useMemo } from "react";
-import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import React, { useLayoutEffect, useMemo, useRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -97,29 +98,16 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     }
   };
 
-  // A move in or out can be given a different amount, or taken back.
-  const adjust = (entry: Extract<JarEntry, { kind: "move" | "take" }>) => {
+  // A move in or out: tap to change its amount (swipe to delete it).
+  const edit = (entry: Extract<JarEntry, { kind: "move" | "take" }>) => {
     tapFeedback();
-    const change = () =>
-      navigation.navigate("MoveToSavings", {
-        mode: entry.kind === "move" ? "in" : "out",
-        editId: entry.id,
-        amount: Math.abs(entry.amount),
-      });
-    const undo = () => remove(entry.id);
-    const options = [t("savings.change_amount"), t("savings.remove"), t("common.cancel")];
-    if (Platform.OS === "ios") {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options, destructiveButtonIndex: 1, cancelButtonIndex: 2 },
-        (index) => (index === 0 ? change() : index === 1 ? undo() : undefined)
-      );
-    } else {
-      Alert.alert(undefined as unknown as string, undefined, [
-        { text: options[0], onPress: change },
-        { text: options[1], style: "destructive", onPress: undo },
-        { text: options[2], style: "cancel" },
-      ]);
-    }
+    navigation.navigate("MoveToSavings", {
+      mode: entry.kind === "move" ? "in" : "out",
+      editId: entry.id,
+      amount: Math.abs(entry.amount),
+      // Taking out more than before: up to what the jar holds besides it.
+      max: entry.kind === "take" ? jar.total + Math.abs(entry.amount) : undefined,
+    });
   };
 
   return (
@@ -150,29 +138,26 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         />
       </View>
 
-      {/* What is left today, into the jar (it comes out of today's money). */}
-      {leftToday > 0 && (
+      {/* Add to the jar, or take money out: the same sheet either way. */}
+      <View style={styles.actions}>
         <PressableScale
           haptic
-          onPress={() => navigation.navigate("MoveToSavings", { amount: leftToday })}
-          style={styles.moveButton}
+          onPress={() => navigation.navigate("MoveToSavings", { mode: "in", suggest: leftToday })}
+          style={styles.action}
         >
-          <Ionicons name="arrow-down-circle" size={20} color={colors.buttonText} />
-          <Text style={styles.moveText}>{t("savings.move_today", { amount: formatCurrency(leftToday) })}</Text>
+          <Ionicons name="add" size={20} color={colors.primary} />
+          <Text style={styles.actionText}>{t("savings.add")}</Text>
         </PressableScale>
-      )}
-
-      {/* Back out of the jar, into what can be spent. */}
-      {jar.total > 0 && (
         <PressableScale
           haptic
+          disabled={jar.total <= 0}
           onPress={() => navigation.navigate("MoveToSavings", { mode: "out", max: jar.total })}
-          style={styles.takeButton}
+          style={[styles.action, jar.total <= 0 ? { opacity: 0.4 } : {}]}
         >
-          <Ionicons name="arrow-up-circle" size={20} color={colors.primary} />
-          <Text style={styles.takeText}>{t("savings.take_title")}</Text>
+          <Ionicons name="remove" size={20} color={colors.primary} />
+          <Text style={styles.actionText}>{t("savings.take")}</Text>
         </PressableScale>
-      )}
+      </View>
 
       {/* The monthly saving: it goes in on its own when each month ends. */}
       <PressableScale
@@ -210,13 +195,17 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
       {jar.entries.map((entry, index) => {
         const { icon, tint, title, note } = line(entry);
         const movable = entry.kind === "move" || entry.kind === "take";
-        return (
+        const row = (
           <Pressable
-            key={movable ? entry.id : `${entry.kind}-${entry.month}`}
-            onPress={movable ? () => adjust(entry) : undefined}
+            onPress={movable ? () => edit(entry) : undefined}
             disabled={!movable}
             accessibilityRole={movable ? "button" : undefined}
-            style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && movable && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.row,
+              index > 0 && styles.divider,
+              { backgroundColor: colors.backdrop },
+              pressed && movable && { opacity: 0.6 },
+            ]}
           >
             <View style={[styles.icon, { backgroundColor: seeThrough(tint, 0.14) }]}>
               <Ionicons name={icon} size={18} color={tint} />
@@ -225,15 +214,61 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
               <Text style={styles.rowTitle}>{title}</Text>
               <Text style={styles.rowNote}>{note}</Text>
             </View>
-            <Text style={[styles.amount, entry.amount < 0 ? { color: colors.warning } : {}]}>
+            <Text style={[styles.amount, entry.kind === "month" && entry.amount < 0 ? { color: colors.warning } : {}]}>
               {money(entry.amount, true)}
             </Text>
           </Pressable>
+        );
+        return movable ? (
+          <SwipeToDelete key={entry.id} onDelete={() => remove(entry.id)} label={t("common.delete")} color={colors.error}>
+            {row}
+          </SwipeToDelete>
+        ) : (
+          <React.Fragment key={`${entry.kind}-${entry.month}`}>{row}</React.Fragment>
         );
       })}
     </ScrollView>
   );
 };
+
+/** A row that swipes left to show Delete, as rows on Spent do. */
+const SwipeToDelete: React.FC<{
+  onDelete: () => void;
+  label: string;
+  color: string;
+  children: React.ReactNode;
+}> = ({ onDelete, label, color, children }) => {
+  const ref = useRef<SwipeableMethods>(null);
+  return (
+    <Swipeable
+      ref={ref}
+      friction={1.5}
+      rightThreshold={36}
+      overshootRight={false}
+      renderRightActions={() => (
+        <Pressable
+          onPress={() => {
+            ref.current?.close();
+            onDelete();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          style={[swipeStyles.delete, { backgroundColor: color }]}
+        >
+          <Ionicons name="trash" size={20} color="#ffffff" />
+          <Text style={swipeStyles.deleteText}>{label}</Text>
+        </Pressable>
+      )}
+    >
+      {children}
+    </Swipeable>
+  );
+};
+
+const swipeStyles = StyleSheet.create({
+  delete: { width: 88, alignItems: "center", justifyContent: "center", gap: 2 },
+  deleteText: { fontSize: 12, fontWeight: "700", color: "#ffffff" },
+});
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
@@ -250,29 +285,19 @@ const makeStyles = (colors: ThemeColors) =>
       letterSpacing: -1.5,
     },
     geek: { marginTop: 20, marginBottom: 18 },
-    moveButton: {
+    // Add and Take out: two matching buttons side by side.
+    actions: { flexDirection: "row", gap: 10, marginBottom: 12 },
+    action: {
+      flex: 1,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      backgroundColor: colors.primary,
+      gap: 6,
       borderRadius: 16,
-      paddingVertical: 15,
-      marginBottom: 12,
+      paddingVertical: 14,
+      backgroundColor: seeThrough(colors.primary, 0.12),
     },
-    moveText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
-    takeButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      borderRadius: 16,
-      borderWidth: 2,
-      borderColor: colors.primary,
-      paddingVertical: 13,
-      marginBottom: 12,
-    },
-    takeText: { fontSize: 17, fontWeight: "700", color: colors.primary },
+    actionText: { fontSize: 17, fontWeight: "700", color: colors.primary },
     monthly: {
       flexDirection: "row",
       alignItems: "center",

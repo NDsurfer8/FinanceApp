@@ -27,6 +27,8 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
   const editId: string | undefined = route?.params?.editId;
   const max = Number(route?.params?.max);
   const start = Number(route?.params?.amount) || 0;
+  // A one-tap amount: today's leftover when adding, all of it when taking out.
+  const suggest = mode === "out" ? max : Number(route?.params?.suggest) || 0;
   const [typed, setTyped] = useState(start > 0 ? String(Math.round(start * 100) / 100) : "");
   const amount = parseFloat(typed);
   const tooMuch = mode === "out" && Number.isFinite(max) && amount > max + 0.001;
@@ -75,6 +77,16 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
         />
         {isCurrencySymbolAfter() && <Text style={styles.symbol}>{getCurrencySymbol()}</Text>}
       </View>
+      {!editId && Number.isFinite(suggest) && suggest > 0 && (
+        <PressableScale
+          onPress={() => setTyped(String(Math.round(suggest * 100) / 100))}
+          style={styles.chip}
+        >
+          <Text style={styles.chipText}>
+            {t(mode === "out" ? "savings.all_chip" : "savings.leftover_chip", { amount: formatCurrency(suggest) })}
+          </Text>
+        </PressableScale>
+      )}
       <PressableScale haptic disabled={!canMove} onPress={save} style={[styles.button, !canMove ? { opacity: 0.4 } : {}]}>
         <Text style={styles.buttonText}>
           {t(editId ? "common.save" : mode === "out" ? "savings.take_button" : "savings.move_button")}
@@ -119,5 +131,15 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
     },
     buttonText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
+    chip: {
+      alignSelf: "center",
+      marginTop: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+    },
+    chipText: { fontSize: 15, fontWeight: "700", color: colors.primary },
     warn: { fontSize: 14, fontWeight: "600", color: colors.warning, textAlign: "center", marginTop: 10 },
   });
