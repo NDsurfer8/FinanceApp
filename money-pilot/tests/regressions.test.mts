@@ -572,26 +572,69 @@ test("payday carry-over: a bill from before payday, ticked late, changes nothing
   assert.equal(Math.round(paid.share * 100) / 100, 100, "the bill is not taken from the new pay");
 });
 
-test("payday carry-over: a balance given on payday starts afresh, as on any day", () => {
+test("payday carry-over: a balance that matches, given on payday, changes nothing", () => {
   setIncomeConfirmedFrom(noon(1, 9));
   const { salary, txs, recurring } = paydaySetup();
   const ticked = entry("income", 1400, noon(15) - 3 * 3600000, { recurringTransactionId: salary.id });
   const balance = entry("income", 0, noon(15), { isAdjustment: true });
   const today = monthFigures([...txs, ticked, balance], recurring, 0, clock(15, 13)).today!;
   setIncomeConfirmedFrom(null);
-  // All 1,550 in hand, shared over the 14 days to the next pay.
-  assert.equal(Math.round(today.perDay * 100) / 100, 110.71);
-  assert.equal(today.roll, null);
+  // As with no balance given: 150 carried in, 100 the day's share.
+  assert.equal(Math.round(today.perDay * 100) / 100, 250);
+  assert.equal(Math.round(today.share * 100) / 100, 100);
 });
 
-test("payday carry-over: a balance given after payday starts afresh, with nothing carried", () => {
+test("payday carry-over: a balance that matches, given after payday, keeps what rolled over", () => {
   setIncomeConfirmedFrom(noon(1, 9));
   const { salary, txs, recurring } = paydaySetup();
   const ticked = entry("income", 1400, noon(15), { recurringTransactionId: salary.id });
   const balance = entry("income", 0, noon(16), { isAdjustment: true });
   const today = monthFigures([...txs, ticked, balance], recurring, 0, clock(16, 15)).today!;
   setIncomeConfirmedFrom(null);
-  assert.equal(today.roll, null, "nothing rolled in: the count starts from the balance");
+  assert.equal(Math.round(today.perDay * 100) / 100, 350, "250 from earlier days, 100 today's share");
+});
+
+// ---------------------------------------------------------------- balance given
+
+test("Update balance with the same amount changes nothing: what rolled over stays", () => {
+  const salary = repeating("income", 3000, noon(1, 10));
+  const rent = repeating("expense", 900, noon(1, 10));
+  const base = [
+    entry("income", 3000, noon(1), { recurringTransactionId: salary.id }),
+    entry("expense", 900, noon(1), { recurringTransactionId: rent.id }),
+  ];
+  const before = monthFigures(base, [salary, rent], 0, clock(12)).today!;
+  const same = entry("income", 0, noon(12), { isAdjustment: true, createdAt: clock(12, 11).getTime() });
+  const after = monthFigures([...base, same], [salary, rent], 0, clock(12, 13)).today!;
+  assert.equal(Math.round(after.perDay * 100) / 100, Math.round(before.perDay * 100) / 100);
+  assert.ok(after.roll && after.roll.rolledOver > 0);
+});
+
+test("a lower balance is spending not entered: it comes off what rolled over first", () => {
+  // 3,100 for December (100 a day), nothing entered: 1,000 to spend on the 10th.
+  const pay = entry("income", 3100, noon(1));
+  // The bank says 2,700: 400 went unentered.
+  const less = entry("expense", 400, noon(10), { isAdjustment: true, createdAt: clock(10, 9).getTime() });
+  const today = monthFigures([pay, less], [], 0, clock(10, 12)).today!;
+  assert.equal(Math.round(today.perDay * 100) / 100, 600, "1,000 less the 400");
+  assert.equal(Math.round(today.share * 100) / 100, 100, "the days ahead keep their share");
+});
+
+test("a higher balance is new money: shared over the days left, never all on one day", () => {
+  const pay = entry("income", 3100, noon(1));
+  // The bank says 3,540: 440 more than the entries.
+  const more = entry("income", 440, noon(10), { isAdjustment: true, createdAt: clock(10, 9).getTime() });
+  const today = monthFigures([pay, more], [], 0, clock(10, 12)).today!;
+  // Each of the 22 days from the 10th gets 20 more; the 900 rolled over stays.
+  assert.equal(Math.round(today.share * 100) / 100, 120);
+  assert.equal(Math.round(today.perDay * 100) / 100, 1020);
+});
+
+test("a starting balance entered on day one is spread over the month, not handed out at once", () => {
+  // A new budget: the first thing entered is the balance, 3,100, on the 10th.
+  const start = entry("income", 3100, noon(10), { isAdjustment: true, createdAt: clock(10, 9).getTime() });
+  const today = monthFigures([start], [], 0, clock(10, 12)).today!;
+  assert.equal(Math.round(today.perDay * 100) / 100, Math.round((3100 / 22) * 100) / 100);
 });
 
 test("after an over day, the coming days show what it took from them", async () => {

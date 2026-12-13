@@ -106,6 +106,8 @@ export const summarizeMonth = (
   };
 };
 
+const sumOfNumbers = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
 const sumOf = (items: any[]) =>
   items.reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
 
@@ -132,9 +134,9 @@ export const correctionOf = (income: any[], expenses: any[]) =>
 /**
  * Everyday spending that counts against today's amount.
  *
- * A correction made today says "this is what I have now", so the day starts
- * afresh from it: what was entered earlier in the day is already part of
- * that balance and is not held against today a second time.
+ * A balance given today is measured after what had been entered by then,
+ * so that spending is already inside it (see `rolling`, `early`): only what
+ * is entered after the balance is held against what is left of today.
  */
 export const spentTodayOf = (income: any[], expenses: any[], now: Date) => {
   const today = startOfDay(now);
@@ -336,9 +338,10 @@ export const cashInHand = (
 /**
  * The day the day-to-day count starts from this month.
  *
- * A correction ("this is my balance now") starts it afresh, from the moment
- * it was made. Otherwise, for a budget already being kept before this
- * month, it starts on the 1st. For one begun this month it starts the first
+ * A balance given ("this is my balance now") does not start it afresh: the
+ * difference it makes is applied on its day (see `rolling`), so what earlier
+ * days left is never thrown away. For a budget already being kept before
+ * this month, it starts on the 1st. For one begun this month it starts the first
  * day the app was in use: the day anything was entered, or the day the pay
  * or bills were set up, whichever came first. Days before that are not days
  * of unspent money to hand out. With nothing at all yet, that is today.
@@ -357,13 +360,6 @@ const countStart = (
   // Entries dated ahead count too: they show the app was in use the day
   // they were made, and the start must not jump back when their day comes.
   const saved = [...income, ...expenses].filter((tx) => !isOccurrence(tx));
-  const corrections = saved.filter(
-    (tx) => isCorrection(tx) && startOfDay(new Date(tx.date)) <= today
-  );
-  if (corrections.length > 0) {
-    const last = corrections.reduce((a, b) => (madeAt(b) > madeAt(a) ? b : a));
-    return { day: startOfDay(new Date(last.date)), after: madeAt(last) };
-  }
   // Someone already keeping their budget gets every day of the month,
   // quiet first days included: not spending is what is being rewarded.
   if (usedBefore) return { day: monthStart, after: 0 };
@@ -430,9 +426,20 @@ const arrivedOn = (tx: any): number => {
  * any other. The amount is never more than the money that is left.
  *
  * `daily` is what each earlier day of the run spent, in order (the run's
- * first day first); they add up to `spentBefore`. `each`, as returned, is
- * the day's share as first planned: below it, earlier days took the
- * difference; above it, they left it.
+ * first day first); they add up to `spentBefore`. `adjust` is what a
+ * balance given on each day of the run, today included, changed (more
+ * money than the entries said, or less), and `early` what that day had
+ * spent by the time it was given (inside the balance). A balance that
+ * matches changes nothing. Less money than the entries said is spending
+ * that was not entered: it comes off what earlier days left, as it would
+ * have had it been entered, and only what goes past that is shared out
+ * kindly over the days from then on, as an overspend is. More money (a
+ * starting balance, income not entered) is new money: it is shared over
+ * the days from then on, raising each one's share, never put all on one
+ * day. Spending that ran past the money is made up first. `money` does not
+ * include those changes. `each`, as returned, is the day's share as
+ * planned (at the start, or as a balance given set it): below it, earlier
+ * days took the difference; above it, they left it.
  *
  * `carriedIn` is part of the money that earlier days left before the run
  * began (what the last pay period did not use, when a payday starts a run).
@@ -452,6 +459,10 @@ const rolling = (options: {
   carriedIn?: number;
   /** What each earlier day spent (see above). */
   daily?: number[];
+  /** What a balance given changed on each day of the run (see above). */
+  adjust?: number[];
+  /** What each day had spent when its balance was given (see above). */
+  early?: number[];
 }) => {
   const days = Math.max(options.days, 1);
   const dayNumber = Math.min(Math.max(options.dayNumber, 1), days);
@@ -467,21 +478,113 @@ const rolling = (options: {
   let share = each;
   let rolled = carriedIn;
   let spent = 0;
-  daily.forEach((spentThatDay, i) => {
-    spent += spentThatDay;
-    rolled += share - spentThatDay;
-    if (rolled < -0.005) {
-      share = Math.max(options.money - spent, 0) / (days - (i + 1));
-      rolled = 0;
+  let adjusted = 0;
+  // The share as planned, which what is shown is measured against: set at
+  // the start, and again by a balance given (it says what there really
+  // is). An overspend does not move it, so the dip it causes shows.
+  let planned = each;
+  // Ran behind: what is left is shared over the days from day `i` on, or,
+  // when nothing is left, the days get nothing until it is made up.
+  const catchUp = (i: number) => {
+    const left = options.money + adjusted - spent;
+    share = Math.max(left, 0) / (days - i);
+    rolled = Math.min(left, 0);
+  };
+  for (let i = 0; i < dayNumber; i++) {
+    const change = options.adjust?.[i] ?? 0;
+    const early = options.early?.[i] ?? 0;
+    // A balance given this day: what the day had spent by then is inside
+    // it. Less money comes off what was left; more is shared over the days
+    // from here on.
+    if (change || early) {
+      spent += early;
+      rolled -= early;
+      adjusted += change;
+      if (change < 0) rolled += change;
+      else share += change / (days - i);
+      if (rolled < -0.005) catchUp(i);
+      planned = share;
     }
-  });
+    if (i === dayNumber - 1) break;
+    const later = (daily[i] ?? 0) - early;
+    spent += later;
+    rolled += share - later;
+    if (rolled < -0.005) catchUp(i + 1);
+  }
   const amount = Math.max(share + rolled, 0);
-  const rolledOver = amount - each;
+  const rolledOver = amount - planned;
   return {
     amount,
-    roll: rolledOver > 0.005 ? { each, rolledOver } : null,
-    each,
+    roll: rolledOver > 0.005 ? { each: planned, rolledOver } : null,
+    each: planned,
   };
+};
+
+/**
+ * What balances given changed on each day of a run, from its first day to
+ * its `count`-th (today), in order: more money than the entries said (+),
+ * or less (−). One given before the run began is part of its money.
+ */
+const adjustEachDay = (
+  income: any[],
+  expenses: any[],
+  start: { day: number; after: number },
+  count: number
+) => {
+  const totals: number[] = Array(Math.max(count, 0)).fill(0);
+  const first = new Date(start.day);
+  const add = (tx: any, sign: number) => {
+    if (!isCorrection(tx)) return;
+    const date = new Date(startOfDay(new Date(tx.date)));
+    const index = Math.round(
+      (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+        Date.UTC(first.getFullYear(), first.getMonth(), first.getDate())) /
+        86400000
+    );
+    if (index >= 0 && index < totals.length) totals[index] += sign * (Number(tx.amount) || 0);
+  };
+  income.forEach((tx) => add(tx, 1));
+  expenses.forEach((tx) => add(tx, -1));
+  return totals.map(toCents);
+};
+
+/**
+ * What each day of a run had spent when a balance was given that day (0 on
+ * days with none), from its first day to its `count`-th (today): everyday
+ * spending entered before the balance, as spentSince counts it.
+ */
+const spentBeforeBalance = (
+  income: any[],
+  expenses: any[],
+  start: { day: number; after: number },
+  count: number
+) => {
+  const totals: number[] = Array(Math.max(count, 0)).fill(0);
+  const first = new Date(start.day);
+  const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
+  const indexOf = (tx: any) => {
+    const date = new Date(startOfDay(new Date(tx.date)));
+    return Math.round(
+      (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+        Date.UTC(first.getFullYear(), first.getMonth(), first.getDate())) /
+        86400000
+    );
+  };
+  const givenAt: number[] = Array(totals.length).fill(0);
+  [...income, ...expenses].filter(isCorrection).forEach((tx) => {
+    const index = indexOf(tx);
+    if (index >= 0 && index < totals.length) givenAt[index] = Math.max(givenAt[index], madeAt(tx));
+  });
+  const add = (tx: any, sign: number) => {
+    if (tx.recurringTransactionId || isCorrection(tx)) return;
+    const index = indexOf(tx);
+    if (index >= 0 && index < totals.length && givenAt[index] && madeAt(tx) <= givenAt[index]) {
+      totals[index] += sign * (Number(tx.amount) || 0);
+    }
+  };
+  expenses.forEach((tx) => add(tx, 1));
+  income.filter(isRefund).forEach((tx) => add(tx, -1));
+  return totals.map(toCents);
 };
 
 /**
@@ -574,12 +677,22 @@ export const spendableToday = (
   const daysBetween = (from: number, to: number) =>
     Math.round((to - from) / 86400000);
   const monthDay = daysBetween(start.day, today) + 1;
+  const monthAdjust = adjustEachDay(income, expenses, start, monthDay);
+  const monthEarly = spentBeforeBalance(income, expenses, start, monthDay);
   const month = rolling({
-    money: pool + spentSince(expenses, start, today, income),
+    // Today's spending entered before a balance given today is part of the
+    // money the day began with, as the earlier days' spending is.
+    money:
+      pool +
+      spentSince(expenses, start, today, income) +
+      (monthEarly[monthDay - 1] ?? 0) -
+      sumOfNumbers(monthAdjust),
     days: lastDay - new Date(start.day).getDate() + 1,
     dayNumber: monthDay,
     spentBefore: spentSince(expenses, start, today, income),
     daily: spentEachDay(expenses, start, monthDay - 1, income),
+    adjust: monthAdjust,
+    early: monthEarly,
   });
   const plan = month.amount;
 
@@ -629,11 +742,19 @@ export const spendableToday = (
    * everything when the new pay cannot cover its own bills. A balance given
    * on payday or after starts afresh, with nothing carried.
    */
-  const payPeriod = (runMoney: number, periodEnd: number, keptFrom: (pay: number) => number) => {
+  const payPeriod = (moneyNow: number, periodEnd: number, keptFrom: (pay: number) => number) => {
+    // Balances given during the period are applied on their days, so they
+    // are not part of the money it started with.
+    const runDay = daysBetween(runStart.day, today) + 1;
+    const runAdjust = adjustEachDay(income, expenses, runStart, runDay);
+    const runEarly = spentBeforeBalance(income, expenses, runStart, runDay);
+    const runMoney = moneyNow + (runEarly[runDay - 1] ?? 0) - sumOfNumbers(runAdjust);
     const carriedIn = (() => {
       // (A payday counted from a later day, as legacy pay ticked early can
       // be, has no day before it gone by yet: nothing carried.)
       if (!(lastPayday > start.day) || lastPayday > today) return 0;
+      // Of the money, what a balance given that day changed is applied on
+      // the day itself (see `adjust`), not counted as left over.
       const pay = sumOf(
         income.filter((tx) => isPay(tx) && startOfDay(new Date(arrivedOn(tx))) === lastPayday)
       );
@@ -661,7 +782,6 @@ export const spendableToday = (
       const before = readingOn(income, expenses, left, new Date(lastPayday - 1), usedBefore, saving, carried);
       return toCents(Math.min(runMoney - fresh, before.allowance - before.spent));
     })();
-    const runDay = daysBetween(runStart.day, today) + 1;
     return rolling({
       money: runMoney,
       days: daysBetween(runStart.day, periodEnd),
@@ -669,6 +789,8 @@ export const spendableToday = (
       spentBefore: spentSince(expenses, runStart, today, income),
       carriedIn,
       daily: spentEachDay(expenses, runStart, runDay - 1, income),
+      adjust: runAdjust,
+      early: runEarly,
     });
   };
 
