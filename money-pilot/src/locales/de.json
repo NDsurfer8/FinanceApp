@@ -230,6 +230,8 @@
     "contact_support_now": "Support Jetzt Kontaktieren"
   },
   "add_transaction": {
+    "frequency": "Häufigkeit",
+    "on_days": "Am",
     "add_income": "Einkommen Hinzufügen",
     "add_expense": "Ausgabe Hinzufügen",
     "edit_income": "Einkommen Bearbeiten",
@@ -491,10 +493,12 @@
     "repeats": "Wiederholt sich",
     "repeats_every_week": "Wiederholt sich jede Woche",
     "repeats_every_2_weeks": "Wiederholt sich alle 2 Wochen",
+    "repeats_twice_monthly": "Wiederholt sich zweimal im Monat",
     "delete_this_one": "Nur diesen",
     "delete_later": "Diesen und alle späteren",
     "delete_repeating_weekly": "Wiederholt sich jede Woche. Frühere bleiben erhalten.",
     "delete_repeating_biweekly": "Wiederholt sich alle 2 Wochen. Frühere bleiben erhalten.",
+    "delete_repeating_semimonthly": "Kommt zweimal im Monat. Frühere bleiben erhalten.",
     "stop_repeating_message_one": "Danach kommt keiner mehr. Dieser und frühere bleiben erhalten.",
     "until_date": "Bis {{date}}",
     "arrives_today": "Kommt heute",
@@ -600,6 +604,8 @@
     "card_deleted": "Gelöscht",
     "card_saved_as_payment": "Als Kreditkartenzahlung gespeichert",
     "catch_up_title": "Restbetrag aktualisieren",
+    "catch_up_app_has": "Die App geht von diesem Betrag aus",
+    "catch_up_app_has_note": "Vergleiche ihn mit deiner Bank. Wenn er abweicht, gib unten ein, was deine Bank anzeigt.",
     "left_month_line": "Noch {{amount}} diesen Monat",
     "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
     "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",
@@ -648,6 +654,10 @@
     "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag"
   },
   "quick": {
+    "ai_consent_title": "Mit KI lesen?",
+    "ai_consent_message": "Um zu verstehen, was du tippst oder fotografierst, sendet die Schnelleingabe es an OpenAI, einen KI-Dienst. Dein Name und deine Kontodaten werden nicht gesendet.",
+    "ai_consent_no": "Nicht jetzt",
+    "ai_consent_yes": "Erlauben",
     "title": "Schnell hinzufügen",
     "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
     "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",
@@ -666,6 +676,7 @@
     "repeats_none": "Einmalig",
     "repeats_weekly": "Wöchentlich",
     "repeats_biweekly": "Alle 2 Wochen",
+    "repeats_semimonthly": "Zweimal im Monat",
     "repeats_monthly": "Monatlich",
     "estimated": "Geschätzter Preis",
     "estimate_note": "Geschätzte Preise sind nur eine Annäherung. Tippe auf einen Betrag, um ihn zu korrigieren.",
@@ -718,6 +729,7 @@
     "credit": "Kredit",
     "monthly": "Monatlich",
     "every_2_weeks": "Alle 2 Wochen",
+    "twice_a_month": "Zweimal im Monat",
     "weekly": "Wöchentlich",
     "quarterly": "Vierteljährlich",
     "yearly": "Jährlich",
@@ -836,9 +848,47 @@
     "over_ahead": "Überzogen: wird von den nächsten Tagen abgezogen",
     "left_today": "Heute übrig",
     "year_view": "Jahr",
-    "month_view": "Monat"
+    "month_view": "Monat",
+    "share": "Tagesanteil"
   },
   "plan": {
+    "coming_up": "Demnächst",
+    "nothing_coming": "Nichts geplant. Füge dein Gehalt und deine Rechnungen hinzu.",
+    "done": "Erledigt",
+    "add_income": "Einnahme",
+    "add_bill": "Rechnung",
     "still_to_pay": "Noch zu zahlen"
+  },
+  "today": {
+    "ask": "Was hast du ausgegeben?",
+    "example": "Probier „Kaffee 5“",
+    "streak": "Tage in Folge",
+    "saved": "diesen Monat gespart",
+    "savings": "Ersparnisse",
+    "bills_paid": "Rechnungen bezahlt",
+    "won": "Gestern: {{amount}} unter dem Budget. Super!",
+    "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats.",
+    "rolled_in": "+{{amount}} von früheren Tagen"
+  },
+  "onboarding": {
+    "title": "Deine Tageszahl",
+    "number_hint": "Erscheint, sobald du dein Einkommen hinzufügst",
+    "pay": "Einkommen hinzufügen",
+    "pay_note": "Jedes Gehalt und wie oft es kommt",
+    "bills": "Rechnungen hinzufügen",
+    "bills_note": "Miete, Handy, Abos…",
+    "bills_done": "Das sind alle meine Rechnungen",
+    "balance": "Wie viel ist auf deinem Konto?",
+    "balance_note": "Damit die heutige Zahl von Anfang an stimmt",
+    "skip": "Vorerst überspringen",
+    "all_set": "Fertig! Das ist deine Zahl.",
+    "added": "{{count}} hinzugefügt · tippen für weitere",
+    "pay_done": "Das ist mein ganzes Einkommen",
+    "paid_with": "Ich zahle meist mit",
+    "summary": "Diesen Monat: {{income}} rein · {{bills}} Rechnungen"
+  },
+  "spent": {
+    "received": "Erhalten",
+    "left": "Übrig"
   }
 }

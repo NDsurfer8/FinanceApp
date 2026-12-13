@@ -5,16 +5,17 @@ import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
+import { useToday } from "../hooks/useToday";
 import { AddButton } from "../components/AddButton";
-import { BandFill } from "../components/ui/Card";
+import { bandPane } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
-import { isRefund } from "../services/monthSummary";
+import { isCorrection, isRefund, toCents } from "../services/monthSummary";
 import { useData } from "../contexts/DataContext";
 import { entriesToExport } from "../services/exportData";
 import { tapFeedback } from "../utils/feedback";
 import { categoryLabel } from "../utils/categories";
-import { isAutoPaid, isOccurrence } from "../services/recurring";
+import { isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -46,20 +47,21 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
+  // Changes at midnight: "Today" headings and bills paid by autopay today.
+  const todayKey = useToday();
   // Money that has gone out: everyday spending and bills that have been
   // paid, so "Spent" here is the same figure as on the Budget card. Bills
   // still to pay live on Budget.
   //
-  // A correction ("I really have this much") is listed on its day, so the
-  // history shows it, but it is not spending: it is left out of "Spent" and
-  // of each day's total.
+  // A correction ("I really have this much", from Update balance) is not
+  // spending and is not listed here: it is seen and changed where it was
+  // made. It still counts in every figure.
   const expenses = useMemo(
     () =>
       [
         ...month.expenses.filter(
           (tx) => !tx.isAdjustment && (!isOccurrence(tx) || isAutoPaid(tx))
         ),
-        ...month.adjustments,
         // Refunds: money back for something bought, listed with the
         // spending they reverse and taken off it.
         ...month.income.filter(isRefund),
@@ -68,8 +70,22 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
           (b.date || 0) - (a.date || 0) ||
           (b.createdAt || 0) - (a.createdAt || 0)
       ),
-    [month.expenses, month.adjustments, month.income]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [month.expenses, month.income, todayKey]
   );
+  // Income that has arrived this month (pay still on its way is not
+  // counted until it comes; refunds are spending taken back, already in
+  // Spent; a correction is neither), and what of it is left after what was
+  // spent: plain money in, less money out.
+  const received = useMemo(() => {
+    const now = new Date();
+    return toCents(
+      month.income
+        .filter((tx) => !isCorrection(tx) && !isRefund(tx) && !isExpectedIncome(tx, now))
+        .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month.income, todayKey]);
   const totalExpenses = expenses
     .filter((tx) => !tx.isAdjustment)
     .reduce(
@@ -85,6 +101,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const found = useMemo(() => {
     if (!needle) return [];
     return entriesToExport(transactions || [], recurringTransactions || [])
+      // Corrections are not something spent or received: not searched.
+      .filter((entry) => !entry.isAdjustment)
       .filter((entry) =>
         [
           entry.description,
@@ -151,7 +169,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
     });
 
     return groups;
-  }, [expenses, t, i18n.language]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenses, t, i18n.language, todayKey]);
 
   // Only the latest day at first (today, when something was spent today);
   // the rest of the month is one tap away. A new month starts folded again.
@@ -167,7 +186,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand />
+      <MonthSwitcher />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
@@ -175,13 +194,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* Pulling down past the top shows more of the band, not a gap. */}
-        <View style={styles.bandOverscroll}>
-          <BandFill />
-        </View>
-        {/* The band: what was spent (or found), as the top of the screen. */}
-        <View style={styles.band}>
-          <BandFill />
+        {/* The panel: what was spent (or found), outlined over a faint tint. */}
+        <View style={[styles.band, bandPane(colors)]}>
           <Text style={styles.caption}>
             {needle
               ? found.length === 0
@@ -198,6 +212,25 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 : foundReceived
             )}
           </Text>
+          {/* Money in and what is left of it, beside what went out. */}
+          {!needle && (
+            <View style={styles.flows}>
+              <View style={styles.flow}>
+                <Text style={styles.flowLabel}>{t("spent.received")}</Text>
+                <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {formatCurrency(received)}
+                </Text>
+              </View>
+              <View style={[styles.flow, styles.flowDivider]}>
+                <Text style={styles.flowLabel}>{t("spent.left")}</Text>
+                <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {toCents(received - totalExpenses) < 0
+                    ? `−${formatCurrency(-(received - totalExpenses))}`
+                    : formatCurrency(received - totalExpenses)}
+                </Text>
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.search}>
@@ -347,24 +380,14 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { paddingBottom: 120 },
-    // The colour band at the top, as on Budget: not a card, the top of
-    // the screen, its foot rounded off into the page.
+    // The panel at the top (see bandPane for its outline and tint).
     band: {
       overflow: "hidden",
       paddingHorizontal: 20,
-      paddingTop: 6,
-      paddingBottom: 26,
-      borderBottomLeftRadius: 32,
-      borderBottomRightRadius: 32,
+      paddingTop: 16,
+      paddingBottom: 22,
+      marginTop: 8,
       marginBottom: 18,
-    },
-    bandOverscroll: {
-      position: "absolute",
-      top: -1000,
-      left: 0,
-      right: 0,
-      height: 1000,
-      overflow: "hidden",
     },
     search: {
       flexDirection: "row",
@@ -385,11 +408,22 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.text,
       paddingVertical: 0,
     },
-    caption: { fontSize: 15, fontWeight: "700", color: colors.onBand, opacity: 0.85 },
+    flows: { flexDirection: "row", marginTop: 14 },
+    flow: { flex: 1 },
+    flowDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, paddingLeft: 14 },
+    flowLabel: { fontSize: 13, fontWeight: "600", color: colors.text, opacity: 0.85 },
+    flowValue: {
+      fontSize: 20,
+      fontWeight: "800",
+      color: colors.text,
+      marginTop: 2,
+      fontVariant: ["tabular-nums"],
+    },
+    caption: { fontSize: 15, fontWeight: "700", color: colors.text, opacity: 0.85 },
     hero: {
       fontSize: 52,
       fontWeight: "800",
-      color: colors.onBand,
+      color: colors.text,
       marginTop: 2,
       fontVariant: ["tabular-nums"],
     },

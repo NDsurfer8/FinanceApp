@@ -230,6 +230,8 @@
     "contact_support_now": "今すぐサポートに連絡"
   },
   "add_transaction": {
+    "frequency": "頻度",
+    "on_days": "日付",
     "add_income": "収入を追加",
     "add_expense": "支出を追加",
     "edit_income": "収入を編集",
@@ -491,10 +493,12 @@
     "repeats": "繰り返す",
     "repeats_every_week": "毎週繰り返す",
     "repeats_every_2_weeks": "2週間ごとに繰り返す",
+    "repeats_twice_monthly": "月2回くり返し",
     "delete_this_one": "これだけ",
     "delete_later": "これ以降すべて",
     "delete_repeating_weekly": "毎週繰り返されます。以前の分は残ります。",
     "delete_repeating_biweekly": "2週間ごとに繰り返されます。以前の分は残ります。",
+    "delete_repeating_semimonthly": "月に2回あります。以前の分は残ります。",
     "stop_repeating_message_one": "これ以降はなくなります。これと以前の分は残ります。",
     "until_date": "{{date}} まで",
     "arrives_today": "今日入金",
@@ -600,6 +604,8 @@
     "card_deleted": "削除しました",
     "card_saved_as_payment": "カードの支払いとして保存しました",
     "catch_up_title": "残りを更新",
+    "catch_up_app_has": "アプリの計算では",
+    "catch_up_app_has_note": "銀行の残高と比べてください。違う場合は、銀行に表示されている金額を下に入力してください。",
     "left_month_line": "今月の残り {{amount}}",
     "catch_up_question": "今月あといくら使えますか？",
     "catch_up_note": "アプリの表示は {{left}} です。保存すると差額が1件として追加され、今日から正しい数字になります。",
@@ -648,6 +654,10 @@
     "rolled_note": "今日 {{spent}} / {{perDay}} 使用 · 繰り越し {{rolled}}"
   },
   "quick": {
+    "ai_consent_title": "AIで読み取りますか？",
+    "ai_consent_message": "入力や撮影した内容を理解するため、クイック追加はそれをAIサービスのOpenAIに送信します。お名前やアカウント情報は送信されません。",
+    "ai_consent_no": "今はしない",
+    "ai_consent_yes": "許可する",
     "title": "クイック追加",
     "placeholder": "コーヒー 450、ガソリン 4000、家賃 80000 毎月",
     "hint": "話すように入力するか、レシートや買ったものの写真を撮ってください。",
@@ -666,6 +676,7 @@
     "repeats_none": "1回のみ",
     "repeats_weekly": "毎週",
     "repeats_biweekly": "2週間ごと",
+    "repeats_semimonthly": "月2回",
     "repeats_monthly": "毎月",
     "estimated": "推定価格",
     "estimate_note": "推定価格は目安です。金額をタップして修正できます。",
@@ -718,6 +729,7 @@
     "credit": "クレジット",
     "monthly": "毎月",
     "every_2_weeks": "2週間ごと",
+    "twice_a_month": "月2回",
     "weekly": "毎週",
     "quarterly": "四半期ごと",
     "yearly": "毎年",
@@ -836,9 +848,47 @@
     "over_ahead": "超過：この先の日から差し引き",
     "left_today": "今日の残り",
     "year_view": "年間",
-    "month_view": "月間"
+    "month_view": "月間",
+    "share": "1日の割り当て"
   },
   "plan": {
+    "coming_up": "今後の予定",
+    "nothing_coming": "予定はありません。給料と請求を追加しましょう。",
+    "done": "完了",
+    "add_income": "収入",
+    "add_bill": "請求",
     "still_to_pay": "支払い予定"
+  },
+  "today": {
+    "ask": "何に使いましたか？",
+    "example": "例:「コーヒー 5」",
+    "streak": "日連続",
+    "saved": "今月の貯金",
+    "savings": "貯金",
+    "bills_paid": "支払い済み",
+    "won": "昨日：予算より {{amount}} 少なく済みました。いいね！",
+    "lost": "昨日：{{amount}} 超過。残りの日に分けて調整されます。",
+    "rolled_in": "前日までの繰り越し +{{amount}}"
+  },
+  "onboarding": {
+    "title": "あなたの1日の数字",
+    "number_hint": "収入を追加すると表示されます",
+    "pay": "収入を追加",
+    "pay_note": "毎回の給料と頻度",
+    "bills": "請求を追加",
+    "bills_note": "家賃、携帯、サブスク…",
+    "bills_done": "請求はこれで全部",
+    "balance": "口座の残高は？",
+    "balance_note": "今日の数字を最初から正しくするため",
+    "skip": "今はスキップ",
+    "all_set": "準備完了！これがあなたの数字です。",
+    "added": "{{count}}件追加 · タップしてさらに追加",
+    "pay_done": "収入はこれで全部",
+    "paid_with": "いつもの支払い",
+    "summary": "今月：収入 {{income}}・請求 {{bills}}"
+  },
+  "spent": {
+    "received": "受取済み",
+    "left": "残り"
   }
 }

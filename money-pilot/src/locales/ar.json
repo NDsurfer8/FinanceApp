@@ -230,6 +230,8 @@
     "contact_support_now": "اتصل بالدعم الآن"
   },
   "add_transaction": {
+    "frequency": "التكرار",
+    "on_days": "في يومي",
     "add_income": "إضافة دخل",
     "add_expense": "إضافة مصروف",
     "edit_income": "تعديل دخل",
@@ -491,10 +493,12 @@
     "repeats": "يتكرر",
     "repeats_every_week": "يتكرر كل أسبوع",
     "repeats_every_2_weeks": "يتكرر كل أسبوعين",
+    "repeats_twice_monthly": "يتكرر مرتين في الشهر",
     "delete_this_one": "هذا فقط",
     "delete_later": "هذا وكل ما بعده",
     "delete_repeating_weekly": "يتكرر كل أسبوع. السابقة تبقى كما هي.",
     "delete_repeating_biweekly": "يتكرر كل أسبوعين. السابقة تبقى كما هي.",
+    "delete_repeating_semimonthly": "يأتي مرتين في الشهر. تُحفظ السابقة.",
     "stop_repeating_message_one": "لن يكون هناك المزيد بعد هذا. هذا وما قبله يبقى كما هو.",
     "until_date": "حتى {{date}}",
     "arrives_today": "يصل اليوم",
@@ -600,6 +604,8 @@
     "card_deleted": "تم الحذف",
     "card_saved_as_payment": "حُفظ كسداد للبطاقة",
     "catch_up_title": "تحديث المتبقي",
+    "catch_up_app_has": "حسب التطبيق لديك",
+    "catch_up_app_has_note": "قارنه بحسابك البنكي. إن كان مختلفًا، اكتب أدناه ما يظهره البنك.",
     "left_month_line": "متبقٍ {{amount}} هذا الشهر",
     "catch_up_question": "كم بقي لديك للإنفاق هذا الشهر؟",
     "catch_up_note": "يعرض التطبيق {{left}}. عند الحفظ يُضاف قيد واحد بالفرق، ليصبح كل شيء صحيحًا من اليوم.",
@@ -648,6 +654,10 @@
     "rolled_note": "أُنفق اليوم {{spent}} من {{perDay}} · {{rolled}} مُرحّل"
   },
   "quick": {
+    "ai_consent_title": "القراءة بالذكاء الاصطناعي؟",
+    "ai_consent_message": "لفهم ما تكتبه أو تصوّره، ترسله الإضافة السريعة إلى OpenAI، وهي خدمة ذكاء اصطناعي. لا يُرسل اسمك ولا بيانات حسابك.",
+    "ai_consent_no": "ليس الآن",
+    "ai_consent_yes": "السماح",
     "title": "إضافة سريعة",
     "placeholder": "قهوة 4.50، بنزين 40، إيجار 1200 كل شهر",
     "hint": "اكتبها كما تقولها، أو التقط صورة لإيصال أو لما اشتريته.",
@@ -666,6 +676,7 @@
     "repeats_none": "مرة واحدة",
     "repeats_weekly": "أسبوعيًا",
     "repeats_biweekly": "كل أسبوعين",
+    "repeats_semimonthly": "مرتين في الشهر",
     "repeats_monthly": "شهريًا",
     "estimated": "سعر تقديري",
     "estimate_note": "الأسعار التقديرية تقريبية. اضغط على المبلغ لتصحيحه.",
@@ -718,6 +729,7 @@
     "credit": "ائتمان",
     "monthly": "شهريًا",
     "every_2_weeks": "كل أسبوعين",
+    "twice_a_month": "مرتين في الشهر",
     "weekly": "أسبوعيًا",
     "quarterly": "كل ثلاثة أشهر",
     "yearly": "سنويًا",
@@ -836,9 +848,47 @@
     "over_ahead": "تجاوز: يُخصم من الأيام القادمة",
     "left_today": "المتبقي اليوم",
     "year_view": "السنة",
-    "month_view": "الشهر"
+    "month_view": "الشهر",
+    "share": "حصة اليوم"
   },
   "plan": {
+    "coming_up": "القادم",
+    "nothing_coming": "لا شيء قادم. أضف راتبك وفواتيرك.",
+    "done": "تم",
+    "add_income": "دخل",
+    "add_bill": "فاتورة",
     "still_to_pay": "المتبقي للدفع"
+  },
+  "today": {
+    "ask": "ماذا صرفت؟",
+    "example": "جرّب «قهوة 5»",
+    "streak": "أيام متتالية",
+    "saved": "مدّخر هذا الشهر",
+    "savings": "المدخرات",
+    "bills_paid": "فواتير مدفوعة",
+    "won": "أمس: أقل من الميزانية بـ {{amount}}. أحسنت!",
+    "lost": "أمس: تجاوزت بـ {{amount}}. سيُوزَّع على بقية الشهر.",
+    "rolled_in": "+{{amount}} من الأيام السابقة"
+  },
+  "onboarding": {
+    "title": "رقمك اليومي",
+    "number_hint": "يظهر عند إضافة راتبك",
+    "pay": "أضف راتبك",
+    "pay_note": "كل راتب وكم مرة يصل",
+    "bills": "أضف فواتيرك",
+    "bills_note": "الإيجار، الهاتف، الاشتراكات…",
+    "bills_done": "هذه كل فواتيري",
+    "balance": "كم في حسابك البنكي؟",
+    "balance_note": "ليبدأ رقم اليوم صحيحًا",
+    "skip": "تخطَّ الآن",
+    "all_set": "جاهز! هذا رقمك.",
+    "added": "أُضيف {{count}} · اضغط لإضافة المزيد",
+    "pay_done": "هذا كل دخلي",
+    "paid_with": "أدفع عادةً بـ",
+    "summary": "هذا الشهر: {{income}} دخل · {{bills}} فواتير"
+  },
+  "spent": {
+    "received": "المستلم",
+    "left": "المتبقي"
   }
 }

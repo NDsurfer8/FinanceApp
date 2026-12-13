@@ -296,6 +296,17 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
+      {/* What the app has now, to hold up against the bank: the same
+          figure the bank should show if everything has been entered. */}
+      <View style={styles.appHas}>
+        <Text style={styles.appHasLabel}>{t("home.catch_up_app_has")}</Text>
+        <Text style={styles.appHasAmount} numberOfLines={1} adjustsFontSizeToFit>
+          {plan.appBalance < 0
+            ? `−${formatCurrency(-plan.appBalance)}`
+            : formatCurrency(plan.appBalance)}
+        </Text>
+        <Text style={styles.appHasNote}>{t("home.catch_up_app_has_note")}</Text>
+      </View>
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
@@ -519,6 +530,28 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 48 },
+    appHas: {
+      alignItems: "center",
+      paddingVertical: 16,
+      marginBottom: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    appHasLabel: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
+    appHasAmount: {
+      fontSize: 36,
+      fontWeight: "800",
+      color: colors.text,
+      marginTop: 2,
+      fontVariant: ["tabular-nums"],
+    },
+    appHasNote: {
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.textSecondary,
+      textAlign: "center",
+      marginTop: 6,
+    },
     question: {
       fontSize: 22,
       fontWeight: "700",

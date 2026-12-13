@@ -4,6 +4,7 @@
 import {
   isAutoPaid,
   isExpectedIncome,
+  incomeConfirmedFrom,
   isOccurrence,
   occurrencesForMonth,
 } from "./recurring";
@@ -378,19 +379,35 @@ const countStart = (
 const spentSince = (
   expenses: any[],
   start: { day: number; after: number },
-  before: number
+  before: number,
+  /** The month's income: refunds in the same days take spending back. */
+  income: any[] = []
 ) => {
   const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
-  return sumOf(
-    expenses.filter((tx) => {
-      if (tx.recurringTransactionId || isCorrection(tx)) return false;
-      const day = startOfDay(new Date(tx.date));
-      return (
-        day < before &&
-        (day > start.day || (day === start.day && madeAt(tx) > start.after))
-      );
-    })
-  );
+  const inDays = (tx: any) => {
+    if (tx.recurringTransactionId || isCorrection(tx)) return false;
+    const day = startOfDay(new Date(tx.date));
+    return (
+      day < before &&
+      (day > start.day || (day === start.day && madeAt(tx) > start.after))
+    );
+  };
+  // Money back on one of those days gives that day back, as it does today
+  // (see spentTodayOf): what earlier days left is what they really spent.
+  return toCents(sumOf(expenses.filter(inDays)) - sumOf(income.filter((tx) => isRefund(tx) && inDays(tx))));
+};
+
+/**
+ * The day a paycheck counts from. A tick saves the day it was ticked and
+ * the day it was due (`scheduledFor`). Pay that was waiting to be
+ * confirmed arrived when it was ticked. Pay from before the budget began
+ * waiting for ticks (see recurring.incomeConfirmedFrom) already counted
+ * from its own day, and ticking it later changes nothing.
+ */
+const arrivedOn = (tx: any): number => {
+  const due = Number(tx?.scheduledFor);
+  const from = incomeConfirmedFrom();
+  return due > 0 && (from === null || due < from) ? due : Number(tx.date);
 };
 
 /**
@@ -419,9 +436,11 @@ const rolling = (options: {
   const rolledOver = each * (dayNumber - 1) - options.spentBefore;
   const shared =
     Math.max(options.money - options.spentBefore, 0) / (days - dayNumber + 1);
+  // `each` is the day's own share either way: after overspending, the
+  // amount is below it, and the gap is what earlier days took.
   return rolledOver > 0.005
-    ? { amount: each + rolledOver, roll: { each, rolledOver } }
-    : { amount: shared, roll: null };
+    ? { amount: each + rolledOver, roll: { each, rolledOver }, each }
+    : { amount: shared, roll: null, each };
 };
 
 /**
@@ -479,10 +498,10 @@ export const spendableToday = (
   const daysBetween = (from: number, to: number) =>
     Math.round((to - from) / 86400000);
   const month = rolling({
-    money: pool + spentSince(expenses, start, today),
+    money: pool + spentSince(expenses, start, today, income),
     days: lastDay - new Date(start.day).getDate() + 1,
     dayNumber: daysBetween(start.day, today) + 1,
-    spentBefore: spentSince(expenses, start, today),
+    spentBefore: spentSince(expenses, start, today, income),
   });
   const plan = month.amount;
 
@@ -497,6 +516,7 @@ export const spendableToday = (
       waiting: null,
       basis: fromMonth,
       roll: month.roll,
+      share: month.each,
     };
   }
 
@@ -523,15 +543,33 @@ export const spendableToday = (
   );
   // As it stood this morning: today's spending is taken off further down.
   const inHand = toCents(cash.untilPayday + spentToday - savingNow);
-  // The money in hand is counted over the same days as the month's, up
-  // to the day before payday. (It used to restart whenever any income
-  // came in, so a small refund wiped out what had been carried over.)
-  const handStart = start;
+  // The money in hand is shared out from the day the last paycheck came
+  // in (or from the start of the count, when none has this month) up to
+  // the day before the next payday. Starting it earlier would share a
+  // paycheck out over days that had already passed, and hand those days
+  // back as "rolled over": today would jump on payday and later days
+  // would pay for it. Only a paycheck restarts it (repeating income that
+  // has arrived), never a refund, a correction or a one-off sum, so a
+  // small refund cannot reshuffle the days.
+  const lastPayday = Math.max(
+    0,
+    ...income
+      .filter(
+        (tx) =>
+          (!!tx.recurringTransactionId || isOccurrence(tx)) &&
+          !isExpectedIncome(tx, now) &&
+          !isCorrection(tx) &&
+          !isRefund(tx) &&
+          startOfDay(new Date(tx.date)) <= today
+      )
+      .map((tx) => startOfDay(new Date(arrivedOn(tx))))
+  );
+  const handStart = lastPayday > start.day ? { day: lastPayday, after: 0 } : start;
   const hand = rolling({
-    money: Math.max(inHand + spentSince(expenses, handStart, today), 0),
+    money: Math.max(inHand + spentSince(expenses, handStart, today, income), 0),
     days: daysBetween(handStart.day, cash.payday),
     dayNumber: daysBetween(handStart.day, today) + 1,
-    spentBefore: spentSince(expenses, handStart, today),
+    spentBefore: spentSince(expenses, handStart, today, income),
   });
   const limit = hand.amount;
   // The lower of the two; either way the screen shows what is in hand
@@ -547,6 +585,9 @@ export const spendableToday = (
     spentToday,
     left: toCents(toCents(perDay) - spentToday),
     roll: limit < plan ? hand.roll : month.roll,
+    // The day's own share in that run; the amount less this is what
+    // earlier days added (or, after overspending, took away).
+    share: limit < plan ? hand.each : month.each,
     // Held to what is in hand when that is the lower of the two, and
     // whenever nothing is in hand (the card then shows how far short).
     basis:
@@ -718,4 +759,89 @@ export const readingOn = (
     logged: spentThatDay > 0,
     rolledOver: reading?.roll ? reading.roll.rolledOver : 0,
   };
+};
+
+type AheadDay = {
+  date: number;
+  amount: number;
+  short: boolean;
+  share: number;
+  fromEarlier: number;
+  /** A spend tried on it (see `tried`). */
+  spent?: number;
+};
+
+/**
+ * The month's spending and what is left as they would be with a spend tried
+ * out on a coming day (`ahead` days from today; 0 is today), as if it had
+ * been entered. For trying a spend on the chart; nothing is saved.
+ */
+export const withTriedSpend = (
+  expenses: any[],
+  left: number,
+  now: Date,
+  ahead: number,
+  amount: number
+): { expenses: any[]; left: number } => {
+  const spend = toCents(amount);
+  if (!(spend > 0)) return { expenses, left };
+  const tried = {
+    id: "tried-spend",
+    type: "expense",
+    amount: spend,
+    date: new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead, 12).getTime(),
+    createdAt: now.getTime(),
+    description: "",
+    category: "Other",
+  };
+  return { expenses: [...expenses, tried], left: toCents(left - spend) };
+};
+
+/**
+ * The coming days of this month as today's figures make them: what each
+ * would have to spend if nothing more is spent today, worked out by the
+ * same sum as today's amount (as the home-screen widget does). Days past
+ * the month's end are left out: a new month needs its own figures.
+ *
+ * `tried` is a spend tried out on one day (`ahead` days from today; 0 is
+ * today), as if it had been entered (see withTriedSpend). Days before it
+ * are not touched, since it has not happened yet on them; the day itself
+ * shows what it would have left, and the days after it follow.
+ */
+export const daysAhead = (
+  income: any[],
+  expenses: any[],
+  left: number,
+  now: Date,
+  usedBefore: boolean,
+  saving: number,
+  carried: number,
+  count: number,
+  tried?: { ahead: number; amount: number }
+): AheadDay[] => {
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const days: AheadDay[] = [];
+  const spend = tried ? toCents(tried.amount) : 0;
+  const withSpend = tried && spend > 0 ? withTriedSpend(expenses, left, now, tried.ahead, spend) : null;
+  for (let ahead = 1; ahead <= count && now.getDate() + ahead <= lastDay; ahead++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead);
+    const use = withSpend && ahead >= tried!.ahead ? withSpend : { expenses, left };
+    const reading = spendableToday(income, use.expenses, use.left, day, usedBefore, saving, carried);
+    const short = !!reading?.waiting && reading.waiting.inHand <= 0;
+    const amount = reading ? toCents(short ? 0 : reading.perDay) : 0;
+    // How it is made up, as for today: its own share, and what the days
+    // before it left or took (to the cent, so the two add up to the amount).
+    // Below zero after overspending: earlier days took that much away.
+    const fromEarlier = reading && !short ? toCents(amount - toCents(reading.share)) : 0;
+    const onIt = withSpend && ahead === tried!.ahead ? spend : 0;
+    days.push({
+      date: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime(),
+      amount: onIt ? toCents(amount - onIt) : amount,
+      short,
+      share: toCents(amount - fromEarlier),
+      fromEarlier,
+      ...(onIt ? { spent: onIt } : {}),
+    });
+  }
+  return days;
 };

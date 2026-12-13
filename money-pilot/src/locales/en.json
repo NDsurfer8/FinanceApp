@@ -347,6 +347,8 @@
     "password_incorrect": "Password is incorrect."
   },
   "add_transaction": {
+    "frequency": "Frequency",
+    "on_days": "On the",
     "add_income": "Add Income",
     "add_expense": "Add Expense",
     "edit_income": "Edit Income",
@@ -490,11 +492,13 @@
     "bills_savings_covered": "Bills and savings are already covered",
     "repeats": "Repeats",
     "repeats_every_week": "Repeats every week",
-    "repeats_every_2_weeks": "Repeats every 2 weeks",
+    "repeats_every_2_weeks": "Repeats biweekly",
+    "repeats_twice_monthly": "Repeats twice a month",
     "delete_this_one": "Just this one",
     "delete_later": "This and all later ones",
     "delete_repeating_weekly": "This repeats every week. Earlier ones are kept.",
-    "delete_repeating_biweekly": "This repeats every 2 weeks. Earlier ones are kept.",
+    "delete_repeating_biweekly": "This repeats biweekly. Earlier ones are kept.",
+    "delete_repeating_semimonthly": "This comes twice a month. Earlier ones are kept.",
     "stop_repeating_message_one": "There will be no more after this one. This one and earlier ones are kept.",
     "until_date": "Until {{date}}",
     "arrives_today": "Arrives today",
@@ -600,6 +604,8 @@
     "card_deleted": "Deleted",
     "card_saved_as_payment": "Saved as a credit card payment",
     "catch_up_title": "Update what's left",
+    "catch_up_app_has": "The app thinks you have",
+    "catch_up_app_has_note": "Check it against your bank. If it’s different, type what your bank shows below.",
     "left_month_line": "{{amount}} left this month",
     "catch_up_question": "How much do you have left to spend this month?",
     "catch_up_note": "The app shows {{left}}. Saving adds one correction for the difference, so everything is right from today.",
@@ -648,6 +654,10 @@
     "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days"
   },
   "quick": {
+    "ai_consent_title": "Read with AI?",
+    "ai_consent_message": "To understand what you type or photograph, Quick add sends it to OpenAI, an AI service. Your name and account details are not sent.",
+    "ai_consent_no": "Not now",
+    "ai_consent_yes": "Allow",
     "title": "Quick add",
     "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
     "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
@@ -665,7 +675,8 @@
     "upgrade": "Upgrade to Premium",
     "repeats_none": "Just once",
     "repeats_weekly": "Weekly",
-    "repeats_biweekly": "Every 2 weeks",
+    "repeats_biweekly": "Biweekly",
+    "repeats_semimonthly": "Twice a month",
     "repeats_monthly": "Monthly",
     "estimated": "Estimated price",
     "estimate_note": "Estimated prices are a best guess. Tap an amount to correct it.",
@@ -717,7 +728,8 @@
     "debit": "Debit",
     "credit": "Credit",
     "monthly": "Monthly",
-    "every_2_weeks": "Every 2 weeks",
+    "every_2_weeks": "Biweekly",
+    "twice_a_month": "Twice a month",
     "weekly": "Weekly",
     "quarterly": "Quarterly",
     "yearly": "Yearly",
@@ -836,9 +848,47 @@
     "over_ahead": "Over: comes off the days ahead",
     "left_today": "Left today",
     "year_view": "Year",
-    "month_view": "Month"
+    "month_view": "Month",
+    "share": "Day’s share"
   },
   "plan": {
+    "coming_up": "Coming up",
+    "nothing_coming": "Nothing coming up. Add your pay and bills.",
+    "done": "Done",
+    "add_income": "Income",
+    "add_bill": "Bill",
     "still_to_pay": "Still to pay"
+  },
+  "today": {
+    "ask": "What did you spend?",
+    "example": "Try “coffee 5”",
+    "streak": "days in a row",
+    "saved": "saved this month",
+    "savings": "savings",
+    "bills_paid": "bills paid",
+    "won": "Yesterday: under budget by {{amount}}. Nice!",
+    "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month.",
+    "rolled_in": "+{{amount}} from earlier days"
+  },
+  "onboarding": {
+    "title": "Your daily number",
+    "number_hint": "Appears when you add your pay",
+    "pay": "Add your pay",
+    "pay_note": "Each paycheck, and how often it comes",
+    "bills": "Add your bills",
+    "bills_note": "Rent, phone, subscriptions…",
+    "bills_done": "That’s all my bills",
+    "balance": "What’s in your bank?",
+    "balance_note": "So today’s number starts out right",
+    "skip": "Skip for now",
+    "all_set": "You’re all set. That’s your number.",
+    "added": "{{count}} added · tap to add another",
+    "pay_done": "That’s all my pay",
+    "paid_with": "Usually pay with",
+    "summary": "This month: {{income}} in · {{bills}} in bills"
+  },
+  "spent": {
+    "received": "Received",
+    "left": "Left"
   }
 }

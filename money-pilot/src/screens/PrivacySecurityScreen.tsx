@@ -21,6 +21,14 @@ import {
   deleteUser,
 } from "firebase/auth";
 import { deleteUserAccount } from "../services/userData";
+import * as Notifications from "expo-notifications";
+import { clearTodayWidget } from "../hooks/useTodayWidget";
+
+// After the account is deleted, nothing of its budget stays on the phone.
+const forgetOnPhone = () => {
+  Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+  clearTodayWidget();
+};
 import {
   getBiometricAuthEnabled,
   setBiometricAuthEnabled,
@@ -487,6 +495,8 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
 
         // Delete all user data from Firebase Realtime Database
         await deleteUserAccount(user.uid);
+        // Nothing of it stays on the phone: reminders, the widget.
+        forgetOnPhone();
 
         // Finally, delete the Firebase Auth account
         await deleteUser(user);
@@ -539,6 +549,7 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
 
                   // Delete all user data from Firebase Realtime Database
                   await deleteUserAccount(user.uid);
+                  forgetOnPhone();
 
                   // Finally, delete the Firebase Auth account
                   await deleteUser(user);

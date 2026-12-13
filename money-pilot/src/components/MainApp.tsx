@@ -40,6 +40,7 @@ import { DataProvider } from "../contexts/DataContext";
 import * as Notifications from "expo-notifications";
 import { useCheckInSchedule } from "../hooks/useCheckInSchedule";
 import { useRemindersFollowBudget } from "../hooks/useRemindersFollowBudget";
+import { clearTodayWidget } from "../hooks/useTodayWidget";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
@@ -325,8 +326,10 @@ export const MainApp: React.FC = () => {
     } catch (error) {
       console.error("Error signing out:", error);
     } finally {
-      // Reminders were written from the budget that has just been left.
+      // Reminders and the widget were written from the budget that has
+      // just been left.
       Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+      clearTodayWidget();
       isLocked.current = false;
       setShowBiometricOverlay(false);
       setBiometricAuthenticated(false);

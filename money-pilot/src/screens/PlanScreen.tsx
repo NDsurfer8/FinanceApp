@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
-import { BandFill } from "../components/ui/Card";
+import { bandPane } from "../components/ui/Card";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
@@ -35,9 +35,8 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { setCarryStart } = useCarryOverSetting();
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  // Paid bills and received pay fold into one row each.
-  const [showPaid, setShowPaid] = useState(false);
-  const [showReceived, setShowReceived] = useState(false);
+  // What has happened this month folds into one row.
+  const [showDone, setShowDone] = useState(false);
 
   const shortDate = (date: number) =>
     new Date(date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
@@ -189,6 +188,65 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     );
   };
 
+  // The credit card sits in the line on its due day, while one is in use.
+  const cardDue = cardDueDate(new Date(), cardDueDay(transactions));
+  type Item = { kind: "income" | "bill" | "card"; tx?: any; date: number };
+  const coming: Item[] = [
+    ...b.openIncome.map((tx) => ({ kind: "income" as const, tx, date: Number(tx.date) })),
+    ...b.unpaidBills.map((tx) => ({ kind: "bill" as const, tx, date: Number(tx.date) })),
+    ...(b.showCard ? [{ kind: "card" as const, date: cardDue }] : []),
+  ].sort((x, y) => x.date - y.date);
+  const done: Item[] = [
+    ...b.tickedIncome.map((tx) => ({ kind: "income" as const, tx, date: Number(tx.date) })),
+    ...b.paidBills.map((tx) => ({ kind: "bill" as const, tx, date: Number(tx.date) })),
+  ].sort((x, y) => y.date - x.date);
+
+  // Adding to the plan: pay that comes in, or a bill that goes out.
+  const addSomething = () => {
+    tapFeedback();
+    const income = t("plan.add_income");
+    const bill = t("plan.add_bill");
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: [income, bill, t("common.cancel")], cancelButtonIndex: 2 },
+        (index) => {
+          if (index === 0) addTransaction("income");
+          if (index === 1) addBill();
+        }
+      );
+    } else {
+      Alert.alert(undefined as unknown as string, undefined, [
+        { text: income, onPress: () => addTransaction("income") },
+        { text: bill, onPress: addBill },
+        { text: t("common.cancel"), style: "cancel" },
+      ]);
+    }
+  };
+
+  const cardRow = (isLast: boolean) => (
+    <TransactionRow
+      key="credit-card"
+      transaction={{
+        id: "credit-card",
+        type: "expense",
+        amount: Math.abs(b.card.owed),
+        description: t("home.card_title"),
+        category: "Credit Card",
+      }}
+      subtitle={
+        b.card.owed > 0
+          ? t("home.card_due", { date: shortDate(cardDue) })
+          : b.card.owed < 0
+          ? t("home.card_credit")
+          : t("home.card_nothing_owed")
+      }
+      paid={b.card.owed <= 0}
+      onTogglePaid={openCard}
+      onPress={openCard}
+      isLast={isLast}
+    />
+  );
+
   const fold = (
     open: boolean,
     onPress: () => void,
@@ -230,18 +288,15 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand />
+      <MonthSwitcher />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.bandOverscroll}>
-          <BandFill />
-        </View>
-        {/* The band: what is still to pay this month, and pay still to come. */}
-        <View style={styles.band}>
-          <BandFill />
+        {/* The panel: what is still to pay this month, and pay still to
+            come, outlined over a faint tint. */}
+        <View style={[styles.band, bandPane(colors)]}>
           <Text style={styles.caption}>{t("plan.still_to_pay")}</Text>
           <AnimatedAmount
             value={b.unpaidTotal}
@@ -259,89 +314,8 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </Text>
         </View>
 
-        {/* Money in */}
-        {header(t("home.money_in"), () => addTransaction("income"))}
-        <View style={styles.list}>
-          {b.earnedIncome.length === 0 ? (
-            <Pressable onPress={() => addTransaction("income")} style={styles.empty}>
-              <Text style={[styles.emptyText, { color: colors.primary }]}>
-                {t("home.add_income")}
-              </Text>
-            </Pressable>
-          ) : (
-            <>
-              {b.openIncome.map((tx, index) =>
-                incomeRow(tx, index, index === b.openIncome.length - 1 && b.tickedIncome.length === 0)
-              )}
-              {b.tickedIncome.length > 0 &&
-                fold(
-                  showReceived,
-                  () => setShowReceived((open) => !open),
-                  `${t("home.received")} · ${b.tickedIncome.length}`,
-                  `+${formatCurrency(b.tickedTotal)}`
-                )}
-              {showReceived &&
-                b.tickedIncome.map((tx, index) =>
-                  incomeRow(tx, index, index === b.tickedIncome.length - 1)
-                )}
-            </>
-          )}
-        </View>
-
-        {/* Bills, with the credit card on top once one is in use. */}
-        {header(t("home.bills"), addBill)}
-        <View style={styles.list}>
-          {b.showCard && (
-            <TransactionRow
-              transaction={{
-                id: "credit-card",
-                type: "expense",
-                amount: Math.abs(b.card.owed),
-                description: t("home.card_title"),
-                category: "Credit Card",
-              }}
-              subtitle={
-                b.card.owed > 0
-                  ? t("home.card_due", {
-                      date: shortDate(cardDueDate(new Date(), cardDueDay(transactions))),
-                    })
-                  : b.card.owed < 0
-                  ? t("home.card_credit")
-                  : t("home.card_nothing_owed")
-              }
-              paid={b.card.owed <= 0}
-              onTogglePaid={openCard}
-              onPress={openCard}
-              isLast={b.bills.length === 0}
-            />
-          )}
-          {b.bills.length === 0 ? (
-            b.showCard ? null : (
-              <Pressable onPress={addBill} style={styles.empty}>
-                <Text style={styles.emptyText}>{t("home.bills_hint")}</Text>
-              </Pressable>
-            )
-          ) : (
-            <>
-              {b.unpaidBills.map((tx, index) =>
-                billRow(tx, index, index === b.unpaidBills.length - 1 && b.paidCount === 0)
-              )}
-              {b.paidCount > 0 &&
-                fold(
-                  showPaid,
-                  () => setShowPaid((open) => !open),
-                  `${t("home.paid")} · ${b.paidCount}`,
-                  formatCurrency(b.paidTotal)
-                )}
-              {showPaid &&
-                b.paidBills.map((tx, index) => billRow(tx, index, index === b.paidBills.length - 1))}
-            </>
-          )}
-        </View>
-
         {/* Savings: the monthly amount kept back, and what has built up. */}
-        {header(t("home.savings"))}
-        <View style={styles.list}>
+        <View style={styles.savings}>
           <Pressable
             // A month gone by keeps the saving it had; this month and the
             // ones ahead can be changed, from the month on screen on.
@@ -414,6 +388,34 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </Pressable>
           )}
         </View>
+        {/* Coming up: pay and bills in one line of days, soonest first, so
+            the month reads as a story. Each is ticked when it happens. */}
+        {header(t("plan.coming_up"), addSomething)}
+        <View style={styles.list}>
+          {coming.length === 0 ? (
+            <Pressable onPress={addSomething} style={styles.empty}>
+              <Text style={styles.emptyText}>{t("plan.nothing_coming")}</Text>
+            </Pressable>
+          ) : (
+            coming.map((item, index) => {
+              const isLast = index === coming.length - 1 && done.length === 0;
+              if (item.kind === "card") return cardRow(isLast);
+              return item.kind === "income"
+                ? incomeRow(item.tx, index, isLast)
+                : billRow(item.tx, index, isLast);
+            })
+          )}
+          {/* What has happened this month folds away: pay received and
+              bills paid, the latest on top. */}
+          {done.length > 0 &&
+            fold(showDone, () => setShowDone((open) => !open), `${t("plan.done")} · ${done.length}`, "")}
+          {showDone &&
+            done.map((item, index) =>
+              item.kind === "income"
+                ? incomeRow(item.tx, index, index === done.length - 1)
+                : billRow(item.tx, index, index === done.length - 1)
+            )}
+        </View>
       </ScrollView>
     </View>
   );
@@ -422,30 +424,24 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { paddingBottom: 60 },
+    // Savings: a compact block under the band, before the line of days.
+    savings: { paddingHorizontal: 20, marginBottom: 18 },
+    // The panel at the top (see bandPane for its outline and tint).
     band: {
       overflow: "hidden",
       alignItems: "center",
       paddingHorizontal: 24,
       paddingTop: 18,
-      paddingBottom: 24,
-      borderBottomLeftRadius: 32,
-      borderBottomRightRadius: 32,
-      marginBottom: 22,
+      paddingBottom: 22,
+      marginTop: 8,
+      marginBottom: 16,
     },
-    bandOverscroll: {
-      position: "absolute",
-      top: -1000,
-      left: 0,
-      right: 0,
-      height: 1000,
-      overflow: "hidden",
-    },
-    caption: { fontSize: 16, fontWeight: "700", color: colors.onBand, opacity: 0.85 },
+    caption: { fontSize: 16, fontWeight: "700", color: colors.text, opacity: 0.85 },
     amount: {
       fontSize: 56,
       fontWeight: "800",
       letterSpacing: -1.5,
-      color: colors.onBand,
+      color: colors.text,
       fontVariant: ["tabular-nums"],
     },
     sectionHeader: {

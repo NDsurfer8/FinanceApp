@@ -230,6 +230,8 @@
     "contact_support_now": "立即联系支持"
   },
   "add_transaction": {
+    "frequency": "频率",
+    "on_days": "日期",
     "add_income": "添加收入",
     "add_expense": "添加支出",
     "edit_income": "编辑收入",
@@ -491,10 +493,12 @@
     "repeats": "重复",
     "repeats_every_week": "每周重复",
     "repeats_every_2_weeks": "每两周重复",
+    "repeats_twice_monthly": "每月重复两次",
     "delete_this_one": "仅这一笔",
     "delete_later": "这一笔及之后所有",
     "delete_repeating_weekly": "此项每周重复。之前的会保留。",
     "delete_repeating_biweekly": "此项每两周重复。之前的会保留。",
+    "delete_repeating_semimonthly": "每月两次。之前的会保留。",
     "stop_repeating_message_one": "这一笔之后将不再出现。这一笔及之前的会保留。",
     "until_date": "到 {{date}} 为止",
     "arrives_today": "今天到账",
@@ -600,6 +604,8 @@
     "card_deleted": "已删除",
     "card_saved_as_payment": "已记为信用卡还款",
     "catch_up_title": "更新剩余金额",
+    "catch_up_app_has": "应用计算你现在有",
+    "catch_up_app_has_note": "和银行核对一下。如果不一样，请在下面输入银行显示的金额。",
     "left_month_line": "本月还剩 {{amount}}",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
@@ -648,6 +654,10 @@
     "rolled_note": "今天已花 {{spent}} / {{perDay}} · 结余 {{rolled}}"
   },
   "quick": {
+    "ai_consent_title": "用 AI 读取？",
+    "ai_consent_message": "为了理解你输入或拍摄的内容，快速添加会把它发送给 AI 服务 OpenAI。不会发送你的姓名和账户信息。",
+    "ai_consent_no": "以后再说",
+    "ai_consent_yes": "允许",
     "title": "快速添加",
     "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
     "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
@@ -666,6 +676,7 @@
     "repeats_none": "仅一次",
     "repeats_weekly": "每周",
     "repeats_biweekly": "每两周",
+    "repeats_semimonthly": "每月两次",
     "repeats_monthly": "每月",
     "estimated": "估算价格",
     "estimate_note": "估算价格仅供参考。点按金额即可修改。",
@@ -718,6 +729,7 @@
     "credit": "信用",
     "monthly": "每月",
     "every_2_weeks": "每两周",
+    "twice_a_month": "每月两次",
     "weekly": "每周",
     "quarterly": "每季度",
     "yearly": "每年",
@@ -835,10 +847,48 @@
     "rolls_on": "转入下一天",
     "over_ahead": "超支：从之后几天扣除",
     "left_today": "今天剩余",
-    "year_view": "全年",
-    "month_view": "本月"
+    "year_view": "年",
+    "month_view": "月",
+    "share": "当天份额"
   },
   "plan": {
+    "coming_up": "即将到来",
+    "nothing_coming": "暂无安排。添加你的工资和账单。",
+    "done": "已完成",
+    "add_income": "收入",
+    "add_bill": "账单",
     "still_to_pay": "待付"
+  },
+  "today": {
+    "ask": "你花了什么？",
+    "example": "试试“咖啡 5”",
+    "streak": "连续天数",
+    "saved": "本月已存",
+    "savings": "储蓄",
+    "bills_paid": "已付账单",
+    "won": "昨天：比预算少花 {{amount}}。真棒！",
+    "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。",
+    "rolled_in": "前几天结余 +{{amount}}"
+  },
+  "onboarding": {
+    "title": "你的每日数字",
+    "number_hint": "添加收入后显示",
+    "pay": "添加收入",
+    "pay_note": "每笔工资及多久一次",
+    "bills": "添加账单",
+    "bills_note": "房租、话费、订阅…",
+    "bills_done": "账单就这些",
+    "balance": "你银行里有多少钱？",
+    "balance_note": "让今天的数字一开始就准确",
+    "skip": "暂时跳过",
+    "all_set": "设置完成！这就是你的数字。",
+    "added": "已添加 {{count}} 项 · 点按再添加",
+    "pay_done": "收入就这些",
+    "paid_with": "常用付款方式",
+    "summary": "本月：收入 {{income}} · 账单 {{bills}}"
+  },
+  "spent": {
+    "received": "已收到",
+    "left": "剩余"
   }
 }

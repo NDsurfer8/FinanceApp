@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { monthDays, recentDays } from "../src/services/monthDays.ts";
+import { monthDays, recentDays, streakOf, yesterdayOf } from "../src/services/monthDays.ts";
 import { monthFigures } from "../src/services/monthSummary.ts";
 
 const noon = (day: number, month = 11, year = 2026) => new Date(year, month, day, 12).getTime();
@@ -137,4 +137,36 @@ test("bills on autopay show as paid once their day has come", () => {
   const days = monthDays(source([entry("income", 3100, noon(1))], [gym]), 2026, 11);
   assert.equal(days[4].bills.length, 1);
   assert.equal(days[4].bills[0].paid, true);
+});
+
+test("the streak counts days in a row kept within their amount, up to yesterday", () => {
+  // 3,100 for December: 100 a day. Day 4 went over; days 5 to 9 did not.
+  const txs = [
+    entry("income", 3100, noon(1)),
+    entry("expense", 50, noon(2)),
+    entry("expense", 900, noon(4)),
+    entry("expense", 30, noon(6)),
+  ];
+  assert.equal(streakOf(source(txs)), 5);
+  // Today's spending does not break it: today is still being played.
+  assert.equal(streakOf(source([...txs, entry("expense", 2000, noon(10))])), 5);
+});
+
+test("a new budget's streak starts at nought, not with the month's earlier days", () => {
+  // Set up on the 9th with pay from the 1st: only the 9th counts.
+  const pay = { ...entry("income", 3100, noon(1)), createdAt: noon(9) };
+  assert.equal(streakOf(source([pay])), 1);
+  assert.equal(streakOf(source([])), 0);
+});
+
+test("yesterday: kept within its amount by how much, or over by how much", () => {
+  const under = yesterdayOf(source([entry("income", 3100, noon(1)), entry("expense", 30, noon(9))]));
+  assert.ok(under?.won);
+  // The 9th had 900 (100 a day, with the 8 days before it rolled in).
+  assert.equal(under?.by, 870);
+  const over = yesterdayOf(source([entry("income", 3100, noon(1)), entry("expense", 1000, noon(9))]));
+  assert.equal(over?.won, false);
+  assert.equal(over?.by, 100);
+  // Nothing set up yet: nothing to say.
+  assert.equal(yesterdayOf(source([])), null);
 });

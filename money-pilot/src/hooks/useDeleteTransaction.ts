@@ -8,6 +8,7 @@ import { removeTransaction, saveTransaction } from "../services/userData";
 import {
   isOccurrence,
   periodDays,
+  isByDays,
   slotKeyOf,
   stoppedBefore,
   withSkippedMonth,
@@ -110,6 +111,8 @@ export const useDeleteTransaction = () => {
       // every week or two, a single day.
       const key = slotKeyOf(template, transaction);
       const period = periodDays(template);
+      // One known by its day (every week or two, or twice a month).
+      const byDays = isByDays(template);
 
       const thisMonthOnly = async () => {
         try {
@@ -155,16 +158,18 @@ export const useDeleteTransaction = () => {
           ? t("home.delete_repeating_weekly")
           : period === 14
           ? t("home.delete_repeating_biweekly")
+          : byDays
+          ? t("home.delete_repeating_semimonthly")
           : t("home.delete_repeating_message"),
         [
           {
-            text: period
+            text: byDays
               ? t("home.delete_this_one")
               : t("home.delete_this_month"),
             onPress: thisMonthOnly,
           },
           {
-            text: period ? t("home.delete_later") : t("home.delete_future"),
+            text: byDays ? t("home.delete_later") : t("home.delete_future"),
             style: "destructive",
             onPress: thisAndFuture,
           },

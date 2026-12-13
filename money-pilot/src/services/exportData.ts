@@ -9,6 +9,7 @@ import {
   isExpectedIncome,
   isOccurrence,
   periodDays,
+  semiDaysOf,
 } from "./recurring";
 import { columnName, excelDay } from "./xlsx";
 import type { Cell, Workbook } from "./xlsx";
@@ -38,6 +39,7 @@ export interface ExportLabels {
   credit: string;
   monthly: string;
   everyTwoWeeks: string;
+  twiceAMonth: string;
   weekly: string;
   quarterly: string;
   yearly: string;
@@ -176,6 +178,7 @@ export const buildExport = (
     const days = periodDays(template);
     if (days === 7) return labels.weekly;
     if (days === 14) return labels.everyTwoWeeks;
+    if (semiDaysOf(template)) return labels.twiceAMonth;
     if (template.frequency === "quarterly") return labels.quarterly;
     if (template.frequency === "yearly") return labels.yearly;
     return labels.monthly;

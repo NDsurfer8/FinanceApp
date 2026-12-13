@@ -1,5 +1,5 @@
 import { AddTransactionScreen } from "./AddTransactionScreen";
-import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
+import { CATEGORY_NAMES, isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -58,6 +58,8 @@ import {
 } from "../services/aiEntry";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 import { quickParse, typedStart } from "../services/quickParse";
+import { readPaidWith, savePaidWith } from "../utils/paidWith";
+import { allowAi } from "../services/aiConsent";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel } from "../utils/categories";
 import {
@@ -351,6 +353,13 @@ const QuickAddForm: React.FC<
       }
     }
 
+    // The first time anything goes to the AI service, it is named and
+    // asked about (see services/aiConsent). Not allowed: nothing is sent.
+    if (!(await allowAi())) {
+      setPhase("compose");
+      return;
+    }
+
     setProblem(null);
     setPhase("reading");
     try {
@@ -485,21 +494,22 @@ const QuickAddForm: React.FC<
   // as whichever was used last.
   const [paidWith, setPaidWith] = useState<"debit" | "credit">("debit");
   useEffect(() => {
-    AsyncStorage.getItem("quick_add_paid_with")
-      .then((saved) => {
-        if (saved === "credit" || saved === "debit") setPaidWith(saved);
-      })
-      .catch(() => {});
+    readPaidWith().then((saved) => {
+      if (saved) setPaidWith(saved);
+    });
   }, []);
   // Debit or credit said or picked this time (not just last time's): it
   // then wins over a bill's own way of paying.
   const payChosen = useRef(false);
+  // Credit picked by a tap on the switch for these entries (not a habit
+  // or a word): the only way a "Credit card" entry stays a purchase.
+  const payTapped = useRef<"debit" | "credit" | null>(null);
   const [payPicked, setPayPicked] = useState(false);
   const choosePaidWith = (next: "debit" | "credit") => {
     payChosen.current = true;
     setPayPicked(true);
     setPaidWith(next);
-    AsyncStorage.setItem("quick_add_paid_with", next).catch(() => {});
+    savePaidWith(next);
   };
   // What the switch shows until one is picked: when the entries all settle
   // bills with the same way of paying, that one (it is what they are saved
@@ -529,8 +539,14 @@ const QuickAddForm: React.FC<
   }, [payPicked, paidWith, items, recurringTransactions, getTransactions]);
   // The word itself, in English or in the app's language.
   const paymentFromWords = (words?: string): "debit" | "credit" | null => {
-    const said = (words || "").toLowerCase();
-    if (!said) return null;
+    // The credit card category's own name ("credit card", "Tarjeta de
+    // Crédito"…) says what was paid, not how: it is left out, so "credit
+    // card payment 500" is a payment to the card, not a credit purchase.
+    let said = (words || "").toLowerCase();
+    for (const name of CATEGORY_NAMES.CREDIT_CARD) {
+      said = said.split(name.toLowerCase()).join(" ");
+    }
+    if (!said.trim()) return null;
     const has = (word: string) => !!word && said.includes(word.toLowerCase());
     if (has("credit") || has(t("home.credit"))) return "credit";
     if (has("debit") || has(t("home.debit"))) return "debit";
@@ -655,6 +671,10 @@ const QuickAddForm: React.FC<
               type: item.type,
               frequency: item.repeats,
               date,
+              // A bill said or picked to be on credit (not just the usual way
+              // of paying, which is about everyday spending) is charged to
+              // the card when it is paid (see creditCard).
+              ...(item.type === "expense" && payChosen.current ? { paymentType: pay } : {}),
             },
             user.uid
           );
@@ -715,7 +735,7 @@ const QuickAddForm: React.FC<
             !bill &&
             item.type === "expense" &&
             isCreditCardCategory(item.category) &&
-            method !== "credit" &&
+            (method !== "credit" || payTapped.current !== "credit") &&
             cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
           const transaction: any = cardPayment
             ? cardEntry("paid", item.amount, new Date(), user.uid, new Date(entryDate))
@@ -853,14 +873,15 @@ const QuickAddForm: React.FC<
     }
   };
 
-  // Off, then the three ways something can repeat, then off again.
+  // Off, then the three ways something can repeat (shortest first, as on
+  // the Add screen), then off again.
   const nextRepeat = (repeats: ParsedEntry["repeats"]): ParsedEntry["repeats"] =>
     repeats === "none"
-      ? "monthly"
-      : repeats === "monthly"
+      ? "weekly"
+      : repeats === "weekly"
       ? "biweekly"
       : repeats === "biweekly"
-      ? "weekly"
+      ? "monthly"
       : "none";
   const repeatLabel = (repeats: ParsedEntry["repeats"]) =>
     repeats === "none" ? null : t(`quick.repeats_${repeats}`);
@@ -1113,7 +1134,7 @@ const QuickAddForm: React.FC<
                       }
                       keyboardType="decimal-pad"
                       selectTextOnFocus
-                      accessibilityLabel={t("transactions.amount")}
+                      accessibilityLabel={t("add_transaction.amount")}
                       style={[
                         styles.itemAmount,
                         styles.amountInput,
@@ -1161,6 +1182,7 @@ const QuickAddForm: React.FC<
                         // Tapped even when already shown: it is then this
                         // entry's choice, over a bill's own way of paying.
                         if (!(active && payPicked)) tapFeedback();
+                        payTapped.current = option;
                         choosePaidWith(option);
                       }}
                       accessibilityRole="button"

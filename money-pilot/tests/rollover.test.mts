@@ -673,7 +673,8 @@ test("waiting for pay: a refund or a late tick does not wipe what was carried ov
   const spentEarly = [spend(10, 1)];
   const unticked = monthFigures(spentEarly, [first, ...rec], 0, clock(10)).today!;
   const ticked = monthFigures(
-    [...spentEarly, entry("income", 1000, noon(10), { recurringTransactionId: first.id, paidByCheck: true })],
+    // As the app saves a tick: the day ticked, and the day it was due.
+    [...spentEarly, entry("income", 1000, noon(10), { recurringTransactionId: first.id, paidByCheck: true, scheduledFor: noon(1) })],
     [first, ...rec],
     0,
     clock(10)

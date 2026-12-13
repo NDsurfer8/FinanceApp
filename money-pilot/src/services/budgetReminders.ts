@@ -7,6 +7,7 @@ import {
 import * as Notifications from "expo-notifications";
 import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
 import { occurrencesForMonth } from "./recurring";
+import { isRefund } from "./monthSummary";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
@@ -54,7 +55,20 @@ export class BudgetReminderService {
   }
 
   // Schedule all budget reminders for a user
-  async scheduleAllBudgetReminders(userId: string): Promise<void> {
+  // One run at a time, whoever asks: each run cancels the reminders and
+  // writes them again, so two at once would leave two of each.
+  private queue: Promise<void> = Promise.resolve();
+  private inTurn(work: () => Promise<void>): Promise<void> {
+    const run = this.queue.then(work);
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  scheduleAllBudgetReminders(userId: string): Promise<void> {
+    return this.inTurn(() => this.scheduleAllBudgetRemindersNow(userId));
+  }
+
+  private async scheduleAllBudgetRemindersNow(userId: string): Promise<void> {
     try {
       // Check if budget reminders are enabled before scheduling
       const isBudgetRemindersEnabled = await checkNotificationPermission(
@@ -398,7 +412,10 @@ export class BudgetReminderService {
         if (
           data?.type === "budget-reminder" ||
           data?.type === "dynamic-budget-reminder" ||
-          data?.type === "weekly-budget-check"
+          data?.type === "weekly-budget-check" ||
+          // Over budget in a category is a budget reminder too: switching
+          // budget reminders off stops it as well.
+          data?.type === "category-over-budget"
         ) {
           await notificationService.cancelNotification(notification.identifier);
         }
@@ -423,7 +440,7 @@ export class BudgetReminderService {
       }
 
       // Cancel existing reminders and schedule new ones with updated data
-      await this.scheduleDynamicBudgetReminders(userId);
+      await this.inTurn(() => this.scheduleDynamicBudgetReminders(userId));
       console.log("Budget reminders rescheduled with updated data");
     } catch (error) {
       console.error("Error rescheduling budget reminders:", error);
@@ -446,7 +463,7 @@ export class BudgetReminderService {
 
       // The reminder's words are written when it is scheduled, so any
       // change to the budget writes it again with the new figures.
-      await this.scheduleDynamicBudgetReminders(userId);
+      await this.inTurn(() => this.scheduleDynamicBudgetReminders(userId));
     } catch (error) {
       console.error(
         "Error updating budget reminders on transaction change:",
@@ -496,6 +513,22 @@ export class BudgetReminderService {
         categorySpending[category] =
           (categorySpending[category] || 0) + transaction.amount;
       });
+
+      // Refunds take spending back in their category, as everywhere else.
+      transactions
+        .filter((transaction) => {
+          const date = new Date(transaction.date);
+          return (
+            date.getMonth() === currentMonth &&
+            date.getFullYear() === currentYear &&
+            isRefund(transaction)
+          );
+        })
+        .forEach((transaction) => {
+          const category = transaction.category;
+          categorySpending[category] =
+            (categorySpending[category] || 0) - (Number(transaction.amount) || 0);
+        });
 
       // Repeating bills not yet paid this month, as the Budget screen counts
       // them (paid ones are already among the month's entries above).

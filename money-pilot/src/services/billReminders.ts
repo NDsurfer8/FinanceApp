@@ -28,8 +28,18 @@ export class BillReminderService {
     return BillReminderService.instance;
   }
 
+  // One run at a time, whoever asks: each run cancels the reminders and
+  // writes them again, so two at once would leave two of each.
+  private queue: Promise<void> = Promise.resolve();
+
   // Schedule all bill reminders for a user
-  async scheduleAllBillReminders(userId: string): Promise<void> {
+  scheduleAllBillReminders(userId: string): Promise<void> {
+    const run = this.queue.then(() => this.scheduleAllNow(userId));
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  private async scheduleAllNow(userId: string): Promise<void> {
     try {
       // Check if bill reminders are enabled before scheduling
       const billRemindersEnabled = await AsyncStorage.getItem(

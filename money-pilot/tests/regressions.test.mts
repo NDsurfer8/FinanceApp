@@ -300,3 +300,127 @@ test("the week strip shows a past day as it stood, not with income entered later
   const withLate = readingOn([...base, late], [], leftBase + 300, new Date(2026, 11, 4, 12));
   assert.equal(withLate.allowance, before.allowance);
 });
+
+test("Update balance shows what the bank should hold, and it matches a balance just given", () => {
+  // 3,000 in, 400 spent, 120 of it on the card (still in the bank), 500
+  // saved from earlier months: the bank should hold 3,000 − 280 + 500.
+  const txs = [pay(3000, 1), entry("expense", 280, noon(4)), credit(120, 5)];
+  const now = clock(10);
+  const before = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now, carried: 500 });
+  assert.equal(before.appBalance, 3220);
+  // The bank says 3,100: after saving it, the app's figure is exactly that.
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now, balance: 3100, carried: 500, uid: "u" });
+  const saved = [...txs, { ...(plan.entry ?? plan.pin), id: "c1" }];
+  const after = planCorrection({ transactions: saved, recurringTransactions: [], goal: 0, now, carried: 500 });
+  assert.equal(after.appBalance, 3100);
+  // Spending 50 more afterwards moves it by 50.
+  const later = planCorrection({
+    transactions: [...saved, { ...entry("expense", 50, noon(10)), createdAt: clock(10, 11).getTime() }],
+    recurringTransactions: [],
+    goal: 0,
+    now: clock(10, 12),
+    carried: 500,
+  });
+  assert.equal(later.appBalance, 3050);
+});
+
+test("a mid-month paycheck is shared out from its own day, not back to the 1st", () => {
+  // Paid 1,500 on the 15th and on the 31st; rent of 1,000 paid on the 2nd.
+  const salary = repeating("income", 1500, noon(15, 10), { semiDays: [15, 31], autoPay: true });
+  const txs = [entry("expense", 1000, noon(2))];
+  // The 15th: 500 in hand (1,500 − 1,000) over the 17 days to the 31st.
+  const fifteenth = monthFigures(txs, [salary], 0, clock(15)).today!;
+  assert.ok(Math.abs(fifteenth.perDay - 500 / 16) < 0.01, `got ${fifteenth.perDay}`);
+  assert.equal(fifteenth.roll, null);
+  // Nothing spent on the 15th: the 16th gets two days' worth, no more.
+  const sixteenth = monthFigures(txs, [salary], 0, clock(16)).today!;
+  assert.ok(Math.abs(sixteenth.perDay - 2 * (500 / 16)) < 0.02, `got ${sixteenth.perDay}`);
+});
+
+test("a refund on an earlier day gives that day back to what rolls over", () => {
+  // 3,100 for December: 100 a day. On the 1st, 50 spent and 50 refunded.
+  const txs = [
+    pay(3100, 1),
+    entry("expense", 50, noon(1)),
+    entry("income", 50, noon(1), { refund: true, category: "Refund" }),
+  ];
+  const second = monthFigures(txs, [], 0, clock(2)).today!;
+  assert.equal(Math.round(second.perDay * 100) / 100, 200);
+});
+
+test("the coming days show what each would have if nothing more is spent today", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  // 3,100 for December, 100 a day, 30 spent today (the 10th).
+  const txs = [pay(3100, 1), entry("expense", 30, noon(10))];
+  const now = clock(10);
+  const f = monthFigures(txs, [], 0, now);
+  const ahead = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2);
+  assert.equal(ahead.length, 2);
+  // Tomorrow: today's 70 left rolls in on top of its own 100.
+  const tomorrow = monthFigures(txs, [], 0, new Date(2026, 11, 11, 9)).today!;
+  assert.equal(ahead[0].amount, Math.round(tomorrow.perDay * 100) / 100);
+  assert.ok(ahead[1].amount > ahead[0].amount);
+  // Near the month's end: only the days left in it.
+  assert.equal(daysAhead(f.month.income, f.month.expenses, f.left, clock(30), f.month.usedBefore, 0, 0, 3).length, 1);
+});
+
+test("a spend tried on a coming day changes the days after it, and nothing else", async () => {
+  const { daysAhead, withTriedSpend } = await import("../src/services/monthSummary.ts");
+  // 3,100 for December (100 a day), kept to it; nothing spent yet on the 10th.
+  const txs = [pay(3100, 1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, noon(d)))];
+  const now = clock(10);
+  const f = monthFigures(txs, [], 0, now);
+  const ahead = (expenses: any[], left: number) =>
+    daysAhead(f.month.income, expenses, left, now, f.month.usedBefore, f.saving, 0, 2);
+  const [tomorrow, dayAfter] = ahead(f.month.expenses, f.left);
+  assert.equal(tomorrow.amount, 200);
+  assert.equal(dayAfter.amount, 300);
+  // 50 tried tomorrow: tomorrow's own amount stands, the day after gets 50 less.
+  const small = withTriedSpend(f.month.expenses, f.left, now, 1, 50);
+  assert.equal(small.left, f.left - 50);
+  const [t1, d1] = ahead(small.expenses, small.left);
+  assert.equal(t1.amount, 200);
+  assert.equal(d1.amount, 250);
+  // 300 tried tomorrow (100 over): shared over the 20 days left.
+  const big = withTriedSpend(f.month.expenses, f.left, now, 1, 300);
+  assert.equal(ahead(big.expenses, big.left)[1].amount, 95);
+  // Through daysAhead: a spend tried on the day after leaves tomorrow alone.
+  const [onlyLater, triedDay] = daysAhead(
+    f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 2, amount: 50 }
+  );
+  assert.equal(onlyLater.amount, 200, "a later spend does not change an earlier day");
+  assert.equal(triedDay.amount, 250, "the day tried on shows what it would have left");
+  assert.equal(triedDay.spent, 50);
+  // Tried tomorrow: tomorrow shows what it would have left, the day after follows.
+  const [triedTomorrow, after] = daysAhead(
+    f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 1, amount: 50 }
+  );
+  assert.equal(triedTomorrow.amount, 150);
+  assert.equal(after.amount, 250);
+  // Tried today: both coming days follow.
+  assert.equal(
+    daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 0, amount: 50 })[0].amount,
+    150
+  );
+  // Nothing tried: the same lists back.
+  assert.equal(withTriedSpend(f.month.expenses, f.left, now, 1, 0).expenses, f.month.expenses);
+  // And the real entries are left alone.
+  assert.equal(f.month.expenses.length, 9);
+});
+
+test("after an over day, the coming days show what it took from them", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  // 3,100 for December (100 a day), kept to it, then 300 spent on the 10th.
+  const txs = [pay(3100, 1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, noon(d))), entry("expense", 300, noon(10))];
+  const now = clock(10);
+  const f = monthFigures(txs, [], 0, now);
+  const [tomorrow, next] = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2);
+  // 200 over, shared over the 21 days left: each is about 9.52 lower.
+  assert.equal(tomorrow.share, 100);
+  assert.equal(tomorrow.fromEarlier, -9.52);
+  assert.equal(tomorrow.amount, 90.48);
+  assert.equal(next.share + next.fromEarlier, next.amount);
+  // A day kept to its share shows nothing from earlier days.
+  const kept = monthFigures(txs.slice(0, 10), [], 0, now).today!;
+  assert.equal(Math.round((kept.perDay - kept.share) * 100) / 100, 0);
+});

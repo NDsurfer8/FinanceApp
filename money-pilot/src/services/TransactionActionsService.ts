@@ -25,6 +25,8 @@ export interface RecurringTransactionTemplate {
   // 7 or 14 for an item that really comes every week or two (each one on
   // its own day, for its own amount). Absent for monthly items.
   everyDays?: 7 | 14;
+  // For an item that comes twice a month: its two days (see recurring).
+  semiDays?: [number, number];
   paymentType?: "debit" | "credit";
   autoPay?: boolean; // Paid by the bank itself: counts as paid on its day
   startDate: number;
@@ -177,8 +179,10 @@ export class TransactionActionsService {
       amount: string;
       category: string;
       type: "income" | "expense";
-      frequency: "weekly" | "biweekly" | "monthly";
+      frequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
       date: number;
+      /** For twice a month: its two days (the 15th and the last day if not given). */
+      semiDays?: [number, number];
       endDate?: number;
       paymentType?: "debit" | "credit";
       autoPay?: boolean;
@@ -200,8 +204,12 @@ export class TransactionActionsService {
       amount: parseFloat(String(formData.amount).replace(/,/g, "")) || 0,
       type: formData.type,
       category: formData.category,
-      frequency: formData.frequency,
+      // Twice a month is kept as monthly with its two days (see recurring).
+      frequency: formData.frequency === "semimonthly" ? "monthly" : formData.frequency,
       ...(everyDays ? { everyDays } : {}),
+      ...(formData.frequency === "semimonthly"
+        ? { semiDays: formData.semiDays ?? [15, 31] }
+        : {}),
       ...(formData.paymentType ? { paymentType: formData.paymentType } : {}),
       ...(formData.autoPay ? { autoPay: true } : {}),
       // Midday, so the day stays the same if the phone changes time zone.

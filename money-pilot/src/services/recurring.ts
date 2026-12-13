@@ -12,6 +12,12 @@
 // `occurrenceKey`). One of them can be removed (its day goes in
 // `skippedMonths`), settled (a saved entry carrying its `occurrenceKey`) or
 // be the last one (`endDay`), without touching the others.
+//
+// Or it can come twice a month on two set days (`semiDays`, such as
+// [15, 31]: the 15th and the last day). It is stored as a monthly item
+// with those days, and works like one that repeats by days: each of the
+// two is known by its day and can be settled, removed or be the last on
+// its own. A day past the end of a short month falls on its last day.
 
 const MAX_FROZEN_MONTHS = 120;
 
@@ -121,7 +127,7 @@ export const withDueDay = (
   year: number,
   monthIndex: number
 ): any =>
-  template?.everyDays === 7 || template?.everyDays === 14 || !(day >= 1 && day <= 31)
+  isByDays(template) || !(day >= 1 && day <= 31)
     ? template
     : {
         ...template,
@@ -133,11 +139,49 @@ export const withDueDay = (
 
 const DAY_MS = 86400000;
 
-/** 7 or 14 for an item that repeats by days, 0 for one that repeats by month. */
+/** 7 or 14 for an item that repeats every week or two, otherwise 0. */
 export const periodDays = (template: any): number =>
   template?.everyDays === 7 || template?.everyDays === 14
     ? template.everyDays
     : 0;
+
+/** The two days of the month of an item that comes twice a month, or null. */
+export const semiDaysOf = (template: any): [number, number] | null => {
+  const days = Array.isArray(template?.semiDays) ? template.semiDays : null;
+  if (!days || days.length !== 2) return null;
+  const [a, b] = days.map((value: any) => Math.floor(Number(value)));
+  if (!(a >= 1 && a <= 31 && b >= 1 && b <= 31) || a === b) return null;
+  return a < b ? [a, b] : [b, a];
+};
+
+/**
+ * True for an item whose occurrences are known by their day (every week or
+ * two, or twice a month), false for one known by its month.
+ */
+export const isByDays = (template: any): boolean =>
+  periodDays(template) > 0 || semiDaysOf(template) !== null;
+
+/**
+ * For an item that comes twice a month: the first of its days on or after
+ * the given day, in that month, as its occurrence key ("2026-12-15"); null
+ * when none is left that month. An entry made into such a series settles
+ * that day, not a day the series does not have.
+ */
+export const semiKeyFrom = (template: any, timestamp: number): string | null => {
+  const semi = semiDaysOf(template);
+  if (!semi) return null;
+  const date = new Date(timestamp);
+  const day = semiDaysIn(semi, date.getFullYear(), date.getMonth()).find(
+    (value) => value >= date.getDate()
+  );
+  return day ? keyOfDay(dayNumber(new Date(date.getFullYear(), date.getMonth(), day))) : null;
+};
+
+/** The days of a month an item that comes twice a month falls on. */
+const semiDaysIn = (semi: [number, number], year: number, monthIndex: number) => {
+  const last = new Date(year, monthIndex + 1, 0).getDate();
+  return [...new Set(semi.map((day) => Math.min(day, last)))];
+};
 
 // Calendar days are counted as whole numbers, so that adding 14 days is
 // exact whatever the time zone or daylight saving does.
@@ -169,7 +213,8 @@ export const dayKeyOf = (timestamp: number) =>
  */
 const daysInMonth = (template: any, year: number, monthIndex: number) => {
   const period = periodDays(template);
-  if (!period || !template?.id || !template.isActive) return [];
+  const semi = semiDaysOf(template);
+  if ((!period && !semi) || !template?.id || !template.isActive) return [];
   if (
     template.endDate &&
     year * 12 + monthIndex > monthNumber(new Date(template.endDate))
@@ -186,6 +231,15 @@ const daysInMonth = (template: any, year: number, monthIndex: number) => {
     template.endDay ? dayOfKey(template.endDay) : Infinity
   );
   const days: string[] = [];
+  if (semi) {
+    // Its two days this month, from the day it began until its last.
+    for (const date of semiDaysIn(semi, year, monthIndex)) {
+      const day = dayNumber(new Date(year, monthIndex, date));
+      const key = keyOfDay(day);
+      if (day >= start && day <= last && !skipped.includes(key)) days.push(key);
+    }
+    return days;
+  }
   for (
     let day = start + Math.max(0, Math.ceil((first - start) / period)) * period;
     day <= last;
@@ -202,7 +256,7 @@ const daysInMonth = (template: any, year: number, monthIndex: number) => {
  * repeats by days, its month otherwise.
  */
 export const slotKeyOf = (template: any, entry: any) => {
-  if (periodDays(template)) {
+  if (isByDays(template)) {
     return entry.occurrenceKey || dayKeyOf(entry.date);
   }
   const date = new Date(entry.date);
@@ -212,11 +266,31 @@ export const slotKeyOf = (template: any, entry: any) => {
 /** Whether the series has anything left after the given occurrence. */
 export const continuesPast = (template: any, entry: any) => {
   const period = periodDays(template);
+  const semi = semiDaysOf(template);
   const date = new Date(entry.date);
-  if (!period) {
+  if (!period && !semi) {
     return continuesAfter(template, date.getFullYear(), date.getMonth());
   }
-  const next = dayOfKey(slotKeyOf(template, entry)) + period;
+  const current = dayOfKey(slotKeyOf(template, entry));
+  // The next day it comes: a week or two on, or its other day this month
+  // (or the first of next month's two).
+  const next = period
+    ? current + period
+    : (() => {
+        const on = dateOfKey(keyOfDay(current));
+        const later = semiDaysIn(semi!, on.getFullYear(), on.getMonth()).find(
+          (day) => day > on.getDate()
+        );
+        return later
+          ? dayNumber(new Date(on.getFullYear(), on.getMonth(), later))
+          : dayNumber(
+              new Date(
+                on.getFullYear(),
+                on.getMonth() + 1,
+                semiDaysIn(semi!, on.getFullYear(), on.getMonth() + 1)[0]
+              )
+            );
+      })();
   if (template.endDay && next > dayOfKey(template.endDay)) return false;
   return (
     !template.endDate ||
@@ -240,7 +314,7 @@ export const occursInMonth = (
   monthIndex: number
 ): boolean => {
   if (!template?.id || !template.isActive) return false;
-  if (periodDays(template)) {
+  if (isByDays(template)) {
     return daysInMonth(template, year, monthIndex).length > 0;
   }
   const target = year * 12 + monthIndex;
@@ -368,7 +442,7 @@ export const occurrencesForMonth = (
       (entry) => entry.recurringTransactionId === template.id
     );
 
-    if (!periodDays(template)) {
+    if (!isByDays(template)) {
       if (!occursInMonth(template, year, monthIndex) || linked.length > 0) {
         return [];
       }
@@ -450,7 +524,7 @@ const endedOnDay = (template: any, day: number) => {
 
 /** Keeps the given occurrence, stops everything after it. */
 export const stoppedAfter = (template: any, entry: any) => {
-  if (periodDays(template)) {
+  if (isByDays(template)) {
     return endedOnDay(template, dayOfKey(slotKeyOf(template, entry)));
   }
   const date = new Date(entry.date);
@@ -462,7 +536,7 @@ export const stoppedAfter = (template: any, entry: any) => {
  * leaves nothing, meaning the template itself should be removed.
  */
 export const stoppedBefore = (template: any, entry: any) => {
-  if (periodDays(template)) {
+  if (isByDays(template)) {
     const day = dayOfKey(slotKeyOf(template, entry));
     if (day <= dayNumber(startOf(template))) return null;
     return endedOnDay(template, day - 1);
@@ -544,7 +618,7 @@ export const editedFrom = (
 ) => {
   const target = year * 12 + monthIndex;
   const targetKey = keyOfNumber(target);
-  const fromDay = periodDays(template) ? occurrenceKey : undefined;
+  const fromDay = isByDays(template) ? occurrenceKey : undefined;
   const shown = valuesIn(template, fromDay || targetKey);
   const resumed = resume ? { endDate: null, endDay: null } : {};
   const changes: Partial<Values> = {};
@@ -729,7 +803,7 @@ export const findEarlyBillMatch = (
   // Only for items that come once a month: one that repeats by days has
   // its own day in this month, and is never "next month's, paid early".
   const template = findBillMatch(
-    templates.filter((item) => !periodDays(item)),
+    templates.filter((item) => !isByDays(item)),
     entriesOfMonth(entries, next.getTime()),
     { ...entry, date: next.getTime() }
   )?.template;
@@ -758,16 +832,19 @@ export const findEntryForBill = (
     startDate: number;
     /** 7 or 14 for one that repeats by days. */
     everyDays?: number;
+    /** The two days of one that comes twice a month. */
+    semiDays?: number[];
   }
 ): any | undefined => {
   const amount = Number(bill.amount) || 0;
   const distance = (item: any) => Math.abs((Number(item.amount) || 0) - amount);
-  // An item that repeats by days starts on its own day: a payment from
+  // An item that repeats by days (every week or two, or twice a month)
+  // starts on its own day: a payment from
   // weeks before is an earlier one, not this one's first. A few days early
   // still counts (pay that came before the day it was set up for).
   const start = new Date(bill.startDate);
   const earliest =
-    bill.everyDays === 7 || bill.everyDays === 14
+    bill.everyDays === 7 || bill.everyDays === 14 || semiDaysOf(bill) !== null
       ? new Date(start.getFullYear(), start.getMonth(), start.getDate() - 3).getTime()
       : -Infinity;
   return entriesOfMonth(entries, bill.startDate)

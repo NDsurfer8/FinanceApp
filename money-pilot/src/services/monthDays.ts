@@ -177,3 +177,57 @@ export const monthDays = (
     };
   });
 };
+
+/**
+ * A day kept within its amount: there was money for it, and no more than
+ * that was spent. Days still to come are neither won nor lost.
+ */
+export const dayWon = (day: DayFigures) =>
+  day.allowance !== null &&
+  day.allowance > 0 &&
+  toCents(day.spent) <= toCents(day.allowance);
+
+/** When the budget began: the first thing ever entered or set up. */
+export const startedOn = (source: DaysSource) => {
+  const times = [...source.transactions, ...source.recurringTransactions]
+    .map((item) => Number(item?.createdAt) || Number(item?.date) || 0)
+    .filter((time) => time > 0);
+  return times.length > 0 ? startOfDay(new Date(Math.min(...times))) : null;
+};
+
+/**
+ * Days in a row kept within their amount, up to yesterday (today is still
+ * being played). Days before the budget began never count, so a new
+ * budget starts at nought, not with the month's earlier days.
+ */
+export const streakOf = (source: DaysSource, maxDays = 366): number => {
+  const began = startedOn(source);
+  if (began === null) return 0;
+  const { read } = dayReader(source);
+  const { now } = source;
+  let count = 0;
+  for (let back = 1; back <= maxDays; back++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+    if (startOfDay(day) < began) break;
+    if (!dayWon(read(day))) break;
+    count++;
+  }
+  return count;
+};
+
+/**
+ * How yesterday went: kept within its amount (by how much), or over (by
+ * how much). Null when the budget was not in use yet.
+ */
+export const yesterdayOf = (
+  source: DaysSource
+): { won: boolean; by: number } | null => {
+  const began = startedOn(source);
+  const { now } = source;
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (began === null || startOfDay(day) < began) return null;
+  const reading = dayReader(source).read(day);
+  if (reading.allowance === null || reading.allowance <= 0) return null;
+  const left = toCents(toCents(reading.allowance) - reading.spent);
+  return { won: left >= 0, by: Math.abs(left) };
+};

@@ -230,6 +230,8 @@
     "contact_support_now": "Contactar Soporte Ahora"
   },
   "add_transaction": {
+    "frequency": "Frecuencia",
+    "on_days": "Los días",
     "add_income": "Agregar Ingreso",
     "add_expense": "Agregar Gasto",
     "edit_income": "Editar Ingreso",
@@ -491,10 +493,12 @@
     "repeats": "Se repite",
     "repeats_every_week": "Se repite cada semana",
     "repeats_every_2_weeks": "Se repite cada 2 semanas",
+    "repeats_twice_monthly": "Se repite dos veces al mes",
     "delete_this_one": "Solo este",
     "delete_later": "Este y todos los siguientes",
     "delete_repeating_weekly": "Se repite cada semana. Los anteriores se conservan.",
     "delete_repeating_biweekly": "Se repite cada 2 semanas. Los anteriores se conservan.",
+    "delete_repeating_semimonthly": "Llega dos veces al mes. Los anteriores se conservan.",
     "stop_repeating_message_one": "No habrá más después de este. Este y los anteriores se conservan.",
     "until_date": "Hasta el {{date}}",
     "arrives_today": "Llega hoy",
@@ -600,6 +604,8 @@
     "card_deleted": "Eliminado",
     "card_saved_as_payment": "Guardado como pago de la tarjeta",
     "catch_up_title": "Actualizar lo que queda",
+    "catch_up_app_has": "La app calcula que tienes",
+    "catch_up_app_has_note": "Compáralo con tu banco. Si no coincide, escribe abajo lo que muestra tu banco.",
     "left_month_line": "Quedan {{amount}} este mes",
     "catch_up_question": "¿Cuánto te queda para gastar este mes?",
     "catch_up_note": "La app muestra {{left}}. Al guardar se añade un movimiento por la diferencia, para que todo sea correcto desde hoy.",
@@ -648,6 +654,10 @@
     "rolled_note": "{{spent}} de {{perDay}} gastado hoy · {{rolled}} de sobrante"
   },
   "quick": {
+    "ai_consent_title": "¿Leer con IA?",
+    "ai_consent_message": "Para entender lo que escribes o fotografías, Añadir rápido lo envía a OpenAI, un servicio de IA. No se envían tu nombre ni los datos de tu cuenta.",
+    "ai_consent_no": "Ahora no",
+    "ai_consent_yes": "Permitir",
     "title": "Añadir rápido",
     "placeholder": "Café 4,50, gasolina 40, alquiler 1200 cada mes",
     "hint": "Escríbelo como lo dirías, o haz una foto del recibo o de lo que compraste.",
@@ -666,6 +676,7 @@
     "repeats_none": "Solo una vez",
     "repeats_weekly": "Semanal",
     "repeats_biweekly": "Cada 2 semanas",
+    "repeats_semimonthly": "Dos veces al mes",
     "repeats_monthly": "Mensual",
     "estimated": "Precio estimado",
     "estimate_note": "Los precios estimados son aproximados. Toca un importe para corregirlo.",
@@ -718,6 +729,7 @@
     "credit": "Crédito",
     "monthly": "Mensual",
     "every_2_weeks": "Cada 2 semanas",
+    "twice_a_month": "Dos veces al mes",
     "weekly": "Semanal",
     "quarterly": "Trimestral",
     "yearly": "Anual",
@@ -836,9 +848,47 @@
     "over_ahead": "Excedido: se descuenta de los próximos días",
     "left_today": "Queda hoy",
     "year_view": "Año",
-    "month_view": "Mes"
+    "month_view": "Mes",
+    "share": "Parte del día"
   },
   "plan": {
+    "coming_up": "Próximos",
+    "nothing_coming": "Nada pendiente. Añade tu sueldo y tus facturas.",
+    "done": "Hecho",
+    "add_income": "Ingreso",
+    "add_bill": "Factura",
     "still_to_pay": "Por pagar"
+  },
+  "today": {
+    "ask": "¿Qué gastaste?",
+    "example": "Prueba «café 5»",
+    "streak": "días seguidos",
+    "saved": "ahorrado este mes",
+    "savings": "ahorros",
+    "bills_paid": "facturas pagadas",
+    "won": "Ayer: {{amount}} por debajo del presupuesto. ¡Bien!",
+    "lost": "Ayer: {{amount}} de más. Se reparte en el resto del mes.",
+    "rolled_in": "+{{amount}} de días anteriores"
+  },
+  "onboarding": {
+    "title": "Tu número del día",
+    "number_hint": "Aparece cuando añades tu sueldo",
+    "pay": "Añade tu sueldo",
+    "pay_note": "Cada pago y cada cuánto llega",
+    "bills": "Añade tus facturas",
+    "bills_note": "Alquiler, teléfono, suscripciones…",
+    "bills_done": "Esas son todas mis facturas",
+    "balance": "¿Cuánto tienes en el banco?",
+    "balance_note": "Para que el número de hoy empiece bien",
+    "skip": "Omitir por ahora",
+    "all_set": "¡Listo! Ese es tu número.",
+    "added": "Añadidos: {{count}} · toca para añadir otro",
+    "pay_done": "Ese es todo mi ingreso",
+    "paid_with": "Suelo pagar con",
+    "summary": "Este mes: {{income}} de ingresos · {{bills}} en facturas"
+  },
+  "spent": {
+    "received": "Recibido",
+    "left": "Queda"
   }
 }
