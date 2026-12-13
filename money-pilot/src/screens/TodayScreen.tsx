@@ -47,6 +47,13 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // empty, until all three are done (see SetupChecklist).
   const checklist = useSetupChecklist(b.isNew);
   const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
+  // Each pay and each bill counted once: a repeating one by its series (a
+  // weekly paycheck is one source, not four), one entered once as itself.
+  const sources = (type: "income" | "expense") =>
+    recurringTransactions.filter((item: any) => item?.type === type && item?.isActive !== false).length +
+    transactions.filter(
+      (tx: any) => tx?.type === type && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund
+    ).length;
   const showBand = b.totalIncome > 0 || checklist.active;
 
   const toggle = (which: "today" | "other") => {
@@ -505,10 +512,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           <SetupChecklist
             navigation={navigation}
             selectedMonth={b.selectedMonth}
-            hasPay={b.earnedIncome.length > 0}
-            billCount={b.bills.length}
+            payCount={sources("income")}
+            billCount={recurringTransactions.filter((item: any) => item?.type === "expense" && item?.isActive !== false).length}
             balanceSet={balanceSet}
+            payDone={checklist.payDone}
             billsDone={checklist.billsDone}
+            onPayDone={checklist.markPayDone}
             onBillsDone={checklist.markBillsDone}
             onFinish={checklist.finish}
           />

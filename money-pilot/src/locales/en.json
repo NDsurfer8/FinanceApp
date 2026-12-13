@@ -865,11 +865,12 @@
     "pay_note": "Each paycheck, and how often it comes",
     "bills": "Add your bills",
     "bills_note": "Rent, phone, subscriptions…",
-    "bills_added": "{{count}} added · tap to add another",
     "bills_done": "That’s all my bills",
     "balance": "What’s in your bank?",
     "balance_note": "So today’s number starts out right",
     "skip": "Skip for now",
-    "all_set": "You’re all set. That’s your number."
+    "all_set": "You’re all set. That’s your number.",
+    "added": "{{count}} added · tap to add another",
+    "pay_done": "That’s all my pay"
   }
 }

@@ -10,7 +10,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { successFeedback, tapFeedback } from "../utils/feedback";
 
-type Stored = { state: "active" | "done"; billsDone?: boolean };
+type Stored = { state: "active" | "done"; payDone?: boolean; billsDone?: boolean };
 
 /**
  * Getting started, as three steps on Today: the pay, the bills, and what is
@@ -47,8 +47,10 @@ export const useSetupChecklist = (startedEmpty: boolean) => {
 
   return {
     active: stored?.state === "active",
+    payDone: !!stored?.payDone,
     billsDone: !!stored?.billsDone,
-    markBillsDone: () => save({ state: "active", billsDone: true }),
+    markPayDone: () => save({ ...(stored ?? {}), state: "active", payDone: true }),
+    markBillsDone: () => save({ ...(stored ?? {}), state: "active", billsDone: true }),
     finish: () => save({ state: "done" }),
   };
 };
@@ -56,27 +58,32 @@ export const useSetupChecklist = (startedEmpty: boolean) => {
 export const SetupChecklist: React.FC<{
   navigation: any;
   selectedMonth: Date;
-  hasPay: boolean;
+  /** Sources of pay added so far, each counted once. */
+  payCount: number;
+  /** Bills added so far, each counted once. */
   billCount: number;
   balanceSet: boolean;
+  payDone: boolean;
   billsDone: boolean;
+  onPayDone: () => void;
   onBillsDone: () => void;
   onFinish: () => void;
 }> = ({
   navigation,
   selectedMonth,
-  hasPay,
+  payCount,
   billCount,
   balanceSet,
+  payDone,
   billsDone,
+  onPayDone,
   onBillsDone,
   onFinish,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = makeStyles(colors);
-  const bills = billsDone;
-  const all = hasPay && bills && balanceSet;
+  const all = payDone && billsDone && balanceSet;
 
   // All three done: a moment of celebration, then the list is gone.
   useEffect(() => {
@@ -96,23 +103,37 @@ export const SetupChecklist: React.FC<{
     });
   };
 
-  const steps = [
+  // Pay and bills work the same way: added one by one (a second job, a
+  // partner's pay; rent, phone…), then "that's all".
+  const steps: {
+    key: string;
+    done: boolean;
+    title: string;
+    note: string;
+    onPress: () => void;
+    count?: number;
+    finishLabel?: string;
+    onFinishStep?: () => void;
+  }[] = [
     {
       key: "pay",
-      done: hasPay,
+      done: payDone,
       title: t("onboarding.pay"),
-      note: t("onboarding.pay_note"),
+      note: payCount > 0 ? t("onboarding.added", { count: payCount }) : t("onboarding.pay_note"),
       onPress: () => add("income"),
+      count: payCount,
+      finishLabel: t("onboarding.pay_done"),
+      onFinishStep: onPayDone,
     },
     {
       key: "bills",
-      done: bills,
+      done: billsDone,
       title: t("onboarding.bills"),
-      note:
-        billCount > 0
-          ? t("onboarding.bills_added", { count: billCount })
-          : t("onboarding.bills_note"),
+      note: billCount > 0 ? t("onboarding.added", { count: billCount }) : t("onboarding.bills_note"),
       onPress: () => add("expense"),
+      count: billCount,
+      finishLabel: t("onboarding.bills_done"),
+      onFinishStep: onBillsDone,
     },
     {
       key: "balance",
@@ -133,14 +154,17 @@ export const SetupChecklist: React.FC<{
       {steps.map((step, index) => {
         const isNext = step.key === next;
         return (
-          <View key={step.key}>
+          // The line under a step goes below everything that belongs to it,
+          // its "that's all" link included.
+          <View key={step.key} style={index < steps.length - 1 && styles.divider}>
             <Pressable
               onPress={step.onPress}
               accessibilityRole="button"
               accessibilityState={{ checked: step.done }}
               style={({ pressed }) => [
                 styles.step,
-                index < steps.length - 1 && styles.divider,
+                // With a link under it, the row gives up its bottom room to it.
+                !step.done && (step.count ?? 0) > 0 && step.onFinishStep && styles.stepWithLink,
                 pressed && { opacity: 0.6 },
               ]}
             >
@@ -175,24 +199,24 @@ export const SetupChecklist: React.FC<{
               </View>
               {!step.done && (
                 <Ionicons
-                  name={step.key === "bills" && billCount > 0 ? "add" : "chevron-forward"}
+                  name={(step.count ?? 0) > 0 ? "add" : "chevron-forward"}
                   size={18}
                   color={isNext ? colors.primary : colors.textTertiary}
                 />
               )}
             </Pressable>
-            {/* Bills can be several: added one by one, then "that's all". */}
-            {step.key === "bills" && !bills && billCount > 0 && (
+            {/* Once one is added: "that's all" finishes the step. */}
+            {!step.done && (step.count ?? 0) > 0 && step.onFinishStep && (
               <Pressable
                 onPress={() => {
                   tapFeedback();
-                  onBillsDone();
+                  step.onFinishStep!();
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
-                style={styles.billsDone}
+                style={styles.finishStep}
               >
-                <Text style={styles.billsDoneText}>{t("onboarding.bills_done")}</Text>
+                <Text style={styles.finishStepText}>{step.finishLabel}</Text>
               </Pressable>
             )}
           </View>
@@ -209,6 +233,7 @@ const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     wrap: { marginHorizontal: 20, marginBottom: 16 },
     step: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, paddingVertical: 12 },
+    stepWithLink: { paddingBottom: 4 },
     divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     circle: {
       width: 34,
@@ -222,8 +247,9 @@ const makeStyles = (colors: ThemeColors) =>
     number: { fontSize: 15, fontWeight: "800", color: colors.textTertiary },
     title: { fontSize: 18, fontWeight: "700", color: colors.textSecondary },
     note: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
-    billsDone: { alignSelf: "flex-start", marginLeft: 48, marginTop: -6, marginBottom: 10 },
-    billsDoneText: { fontSize: 15, fontWeight: "700", color: colors.primary },
+    // Lined up under the step's title (the circle is 34 wide, then 14 of gap).
+    finishStep: { alignSelf: "flex-start", marginLeft: 48, paddingTop: 2, paddingBottom: 14 },
+    finishStepText: { fontSize: 15, fontWeight: "700", color: colors.primary },
     skip: { alignItems: "center", paddingVertical: 14 },
     skipText: { fontSize: 14, color: colors.textSecondary },
   });

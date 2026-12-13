@@ -865,11 +865,12 @@
     "pay_note": "Jedes Gehalt und wie oft es kommt",
     "bills": "Rechnungen hinzufügen",
     "bills_note": "Miete, Handy, Abos…",
-    "bills_added": "{{count}} hinzugefügt · tippen für weitere",
     "bills_done": "Das sind alle meine Rechnungen",
     "balance": "Wie viel ist auf deinem Konto?",
     "balance_note": "Damit die heutige Zahl von Anfang an stimmt",
     "skip": "Vorerst überspringen",
-    "all_set": "Fertig! Das ist deine Zahl."
+    "all_set": "Fertig! Das ist deine Zahl.",
+    "added": "{{count}} hinzugefügt · tippen für weitere",
+    "pay_done": "Das ist mein ganzes Einkommen"
   }
 }

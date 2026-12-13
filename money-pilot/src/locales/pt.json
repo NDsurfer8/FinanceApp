@@ -865,11 +865,12 @@
     "pay_note": "Cada pagamento e com que frequência chega",
     "bills": "Adicione suas contas",
     "bills_note": "Aluguel, celular, assinaturas…",
-    "bills_added": "{{count}} adicionadas · toque para adicionar outra",
     "bills_done": "Essas são todas as minhas contas",
     "balance": "Quanto você tem no banco?",
     "balance_note": "Para o número de hoje começar certo",
     "skip": "Pular por enquanto",
-    "all_set": "Pronto! Esse é o seu número."
+    "all_set": "Pronto! Esse é o seu número.",
+    "added": "{{count}} adicionados · toque para adicionar outro",
+    "pay_done": "Essa é toda a minha renda"
   }
 }

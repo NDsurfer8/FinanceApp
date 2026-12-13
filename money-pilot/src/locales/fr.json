@@ -865,11 +865,12 @@
     "pay_note": "Chaque salaire et sa fréquence",
     "bills": "Ajoutez vos factures",
     "bills_note": "Loyer, téléphone, abonnements…",
-    "bills_added": "{{count}} ajoutées · touchez pour en ajouter",
     "bills_done": "C’est tout pour mes factures",
     "balance": "Combien sur votre compte ?",
     "balance_note": "Pour que le chiffre du jour soit juste dès le départ",
     "skip": "Passer pour l’instant",
-    "all_set": "C’est prêt. Voici votre chiffre."
+    "all_set": "C’est prêt. Voici votre chiffre.",
+    "added": "{{count}} ajoutés · touchez pour en ajouter",
+    "pay_done": "C’est tout pour mes revenus"
   }
 }

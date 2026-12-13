@@ -865,11 +865,12 @@
     "pay_note": "每笔工资及多久一次",
     "bills": "添加账单",
     "bills_note": "房租、话费、订阅…",
-    "bills_added": "已添加 {{count}} 项 · 点按再添加",
     "bills_done": "账单就这些",
     "balance": "你银行里有多少钱？",
     "balance_note": "让今天的数字一开始就准确",
     "skip": "暂时跳过",
-    "all_set": "设置完成！这就是你的数字。"
+    "all_set": "设置完成！这就是你的数字。",
+    "added": "已添加 {{count}} 项 · 点按再添加",
+    "pay_done": "收入就这些"
   }
 }
