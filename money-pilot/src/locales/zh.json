@@ -857,5 +857,19 @@
     "won": "昨天：比预算少花 {{amount}}。真棒！",
     "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。",
     "rolled_in": "前几天结余 +{{amount}}"
+  },
+  "onboarding": {
+    "title": "你的每日数字",
+    "number_hint": "添加收入后显示",
+    "pay": "添加收入",
+    "pay_note": "每笔工资及多久一次",
+    "bills": "添加账单",
+    "bills_note": "房租、话费、订阅…",
+    "bills_added": "已添加 {{count}} 项 · 点按再添加",
+    "bills_done": "账单就这些",
+    "balance": "你银行里有多少钱？",
+    "balance_note": "让今天的数字一开始就准确",
+    "skip": "暂时跳过",
+    "all_set": "设置完成！这就是你的数字。"
   }
 }

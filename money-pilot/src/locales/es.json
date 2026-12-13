@@ -857,5 +857,19 @@
     "won": "Ayer: {{amount}} por debajo del presupuesto. ¡Bien!",
     "lost": "Ayer: {{amount}} de más. Se reparte en el resto del mes.",
     "rolled_in": "+{{amount}} de días anteriores"
+  },
+  "onboarding": {
+    "title": "Tu número del día",
+    "number_hint": "Aparece cuando añades tu sueldo",
+    "pay": "Añade tu sueldo",
+    "pay_note": "Cada pago y cada cuánto llega",
+    "bills": "Añade tus facturas",
+    "bills_note": "Alquiler, teléfono, suscripciones…",
+    "bills_added": "{{count}} añadidas · toca para añadir otra",
+    "bills_done": "Esas son todas mis facturas",
+    "balance": "¿Cuánto tienes en el banco?",
+    "balance_note": "Para que el número de hoy empiece bien",
+    "skip": "Omitir por ahora",
+    "all_set": "¡Listo! Ese es tu número."
   }
 }

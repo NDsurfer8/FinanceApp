@@ -857,5 +857,19 @@
     "won": "Gestern: {{amount}} unter dem Budget. Super!",
     "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats.",
     "rolled_in": "+{{amount}} von früheren Tagen"
+  },
+  "onboarding": {
+    "title": "Deine Tageszahl",
+    "number_hint": "Erscheint, sobald du dein Einkommen hinzufügst",
+    "pay": "Einkommen hinzufügen",
+    "pay_note": "Jedes Gehalt und wie oft es kommt",
+    "bills": "Rechnungen hinzufügen",
+    "bills_note": "Miete, Handy, Abos…",
+    "bills_added": "{{count}} hinzugefügt · tippen für weitere",
+    "bills_done": "Das sind alle meine Rechnungen",
+    "balance": "Wie viel ist auf deinem Konto?",
+    "balance_note": "Damit die heutige Zahl von Anfang an stimmt",
+    "skip": "Vorerst überspringen",
+    "all_set": "Fertig! Das ist deine Zahl."
   }
 }

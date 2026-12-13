@@ -857,5 +857,19 @@
     "won": "Yesterday: under budget by {{amount}}. Nice!",
     "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month.",
     "rolled_in": "+{{amount}} from earlier days"
+  },
+  "onboarding": {
+    "title": "Your daily number",
+    "number_hint": "Appears when you add your pay",
+    "pay": "Add your pay",
+    "pay_note": "Each paycheck, and how often it comes",
+    "bills": "Add your bills",
+    "bills_note": "Rent, phone, subscriptions…",
+    "bills_added": "{{count}} added · tap to add another",
+    "bills_done": "That’s all my bills",
+    "balance": "What’s in your bank?",
+    "balance_note": "So today’s number starts out right",
+    "skip": "Skip for now",
+    "all_set": "You’re all set. That’s your number."
   }
 }

@@ -11,6 +11,7 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { BandFill } from "../components/ui/Card";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
+import { SetupChecklist, useSetupChecklist } from "../components/SetupChecklist";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
@@ -20,7 +21,7 @@ import { useData } from "../contexts/DataContext";
 // Streak off for now (see the stats row below).
 import { /* streakOf, */ yesterdayOf } from "../services/monthDays";
 import { showToast } from "../components/Toast";
-import { behindOf, keptBack, toCents } from "../services/monthSummary";
+import { behindOf, isCorrection, keptBack, toCents } from "../services/monthSummary";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -42,6 +43,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // How a figure was reached, folded away until it is tapped.
   const [why, setWhy] = useState<null | "today" | "other">(null);
+  // Getting started: pay, bills, the bank. Only for a budget that began
+  // empty, until all three are done (see SetupChecklist).
+  const checklist = useSetupChecklist(b.isNew);
+  const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
+  const showBand = b.totalIncome > 0 || checklist.active;
+
   const toggle = (which: "today" | "other") => {
     tapFeedback();
     setWhy((open) => (open === which ? null : which));
@@ -306,20 +313,28 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand={b.totalIncome > 0} showDay />
+      <MonthSwitcher onBand={showBand} showDay />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {b.totalIncome > 0 && (
+        {showBand && (
           // Pulling down past the top shows more of the band, not a gap.
           <View style={styles.bandOverscroll}>
             <BandFill />
           </View>
         )}
 
-        {b.totalIncome <= 0 ? (
+        {b.totalIncome <= 0 && checklist.active ? (
+          // Getting started: the number is a question until the pay is in.
+          <View style={[styles.band, styles.number]}>
+            <BandFill />
+            <Text style={[styles.caption, styles.onColor]}>{t("onboarding.title")}</Text>
+            <Text style={[styles.amount, styles.onColor]}>?</Text>
+            <Text style={[styles.amountLabel, styles.onColor]}>{t("onboarding.number_hint")}</Text>
+          </View>
+        ) : b.totalIncome <= 0 ? (
           // Nothing to work from yet: one clear first step.
           <PressableScale haptic onPress={() => addTransaction("income")} style={styles.start}>
             <View style={styles.startIcon}>
@@ -484,6 +499,19 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </View>
             </View>
           </View>
+        )}
+
+        {checklist.active && (
+          <SetupChecklist
+            navigation={navigation}
+            selectedMonth={b.selectedMonth}
+            hasPay={b.earnedIncome.length > 0}
+            billCount={b.bills.length}
+            balanceSet={balanceSet}
+            billsDone={checklist.billsDone}
+            onBillsDone={checklist.markBillsDone}
+            onFinish={checklist.finish}
+          />
         )}
 
         {/* Numbers that move every day. Only what is saved for now; the

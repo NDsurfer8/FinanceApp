@@ -857,5 +857,19 @@
     "won": "Ontem: {{amount}} abaixo do orçamento. Boa!",
     "lost": "Ontem: {{amount}} acima. Isso é dividido pelo resto do mês.",
     "rolled_in": "+{{amount}} de dias anteriores"
+  },
+  "onboarding": {
+    "title": "Seu número do dia",
+    "number_hint": "Aparece quando você adiciona sua renda",
+    "pay": "Adicione sua renda",
+    "pay_note": "Cada pagamento e com que frequência chega",
+    "bills": "Adicione suas contas",
+    "bills_note": "Aluguel, celular, assinaturas…",
+    "bills_added": "{{count}} adicionadas · toque para adicionar outra",
+    "bills_done": "Essas são todas as minhas contas",
+    "balance": "Quanto você tem no banco?",
+    "balance_note": "Para o número de hoje começar certo",
+    "skip": "Pular por enquanto",
+    "all_set": "Pronto! Esse é o seu número."
   }
 }
