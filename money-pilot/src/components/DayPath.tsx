@@ -48,12 +48,12 @@ const PAY_H = 36;
 const VISIBLE = 3;
 /** At most this many days (today and the rest of the longest month). */
 const MAX_DAYS = 32;
-/** Days drawn either side of those on screen, so a swipe finds them ready. */
+/** Days drawn either side of those on screen when the chart first appears. */
 const AHEAD = 2;
 /** Short pieces each day's stretch of the line is drawn with, so it curves. */
-const PIECES = 14;
+const PIECES = 10;
 /** Thin strips each day's stretch of shading is drawn with. */
-const STRIPS = 12;
+const STRIPS = 8;
 /** Over how many points above zero the line blends into the warning colour. */
 const BLEND = 40;
 /** How thick the line is. */
@@ -77,8 +77,9 @@ const DIP = 36;
  * springs it open to show how that amount is made up.
  *
  * Every figure comes from the same sums as today's amount (see
- * monthSummary.spendableToday and daysAhead); this only draws them. Only
- * the days near the screen are drawn, so a whole month stays light.
+ * monthSummary.spendableToday and daysAhead); this only draws them. The
+ * first days are drawn at once and the rest of the month just after, so
+ * the chart appears straight away and swiping is seamless.
  */
 export const DayPath: React.FC<{
   days: PathDay[];
@@ -226,9 +227,16 @@ export const DayPath: React.FC<{
   const dragRef = useRef<typeof drag | null>(null);
   dragRef.current = tryOn ? drag : null;
 
-  // The days drawn: those on screen and a couple either side.
-  const from = Math.max(first - AHEAD, 0);
-  const to = Math.min(first + VISIBLE + AHEAD, count);
+  // The days drawn: the first ones straight away, then, a moment later, the
+  // whole month, so swiping never finds a day still to be drawn.
+  const [allDrawn, setAllDrawn] = useState(false);
+  useEffect(() => {
+    if (!width || allDrawn) return;
+    const later = setTimeout(() => setAllDrawn(true), 250);
+    return () => clearTimeout(later);
+  }, [width, allDrawn]);
+  const from = allDrawn ? 0 : Math.max(first - AHEAD, 0);
+  const to = allDrawn ? count : Math.min(first + VISIBLE + AHEAD, count);
   const drawn = Array.from({ length: Math.max(to - from, 0) }, (_, i) => from + i);
   // After the last day, a tile for the month to come: its figures start fresh.
   const nextMonth = days.length
@@ -318,7 +326,7 @@ export const DayPath: React.FC<{
             ))}
 
             {/* The month to come: a new month needs its own figures. */}
-            {nextMonth && first + VISIBLE + AHEAD >= count && (
+            {nextMonth && (allDrawn || first + VISIBLE + AHEAD >= count) && (
               <View style={[styles.next, { left: column * count, width: column }]}>
                 <Text style={styles.nextTitle} numberOfLines={1} adjustsFontSizeToFit>
                   {t("calendar.next")}
