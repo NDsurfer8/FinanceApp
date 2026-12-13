@@ -24,7 +24,7 @@
         "foregroundImage": "./assets/android/adaptive-foreground.png",
         "monochromeImage": "./assets/android/adaptive-monochrome.png",
         "backgroundImage": "./assets/android/adaptive-background.png",
-        "backgroundColor": "#1B1C21"
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.ndsurf888.budgetgeek"
     },
