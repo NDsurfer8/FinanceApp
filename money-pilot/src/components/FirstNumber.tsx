@@ -105,9 +105,14 @@ export const FirstNumber: React.FC<{
     ? t("first.say_none", { plan: t("navigation.plan") })
     : outcome === "short"
     ? t("first.say_short", { amount: formatCurrency(figure), date: b.payday })
-    : how.have.kind === "hand"
-    ? t("first.say_hand", { left: formatCurrency(how.have.total), date: b.payday, daily: formatCurrency(perDay) })
-    : t("first.say_month", { left: formatCurrency(how.have.total), daily: formatCurrency(perDay) });
+    : [
+        how.have.kind === "hand"
+          ? t("first.say_hand", { left: formatCurrency(how.have.total), date: b.payday, daily: formatCurrency(perDay) })
+          : t("first.say_month", { left: formatCurrency(how.have.total), daily: formatCurrency(perDay) }),
+        // How the days work, in the How sheet's words.
+        t("how.rule_roll"),
+        t("how.rule_over"),
+      ].join(/^(zh|ja)/.test(i18n.language) ? "" : " ");
   const problem = outcome !== "ok";
   const caption =
     outcome === "over"
