@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -40,10 +39,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency, selectedCurrency } = useCurrency();
   const b = useBudgetMonth();
-  const { month, today, tight, payday, left, setAside, behind, billsTotal } = b;
+  const { month, today, tight, payday, left } = b;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  // How a figure was reached, folded away until it is tapped.
-  const [why, setWhy] = useState<null | "today" | "other">(null);
   // Getting started: pay, bills, the bank. Only for a budget that began
   // empty, until all three are done (see SetupChecklist).
   const checklist = useSetupChecklist(b.isNew);
@@ -57,10 +54,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     ).length;
   const showBand = b.totalIncome > 0 || checklist.active;
 
-  const toggle = (which: "today" | "other") => {
-    tapFeedback();
-    setWhy((open) => (open === which ? null : which));
-  };
 
   // The home-screen widget shows the same number, from the same figures.
   // It always follows the current month, whichever month is on screen.
@@ -126,128 +119,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   }, [current, savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency]);
   useTodayWidget(widgetMonth, String(b.todayKey));
 
-  const signed = (value: number) =>
-    `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
-  // Below nothing (refunds larger than the spending), shown as money back,
-  // so the rows still add up.
-  const minus = (value: number) =>
-    toCents(value) > 0
-      ? `−${formatCurrency(value)}`
-      : toCents(value) < 0
-      ? `+${formatCurrency(-value)}`
-      : formatCurrency(0);
-
-  // The sum behind each figure, line by line, ending in exactly the number
-  // and the words on screen. It follows whichever of the two limits is in
-  // force: the month's plan, or what is in hand until the next payday.
-  type WhyRow = { label: string; value: string; strong?: boolean };
-  const whyRows: WhyRow[] = [];
-  if (today && why) {
-    const waiting = today.waiting;
-    const basis = today.basis;
-    const row = (label: string, value: string, strong?: boolean) =>
-      whyRows.push({ label, value, strong });
-    const monthRows = () => {
-      row(t("home.money_in"), formatCurrency(month.earned));
-      row(t("home.bills"), minus(billsTotal));
-      if (setAside > 0) row(t("home.savings"), minus(setAside));
-    };
-    const correction = (value: number) => {
-      if (toCents(value) !== 0) row(t("home.correction"), signed(value));
-    };
-    const laterDate = waiting?.laterDate
-      ? new Date(waiting.laterDate).toLocaleDateString(i18n.language, {
-          month: "short",
-          day: "numeric",
-        })
-      : "";
-
-    if (why === "today" && tight && waiting && basis.kind === "hand") {
-      // Short, or nothing in hand, until the next pay.
-      row(t("home.money_in_so_far"), formatCurrency(basis.received));
-      if (basis.carried) row(t("home.savings_note"), signed(basis.carried));
-      row(t("home.spent_and_paid"), minus(basis.paidBefore));
-      row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
-      correction(basis.correction);
-      if (basis.saving > 0) row(t("home.savings"), minus(basis.saving));
-      row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
-      row(t("home.spent_today"), minus(today.spentToday));
-      row(
-        t(waiting.short > 0 ? "home.short_until" : "home.until_date", { date: payday }),
-        formatCurrency(waiting.short),
-        true
-      );
-    } else if (why === "today" && today.roll) {
-      // Keeping under the daily amount: the unspent part came with you.
-      // In whole cents, so the rows add up to the figure on screen.
-      row(t("home.each_day"), formatCurrency(toCents(today.roll.each)));
-      row(t("home.rolled_over"), signed(toCents(today.perDay) - toCents(today.roll.each)));
-      row(t("home.spent_today"), minus(today.spentToday));
-      row(
-        t(today.left < 0 ? "home.today_over" : "home.today"),
-        formatCurrency(Math.abs(today.left)),
-        true
-      );
-    } else if (why === "today") {
-      if (basis.kind === "hand") {
-        row(t("home.money_in_so_far"), formatCurrency(basis.received));
-        if (basis.carried) row(t("home.savings_note"), signed(basis.carried));
-        row(t("home.spent_and_paid"), minus(basis.paidBefore));
-        row(t("home.bills_before", { date: payday }), minus(basis.dueFirst));
-        correction(basis.correction);
-        if (basis.saving > 0) row(t("home.savings"), minus(basis.saving));
-        row(t("home.left_until", { date: payday }), formatCurrency(basis.pool), true);
-        row(t("home.days_until", { date: payday }), String(basis.days));
-      } else {
-        monthRows();
-        row(t("home.spent_before_today"), minus(month.spent - billsTotal - today.spentToday));
-        correction(month.adjustment);
-        row(t("home.left_rest"), formatCurrency(basis.pool), true);
-        row(t("home.days_left"), String(basis.days));
-      }
-      row(t("home.a_day"), formatCurrency(today.perDay), true);
-      row(t("home.spent_today"), minus(today.spentToday));
-      row(
-        t(today.left < 0 ? "home.today_over" : "home.today"),
-        formatCurrency(Math.abs(today.left)),
-        true
-      );
-    } else if (tight && waiting && !waiting.afterPayCapped) {
-      // What there will be once the pay arrives.
-      row(t("home.money_in_so_far"), formatCurrency(waiting.received));
-      if (waiting.carried) row(t("home.savings_note"), signed(waiting.carried));
-      row(t("home.arriving_on", { date: payday }), `+${formatCurrency(waiting.arriving)}`);
-      row(t("home.spent_paid"), minus(waiting.paid));
-      row(
-        laterDate ? t("home.bills_before", { date: laterDate }) : t("home.bills_to_pay"),
-        minus(waiting.dueByThen)
-      );
-      correction(waiting.correction);
-      if (waiting.savingAfter > 0) row(t("home.savings"), minus(waiting.savingAfter));
-      row(t("home.after_date", { date: payday }), formatCurrency(waiting.afterPay), true);
-    } else if (waiting && !tight) {
-      // What is in hand until the next pay.
-      row(t("home.money_in_so_far"), formatCurrency(waiting.received));
-      if (waiting.carried) row(t("home.savings_note"), signed(waiting.carried));
-      row(t("home.spent_paid"), minus(waiting.paid));
-      row(t("home.bills_before", { date: payday }), minus(waiting.dueFirst));
-      correction(waiting.correction);
-      if (waiting.saving > 0) row(t("home.savings"), minus(waiting.saving));
-      row(t("home.until_date", { date: payday }), formatCurrency(waiting.inHand), true);
-    } else {
-      // The whole month.
-      monthRows();
-      row(t("home.spent_everyday"), minus(month.spent - billsTotal));
-      correction(month.adjustment);
-      if (behind < 0) row(t("home.savings_note"), signed(behind));
-      row(
-        tight ? t("home.after_date", { date: payday }) : t("home.this_month"),
-        formatCurrency(tight && waiting ? waiting.afterPay : left),
-        true
-      );
-    }
-  }
-
   // The one line under the number: whatever matters most right now.
   // A bill that needs paying soon comes first, then pay on its way, then
   // how today is going.
@@ -266,7 +137,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       ? t("home.due_today")
       : t("home.due_tomorrow");
   };
-  const line: { text: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void } | null =
+  const line: { text: string; icon?: keyof typeof Ionicons.glyphMap; onPress?: () => void } | null =
     !today
       ? null
       : today.waiting &&
@@ -305,12 +176,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             }
           ),
           icon: "time",
-          onPress: () => toggle("other"),
         }
-      : {
-          text: t("home.left_month_line", { amount: formatCurrency(left) }),
-          onPress: () => toggle("other"),
-        };
+      : { text: t("home.left_month_line", { amount: formatCurrency(left) }) };
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -356,12 +223,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         ) : today ? (
           <View style={styles.band}>
             <BandFill />
-            <Pressable
-              onPress={() => toggle("today")}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: why === "today" }}
-              style={styles.number}
-            >
+            <View style={styles.number}>
               <Text style={[styles.caption, styles.onColor]}>
                 {t(tight ? "home.none_left" : "home.left_to_spend")}
               </Text>
@@ -408,40 +270,27 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   </Text>
                 </View>
               )}
-            </Pressable>
+            </View>
 
             {line && (
               <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  line.onPress();
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }]}
+                onPress={
+                  line.onPress
+                    ? () => {
+                        tapFeedback();
+                        line.onPress!();
+                      }
+                    : undefined
+                }
+                disabled={!line.onPress}
+                accessibilityRole={line.onPress ? "button" : "text"}
+                style={({ pressed }) => [styles.line, pressed && line.onPress && { opacity: 0.6 }]}
               >
                 {line.icon && <Ionicons name={line.icon} size={16} color={colors.onBand} />}
                 <Text style={[styles.lineText, styles.onColor]} numberOfLines={2}>
                   {line.text}
                 </Text>
               </Pressable>
-            )}
-
-            {why && (
-              <Animated.View key={why} entering={FadeIn.duration(180)} style={styles.why}>
-                {whyRows.map((row, index) => (
-                  <View
-                    key={`${index}-${row.label}`}
-                    style={[styles.whyRow, row.strong && styles.whyStrong]}
-                  >
-                    <Text style={[styles.whyLabel, styles.onColor, row.strong && styles.whyBold]}>
-                      {row.label}
-                    </Text>
-                    <Text style={[styles.whyValue, styles.onColor, row.strong && styles.whyBold]}>
-                      {row.value}
-                    </Text>
-                  </View>
-                ))}
-              </Animated.View>
             )}
           </View>
         ) : (
@@ -647,28 +496,6 @@ const makeStyles = (colors: ThemeColors) =>
       paddingVertical: 6,
     },
     lineText: { fontSize: 15, fontWeight: "600", textAlign: "center", flexShrink: 1 },
-    why: {
-      marginTop: 14,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.bandLine,
-    },
-    whyRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-      paddingVertical: 5,
-    },
-    whyStrong: {
-      marginTop: 4,
-      paddingTop: 9,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.bandLine,
-    },
-    whyLabel: { flex: 1, fontSize: 14, opacity: 0.9 },
-    whyValue: { fontSize: 14, fontVariant: ["tabular-nums"], opacity: 0.9 },
-    whyBold: { fontWeight: "700", opacity: 1 },
     stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
     stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },

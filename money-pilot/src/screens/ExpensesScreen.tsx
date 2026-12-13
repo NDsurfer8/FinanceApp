@@ -50,16 +50,15 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   // paid, so "Spent" here is the same figure as on the Budget card. Bills
   // still to pay live on Budget.
   //
-  // A correction ("I really have this much") is listed on its day, so the
-  // history shows it, but it is not spending: it is left out of "Spent" and
-  // of each day's total.
+  // A correction ("I really have this much", from Update balance) is not
+  // spending and is not listed here: it is seen and changed where it was
+  // made. It still counts in every figure.
   const expenses = useMemo(
     () =>
       [
         ...month.expenses.filter(
           (tx) => !tx.isAdjustment && (!isOccurrence(tx) || isAutoPaid(tx))
         ),
-        ...month.adjustments,
         // Refunds: money back for something bought, listed with the
         // spending they reverse and taken off it.
         ...month.income.filter(isRefund),
@@ -68,7 +67,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
           (b.date || 0) - (a.date || 0) ||
           (b.createdAt || 0) - (a.createdAt || 0)
       ),
-    [month.expenses, month.adjustments, month.income]
+    [month.expenses, month.income]
   );
   const totalExpenses = expenses
     .filter((tx) => !tx.isAdjustment)
@@ -85,6 +84,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const found = useMemo(() => {
     if (!needle) return [];
     return entriesToExport(transactions || [], recurringTransactions || [])
+      // Corrections are not something spent or received: not searched.
+      .filter((entry) => !entry.isAdjustment)
       .filter((entry) =>
         [
           entry.description,
