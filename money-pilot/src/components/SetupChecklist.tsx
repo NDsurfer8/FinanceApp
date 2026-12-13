@@ -40,32 +40,37 @@ export const useSetupChecklist = (startedEmpty: boolean) => {
       .finally(() => setLoaded(true));
   }, [key]);
 
+  // Each change builds on the latest state, so two in a row (pay and bills
+  // both finished by one tap) both stay.
   const save = useCallback(
-    (next: Stored) => {
-      setStored(next);
-      if (key) AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
+    (change: (current: Stored | null) => Stored) => {
+      setStored((current) => {
+        const next = change(current);
+        if (key) AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
+        return next;
+      });
     },
     [key]
   );
 
   // An empty budget starts the checklist; nothing else ever does.
   useEffect(() => {
-    if (loaded && !stored && startedEmpty) save({ state: "active" });
+    if (loaded && !stored && startedEmpty) save(() => ({ state: "active" }));
   }, [loaded, stored, startedEmpty, save]);
 
   return {
     active: stored?.state === "active",
     payDone: !!stored?.payDone,
     billsDone: !!stored?.billsDone,
-    markPayDone: () => save({ ...(stored ?? {}), state: "active", payDone: true }),
-    markBillsDone: () => save({ ...(stored ?? {}), state: "active", billsDone: true }),
+    markPayDone: () => save((current) => ({ ...(current ?? {}), state: "active", payDone: true })),
+    markBillsDone: () => save((current) => ({ ...(current ?? {}), state: "active", billsDone: true })),
     paidWith: stored?.paidWith ?? null,
     // Also the default for Quick add and the Add screen from now on.
     choosePaidWith: (value: PaidWith) => {
       savePaidWith(value);
-      save({ ...(stored ?? {}), state: "active", paidWith: value });
+      save((current) => ({ ...(current ?? {}), state: "active", paidWith: value }));
     },
-    finish: () => save({ state: "done" }),
+    finish: () => save(() => ({ state: "done" })),
   };
 };
 
@@ -129,6 +134,13 @@ export const SetupChecklist: React.FC<{
     });
   };
 
+  // Moving on to a later step finishes the ones before it that have
+  // something in them: going to bills means the pay is all in.
+  const finishEarlier = (step: "bills" | "balance") => {
+    if (!payDone && payCount > 0) onPayDone();
+    if (step === "balance" && !billsDone && billCount > 0) onBillsDone();
+  };
+
   // Pay and bills work the same way: added one by one (a second job, a
   // partner's pay; rent, phone…), then "that's all".
   const steps: {
@@ -158,7 +170,10 @@ export const SetupChecklist: React.FC<{
       done: billsDone,
       title: t("onboarding.bills"),
       note: billCount > 0 ? t("onboarding.added", { count: billCount }) : t("onboarding.bills_note"),
-      onPress: () => add("expense"),
+      onPress: () => {
+        finishEarlier("bills");
+        add("expense");
+      },
       count: billCount,
       finishLabel: t("onboarding.bills_done"),
       onFinishStep: onBillsDone,
@@ -178,6 +193,7 @@ export const SetupChecklist: React.FC<{
       note: t("onboarding.balance_note"),
       onPress: () => {
         tapFeedback();
+        finishEarlier("balance");
         navigation.navigate("CatchUp");
       },
     },
