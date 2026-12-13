@@ -7,7 +7,7 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { useToday } from "../hooks/useToday";
 import { AddButton } from "../components/AddButton";
-import { BandFill } from "../components/ui/Card";
+import { bandPane } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
 import { isCorrection, isRefund, toCents } from "../services/monthSummary";
@@ -186,7 +186,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand />
+      <MonthSwitcher />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
@@ -194,13 +194,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* Pulling down past the top shows more of the band, not a gap. */}
-        <View style={styles.bandOverscroll}>
-          <BandFill />
-        </View>
-        {/* The band: what was spent (or found), as the top of the screen. */}
-        <View style={styles.band}>
-          <BandFill />
+        {/* The panel: what was spent (or found), outlined over a faint tint. */}
+        <View style={[styles.band, bandPane(colors)]}>
           <Text style={styles.caption}>
             {needle
               ? found.length === 0
@@ -385,24 +380,14 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { paddingBottom: 120 },
-    // The colour band at the top, as on Budget: not a card, the top of
-    // the screen, its foot rounded off into the page.
+    // The panel at the top (see bandPane for its outline and tint).
     band: {
       overflow: "hidden",
       paddingHorizontal: 20,
-      paddingTop: 6,
-      paddingBottom: 26,
-      borderBottomLeftRadius: 32,
-      borderBottomRightRadius: 32,
+      paddingTop: 16,
+      paddingBottom: 22,
+      marginTop: 8,
       marginBottom: 18,
-    },
-    bandOverscroll: {
-      position: "absolute",
-      top: -1000,
-      left: 0,
-      right: 0,
-      height: 1000,
-      overflow: "hidden",
     },
     search: {
       flexDirection: "row",
@@ -425,20 +410,20 @@ const makeStyles = (colors: ThemeColors) =>
     },
     flows: { flexDirection: "row", marginTop: 14 },
     flow: { flex: 1 },
-    flowDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.bandLine, paddingLeft: 14 },
-    flowLabel: { fontSize: 13, fontWeight: "600", color: colors.onBand, opacity: 0.85 },
+    flowDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, paddingLeft: 14 },
+    flowLabel: { fontSize: 13, fontWeight: "600", color: colors.text, opacity: 0.85 },
     flowValue: {
       fontSize: 20,
       fontWeight: "800",
-      color: colors.onBand,
+      color: colors.text,
       marginTop: 2,
       fontVariant: ["tabular-nums"],
     },
-    caption: { fontSize: 15, fontWeight: "700", color: colors.onBand, opacity: 0.85 },
+    caption: { fontSize: 15, fontWeight: "700", color: colors.text, opacity: 0.85 },
     hero: {
       fontSize: 52,
       fontWeight: "800",
-      color: colors.onBand,
+      color: colors.text,
       marginTop: 2,
       fontVariant: ["tabular-nums"],
     },

@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, View, type ViewProps } from "react-native";
-import { useTheme } from "../../contexts/ThemeContext";
+import { useTheme, ThemeColors } from "../../contexts/ThemeContext";
+import { seeThrough } from "../../utils/color";
 
 // Loaded only where the glass module exists, so builds without it never
 // touch the native view.
@@ -87,3 +88,16 @@ const styles = StyleSheet.create({
 });
 
 export const glassClear = styles.clear;
+
+/**
+ * The panel at the top of Spent and Plan: outlined in the theme's colour
+ * over a faint, see-through tint of it, like the bubbles on Today's chart.
+ * Its words use the page's own text colours, so they read in light and dark.
+ */
+export const bandPane = (colors: ThemeColors) => ({
+  borderWidth: 2,
+  borderColor: colors.primary,
+  backgroundColor: seeThrough(colors.primary, 0.12),
+  borderRadius: 28,
+  marginHorizontal: 16,
+});

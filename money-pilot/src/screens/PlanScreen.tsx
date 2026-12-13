@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
-import { BandFill } from "../components/ui/Card";
+import { bandPane } from "../components/ui/Card";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
@@ -288,18 +288,15 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand />
+      <MonthSwitcher />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.bandOverscroll}>
-          <BandFill />
-        </View>
-        {/* The band: what is still to pay this month, and pay still to come. */}
-        <View style={styles.band}>
-          <BandFill />
+        {/* The panel: what is still to pay this month, and pay still to
+            come, outlined over a faint tint. */}
+        <View style={[styles.band, bandPane(colors)]}>
           <Text style={styles.caption}>{t("plan.still_to_pay")}</Text>
           <AnimatedAmount
             value={b.unpaidTotal}
@@ -429,30 +426,22 @@ const makeStyles = (colors: ThemeColors) =>
     content: { paddingBottom: 60 },
     // Savings: a compact block under the band, before the line of days.
     savings: { paddingHorizontal: 20, marginBottom: 18 },
+    // The panel at the top (see bandPane for its outline and tint).
     band: {
       overflow: "hidden",
       alignItems: "center",
       paddingHorizontal: 24,
       paddingTop: 18,
-      paddingBottom: 24,
-      borderBottomLeftRadius: 32,
-      borderBottomRightRadius: 32,
-      marginBottom: 12,
+      paddingBottom: 22,
+      marginTop: 8,
+      marginBottom: 16,
     },
-    bandOverscroll: {
-      position: "absolute",
-      top: -1000,
-      left: 0,
-      right: 0,
-      height: 1000,
-      overflow: "hidden",
-    },
-    caption: { fontSize: 16, fontWeight: "700", color: colors.onBand, opacity: 0.85 },
+    caption: { fontSize: 16, fontWeight: "700", color: colors.text, opacity: 0.85 },
     amount: {
       fontSize: 56,
       fontWeight: "800",
       letterSpacing: -1.5,
-      color: colors.onBand,
+      color: colors.text,
       fontVariant: ["tabular-nums"],
     },
     sectionHeader: {
