@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: BODY_HEIGHT,
     borderWidth: 2,
-    borderRadius: 11,
+    borderRadius: 10,
     overflow: "hidden",
     justifyContent: "flex-end",
   },

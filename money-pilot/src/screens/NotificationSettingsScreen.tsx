@@ -666,17 +666,17 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   permissionDescription: {
-    fontSize: 14,
+    fontSize: 15,
     marginBottom: 16,
   },
   permissionButton: {
     paddingVertical: 12,
     paddingHorizontal: 20,
-    borderRadius: 12,
+    borderRadius: 16,
     alignSelf: "flex-start",
   },
   permissionButtonText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
   },
 
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
     marginBottom: 16,
   },
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
   },
   settingIcon: {
     padding: 8,
-    borderRadius: 8,
+    borderRadius: 10,
     marginRight: 12,
   },
   settingText: {
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   settingDescription: {
-    fontSize: 14,
+    fontSize: 15,
   },
   quickActions: {
     marginBottom: 24,
@@ -748,7 +748,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   thresholdDescription: {
-    fontSize: 14,
+    fontSize: 15,
     marginBottom: 16,
     lineHeight: 20,
   },
@@ -779,7 +779,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     minWidth: 80,

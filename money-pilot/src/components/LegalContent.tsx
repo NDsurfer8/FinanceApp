@@ -25,8 +25,8 @@ const useLegalStyles = () => {
     () =>
       StyleSheet.create({
         title: {
-          fontSize: 24,
-          fontWeight: "bold",
+          fontSize: 22,
+          fontWeight: "700",
           color: colors.text,
           marginBottom: 8,
           textAlign: "center",
@@ -39,13 +39,13 @@ const useLegalStyles = () => {
           marginBottom: 12,
         },
         paragraph: {
-          fontSize: 14,
+          fontSize: 15,
           color: colors.textSecondary,
           lineHeight: 20,
           marginBottom: 12,
         },
         bulletPoint: {
-          fontSize: 14,
+          fontSize: 15,
           color: colors.textSecondary,
           lineHeight: 20,
           marginBottom: 8,
@@ -59,7 +59,7 @@ const useLegalStyles = () => {
           fontStyle: "italic",
         },
         minorTitle: {
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: "600",
           color: colors.text,
           marginTop: 8,

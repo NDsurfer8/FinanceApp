@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "700",
     letterSpacing: -0.3,
   },
@@ -581,17 +581,17 @@ const styles = StyleSheet.create({
   appIcon: {
     width: 80,
     height: 80,
-    borderRadius: 20,
+    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
   },
   appStoreIcon: {
     width: 48,
     height: 48,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   appName: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "700",
     marginBottom: 8,
   },
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
     marginBottom: 16,
   },
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   developerName: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
     marginBottom: 8,
   },
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   developerTech: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: "center",
     fontWeight: "500",
   },
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   copyrightText: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: "center",
     marginBottom: 4,
   },

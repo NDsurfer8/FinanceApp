@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: "center",
     marginBottom: 24,
     lineHeight: 20,
@@ -379,12 +379,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 10,
     marginBottom: 8,
     minHeight: 44, // Ensure consistent height
   },
   alternativeButtonText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
     marginLeft: 8,
   },
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     minHeight: 52, // Ensure consistent height

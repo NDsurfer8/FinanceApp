@@ -421,7 +421,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     caption: { fontSize: 15, fontWeight: "700", color: colors.text, opacity: 0.85 },
     hero: {
-      fontSize: 52,
+      fontSize: 56,
       fontWeight: "800",
       color: colors.text,
       marginTop: 2,
@@ -470,7 +470,7 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surfaceSecondary,
       marginBottom: 14,
     },
-    emptyTitle: { fontSize: 18, fontWeight: "700", color: colors.text },
+    emptyTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
     emptyText: {
       fontSize: 15,
       color: colors.textSecondary,

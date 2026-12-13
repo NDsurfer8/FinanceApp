@@ -153,7 +153,7 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary,
     },
     title: {
-      fontSize: 30,
+      fontSize: 28,
       fontWeight: "700",
       color: colors.text,
       textAlign: "center",

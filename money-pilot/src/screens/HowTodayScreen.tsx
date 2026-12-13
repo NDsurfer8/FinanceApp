@@ -94,7 +94,7 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48 },
-    title: { fontSize: 26, fontWeight: "800", color: colors.text, marginBottom: 8 },
+    title: { fontSize: 28, fontWeight: "800", color: colors.text, marginBottom: 8 },
     heading: {
       fontSize: 13,
       fontWeight: "600",
@@ -117,7 +117,7 @@ const makeStyles = (colors: ThemeColors) =>
     label: { fontSize: 16, color: colors.text, flexShrink: 1 },
     value: { fontSize: 16, color: colors.text, fontVariant: ["tabular-nums"] },
     bold: { fontWeight: "800", fontSize: 17 },
-    note: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },
+    note: { fontSize: 15, color: colors.textSecondary, marginTop: 4 },
     rule: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 6 },
     ruleIcon: { marginTop: 1 },
     ruleText: { fontSize: 15, lineHeight: 21, color: colors.text, flex: 1 },

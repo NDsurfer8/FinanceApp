@@ -10,6 +10,7 @@ import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { GlassFill, glassClear } from "../components/ui/Card";
 import { seeThrough } from "../utils/color";
+import { shadow } from "../theme/tokens";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
 import { AddButton, useFloatingBottom } from "../components/AddButton";
@@ -565,9 +566,9 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 12,
       paddingVertical: 8,
       paddingHorizontal: 14,
-      borderRadius: 18,
+      borderRadius: 16,
     },
-    lineText: { fontSize: 14, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+    lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     numberTap: { alignSelf: "stretch", alignItems: "center" },
     stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
@@ -575,7 +576,7 @@ const makeStyles = (colors: ThemeColors) =>
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
     statTop: { flexDirection: "row", alignItems: "center", gap: 4 },
     statValue: {
-      fontSize: 24,
+      fontSize: 22,
       fontWeight: "800",
       color: colors.text,
       fontVariant: ["tabular-nums"],
@@ -597,17 +598,15 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: seeThrough(colors.surfaceSolid, 0.86),
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
-      shadowColor: colors.shadow,
-      shadowOpacity: 0.18,
-      shadowRadius: 10,
-      shadowOffset: { width: 0, height: 4 },
+      // Floating over the page, like the + beside it.
+      ...shadow(colors.shadow).float,
     },
-    dockText: { fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1 },
+    dockText: { fontSize: 15, fontWeight: "700", color: colors.text, flexShrink: 1 },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },
     totals: { flexDirection: "row", marginTop: 16, alignSelf: "stretch" },
     // Full width inside the centred column.
     stretch: { alignSelf: "stretch", marginTop: 12 },
-    total: { fontSize: 18, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
+    total: { fontSize: 17, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
     start: { alignItems: "center", paddingVertical: 48, paddingHorizontal: 24 },
     startIcon: {
       width: 56,

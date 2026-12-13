@@ -62,5 +62,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
+    // Android draws the shadow from elevation.
+    elevation: 6,
   },
 });

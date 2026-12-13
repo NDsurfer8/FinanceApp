@@ -261,13 +261,13 @@ const makeStyles = (colors: ThemeColors) =>
     icon: {
       width: 40,
       height: 40,
-      borderRadius: 12,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
     },
     label: { fontSize: 17, fontWeight: "600", color: colors.text },
     note: {
-      fontSize: 14,
+      fontSize: 15,
       lineHeight: 19,
       color: colors.textSecondary,
       marginTop: 2,

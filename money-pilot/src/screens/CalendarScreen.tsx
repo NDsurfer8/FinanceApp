@@ -408,7 +408,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     day: {
       minHeight: 58,
-      borderRadius: 12,
+      borderRadius: 16,
       borderWidth: 2,
       borderColor: "transparent",
       alignItems: "center",
@@ -416,7 +416,7 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 2,
     },
     dayNumber: { fontSize: 15, fontWeight: "700", color: colors.text },
-    daySpent: { fontSize: 11, fontWeight: "700", marginTop: 1, fontVariant: ["tabular-nums"] },
+    daySpent: { fontSize: 12, fontWeight: "700", marginTop: 1, fontVariant: ["tabular-nums"] },
     daySpacer: { height: 15 },
     onPrimary: { color: colors.buttonText },
     dots: { flexDirection: "row", gap: 3, marginTop: 3, height: 6 },
