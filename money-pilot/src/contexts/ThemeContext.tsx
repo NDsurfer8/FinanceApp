@@ -64,6 +64,8 @@ const lightColors = {
   successLight: "#def6ec",
   warning: "#a9600a",
   warningLight: "#fdf0d5",
+  // The sun over a good day on Today (see DayMood).
+  sun: "#f2a900",
   error: "#cf3f57",
   errorLight: "#fde6ea",
   info: "#5b5bd6",
@@ -140,6 +142,7 @@ const darkColors: typeof lightColors = {
   successLight: "#16302b",
   warning: "#f7c35f",
   warningLight: "#372c18",
+  sun: "#ffc93c",
   error: "#ff8fa0",
   errorLight: "#3d1f2a",
   info: "#a5a5ff",

@@ -199,7 +199,7 @@
       },
       "daily_number": {
         "question": "Wie wird meine Tageszahl berechnet?",
-        "answer": "Sie zählt das ganze Gehalt dieses Monats, auch das, was noch nicht angekommen ist. Zuerst werden Rechnungen und deine Sparrate abgezogen, der Rest wird gleichmäßig auf die restlichen Tage des Monats verteilt. Wenn du vor dem Zahltag knapp bist, prüft die App auch, was du jetzt hast, abzüglich der Rechnungen bis zum Zahltag, verteilt auf die Tage bis dahin, und nimmt den niedrigeren Betrag. So sagt sie dir nie, Geld auszugeben, das du noch nicht hast. Tippe unter deiner Zahl auf „Wie wird das berechnet?“, um deine eigenen Zahlen zu sehen."
+        "answer": "Sie zählt das ganze Gehalt dieses Monats, auch das, was noch nicht angekommen ist. Zuerst werden Rechnungen und deine Sparrate abgezogen, der Rest wird gleichmäßig auf die restlichen Tage des Monats verteilt. Wenn du vor dem Zahltag knapp bist, prüft die App auch, was du jetzt hast, abzüglich der Rechnungen bis zum Zahltag, verteilt auf die Tage bis dahin, und nimmt den niedrigeren Betrag. So sagt sie dir nie, Geld auszugeben, das du noch nicht hast. Tippe auf deine Zahl, um deine eigenen Zahlen zu sehen."
       },
       "rollover": {
         "question": "Was passiert, wenn ich weniger oder mehr ausgebe?",

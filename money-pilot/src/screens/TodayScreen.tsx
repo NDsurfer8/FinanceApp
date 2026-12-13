@@ -32,6 +32,7 @@ import {
   toCents,
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
+import { DayMood, Mood } from "../components/DayMood";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -212,7 +213,13 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       ? t("home.due_today")
       : t("home.due_tomorrow");
   };
-  const line: { text: string; icon?: keyof typeof Ionicons.glyphMap; onPress?: () => void } | null =
+  // Shown only when there is something to know; nothing on an ordinary day.
+  const line: {
+    text: string;
+    icon?: keyof typeof Ionicons.glyphMap;
+    tone?: string;
+    onPress?: () => void;
+  } | null =
     !today
       ? null
       : today.waiting &&
@@ -221,16 +228,17 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         !today.waiting.carried
       ? // Short only because nothing is known about money from before
         // this month: say how to tell the app.
-        { text: t("home.balance_hint"), icon: "wallet", onPress: () => navigation.navigate("CatchUp") }
+        { text: t("home.balance_hint"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
       : urgentBill
       ? {
           text: `${urgentBill.name || urgentBill.description} · ${billWhen(urgentBill)}`,
           icon: "alert-circle",
+          tone: colors.warning,
           onPress: () => navigation.navigate("Plan"),
         }
       : b.beenAway
       ? // A few quiet days: the number has probably drifted.
-        { text: t("home.catch_up_nudge"), icon: "wallet", onPress: () => navigation.navigate("CatchUp") }
+        { text: t("home.catch_up_nudge"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
       : today.waiting
       ? {
           // "Not counted yet" only while today's amount is held to the money
@@ -260,8 +268,20 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             }
           ),
           icon: "time",
+          tone: colors.info,
         }
-      : { text: t("home.left_month_line", { amount: formatCurrency(left) }) };
+      : null;
+
+  // How the day is going, as weather over the number (see DayMood).
+  const mood: Mood = !today
+    ? "partly"
+    : tight
+    ? "cloudy"
+    : today.left < 0
+    ? "rainy"
+    : toCents(today.left) >= toCents(today.share)
+    ? "sunny"
+    : "partly";
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -301,11 +321,25 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         ) : today ? (
           <View style={styles.open}>
             <View style={styles.number}>
-              <Text style={[styles.caption, ink]}>
-                {t(tight ? "home.none_left" : "home.left_to_spend")}
-              </Text>
-              {/* Nothing in hand until payday: how far short, with a minus,
-                  so the amber figure cannot be read as money to spend. */}
+              <DayMood mood={mood} />
+              {/* One label; the small (i) says the number can be tapped. */}
+              <View style={styles.captionRow}>
+                <Text style={[styles.caption, ink]}>
+                  {t(tight ? "home.none_left" : today.left < 0 ? "home.today_over" : "how.left_today")}
+                </Text>
+                <Ionicons name="information-circle-outline" size={16} color={ink.color} />
+              </View>
+              {/* Tapping the number shows how it is worked out. Nothing in
+                  hand until payday: how far short, with a minus, so the
+                  amber figure cannot be read as money to spend. */}
+              <PressableScale
+                scaleTo={0.92}
+                haptic
+                onPress={() => navigation.navigate("HowToday")}
+                accessibilityRole="button"
+                accessibilityHint={t("how.link")}
+                style={styles.numberTap}
+              >
               <AnimatedAmount
                 value={tight ? today.waiting!.short : Math.abs(today.left)}
                 format={
@@ -325,25 +359,15 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
-              <Text style={[styles.amountLabel, ink]}>
-                {tight
-                  ? t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
-                      date: payday,
-                    })
-                  : today.left < 0
-                  ? t("home.today_over")
-                  : t("home.today")}
-              </Text>
-              {/* For anyone who wants to see the sum behind the number. */}
-              <Pressable
-                onPress={() => navigation.navigate("HowToday")}
-                accessibilityRole="button"
-                hitSlop={10}
-                style={({ pressed }) => [styles.how, pressed && { opacity: 0.5 }]}
-              >
-                <Ionicons name="information-circle-outline" size={15} color={ink.color} />
-                <Text style={[styles.howText, ink]}>{t("how.link")}</Text>
-              </Pressable>
+              </PressableScale>
+              {/* Short before payday: until when. */}
+              {tight && (
+                <Text style={[styles.amountLabel, ink]}>
+                  {t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
+                    date: payday,
+                  })}
+                </Text>
+              )}
             </View>
 
             {line && (
@@ -358,12 +382,16 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 }
                 disabled={!line.onPress}
                 accessibilityRole={line.onPress ? "button" : "text"}
-                style={({ pressed }) => [styles.line, pressed && line.onPress && { opacity: 0.6 }]}
+                style={({ pressed }) => [
+                  styles.line,
+                  { backgroundColor: seeThrough(line.tone ?? colors.primary, 0.12) },
+                  pressed && line.onPress && { opacity: 0.6 },
+                ]}
               >
                 {line.icon && (
-                  <Ionicons name={line.icon} size={16} color={colors.textSecondary} />
+                  <Ionicons name={line.icon} size={16} color={line.tone ?? colors.primary} />
                 )}
-                <Text style={[styles.lineText, ink]} numberOfLines={2}>
+                <Text style={[styles.lineText, { color: colors.text }]} numberOfLines={2}>
                   {line.text}
                 </Text>
               </Pressable>
@@ -550,17 +578,21 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 2,
     },
     amountLabel: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
+    // Something to know, as a small coloured chip under the number.
     line: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
+      alignSelf: "center",
       gap: 6,
-      marginTop: 14,
-      paddingVertical: 6,
+      marginTop: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 18,
     },
-    lineText: { fontSize: 15, fontWeight: "600", textAlign: "center", flexShrink: 1 },
-    how: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
-    howText: { fontSize: 13, fontWeight: "600" },
+    lineText: { fontSize: 14, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+    captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    numberTap: { alignSelf: "stretch", alignItems: "center" },
     stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
     stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },

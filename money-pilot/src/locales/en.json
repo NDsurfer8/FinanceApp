@@ -124,7 +124,7 @@
       },
       "daily_number": {
         "question": "How is my daily number worked out?",
-        "answer": "It counts all of this month’s pay, including pay that hasn’t arrived yet. Bills and your saving come off first, and the rest is shared evenly over the days left in the month. If you’re low on cash before payday, the app also checks what you have right now, less bills due before payday, spread over the days until payday, and uses whichever is lower. So it never tells you to spend money you don’t have yet. Tap “How is this worked out?” under your number to see your own figures."
+        "answer": "It counts all of this month’s pay, including pay that hasn’t arrived yet. Bills and your saving come off first, and the rest is shared evenly over the days left in the month. If you’re low on cash before payday, the app also checks what you have right now, less bills due before payday, spread over the days until payday, and uses whichever is lower. So it never tells you to spend money you don’t have yet. Tap your number to see your own figures."
       },
       "rollover": {
         "question": "What happens if I spend less, or more?",

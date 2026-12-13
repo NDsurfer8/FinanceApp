@@ -199,7 +199,7 @@
       },
       "daily_number": {
         "question": "Como meu número do dia é calculado?",
-        "answer": "Ele conta todo o pagamento deste mês, inclusive o que ainda não chegou. Primeiro saem as contas e a sua poupança, e o resto é dividido igualmente pelos dias que faltam no mês. Se você estiver com pouco dinheiro antes do pagamento, o app também olha o que você tem agora, menos as contas que vencem antes do pagamento, dividido pelos dias até lá, e usa o valor menor. Assim ele nunca diz para você gastar um dinheiro que ainda não tem. Toque em “Como isso é calculado?” abaixo do seu número para ver os seus próprios valores."
+        "answer": "Ele conta todo o pagamento deste mês, inclusive o que ainda não chegou. Primeiro saem as contas e a sua poupança, e o resto é dividido igualmente pelos dias que faltam no mês. Se você estiver com pouco dinheiro antes do pagamento, o app também olha o que você tem agora, menos as contas que vencem antes do pagamento, dividido pelos dias até lá, e usa o valor menor. Assim ele nunca diz para você gastar um dinheiro que ainda não tem. Toque no seu número para ver os seus próprios valores."
       },
       "rollover": {
         "question": "O que acontece se eu gastar menos, ou mais?",

@@ -199,7 +199,7 @@
       },
       "daily_number": {
         "question": "Comment mon montant du jour est-il calculé ?",
-        "answer": "Il compte toute la paie du mois, y compris celle qui n’est pas encore arrivée. Les factures et votre épargne sont retirées d’abord, et le reste est réparti également sur les jours restants du mois. Si vous avez peu d’argent avant la paie, l’app regarde aussi ce que vous avez maintenant, moins les factures dues avant la paie, réparti sur les jours jusqu’à la paie, et garde le montant le plus bas. Elle ne vous dit donc jamais de dépenser de l’argent que vous n’avez pas encore. Touchez « Comment est-ce calculé ? » sous votre montant pour voir vos propres chiffres."
+        "answer": "Il compte toute la paie du mois, y compris celle qui n’est pas encore arrivée. Les factures et votre épargne sont retirées d’abord, et le reste est réparti également sur les jours restants du mois. Si vous avez peu d’argent avant la paie, l’app regarde aussi ce que vous avez maintenant, moins les factures dues avant la paie, réparti sur les jours jusqu’à la paie, et garde le montant le plus bas. Elle ne vous dit donc jamais de dépenser de l’argent que vous n’avez pas encore. Touchez votre montant pour voir vos propres chiffres."
       },
       "rollover": {
         "question": "Que se passe-t-il si je dépense moins, ou plus ?",

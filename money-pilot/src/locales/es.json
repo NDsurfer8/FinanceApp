@@ -199,7 +199,7 @@
       },
       "daily_number": {
         "question": "¿Cómo se calcula mi número del día?",
-        "answer": "Cuenta todo el pago de este mes, incluido el que aún no ha llegado. Primero se restan las facturas y tu ahorro, y el resto se reparte por igual entre los días que quedan del mes. Si te queda poco dinero antes del día de pago, la app también mira lo que tienes ahora, menos las facturas que vencen antes de cobrar, repartido entre los días hasta el día de pago, y usa la cifra más baja. Así nunca te dice que gastes dinero que aún no tienes. Toca «¿Cómo se calcula?» debajo de tu número para ver tus propias cifras."
+        "answer": "Cuenta todo el pago de este mes, incluido el que aún no ha llegado. Primero se restan las facturas y tu ahorro, y el resto se reparte por igual entre los días que quedan del mes. Si te queda poco dinero antes del día de pago, la app también mira lo que tienes ahora, menos las facturas que vencen antes de cobrar, repartido entre los días hasta el día de pago, y usa la cifra más baja. Así nunca te dice que gastes dinero que aún no tienes. Toca tu número para ver tus propias cifras."
       },
       "rollover": {
         "question": "¿Qué pasa si gasto menos o más?",
