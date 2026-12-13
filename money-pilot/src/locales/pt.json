@@ -871,6 +871,8 @@
     "skip": "Pular por enquanto",
     "all_set": "Pronto! Esse é o seu número.",
     "added": "{{count}} adicionados · toque para adicionar outro",
-    "pay_done": "Essa é toda a minha renda"
+    "pay_done": "Essa é toda a minha renda",
+    "paid_with": "Costumo pagar com",
+    "summary": "Este mês: {{income}} de entrada · {{bills}} em contas"
   }
 }

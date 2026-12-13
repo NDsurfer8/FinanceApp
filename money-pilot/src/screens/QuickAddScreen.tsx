@@ -58,6 +58,7 @@ import {
 } from "../services/aiEntry";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 import { quickParse, typedStart } from "../services/quickParse";
+import { readPaidWith, savePaidWith } from "../utils/paidWith";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel } from "../utils/categories";
 import {
@@ -485,11 +486,9 @@ const QuickAddForm: React.FC<
   // as whichever was used last.
   const [paidWith, setPaidWith] = useState<"debit" | "credit">("debit");
   useEffect(() => {
-    AsyncStorage.getItem("quick_add_paid_with")
-      .then((saved) => {
-        if (saved === "credit" || saved === "debit") setPaidWith(saved);
-      })
-      .catch(() => {});
+    readPaidWith().then((saved) => {
+      if (saved) setPaidWith(saved);
+    });
   }, []);
   // Debit or credit said or picked this time (not just last time's): it
   // then wins over a bill's own way of paying.
@@ -499,7 +498,7 @@ const QuickAddForm: React.FC<
     payChosen.current = true;
     setPayPicked(true);
     setPaidWith(next);
-    AsyncStorage.setItem("quick_add_paid_with", next).catch(() => {});
+    savePaidWith(next);
   };
   // What the switch shows until one is picked: when the entries all settle
   // bills with the same way of paying, that one (it is what they are saved

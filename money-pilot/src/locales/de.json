@@ -871,6 +871,8 @@
     "skip": "Vorerst überspringen",
     "all_set": "Fertig! Das ist deine Zahl.",
     "added": "{{count}} hinzugefügt · tippen für weitere",
-    "pay_done": "Das ist mein ganzes Einkommen"
+    "pay_done": "Das ist mein ganzes Einkommen",
+    "paid_with": "Ich zahle meist mit",
+    "summary": "Diesen Monat: {{income}} rein · {{bills}} Rechnungen"
   }
 }

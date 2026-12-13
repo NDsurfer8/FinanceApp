@@ -871,6 +871,8 @@
     "skip": "Skip for now",
     "all_set": "You’re all set. That’s your number.",
     "added": "{{count}} added · tap to add another",
-    "pay_done": "That’s all my pay"
+    "pay_done": "That’s all my pay",
+    "paid_with": "Usually pay with",
+    "summary": "This month: {{income}} in · {{bills}} in bills"
   }
 }

@@ -871,6 +871,8 @@
     "skip": "暂时跳过",
     "all_set": "设置完成！这就是你的数字。",
     "added": "已添加 {{count}} 项 · 点按再添加",
-    "pay_done": "收入就这些"
+    "pay_done": "收入就这些",
+    "paid_with": "常用付款方式",
+    "summary": "本月：收入 {{income}} · 账单 {{bills}}"
   }
 }

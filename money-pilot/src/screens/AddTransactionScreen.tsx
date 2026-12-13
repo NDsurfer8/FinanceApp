@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
@@ -30,6 +30,7 @@ import { removeCommas } from "../utils/formatNumber";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { cardEntry, cardOwed, withPaymentType } from "../services/creditCard";
 import { normalizeNumber } from "../utils/typedAmount";
+import { readPaidWith } from "../utils/paidWith";
 import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
 
 import { toCents } from "../services/monthSummary";
@@ -224,6 +225,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // Whether debit or credit was picked here; if not, paying a bill uses the
   // bill's own way of paying.
   const [paymentChosen, setPaymentChosen] = useState(!!editMode);
+  // A new entry starts as the person usually pays (asked when getting
+  // started, then the last one used): see utils/paidWith.
+  useEffect(() => {
+    if (editMode) return;
+    readPaidWith().then((usual) => {
+      if (usual) setFormData((prev) => ({ ...prev, paymentType: usual }));
+    });
+    // Once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // A refund: the category in any language, or an entry already marked as
   // one whose category was left as it was (see utils/categoryNames).
   const isRefundShown = (category: string) =>

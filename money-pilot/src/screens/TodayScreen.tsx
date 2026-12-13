@@ -514,8 +514,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             selectedMonth={b.selectedMonth}
             payCount={sources("income")}
             billCount={recurringTransactions.filter((item: any) => item?.type === "expense" && item?.isActive !== false).length}
+            payTotal={b.month.earned}
+            billTotal={b.billsTotal}
             balanceSet={balanceSet}
             payDone={checklist.payDone}
+            paidWith={checklist.paidWith}
+            onPaidWith={checklist.choosePaidWith}
             billsDone={checklist.billsDone}
             onPayDone={checklist.markPayDone}
             onBillsDone={checklist.markBillsDone}

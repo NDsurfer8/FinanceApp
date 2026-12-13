@@ -871,6 +871,8 @@
     "skip": "Omitir por ahora",
     "all_set": "¡Listo! Ese es tu número.",
     "added": "{{count}} añadidos · toca para añadir otro",
-    "pay_done": "Ese es todo mi ingreso"
+    "pay_done": "Ese es todo mi ingreso",
+    "paid_with": "Suelo pagar con",
+    "summary": "Este mes: {{income}} de ingresos · {{bills}} en facturas"
   }
 }
