@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "今日使える金額",
     "open_app": "アプリを開いて今日の金額を確認",
-    "add_income": "収入を追加して始めましょう"
+    "add_income": "収入を追加して始めましょう",
+    "inline": "今日の残り {{amount}}"
   },
   "checkin": {
     "title": "おはようございます ☀️",
@@ -890,5 +891,32 @@
   "spent": {
     "received": "受取済み",
     "left": "残り"
+  },
+  "how": {
+    "link": "どうやって計算されている？",
+    "title": "今日の金額の計算方法",
+    "none": "まだ表示する内容がありません。収入を追加して始めましょう。",
+    "have_month": "今月の残り",
+    "have_until": "給料日までの残り · {{date}}",
+    "money_in": "今月の収入",
+    "received": "受け取ったお金",
+    "carried": "前月までの分",
+    "balance": "残高の調整",
+    "bills": "支払い",
+    "bills_before": "給料日前の支払い",
+    "spent": "使った金額",
+    "saving": "取り分けた貯金",
+    "behind": "前月までの使いすぎ",
+    "total": "使えるお金",
+    "days_month": "今月の残り{{count}}日に分けています。",
+    "days_until": "給料日までの{{count}}日に分けています。",
+    "today": "今日",
+    "spent_today": "今日使った金額",
+    "left_today": "今日の残り",
+    "rules": "知っておきたいこと",
+    "rule_bills": "支払いと貯金は先に取り分けています。",
+    "rule_roll": "使わなかった分は明日に持ち越されます。",
+    "rule_over": "使いすぎた分は残りの日に分けて調整されます。",
+    "rule_pay": "まだ受け取っていない給料は計算に入れません。"
   }
 }

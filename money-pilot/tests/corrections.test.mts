@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   cashInHand,
+  readingOn,
   spendableToday,
   summarizeMonth,
   toCents,
@@ -217,7 +218,7 @@ test("before a payday: the balance less the bills due first, and never the pay t
   assert.equal(up.month.earned, 3000);
 });
 
-test("short before payday, then a real balance: today starts afresh from it", () => {
+test("short before payday, then a real balance: today is what that balance gives, the morning's purchase inside it", () => {
   // The case from the Budget card: a big purchase today, shown as short.
   const now = clock(9, 15);
   const rec = [repeating("income", 3500, at(DEC, 16))];
@@ -420,7 +421,7 @@ test("today's amount is never more than the money left", () => {
   assert.ok(late.today!.perDay <= 200.001);
 });
 
-test("a correction starts the count again, and it rolls on from there", () => {
+test("a balance exactly as much lower as what rolled over leaves the day's own share, and it rolls on from there", () => {
   let txs: any[] = [entry("income", 3100, at(DEC, 1))];
   // On the 10th nine quiet days have rolled up; then the balance is set.
   assert.equal(toCents(reading(txs, [], 0, clock(10)).today!.perDay), 1000);
@@ -558,4 +559,42 @@ test("the reset button names the figure the card will show", () => {
   const card = monthFigures(txs, [pay], 1000, clock(11)).today!;
   assert.equal(plan.calculated, card.waiting!.inHand);
   assert.equal(plan.calculated, 1400);
+});
+
+test("a second balance in the month: typing what the app shows changes nothing, today or in the past", () => {
+  // 3,100 for December; 60 a day on the 1st-4th; a balance 300 lower on the 5th.
+  let txs: any[] = [entry("income", 3100, at(DEC, 1)), ...[1, 2, 3, 4].map((d) => entry("expense", 60, at(DEC, d)))];
+  txs = setBalance(txs, [], 0, clock(5), 2560).txs;
+  // 70 a day on the 5th-9th.
+  txs = [...txs, ...[5, 6, 7, 8, 9].map((d) => entry("expense", 70, at(DEC, d), { createdAt: clock(d, 11).getTime() }))];
+  const now = clock(10, 9);
+  const before = reading(txs, [], 0, now).today!;
+  const pastBefore = readingOn(reading(txs, [], 0, now).month.income, reading(txs, [], 0, now).month.expenses, reading(txs, [], 0, now).left, new Date(2026, DEC, 6), true, 0, 0);
+  const done = setBalance(txs, [], 0, now, 2210);
+  assert.equal(done.plan.appBalance, 2210, "the app showed 2,210");
+  assert.equal(done.txs.filter((tx) => tx.isAdjustment).length, 1, "still one balance entry for the month");
+  const after = reading(done.txs, [], 0, clock(10, 10)).today!;
+  assert.equal(toCents(after.perDay), toCents(before.perDay));
+  const r = reading(done.txs, [], 0, clock(10, 10));
+  const pastAfter = readingOn(r.month.income, r.month.expenses, r.left, new Date(2026, DEC, 6), true, 0, 0);
+  assert.equal(toCents(pastAfter.allowance), toCents(pastBefore.allowance), "the 6th looks as it did");
+  // A higher balance than the app shows never lowers today.
+  const more = reading(setBalance(txs, [], 0, now, 2310).txs, [], 0, clock(10, 10)).today!;
+  assert.ok(more.perDay > before.perDay);
+});
+
+test("a matching balance after an overspend entered that morning changes nothing", () => {
+  // 3,100 for December, the day's share spent each day, then 300 at 8am on the 10th.
+  const txs = [
+    entry("income", 3100, at(DEC, 1)),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, at(DEC, d))),
+    entry("expense", 300, at(DEC, 10), { createdAt: clock(10, 8).getTime() }),
+  ];
+  const before = reading(txs, [], 0, clock(10, 9)).today!;
+  assert.equal(toCents(before.left), -200, "over by 200 today");
+  const done = setBalance(txs, [], 0, clock(10, 9), 1900);
+  assert.equal(done.plan.entry, null, "nothing to correct");
+  const after = reading(done.txs, [], 0, clock(10, 10)).today!;
+  assert.equal(toCents(after.left), -200);
+  assert.equal(toCents(after.spentToday), 300);
 });

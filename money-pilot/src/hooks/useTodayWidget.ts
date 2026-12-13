@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
+import { useTheme } from "../contexts/ThemeContext";
 import { shortfallOf, spendableToday } from "../services/monthSummary";
 
 /**
@@ -33,9 +34,16 @@ export const useTodayWidget = (
   todayKey: string
 ) => {
   const { t, i18n } = useTranslation();
-  const { formatCurrency } = useCurrency();
+  const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } = useCurrency();
+  const { colors } = useTheme();
 
   useEffect(() => {
+    // The amount in whole units, for the small Lock Screen ring ("$42").
+    const compact = (amount: number) => {
+      const whole = Math.round(Math.abs(amount)).toLocaleString(i18n.language);
+      const symbol = getCurrencySymbol();
+      return isCurrencySymbolAfter() ? `${whole} ${symbol}` : `${symbol}${whole}`;
+    };
     if (!month || Platform.OS !== "ios") return;
     if (!requireOptionalNativeModule("ExpoWidgets")) return;
     try {
@@ -50,6 +58,9 @@ export const useTodayWidget = (
         note: t("widget.open_app"),
         affordLabel: t("widget.afford"),
         addLabel: t("quick.title"),
+        inline: t("widget.app_name"),
+        color: colors.primary,
+        warnColor: colors.warning,
       };
 
       if (!month.hasIncome) {
@@ -98,31 +109,39 @@ export const useTodayWidget = (
         const shortfall = shortfallOf(month.left, month.saving);
         const overMonth = !reading && !!shortfall;
         const overToday = !!reading && !tight && reading.left < 0;
+        // The figure shown, as a number: how far short, what the month is
+        // over by, or what is left of today (by how much over, when over).
+        const figure = tight
+          ? waiting.short
+          : shortfall && overMonth
+          ? shortfall.amount
+          : Math.abs(reading?.left ?? 0);
+        const minus = tight && waiting.short > 0;
+        const progress = tight || overMonth
+          ? 1
+          : reading && reading.perDay > 0
+          ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
+          : 0;
+        const caption = tight
+          ? t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
+              date: payday,
+            })
+          : overMonth
+          ? t(shortfall?.intoSavings ? "home.into_savings" : "home.over_by")
+          : overToday
+          ? t("home.today_over")
+          : t("widget.caption");
+        const amount = minus ? `−${formatCurrency(figure)}` : formatCurrency(figure);
+        const warn = overMonth || overToday || minus;
         entries.push({
           date: at,
           props: {
             // Short until payday carries a minus, as on the card, so the
-            // amber figure cannot be read as money to spend.
-            amount: tight && waiting.short > 0
-              ? `−${formatCurrency(waiting.short)}`
-              : formatCurrency(
-              tight
-                ? waiting.short
-                : shortfall && overMonth
-                ? shortfall.amount
-                : Math.abs(reading?.left ?? 0)
-            ),
-            caption: tight
-              ? t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
-                  date: payday,
-                })
-              : overMonth
-              ? t(shortfall?.intoSavings ? "home.into_savings" : "home.over_by")
-              : overToday
-              ? t("home.today_over")
-              : t("widget.caption"),
-            // Amber whenever the number is money you do not have.
-            warn: overMonth || overToday || (tight && waiting.short > 0),
+            // warning-coloured figure cannot be read as money to spend.
+            amount,
+            caption,
+            // The warning colour whenever the number is money you do not have.
+            warn,
             // Short until payday: the caption and the amount say it all.
             detail: tight || overMonth
               ? ""
@@ -130,14 +149,19 @@ export const useTodayWidget = (
               ? second(waiting.inHand, t("home.until_date", { date: payday }))
               : second(Math.max(month.left, 0), t("home.this_month")),
             // Today's amount used so far; full when there is none to use.
-            progress: tight || overMonth
-              ? 1
-              : reading && reading.perDay > 0
-              ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
-              : 0,
+            progress,
             note: "",
             affordLabel: t("widget.afford"),
             addLabel: t("quick.title"),
+            color: colors.primary,
+            warnColor: colors.warning,
+            // The Lock Screen: the ring shows what is left of today (empty
+            // when over or short), the line above the clock says it in words.
+            compact: minus ? `−${compact(figure)}` : compact(figure),
+            level: warn ? 0 : 1 - progress,
+            inline: warn || tight
+              ? `${amount} · ${caption}`
+              : t("widget.inline", { amount }),
           },
         });
       }
@@ -148,7 +172,7 @@ export const useTodayWidget = (
       console.warn("Widget update skipped:", error);
     }
     // todayKey: recompute when the day changes while the app stays open.
-  }, [month, todayKey, t, formatCurrency, i18n.language]);
+  }, [month, todayKey, t, formatCurrency, i18n.language, colors.primary, colors.warning]);
 };
 
 /**
@@ -169,6 +193,7 @@ export const clearTodayWidget = () => {
       note: i18n.t("widget.open_app"),
       affordLabel: i18n.t("widget.afford"),
       addLabel: i18n.t("quick.title"),
+      inline: i18n.t("widget.app_name"),
     });
   } catch {
     // A build without the widget: nothing to clear.
