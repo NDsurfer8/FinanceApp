@@ -14,6 +14,7 @@ import { Text } from "./ui/Text";
 import { PressableScale } from "./ui/PressableScale";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
+import { seeThrough } from "../utils/color";
 
 export type PathDay = {
   date: number;
@@ -396,6 +397,12 @@ const Bubble: React.FC<{
           accessibilityLabel={`${label}: ${money(day.amount)}`}
           style={[styles.bubble, { borderColor: accent }]}
         >
+          {/* Tinted with its colour, a little see-through (the shading shows
+              faintly), still dark enough for the line not to cross its words. */}
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: seeThrough(accent, 0.16) }]}
+          />
           {/* While a spend is tried on it, the spend takes the name's place. */}
           <Text style={[styles.label, !!tried && { color: colors.warning }]} numberOfLines={1}>
             {tried ? money(-tried) : label}
@@ -451,7 +458,7 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
-      backgroundColor: colors.backdrop,
+      backgroundColor: seeThrough(colors.backdrop, 0.9),
     },
     label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
     amount: {

@@ -7,7 +7,8 @@ import { Text } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
-import { BandFill } from "../components/ui/Card";
+import { BandFill, GlassFill, glassClear } from "../components/ui/Card";
+import { seeThrough } from "../utils/color";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
 import { AddButton, useFloatingBottom } from "../components/AddButton";
@@ -43,7 +44,7 @@ import { successFeedback, tapFeedback } from "../utils/feedback";
  * the month, or the money until payday. Everything else lives on Plan.
  */
 export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency, selectedCurrency } = useCurrency();
   const b = useBudgetMonth();
@@ -510,8 +511,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               onPress={() => navigation.navigate(action.to)}
               accessibilityRole="button"
               accessibilityLabel={action.label}
-              style={styles.dockItem}
+              style={[styles.dockItem, glass ? glassClear : {}]}
             >
+              <GlassFill radius={22} />
               <Ionicons name={action.icon} size={17} color={colors.primary} />
               <Text style={styles.dockText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {action.label}
@@ -601,14 +603,15 @@ const makeStyles = (colors: ThemeColors) =>
       height: 44,
       paddingHorizontal: 10,
       borderRadius: 22,
-      backgroundColor: colors.surfaceSolid,
+      // A little see-through, like the band (glass, when that is on). The
+      // words on it stay solid.
+      backgroundColor: seeThrough(colors.surfaceSolid, 0.86),
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
       shadowColor: colors.shadow,
       shadowOpacity: 0.18,
       shadowRadius: 10,
       shadowOffset: { width: 0, height: 4 },
-      elevation: 4,
     },
     dockText: { fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1 },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },

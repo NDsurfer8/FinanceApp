@@ -36,15 +36,17 @@ export const Card: React.FC<ViewProps> = ({ style, children, ...rest }) => {
 
 /**
  * The same pane for a card that is itself a button: put it first inside the
- * pressable and give the pressable `glassClear` when `glass` is on.
+ * pressable and give the pressable `glassClear` when `glass` is on. `tint`
+ * colours the glass (as the band is tinted with the theme's colour).
  */
-export const GlassFill: React.FC<{ radius: number }> = ({ radius }) => {
+export const GlassFill: React.FC<{ radius: number; tint?: string }> = ({ radius, tint }) => {
   const { glass, isDark } = useTheme();
   if (!glass) return null;
   const GlassView = glassView();
   return (
     <GlassView
       glassEffectStyle="regular"
+      tintColor={tint}
       colorScheme={isDark ? "dark" : "light"}
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { borderRadius: radius }]}

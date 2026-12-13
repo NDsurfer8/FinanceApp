@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { PressableScale } from "./ui/PressableScale";
+import { GlassFill, glassClear } from "./ui/Card";
+import { seeThrough } from "../utils/color";
 
 // On iPhone the tab bar floats over the bottom of the screen (wider with
 // three tabs), so the button sits above it: the phone's bottom edge, the
@@ -24,7 +26,7 @@ export const AddButton: React.FC<{
   onPress: () => void;
   accessibilityLabel: string;
 }> = ({ onPress, accessibilityLabel }) => {
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const bottom = useFloatingBottom();
   return (
     <View pointerEvents="box-none" style={[styles.area, { bottom }]}>
@@ -34,11 +36,15 @@ export const AddButton: React.FC<{
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        // A little see-through, like the band: glass tinted with the theme's
+        // colour, or the colour itself, nearly solid. The + stays solid.
         style={[
           styles.button,
-          { backgroundColor: colors.primary, shadowColor: colors.shadow },
+          { backgroundColor: seeThrough(colors.primary, 0.88), shadowColor: colors.shadow },
+          glass ? glassClear : {},
         ]}
       >
+        <GlassFill radius={31} tint={colors.primary} />
         <Ionicons name="add" size={32} color={colors.buttonText} />
       </PressableScale>
     </View>
@@ -56,6 +62,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
   },
 });
