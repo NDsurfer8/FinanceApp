@@ -272,16 +272,16 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         }
       : null;
 
-  // How the day is going, as weather over the number (see DayMood).
+  // How the day is going, as the geek's face over the number (see DayMood).
   const mood: Mood = !today
-    ? "partly"
+    ? "fine"
     : tight
-    ? "cloudy"
+    ? "tight"
     : today.left < 0
-    ? "rainy"
+    ? "over"
     : toCents(today.left) >= toCents(today.share)
-    ? "sunny"
-    : "partly";
+    ? "rich"
+    : "fine";
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
