@@ -62,7 +62,7 @@ const DIP = 36;
 /**
  * Where the money is heading: today and the rest of the month, as they
  * stand if nothing more is spent, on a line that climbs while money is kept
- * and drops when it is spent, shaded below. Three days fit on screen;
+ * and drops when it is spent. Three days fit on screen;
  * swiping sideways goes on, a day at a time, to the month's end, and the
  * height springs to fit the days in view. A payday is marked, and the days
  * from it on show that pay there (see daysAhead). When today is over, the
@@ -523,8 +523,8 @@ const BubbleView: React.FC<{
           accessibilityLabel={`${label}: ${money(day.amount)}`}
           style={[styles.bubble, { borderColor: accent }]}
         >
-          {/* Tinted with its colour, a little see-through (the shading shows
-              faintly), still dark enough for the line not to cross its words. */}
+          {/* Tinted with its colour, a little see-through, still dark
+              enough for the line not to cross its words. */}
           <View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, { backgroundColor: seeThrough(accent, 0.16) }]}
