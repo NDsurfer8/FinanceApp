@@ -408,6 +408,192 @@ test("a spend tried on a coming day changes the days after it, and nothing else"
   assert.equal(f.month.expenses.length, 9);
 });
 
+test("the coming days count pay to come as arriving on its day, but not pay already late", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  // 2,000 every two weeks (the 5th and the 19th), rent 1,200 paid; the 5th's pay ticked.
+  const salary = repeating("income", 2000, noon(21, 10), { everyDays: 14 });
+  const rent = repeating("expense", 1200, noon(1, 10));
+  const txs = [
+    entry("expense", 1200, noon(1), { recurringTransactionId: rent.id }),
+    entry("income", 2000, noon(5), { recurringTransactionId: salary.id }),
+    entry("expense", 100, noon(8)),
+  ];
+  const now = clock(12);
+  const f = monthFigures(txs, [salary, rent], 0, now);
+  const days = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 31);
+  const on = (date: number) => days.find((d) => new Date(d.date).getDate() === date)!;
+  // Today still counts only money in hand: held to the 700 until the 19th.
+  assert.ok(f.today!.waiting, "today waits for the 19th's pay");
+  assert.equal(on(18).amount, 700, "the day before payday: all that is in hand, if nothing more is spent");
+  assert.equal(on(18).pay, undefined);
+  // Payday: marked, and the money is there from that day on.
+  assert.equal(on(19).pay, 2000);
+  assert.ok(on(19).amount > on(18).amount, "the pay shows on its day");
+  assert.equal(on(31).amount, 2700, "by the month's end, all of it, if nothing more is spent");
+  // The month's last payday works like any other: what was left rolls in,
+  // and the pay is shared out over the days to the month's end (13 days).
+  assert.equal(on(19).fromEarlier, 700);
+  assert.equal(on(19).share, 153.85);
+  assert.equal(days.length, 19, "only this month's days");
+  // The same pay, late: due the 10th, not ticked by the 12th. Not assumed.
+  const lateSalary = repeating("income", 2000, noon(10, 10), { frequency: "monthly" });
+  const late = monthFigures([txs[0], txs[2]], [lateSalary, rent], 0, now);
+  const lateDays = daysAhead(late.month.income, late.month.expenses, late.left, now, late.month.usedBefore, late.saving, 0, 31);
+  assert.ok(lateDays.every((d) => !d.pay), "no payday marked for pay that is late");
+  assert.ok(lateDays.every((d) => d.amount === lateDays[0].amount), "and no jump: it stays missing until ticked");
+  setIncomeConfirmedFrom(null);
+});
+
+test("nothing logged yet: unspent days still roll over, counted from when the budget was set up", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  // Pay and rent set up on the 3rd (paid by themselves); nothing entered since.
+  const salary = repeating("income", 3100, noon(1, 10), { createdAt: noon(3), autoPay: true });
+  const rent = repeating("expense", 900, noon(1, 10), { createdAt: noon(3), autoPay: true });
+  const now = clock(12);
+  const f = monthFigures([], [salary, rent], 0, now);
+  const today = f.today!;
+  // 2,200 over the 29 days from the 3rd: 9 days of it unspent by the 12th.
+  const share = 2200 / 29;
+  assert.ok(Math.abs(today.perDay - share * 10) < 0.01, `today ${today.perDay}`);
+  assert.ok(today.roll && today.roll.rolledOver > 0, "the days since set-up rolled over");
+  // Tomorrow carries all of today's amount if nothing is spent.
+  const ahead = (tried?: any) =>
+    daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, tried);
+  const [tomorrow] = ahead();
+  assert.equal(tomorrow.fromEarlier, Math.round(today.perDay * 100) / 100);
+  // Trying 20 on today takes exactly 20 off tomorrow: the count does not move.
+  assert.equal(ahead({ ahead: 0, amount: 20 })[0].amount, Math.round((tomorrow.amount - 20) * 100) / 100);
+});
+
+// ---------------------------------------------------------------- payday carry-over
+
+// 1,400 every two weeks (the 1st, 15th and 29th), rent 1,200 on the 1st,
+// 50 spent on the 5th; today the 12th.
+const paydaySetup = (extra: any[] = [], more: any[] = []) => {
+  const salary = repeating("income", 1400, noon(17, 10), { everyDays: 14 });
+  const rent = repeating("expense", 1200, noon(1, 10));
+  const txs = [
+    entry("expense", 1200, noon(1), { recurringTransactionId: rent.id }),
+    entry("income", 1400, noon(1), { recurringTransactionId: salary.id }),
+    entry("expense", 50, noon(5)),
+    ...extra,
+  ];
+  return { salary, rent, txs, recurring: [salary, rent, ...more] };
+};
+
+test("payday: what the last pay period left rolls into payday in full", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  const { txs, recurring } = paydaySetup();
+  const now = clock(12);
+  const f = monthFigures(txs, recurring, 0, now);
+  const days = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 31);
+  const on = (date: number) => days.find((d) => new Date(d.date).getDate() === date)!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(on(14).amount, 150, "the last day before pay: all that is left of the first pay");
+  assert.equal(on(15).pay, 1400);
+  assert.equal(on(15).fromEarlier, 150, "carried into payday");
+  assert.equal(on(15).share, 100, "the new pay alone, over the 14 days to the next");
+  assert.equal(on(15).amount, 250);
+  assert.ok(on(15).amount >= on(14).amount, "payday never shows less than the day before when nothing is spent");
+  assert.equal(on(16).amount, 350);
+});
+
+test("payday carry-over: the same on the day itself, once the pay is ticked", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const { salary, txs, recurring } = paydaySetup();
+  const ticked = entry("income", 1400, noon(15), { recurringTransactionId: salary.id });
+  const today = monthFigures([...txs, ticked], recurring, 0, clock(15, 9)).today!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(Math.round(today.perDay * 100) / 100, 250);
+  assert.equal(Math.round(today.share * 100) / 100, 100);
+});
+
+test("payday carry-over: a bill due just after payday comes out of the new pay, not the leftover", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  const phone = repeating("expense", 280, noon(20, 10));
+  const { txs, recurring } = paydaySetup([], [phone]);
+  const now = clock(12);
+  const f = monthFigures(txs, recurring, 0, now);
+  const days = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 31);
+  const on = (date: number) => days.find((d) => new Date(d.date).getDate() === date)!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(on(15).fromEarlier, 150, "the leftover is untouched by the bill");
+  assert.equal(on(15).share, 80, "(1,400 − 280) over 14 days");
+  assert.equal(on(15).amount, 230);
+});
+
+test("payday carry-over: spending that ran ahead of the last pay is shared out kindly, never carried", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  // 300 more on the 10th: the first pay had only 150 to spare.
+  const { txs, recurring } = paydaySetup([entry("expense", 300, noon(10))]);
+  const now = clock(12);
+  const f = monthFigures(txs, recurring, 0, now);
+  const days = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 31);
+  const on = (date: number) => days.find((d) => new Date(d.date).getDate() === date)!;
+  setIncomeConfirmedFrom(null);
+  assert.ok(on(15).fromEarlier <= 0, "nothing carried");
+  // 150 short, shared over the 14 days: 1,250 / 14.
+  assert.equal(on(15).amount, 89.29);
+});
+
+test("payday carry-over: the new pay keeps back its share of the saving", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  const { txs, recurring } = paydaySetup();
+  const now = clock(12);
+  // A saving of 420 a month: each of the three 1,400 paychecks keeps back 140.
+  const f = monthFigures(txs, recurring, 420, now);
+  const days = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 31);
+  const on = (date: number) => days.find((d) => new Date(d.date).getDate() === date)!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(on(15).share, 90, "(1,400 − 140) over 14 days");
+  assert.equal(on(14).amount, 10, "the first pay kept back its 140 too");
+  assert.equal(on(15).fromEarlier, 10);
+});
+
+test("payday carry-over: a bill from before payday, ticked late, changes nothing", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const water = repeating("expense", 150, noon(10, 10));
+  const { salary, txs, recurring } = paydaySetup([], [water]);
+  const ticked = entry("income", 1400, noon(15), { recurringTransactionId: salary.id });
+  const unpaid = monthFigures([...txs, ticked], recurring, 0, clock(16)).today!;
+  // Ticked on the 16th: saved that day, due the 10th.
+  const paidLate = entry("expense", 150, noon(16) - 7200000, {
+    recurringTransactionId: water.id,
+    scheduledFor: noon(10),
+  });
+  const paid = monthFigures([...txs, ticked, paidLate], recurring, 0, clock(16)).today!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(Math.round(paid.perDay * 100) / 100, Math.round(unpaid.perDay * 100) / 100);
+  assert.equal(Math.round(paid.share * 100) / 100, 100, "the bill is not taken from the new pay");
+});
+
+test("payday carry-over: a balance given on payday starts afresh, as on any day", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const { salary, txs, recurring } = paydaySetup();
+  const ticked = entry("income", 1400, noon(15) - 3 * 3600000, { recurringTransactionId: salary.id });
+  const balance = entry("income", 0, noon(15), { isAdjustment: true });
+  const today = monthFigures([...txs, ticked, balance], recurring, 0, clock(15, 13)).today!;
+  setIncomeConfirmedFrom(null);
+  // All 1,550 in hand, shared over the 14 days to the next pay.
+  assert.equal(Math.round(today.perDay * 100) / 100, 110.71);
+  assert.equal(today.roll, null);
+});
+
+test("payday carry-over: a balance given after payday starts afresh, with nothing carried", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  const { salary, txs, recurring } = paydaySetup();
+  const ticked = entry("income", 1400, noon(15), { recurringTransactionId: salary.id });
+  const balance = entry("income", 0, noon(16), { isAdjustment: true });
+  const today = monthFigures([...txs, ticked, balance], recurring, 0, clock(16, 15)).today!;
+  setIncomeConfirmedFrom(null);
+  assert.equal(today.roll, null, "nothing rolled in: the count starts from the balance");
+});
+
 test("after an over day, the coming days show what it took from them", async () => {
   const { daysAhead } = await import("../src/services/monthSummary.ts");
   // 3,100 for December (100 a day), kept to it, then 300 spent on the 10th.

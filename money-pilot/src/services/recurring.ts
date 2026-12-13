@@ -424,6 +424,9 @@ export const occurrencesForMonth = (
       userId: template.userId,
       recurringTransactionId: template.id,
       isProjected: true,
+      // When the item was set up: with nothing entered yet, it shows when
+      // the budget began to be kept (see monthSummary.countStart).
+      ...(Number(template.createdAt) > 0 ? { setUpAt: Number(template.createdAt) } : {}),
       ...(template.paymentType ? { paymentType: template.paymentType } : {}),
       ...(autoPayOn(template, date.getTime()) ? { autoPay: true } : {}),
       // Pay on direct deposit (the same switch as a bill's autopay) arrives

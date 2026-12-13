@@ -75,8 +75,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const short = shortfallOf(left, b.setAside);
 
   // Where the money is heading (see DayPath): today's short sum, and the
-  // next two days as they stand if nothing more is spent today. Worked out
-  // by the same sums as today's amount.
+  // rest of the month as it stands if nothing more is spent, with pay to
+  // come counted on its day. Worked out by the same sums as today's amount.
   // `pretend` is a spend tried out by dragging a day down on the chart: the
   // days are worked out as if it had been entered on that day (today is 0).
   // Nothing is saved.
@@ -104,7 +104,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           b.month.usedBefore,
           b.setAside,
           b.carriedNow,
-          2,
+          // The rest of the month: the chart scrolls through it.
+          31,
           pretend && { ahead: pretend.index, amount: pretend.amount }
         ),
       ];

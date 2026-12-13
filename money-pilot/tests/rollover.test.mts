@@ -112,14 +112,30 @@ test("days of overspending: what is left is shared over the days that remain", (
   assert.equal(today!.roll, null);
 });
 
-test("alternating over and under: only the net is carried", () => {
+test("alternating over and under: overs are shared out, unders roll on in full, and it all adds up", () => {
   const txs = [...december(), spend(150, 1), spend(50, 2), spend(150, 3), spend(50, 4)];
   const even = monthFigures(txs, [], 0, clock(5)).today!;
-  near(even.perDay, 100);
-  assert.equal(even.roll, null);
+  // The 3rd went over: what was left (2,750) is shared over the 28 days
+  // after it. The 4th spent 50 of its share; the rest rolls into today.
+  const share = 2750 / 28;
+  near(even.perDay, share + (share - 50));
+  // Never more than there is: today and the 26 days after it at the lower
+  // share use up exactly the 2,700 left.
+  near(even.perDay + 26 * share, 2700);
   const after = monthFigures([...txs, spend(40, 5)], [], 0, clock(6)).today!;
-  near(after.perDay, 160);
-  near(after.roll!.rolledOver, 60);
+  near(after.perDay, share + (share - 50) + (share - 40));
+});
+
+test("a quiet day after an overspend rolls over in full", () => {
+  // 100 a day, kept to it, then 600 on the 11th: 500 over.
+  const kept = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((day) => spend(100, day));
+  const txs = [...december(), ...kept, spend(600, 11)];
+  const today = monthFigures(txs, [], 0, clock(12)).today!;
+  // The 500 is shared over the 20 days left: 25 less each.
+  near(today.perDay, 75);
+  // Nothing spent on the 12th: all 75 rolls into the 13th, and so on.
+  near(monthFigures(txs, [], 0, clock(13)).today!.perDay, 150);
+  near(monthFigures(txs, [], 0, clock(14)).today!.perDay, 225);
 });
 
 test("a large purchase after saving up uses the rollover, then days return to normal", () => {
