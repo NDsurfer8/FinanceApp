@@ -973,6 +973,16 @@
     "move_button": "存入储蓄",
     "moved_toast": "已将 {{amount}} 存入储蓄罐",
     "moved_desc": "存入储蓄",
-    "move_today": "把今天的 {{amount}} 存进储蓄罐"
+    "move_today": "把今天的 {{amount}} 存进储蓄罐",
+    "taken": "已取出",
+    "taken_desc": "从储蓄中取出",
+    "take_title": "取出钱",
+    "take_say": "要从储蓄罐里取钱吗？这笔钱会回到可花的钱里，分摊到本月剩下的日子。",
+    "take_button": "取出",
+    "taken_toast": "已从储蓄罐取出 {{amount}}",
+    "change_amount": "已更新",
+    "remove": "修改金额",
+    "changed_toast": "删除",
+    "too_much": "你的储蓄罐里有 {{amount}}，取出的钱不能超过这个数。"
   }
 }

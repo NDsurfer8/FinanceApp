@@ -94,11 +94,12 @@ export const summarizeMonth = (
     /** Income without corrections, and without refunds (they give money
      * back that was spent; they are not money earned). */
     earned: toCents(
-      sum(income.filter((tx) => !isCorrection(tx) && !isRefund(tx)))
+      sum(income.filter((tx) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx)))
     ),
-    /** Expenses without corrections, less refunds: what was really spent. */
+    /** Expenses without corrections, less refunds: what was really spent.
+     * Money moved into savings is not spent. */
     spent: toCents(
-      sum(expenses.filter((tx) => !isCorrection(tx))) -
+      sum(expenses.filter((tx) => !isCorrection(tx) && !isSavingsMove(tx))) -
         sum(income.filter((tx) => isRefund(tx) && !isCorrection(tx)))
     ),
     /** Refunds: money back for something bought (see isRefund). */
@@ -124,6 +125,15 @@ export const isRefund = (tx: any) => tx?.type === "income" && tx?.refund === tru
 
 /** A correction entry: not income earned, not money spent. */
 export const isCorrection = (tx: any) => !!tx?.isAdjustment;
+
+/**
+ * Money moved into the savings jar (out of what can be spent, like
+ * spending), and money taken back out of it (into what can be spent, like
+ * income that came in that day). Neither is money earned or spent: see
+ * services/savings.
+ */
+export const isSavingsMove = (tx: any) => tx?.type === "expense" && tx?.toSavings === true;
+export const isFromSavings = (tx: any) => tx?.type === "income" && tx?.fromSavings === true;
 
 /**
  * A balance given, as the steps it was made in, each with when it was

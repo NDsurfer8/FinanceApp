@@ -973,6 +973,16 @@
     "move_button": "貯金に移す",
     "moved_toast": "{{amount}} を貯金びんに移しました",
     "moved_desc": "貯金に移動",
-    "move_today": "今日の {{amount}} を貯金びんに移す"
+    "move_today": "今日の {{amount}} を貯金びんに移す",
+    "taken": "引き出し",
+    "taken_desc": "貯金から引き出し",
+    "take_title": "お金を引き出す",
+    "take_say": "貯金びんからお金を引き出しますか？使えるお金に戻り、今月の残りの日に分けられます。",
+    "take_button": "引き出す",
+    "taken_toast": "貯金びんから {{amount}} を引き出しました",
+    "change_amount": "更新しました",
+    "remove": "金額を変更",
+    "changed_toast": "削除",
+    "too_much": "貯金びんには {{amount}} あります。それ以上は引き出せません。"
   }
 }

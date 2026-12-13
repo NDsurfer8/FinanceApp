@@ -973,6 +973,16 @@
     "move_button": "Guardar na poupança",
     "moved_toast": "{{amount}} guardado no seu pote",
     "moved_desc": "Guardado na poupança",
-    "move_today": "Guardar os {{amount}} de hoje no pote"
+    "move_today": "Guardar os {{amount}} de hoje no pote",
+    "taken": "Retirado",
+    "taken_desc": "Retirado da poupança",
+    "take_title": "Retirar dinheiro",
+    "take_say": "Retirar dinheiro do seu pote? Ele volta para o que você pode gastar, dividido pelos dias que faltam no mês.",
+    "take_button": "Retirar",
+    "taken_toast": "{{amount}} retirado do seu pote",
+    "change_amount": "Atualizado",
+    "remove": "Mudar valor",
+    "changed_toast": "Remover",
+    "too_much": "Seu pote tem {{amount}}. Não dá para retirar mais que isso."
   }
 }

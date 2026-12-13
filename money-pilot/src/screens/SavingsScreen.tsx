@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo } from "react";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -18,6 +18,7 @@ import { JarEntry, savingsJar } from "../services/savings";
 import { monthIndexOf } from "../services/savingsPlan";
 import { seeThrough } from "../utils/color";
 import { tapFeedback } from "../utils/feedback";
+import { useSavingsJar } from "../hooks/useSavingsJar";
 
 /**
  * The savings jar: one jar that keeps filling up. Money moved in from
@@ -34,6 +35,7 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const { plan, goal } = useSavingsGoal();
   const { carryOver, carryStart, toggleCarryOver } = useCarryOverSetting();
   const todayKey = useToday();
+  const { remove } = useSavingsJar();
   const carriedNow = useCarryInto(new Date());
 
   useLayoutEffect(() => {
@@ -71,10 +73,11 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const line = (entry: JarEntry) => {
     switch (entry.kind) {
       case "move":
+      case "take":
         return {
-          icon: "arrow-down-circle" as const,
-          tint: colors.primary,
-          title: t("savings.moved"),
+          icon: entry.kind === "move" ? ("arrow-down-circle" as const) : ("arrow-up-circle" as const),
+          tint: entry.kind === "move" ? colors.primary : colors.info,
+          title: t(entry.kind === "move" ? "savings.moved" : "savings.taken"),
           note: new Date(entry.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
         };
       case "month":
@@ -91,6 +94,31 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           title: monthName(entry.month),
           note: t("savings.this_month"),
         };
+    }
+  };
+
+  // A move in or out can be given a different amount, or taken back.
+  const adjust = (entry: Extract<JarEntry, { kind: "move" | "take" }>) => {
+    tapFeedback();
+    const change = () =>
+      navigation.navigate("MoveToSavings", {
+        mode: entry.kind === "move" ? "in" : "out",
+        editId: entry.id,
+        amount: Math.abs(entry.amount),
+      });
+    const undo = () => remove(entry.id);
+    const options = [t("savings.change_amount"), t("savings.remove"), t("common.cancel")];
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options, destructiveButtonIndex: 1, cancelButtonIndex: 2 },
+        (index) => (index === 0 ? change() : index === 1 ? undo() : undefined)
+      );
+    } else {
+      Alert.alert(undefined as unknown as string, undefined, [
+        { text: options[0], onPress: change },
+        { text: options[1], style: "destructive", onPress: undo },
+        { text: options[2], style: "cancel" },
+      ]);
     }
   };
 
@@ -134,6 +162,18 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         </PressableScale>
       )}
 
+      {/* Back out of the jar, into what can be spent. */}
+      {jar.total > 0 && (
+        <PressableScale
+          haptic
+          onPress={() => navigation.navigate("MoveToSavings", { mode: "out", max: jar.total })}
+          style={styles.takeButton}
+        >
+          <Ionicons name="arrow-up-circle" size={20} color={colors.primary} />
+          <Text style={styles.takeText}>{t("savings.take_title")}</Text>
+        </PressableScale>
+      )}
+
       {/* The monthly saving: it goes in on its own when each month ends. */}
       <PressableScale
         onPress={() => navigation.navigate("SavingsGoal", { month: monthIndexOf(new Date()) })}
@@ -169,8 +209,15 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
       {/* What went in (and came out), newest first. */}
       {jar.entries.map((entry, index) => {
         const { icon, tint, title, note } = line(entry);
+        const movable = entry.kind === "move" || entry.kind === "take";
         return (
-          <View key={entry.kind === "move" ? entry.id : `${entry.kind}-${entry.month}`} style={[styles.row, index > 0 && styles.divider]}>
+          <Pressable
+            key={movable ? entry.id : `${entry.kind}-${entry.month}`}
+            onPress={movable ? () => adjust(entry) : undefined}
+            disabled={!movable}
+            accessibilityRole={movable ? "button" : undefined}
+            style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && movable && { opacity: 0.6 }]}
+          >
             <View style={[styles.icon, { backgroundColor: seeThrough(tint, 0.14) }]}>
               <Ionicons name={icon} size={18} color={tint} />
             </View>
@@ -181,7 +228,7 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
             <Text style={[styles.amount, entry.amount < 0 ? { color: colors.warning } : {}]}>
               {money(entry.amount, true)}
             </Text>
-          </View>
+          </Pressable>
         );
       })}
     </ScrollView>
@@ -214,6 +261,18 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 12,
     },
     moveText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
+    takeButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      borderRadius: 16,
+      borderWidth: 2,
+      borderColor: colors.primary,
+      paddingVertical: 13,
+      marginBottom: 12,
+    },
+    takeText: { fontSize: 17, fontWeight: "700", color: colors.primary },
     monthly: {
       flexDirection: "row",
       alignItems: "center",

@@ -973,6 +973,16 @@
     "move_button": "Mettre de côté",
     "moved_toast": "{{amount}} mis dans votre bocal d’épargne",
     "moved_desc": "Mis de côté",
-    "move_today": "Mettre les {{amount}} d’aujourd’hui dans le bocal"
+    "move_today": "Mettre les {{amount}} d’aujourd’hui dans le bocal",
+    "taken": "Retiré",
+    "taken_desc": "Retiré de l’épargne",
+    "take_title": "Retirer de l’argent",
+    "take_say": "Retirer de l’argent de votre bocal ? Il revient dans ce que vous pouvez dépenser, réparti sur les jours restants du mois.",
+    "take_button": "Le retirer",
+    "taken_toast": "{{amount}} retiré de votre bocal",
+    "change_amount": "Mis à jour",
+    "remove": "Modifier le montant",
+    "changed_toast": "Supprimer",
+    "too_much": "Votre bocal contient {{amount}}. Vous ne pouvez pas retirer davantage."
   }
 }

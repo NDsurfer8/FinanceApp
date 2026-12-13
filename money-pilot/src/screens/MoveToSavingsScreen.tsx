@@ -6,35 +6,48 @@ import { PressableScale } from "../components/ui/PressableScale";
 import { GeekSays } from "../components/GeekSays";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
-import { useMoveToSavings } from "../hooks/useMoveToSavings";
+import { useSavingsJar } from "../hooks/useSavingsJar";
 import { showToast } from "../components/Toast";
 import { successFeedback } from "../utils/feedback";
 import { cleanTypedAmount } from "../utils/typedAmount";
 
 /**
- * Moving what is left today into the savings jar, as one tap from Today:
- * the amount starts at what is left (it can be changed), and moving it takes
- * it out of what can be spent (see useMoveToSavings).
+ * Money in or out of the savings jar (see useSavingsJar), or a different
+ * amount for one already moved. In: the amount starts at what is left today
+ * and comes out of what can be spent. Out: back into what can be spent,
+ * never more than the jar holds (`max`).
  */
 export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = ({ navigation, route }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const move = useMoveToSavings();
-  const left = Number(route?.params?.amount) || 0;
-  const [typed, setTyped] = useState(left > 0 ? String(Math.round(left * 100) / 100) : "");
+  const jar = useSavingsJar();
+  const mode: "in" | "out" = route?.params?.mode === "out" ? "out" : "in";
+  const editId: string | undefined = route?.params?.editId;
+  const max = Number(route?.params?.max);
+  const start = Number(route?.params?.amount) || 0;
+  const [typed, setTyped] = useState(start > 0 ? String(Math.round(start * 100) / 100) : "");
   const amount = parseFloat(typed);
-  const canMove = typed !== "" && Number.isFinite(amount) && amount > 0;
+  const tooMuch = mode === "out" && Number.isFinite(max) && amount > max + 0.001;
+  const canMove = typed !== "" && Number.isFinite(amount) && amount > 0 && !tooMuch;
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: t("savings.move_title") });
-  }, [navigation, t]);
+    navigation.setOptions({
+      title: t(editId ? "savings.change_amount" : mode === "out" ? "savings.take_title" : "savings.move_title"),
+    });
+  }, [navigation, t, editId, mode]);
 
   const save = () => {
-    if (!canMove || !move(amount)) return;
+    if (!canMove) return;
+    const done = editId ? jar.change(editId, amount) : mode === "out" ? jar.takeOut(amount) : jar.moveIn(amount);
+    if (!done) return;
     successFeedback();
-    showToast({ message: t("savings.moved_toast", { amount: formatCurrency(amount) }) });
+    showToast({
+      message: editId
+        ? t("savings.changed_toast")
+        : t(mode === "out" ? "savings.taken_toast" : "savings.moved_toast", { amount: formatCurrency(amount) }),
+    });
     navigation.goBack();
   };
 
@@ -44,7 +57,7 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <GeekSays text={t("savings.move_say")} mood="rich" />
+      <GeekSays text={t(mode === "out" ? "savings.take_say" : "savings.move_say")} mood={mode === "out" ? "fine" : "rich"} />
       <View style={styles.field}>
         {!isCurrencySymbolAfter() && <Text style={styles.symbol}>{getCurrencySymbol()}</Text>}
         <TextInput
@@ -63,8 +76,12 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
         {isCurrencySymbolAfter() && <Text style={styles.symbol}>{getCurrencySymbol()}</Text>}
       </View>
       <PressableScale haptic disabled={!canMove} onPress={save} style={[styles.button, !canMove ? { opacity: 0.4 } : {}]}>
-        <Text style={styles.buttonText}>{t("savings.move_button")}</Text>
+        <Text style={styles.buttonText}>
+          {t(editId ? "common.save" : mode === "out" ? "savings.take_button" : "savings.move_button")}
+        </Text>
       </PressableScale>
+      {/* Taking out: never more than the jar holds. */}
+      {tooMuch && <Text style={styles.warn}>{t("savings.too_much", { amount: formatCurrency(max) })}</Text>}
     </ScrollView>
   );
 };
@@ -102,4 +119,5 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
     },
     buttonText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
+    warn: { fontSize: 14, fontWeight: "600", color: colors.warning, textAlign: "center", marginTop: 10 },
   });

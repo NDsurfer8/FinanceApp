@@ -8,7 +8,7 @@ import { useCarryInto } from "./useCarryOver";
 import { toCents, useMonthData } from "./useMonthData";
 import { useSavingsGoal } from "./useSavingsGoal";
 import { useToday } from "./useToday";
-import { behindOf, isRefund, keptBack, spendableToday } from "../services/monthSummary";
+import { behindOf, isFromSavings, isRefund, keptBack, spendableToday } from "../services/monthSummary";
 import { cardOwed } from "../services/creditCard";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
 
@@ -158,7 +158,7 @@ export const useBudgetMonth = () => {
   }, [selectedMonth, income, todayKey]);
   // Refunds are spending taken back: they are listed with spending, not
   // as income.
-  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx));
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx) && !isFromSavings(tx));
   // Repeating income is ticked when it arrives, like a bill when it is
   // paid; until then it is expected, not received.
   const isTickable = (tx: any) =>

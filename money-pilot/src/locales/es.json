@@ -973,6 +973,16 @@
     "move_button": "Pasar a ahorros",
     "moved_toast": "{{amount}} pasado a tu frasco de ahorros",
     "moved_desc": "Pasado a ahorros",
-    "move_today": "Pasar los {{amount}} de hoy al frasco"
+    "move_today": "Pasar los {{amount}} de hoy al frasco",
+    "taken": "Sacado",
+    "taken_desc": "Sacado de ahorros",
+    "take_title": "Sacar dinero",
+    "take_say": "¿Sacar dinero de tu frasco? Vuelve a lo que puedes gastar, repartido entre los días que quedan del mes.",
+    "take_button": "Sacarlo",
+    "taken_toast": "{{amount}} sacado de tu frasco",
+    "change_amount": "Actualizado",
+    "remove": "Cambiar cantidad",
+    "changed_toast": "Quitar",
+    "too_much": "Tu frasco tiene {{amount}}. No puedes sacar más que eso."
   }
 }

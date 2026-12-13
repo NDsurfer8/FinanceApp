@@ -17,7 +17,7 @@ export type RootStackParamList = {
   /** The month (year * 12 + month) the saving is changed from. */
   SavingsGoal: { month?: number } | undefined;
   Savings: undefined;
-  MoveToSavings: { amount?: number } | undefined;
+  MoveToSavings: { amount?: number; mode?: "in" | "out"; editId?: string; max?: number } | undefined;
   CategoryLimit: { categoryId?: string; name?: string } | undefined;
   Year: undefined;
   Calendar: undefined;

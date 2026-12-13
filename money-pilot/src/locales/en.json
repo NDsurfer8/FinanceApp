@@ -973,6 +973,16 @@
     "move_button": "Move to savings",
     "moved_toast": "{{amount}} moved to your savings jar",
     "moved_desc": "Moved to savings",
-    "move_today": "Move today's {{amount}} into the jar"
+    "move_today": "Move today's {{amount}} into the jar",
+    "taken": "Taken out",
+    "taken_desc": "Taken from savings",
+    "take_title": "Take money out",
+    "take_say": "Take money out of your jar? It's added back to what you can spend, shared over the days left this month.",
+    "take_button": "Take it out",
+    "taken_toast": "{{amount}} taken out of your jar",
+    "change_amount": "Updated",
+    "remove": "Change amount",
+    "changed_toast": "Remove",
+    "too_much": "Your jar has {{amount}}. You can't take out more than that."
   }
 }

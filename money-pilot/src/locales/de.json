@@ -973,6 +973,16 @@
     "move_button": "Zurücklegen",
     "moved_toast": "{{amount}} in dein Sparglas gelegt",
     "moved_desc": "Zurückgelegt",
-    "move_today": "Die {{amount}} von heute ins Glas legen"
+    "move_today": "Die {{amount}} von heute ins Glas legen",
+    "taken": "Entnommen",
+    "taken_desc": "Aus den Ersparnissen entnommen",
+    "take_title": "Geld entnehmen",
+    "take_say": "Geld aus deinem Glas nehmen? Es kommt zurück zu dem, was du ausgeben kannst, verteilt auf die restlichen Tage des Monats.",
+    "take_button": "Entnehmen",
+    "taken_toast": "{{amount}} aus deinem Glas entnommen",
+    "change_amount": "Aktualisiert",
+    "remove": "Betrag ändern",
+    "changed_toast": "Entfernen",
+    "too_much": "In deinem Glas sind {{amount}}. Mehr kannst du nicht entnehmen."
   }
 }

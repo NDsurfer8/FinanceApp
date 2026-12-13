@@ -25,7 +25,7 @@ export const isDefaultCategory = (name: string): boolean =>
   name in DEFAULT_CATEGORY_KEYS;
 
 // Categories the app gives entries itself, never offered to pick: money
-// moved into the savings jar (see useMoveToSavings).
+// moved into or out of the savings jar (see useSavingsJar).
 const APP_CATEGORY_KEYS: Record<string, string> = {
   Savings: "savings.title",
 };
