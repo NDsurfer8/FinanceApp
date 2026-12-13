@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "Left to spend today",
     "open_app": "Open the app to see today’s number",
-    "add_income": "Add your income to get started"
+    "add_income": "Add your income to get started",
+    "inline": "{{amount}} left today"
   },
   "checkin": {
     "title": "Good morning ☀️",

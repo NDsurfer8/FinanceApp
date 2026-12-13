@@ -82,7 +82,13 @@
               "displayName": "Left to spend today",
               "description": "What you can safely spend today.",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
                 "initialLayout": "widgets/TodayWidget.tsx"
               }
             }

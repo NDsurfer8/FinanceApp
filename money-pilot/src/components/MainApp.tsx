@@ -509,6 +509,9 @@ const WidgetLinks: React.FC = () => {
         );
       } else if (path === "afford") {
         navigation.navigate("Afford", { instant: true });
+      } else if (path === "today") {
+        // The Lock Screen widgets open Today.
+        navigation.navigate("MainTabs", { screen: "Budget" });
       } else if (path === "add-expense") {
         navigation.navigate("AddTransaction", {
           type: "expense",

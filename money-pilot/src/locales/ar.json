@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "المتاح للإنفاق اليوم",
     "open_app": "افتح التطبيق لرؤية مبلغ اليوم",
-    "add_income": "أضف دخلك للبدء"
+    "add_income": "أضف دخلك للبدء",
+    "inline": "متبقٍ اليوم {{amount}}"
   },
   "checkin": {
     "title": "صباح الخير ☀️",

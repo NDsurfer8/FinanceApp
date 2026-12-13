@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "Para gastar hoy",
     "open_app": "Abre la app para ver la cifra de hoy",
-    "add_income": "Añade tus ingresos para empezar"
+    "add_income": "Añade tus ingresos para empezar",
+    "inline": "Te quedan {{amount}} hoy"
   },
   "checkin": {
     "title": "Buenos días ☀️",

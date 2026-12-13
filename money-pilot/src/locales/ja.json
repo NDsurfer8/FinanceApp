@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "今日使える金額",
     "open_app": "アプリを開いて今日の金額を確認",
-    "add_income": "収入を追加して始めましょう"
+    "add_income": "収入を追加して始めましょう",
+    "inline": "今日の残り {{amount}}"
   },
   "checkin": {
     "title": "おはようございます ☀️",

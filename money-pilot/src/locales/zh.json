@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "今日可花",
     "open_app": "打开应用查看今天的金额",
-    "add_income": "添加收入即可开始"
+    "add_income": "添加收入即可开始",
+    "inline": "今天还剩 {{amount}}"
   },
   "checkin": {
     "title": "早上好 ☀️",

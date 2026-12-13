@@ -6,6 +6,7 @@
 // src/hooks/useTodayWidget.ts), so the number is right each morning even
 // when the app has not been opened.
 import {
+  Gauge,
   HStack,
   Image,
   Link,
@@ -20,6 +21,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  gaugeStyle,
   shapes,
   widgetURL,
   lineLimit,
@@ -46,6 +48,15 @@ export type TodayWidgetProps = {
   /** The labels of the medium widget's two buttons. */
   affordLabel?: string;
   addLabel?: string;
+  /** The app's theme colour, and its colour for money you do not have. */
+  color?: string;
+  warnColor?: string;
+  /** The amount in whole units ("$42"), for the Lock Screen ring. */
+  compact?: string;
+  /** How much of today's amount is left, 0 to 1, for the ring. */
+  level?: number;
+  /** One line for above the clock ("$42 left today"). */
+  inline?: string;
 };
 
 const TodayWidget = (
@@ -61,15 +72,112 @@ const TodayWidget = (
   // and light on a dark one. On a Clear or Tinted home screen the frosting
   // goes too and the system's glass shows the wallpaper through.
   const mode = environment.widgetRenderingMode;
-  const card =
-    mode && mode !== "fullColor"
-      ? "#00000000"
-      : ({ type: "material", material: "ultraThin" } as const);
+  const fullColor = !mode || mode === "fullColor";
+  const card = fullColor
+    ? ({ type: "material", material: "ultraThin" } as const)
+    : "#00000000";
   const ink = { type: "hierarchical", style: "primary" } as const;
   const quiet = { type: "hierarchical", style: "secondary" } as const;
-  // The one colour on the widget: the app's own amber when the number is
-  // money you do not have.
-  const figure = props.warn ? "#fbbf24" : ink;
+  // The one colour on the widget, as in the app: the amount in the theme's
+  // colour, or its warning colour when it is money you do not have. On a
+  // Tinted or Clear home screen, and on the Lock Screen, the system draws it
+  // in its own ink instead.
+  const figure = props.warn
+    ? props.warnColor || "#fbbf24"
+    : fullColor && props.color
+    ? props.color
+    : ink;
+  const family = environment.widgetFamily;
+
+  // The Lock Screen. A tap opens Today.
+  // Above the clock: one line.
+  if (family === "accessoryInline") {
+    return (
+      <Text modifiers={[widgetURL("budgetgeek://today")]}>
+        {props.inline || props.caption}
+      </Text>
+    );
+  }
+  // The ring: what is left of today's amount, with the amount inside.
+  if (family === "accessoryCircular") {
+    return props.amount ? (
+      <Gauge
+        value={props.level ?? 1}
+        currentValueLabel={
+          <Text
+            modifiers={[
+              font({ size: 15, weight: "bold", design: "rounded" }),
+              lineLimit(1),
+              minimumScaleFactor(0.5),
+            ]}
+          >
+            {props.compact || props.amount}
+          </Text>
+        }
+        modifiers={[
+          gaugeStyle("circularCapacity"),
+          containerBackground("#00000000", "widget"),
+          widgetURL("budgetgeek://today"),
+        ]}
+      />
+    ) : (
+      <Image
+        systemName="dollarsign.circle"
+        size={30}
+        modifiers={[
+          containerBackground("#00000000", "widget"),
+          widgetURL("budgetgeek://today"),
+        ]}
+      />
+    );
+  }
+  // The rectangle: the caption, the amount, and the month beside it.
+  if (family === "accessoryRectangular") {
+    return (
+      <HStack
+        modifiers={[
+          containerBackground("#00000000", "widget"),
+          widgetURL("budgetgeek://today"),
+        ]}
+      >
+        <VStack alignment="leading" spacing={1}>
+          <Text
+            modifiers={[
+              font({ size: 12, weight: "semibold", design: "rounded" }),
+              foregroundStyle(quiet),
+              lineLimit(1),
+              minimumScaleFactor(0.7),
+            ]}
+          >
+            {props.caption}
+          </Text>
+          <Text
+            modifiers={[
+              font({ size: props.amount ? 24 : 14, weight: props.amount ? "heavy" : "medium", design: "rounded" }),
+              lineLimit(props.amount ? 1 : 2),
+              minimumScaleFactor(0.5),
+            ]}
+          >
+            {props.amount || props.note}
+          </Text>
+          {props.amount && props.detail ? (
+            <Text
+              modifiers={[
+                font({ size: 11, weight: "medium", design: "rounded" }),
+                foregroundStyle(quiet),
+                lineLimit(1),
+                minimumScaleFactor(0.7),
+              ]}
+            >
+              {props.detail}
+            </Text>
+          ) : null}
+        </VStack>
+        <Spacer />
+      </HStack>
+    );
+  }
+
   // The small widget is one tap target: it opens Quick add. The medium one
   // has two buttons of its own: "Can I afford it?" and Quick add.
   const medium = environment.widgetFamily === "systemMedium";

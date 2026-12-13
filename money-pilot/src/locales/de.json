@@ -784,7 +784,8 @@
     "app_name": "Budget Geek",
     "caption": "Heute noch verfügbar",
     "open_app": "Öffne die App für den heutigen Betrag",
-    "add_income": "Füge deine Einnahmen hinzu, um zu starten"
+    "add_income": "Füge deine Einnahmen hinzu, um zu starten",
+    "inline": "Heute noch {{amount}}"
   },
   "checkin": {
     "title": "Guten Morgen ☀️",
