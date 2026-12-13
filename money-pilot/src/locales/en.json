@@ -839,6 +839,15 @@
     "month_view": "Month"
   },
   "plan": {
+    "coming_up": "Coming up",
+    "nothing_coming": "Nothing coming up. Add your pay and bills.",
+    "done": "Done",
+    "add_income": "Income",
+    "add_bill": "Bill",
     "still_to_pay": "Still to pay"
+  },
+  "today": {
+    "ask": "What did you spend?",
+    "example": "Try “coffee 5”"
   }
 }

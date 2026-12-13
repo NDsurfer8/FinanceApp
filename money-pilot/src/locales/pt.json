@@ -839,6 +839,15 @@
     "month_view": "Mês"
   },
   "plan": {
+    "coming_up": "Próximos",
+    "nothing_coming": "Nada previsto. Adicione seu salário e suas contas.",
+    "done": "Feito",
+    "add_income": "Receita",
+    "add_bill": "Conta",
     "still_to_pay": "A pagar"
+  },
+  "today": {
+    "ask": "O que você gastou?",
+    "example": "Experimente “café 5”"
   }
 }

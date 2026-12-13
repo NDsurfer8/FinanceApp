@@ -839,6 +839,15 @@
     "month_view": "Mes"
   },
   "plan": {
+    "coming_up": "Próximamente",
+    "nothing_coming": "Nada pendiente. Añade tu sueldo y tus facturas.",
+    "done": "Hecho",
+    "add_income": "Ingreso",
+    "add_bill": "Factura",
     "still_to_pay": "Por pagar"
+  },
+  "today": {
+    "ask": "¿Qué gastaste?",
+    "example": "Prueba «café 5»"
   }
 }

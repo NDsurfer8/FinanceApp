@@ -839,6 +839,15 @@
     "month_view": "الشهر"
   },
   "plan": {
+    "coming_up": "القادم",
+    "nothing_coming": "لا شيء قادم. أضف راتبك وفواتيرك.",
+    "done": "تم",
+    "add_income": "دخل",
+    "add_bill": "فاتورة",
     "still_to_pay": "المتبقي للدفع"
+  },
+  "today": {
+    "ask": "ماذا صرفت؟",
+    "example": "جرّب «قهوة 5»"
   }
 }

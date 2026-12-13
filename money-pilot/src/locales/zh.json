@@ -839,6 +839,15 @@
     "month_view": "本月"
   },
   "plan": {
+    "coming_up": "即将到来",
+    "nothing_coming": "暂无安排。添加你的工资和账单。",
+    "done": "已完成",
+    "add_income": "收入",
+    "add_bill": "账单",
     "still_to_pay": "待付"
+  },
+  "today": {
+    "ask": "你花了什么？",
+    "example": "试试“咖啡 5”"
   }
 }

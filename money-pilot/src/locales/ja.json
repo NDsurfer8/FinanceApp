@@ -839,6 +839,15 @@
     "month_view": "月間"
   },
   "plan": {
+    "coming_up": "今後の予定",
+    "nothing_coming": "予定はありません。給料と請求を追加しましょう。",
+    "done": "完了",
+    "add_income": "収入",
+    "add_bill": "請求",
     "still_to_pay": "支払い予定"
+  },
+  "today": {
+    "ask": "何に使いましたか？",
+    "example": "例:「コーヒー 5」"
   }
 }

@@ -839,6 +839,15 @@
     "month_view": "Mois"
   },
   "plan": {
+    "coming_up": "À venir",
+    "nothing_coming": "Rien à venir. Ajoutez votre salaire et vos factures.",
+    "done": "Fait",
+    "add_income": "Revenu",
+    "add_bill": "Facture",
     "still_to_pay": "Reste à payer"
+  },
+  "today": {
+    "ask": "Qu’avez-vous dépensé ?",
+    "example": "Essayez « café 5 »"
   }
 }

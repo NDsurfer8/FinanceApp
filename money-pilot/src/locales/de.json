@@ -839,6 +839,15 @@
     "month_view": "Monat"
   },
   "plan": {
+    "coming_up": "Demnächst",
+    "nothing_coming": "Nichts geplant. Füge dein Gehalt und deine Rechnungen hinzu.",
+    "done": "Erledigt",
+    "add_income": "Einnahme",
+    "add_bill": "Rechnung",
     "still_to_pay": "Noch zu zahlen"
+  },
+  "today": {
+    "ask": "Was hast du ausgegeben?",
+    "example": "Probier „Kaffee 5“"
   }
 }

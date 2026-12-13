@@ -10,7 +10,6 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { BandFill } from "../components/ui/Card";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
-import { AddButton } from "../components/AddButton";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
@@ -226,6 +225,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           icon: "alert-circle",
           onPress: () => navigation.navigate("Plan"),
         }
+      : b.beenAway
+      ? // A few quiet days: the number has probably drifted.
+        { text: t("home.catch_up_nudge"), icon: "wallet", onPress: () => navigation.navigate("CatchUp") }
       : today.waiting
       ? {
           text: t(
@@ -361,42 +363,31 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                     </Text>
                   </View>
                 ))}
+                {/* What to do with the number, where the number is explained:
+                    check a purchase first, or put it right from the bank. */}
+                <View style={styles.actions}>
+                  {[
+                    { icon: "pricetag" as const, label: t("home.afford_button"), to: "Afford" },
+                    { icon: "wallet" as const, label: t("home.update_balance"), to: "CatchUp" },
+                  ].map((action) => (
+                    <Pressable
+                      key={action.to}
+                      onPress={() => {
+                        tapFeedback();
+                        navigation.navigate(action.to);
+                      }}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+                    >
+                      <Ionicons name={action.icon} size={16} color={colors.onBand} />
+                      <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
+                        {action.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
               </Animated.View>
             )}
-
-            {/* Two things to do with the number: check a purchase first,
-                or put the number right from the bank balance. After a few
-                quiet days the second one is marked. */}
-            <View style={styles.actions}>
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  navigation.navigate("Afford");
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-              >
-                <Ionicons name="pricetag" size={16} color={colors.onBand} />
-                <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
-                  {t("home.afford_button")}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  navigation.navigate("CatchUp");
-                }}
-                accessibilityRole="button"
-                accessibilityHint={b.beenAway ? t("home.catch_up_nudge") : undefined}
-                style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-              >
-                <Ionicons name="wallet" size={16} color={colors.onBand} />
-                <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit>
-                  {t("home.update_balance")}
-                </Text>
-                {b.beenAway && <View style={styles.actionDot} />}
-              </Pressable>
-            </View>
           </View>
         ) : (
           // Another month: how it stands as a whole.
@@ -440,21 +431,35 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
+        {/* The one thing done every day: say what was spent. It opens
+            Quick add with the keyboard up, which reads "coffee 5" and saves
+            it (at once for a name used before), and the number above moves. */}
+        {!b.isNew && b.totalIncome > 0 && (
+          <PressableScale
+            haptic
+            scaleTo={0.98}
+            onPress={() =>
+              navigation.navigate("QuickAdd", { selectedMonth: b.selectedMonth.getTime() })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={t("today.ask")}
+            style={styles.ask}
+          >
+            <View style={styles.askIcon}>
+              <Ionicons name="add" size={22} color={colors.buttonText} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.askText}>{t("today.ask")}</Text>
+              <Text style={styles.askHint}>{t("today.example")}</Text>
+            </View>
+          </PressableScale>
+        )}
+
         {/* For a guest with a budget worth keeping, now and then. */}
         <View style={styles.gutter}>
           <BackupNudge />
         </View>
       </ScrollView>
-
-      {/* Logging what you spend is the one thing done every day. */}
-      {!b.isNew && (
-        <AddButton
-          onPress={() =>
-            navigation.navigate("QuickAdd", { selectedMonth: b.selectedMonth.getTime() })
-          }
-          accessibilityLabel={t("home.add_expense")}
-        />
-      )}
     </View>
   );
 };
@@ -523,7 +528,30 @@ const makeStyles = (colors: ThemeColors) =>
     whyLabel: { flex: 1, fontSize: 14, opacity: 0.9 },
     whyValue: { fontSize: 14, fontVariant: ["tabular-nums"], opacity: 0.9 },
     whyBold: { fontWeight: "700", opacity: 1 },
-    actions: { flexDirection: "row", gap: 10, marginTop: 18 },
+    actions: { flexDirection: "row", gap: 10, marginTop: 14 },
+    ask: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      marginHorizontal: 20,
+      marginBottom: 16,
+      paddingHorizontal: 14,
+      minHeight: 68,
+      borderRadius: 34,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+    },
+    askIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+    },
+    askText: { fontSize: 18, fontWeight: "700", color: colors.text },
+    askHint: { fontSize: 14, color: colors.textSecondary, marginTop: 1 },
     action: {
       flex: 1,
       flexDirection: "row",
@@ -536,15 +564,6 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.bandSoft,
     },
     actionText: { fontSize: 15, fontWeight: "700", color: colors.onBand, flexShrink: 1 },
-    actionDot: {
-      position: "absolute",
-      top: 7,
-      right: 12,
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: colors.onBandWarning,
-    },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },
     totals: { flexDirection: "row", marginTop: 16 },
     total: { fontSize: 18, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
