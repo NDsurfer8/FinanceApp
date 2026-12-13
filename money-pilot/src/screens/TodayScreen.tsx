@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
-import { BandFill, GlassFill, glassClear } from "../components/ui/Card";
+import { GlassFill, glassClear } from "../components/ui/Card";
 import { seeThrough } from "../utils/color";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
@@ -53,6 +54,17 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // Getting started: pay, bills, the bank. Only for a budget that began
   // empty, until all three are done (see SetupChecklist).
   const checklist = useSetupChecklist(b.isNew);
+  // Getting started was just finished: the first number is shown being
+  // worked out, once Today is back in front (the last step finishes in a
+  // sheet that may still be closing).
+  const [firstNumber, setFirstNumber] = useState(false);
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!firstNumber || !focused) return;
+    setFirstNumber(false);
+    if (b.today) navigation.navigate("FirstNumber");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstNumber, focused]);
   const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
   // Each pay and each bill counted once: a repeating one by its series (a
   // weekly paycheck is one source, not four), one entered once as itself.
@@ -65,9 +77,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // An ordinary day: no band; the number sits on the page and the day
   // chart fills the space under it. Setting up, short before payday and
   // other months keep the band.
-  const openLayout = !!today && !tight && b.isThisMonth && !checklist.active;
-  const showBand = (b.totalIncome > 0 || checklist.active) && !openLayout;
-  const ink = { color: openLayout ? colors.textSecondary : colors.onBand };
+  // Every state of Today uses the open layout: the number on the page, no
+  // colour band (setting up, short before payday and other months too).
+  const ink = { color: colors.textSecondary };
   // The dock sits level with the +, which is 62 tall.
   const dockBottom = useFloatingBottom() + 9;
   // A month that is over, said the way the widget and reminders say it:
@@ -221,12 +233,21 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         { text: t("home.catch_up_nudge"), icon: "wallet", onPress: () => navigation.navigate("CatchUp") }
       : today.waiting
       ? {
+          // "Not counted yet" only while today's amount is held to the money
+          // in hand. Otherwise the month's plan sets it, and that plan
+          // already counts this pay (see spendableToday).
           text: t(
-            today.waiting.late
-              ? "home.pay_late"
+            today.basis.kind === "hand"
+              ? today.waiting.late
+                ? "home.pay_late"
+                : daysUntil(today.waiting.date) <= 1
+                ? "home.pay_arrives_tomorrow"
+                : "home.pay_arrives_in"
+              : today.waiting.late
+              ? "home.pay_overdue"
               : daysUntil(today.waiting.date) <= 1
-              ? "home.pay_arrives_tomorrow"
-              : "home.pay_arrives_in",
+              ? "home.pay_coming_tomorrow"
+              : "home.pay_coming_in",
             {
               name: today.waiting.name,
               amount: formatCurrency(today.waiting.amount),
@@ -251,27 +272,20 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand={showBand} showDay />
+      <MonthSwitcher showDay />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!dragging}
       >
-        {showBand && (
-          // Pulling down past the top shows more of the band, not a gap.
-          <View style={styles.bandOverscroll}>
-            <BandFill />
-          </View>
-        )}
 
         {b.totalIncome <= 0 && checklist.active ? (
           // Getting started: the number is a question until the pay is in.
-          <View style={[styles.band, styles.number]}>
-            <BandFill />
-            <Text style={[styles.caption, styles.onColor]}>{t("onboarding.title")}</Text>
-            <Text style={[styles.amount, styles.onColor]}>?</Text>
-            <Text style={[styles.amountLabel, styles.onColor]}>{t("onboarding.number_hint")}</Text>
+          <View style={[styles.open, styles.number]}>
+            <Text style={[styles.caption, ink]}>{t("onboarding.title")}</Text>
+            <Text style={[styles.amount, { color: colors.text }]}>?</Text>
+            <Text style={[styles.amountLabel, ink]}>{t("onboarding.number_hint")}</Text>
           </View>
         ) : b.totalIncome <= 0 ? (
           // Nothing to work from yet: one clear first step.
@@ -285,8 +299,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </View>
           </PressableScale>
         ) : today ? (
-          <View style={openLayout ? styles.open : styles.band}>
-            {!openLayout && <BandFill />}
+          <View style={styles.open}>
             <View style={styles.number}>
               <Text style={[styles.caption, ink]}>
                 {t(tight ? "home.none_left" : "home.left_to_spend")}
@@ -305,12 +318,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   {
                     color:
                       (tight ? today.waiting!.short > 0 : today.left < 0)
-                        ? openLayout
-                          ? colors.warning
-                          : colors.onBandWarning
-                        : openLayout
-                        ? colors.text
-                        : colors.onBand,
+                        ? colors.warning
+                        : colors.text,
                   },
                 ]}
                 numberOfLines={1}
@@ -352,7 +361,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 style={({ pressed }) => [styles.line, pressed && line.onPress && { opacity: 0.6 }]}
               >
                 {line.icon && (
-                  <Ionicons name={line.icon} size={16} color={openLayout ? colors.textSecondary : colors.onBand} />
+                  <Ionicons name={line.icon} size={16} color={colors.textSecondary} />
                 )}
                 <Text style={[styles.lineText, ink]} numberOfLines={2}>
                   {line.text}
@@ -362,9 +371,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         ) : (
           // Another month: how it stands as a whole.
-          <View style={styles.band}>
-            <BandFill />
-            <Text style={[styles.caption, styles.onColor]}>
+          <View style={[styles.open, styles.number]}>
+            <Text style={[styles.caption, ink]}>
               {short
                 ? short.intoSavings
                   ? t("home.into_savings")
@@ -376,25 +384,26 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <AnimatedAmount
               value={short ? short.amount : left}
               format={formatCurrency}
-              style={[styles.amount, { color: b.isOver ? colors.onBandWarning : colors.onBand }]}
+              style={[styles.amount, { color: b.isOver ? colors.warning : colors.text }]}
               numberOfLines={1}
               adjustsFontSizeToFit
             />
             <ProgressBar
               ratio={b.isOver ? 1 : b.spentRatio}
-              color={b.isOver ? colors.onBandWarning : colors.onBand}
-              trackColor={colors.bandSoft}
+              color={b.isOver ? colors.warning : colors.primary}
+              trackColor={colors.surfaceSecondary}
+              style={styles.stretch}
             />
             <View style={styles.totals}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.small, styles.onColor]}>{t("budget.income")}</Text>
-                <Text style={[styles.total, styles.onColor]}>{formatCurrency(month.earned)}</Text>
+                <Text style={[styles.small, ink]}>{t("budget.income")}</Text>
+                <Text style={[styles.total, { color: colors.text }]}>{formatCurrency(month.earned)}</Text>
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
-                <Text style={[styles.small, styles.onColor]}>{t("budget.spent")}</Text>
+                <Text style={[styles.small, ink]}>{t("budget.spent")}</Text>
                 {/* Money that has actually gone out: the same figure as on
                     the Spent tab. Bills still to pay are on Plan. */}
-                <Text style={[styles.total, styles.onColor]}>
+                <Text style={[styles.total, { color: colors.text }]}>
                   {formatCurrency(toCents(month.spent - b.unpaidTotal))}
                 </Text>
               </View>
@@ -428,6 +437,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             onPayDone={checklist.markPayDone}
             onBillsDone={checklist.markBillsDone}
             onFinish={checklist.finish}
+            onComplete={() => setFirstNumber(true)}
           />
         )}
 
@@ -527,28 +537,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { paddingBottom: 120 },
-    // The colour band: the top of the screen, its foot rounded off.
-    band: {
-      overflow: "hidden",
-      paddingHorizontal: 24,
-      paddingTop: 24,
-      paddingBottom: 24,
-      borderBottomLeftRadius: 32,
-      borderBottomRightRadius: 32,
-      marginBottom: 20,
-    },
-    bandOverscroll: {
-      position: "absolute",
-      top: -1000,
-      left: 0,
-      right: 0,
-      height: 1000,
-      overflow: "hidden",
-    },
     gutter: { paddingHorizontal: 20 },
     // An ordinary day: the number centred on the page, room above it.
     open: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 8 },
-    onColor: { color: colors.onBand },
     number: { alignItems: "center", paddingVertical: 8 },
     caption: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
     amount: {
@@ -604,7 +595,9 @@ const makeStyles = (colors: ThemeColors) =>
     },
     dockText: { fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1 },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },
-    totals: { flexDirection: "row", marginTop: 16 },
+    totals: { flexDirection: "row", marginTop: 16, alignSelf: "stretch" },
+    // Full width inside the centred column.
+    stretch: { alignSelf: "stretch", marginTop: 12 },
     total: { fontSize: 18, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
     start: { alignItems: "center", paddingVertical: 48, paddingHorizontal: 24 },
     startIcon: {

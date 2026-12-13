@@ -197,6 +197,18 @@
         "question": "Comment ajouter ma première transaction ?",
         "answer": "Dans l’onglet Dépenses, touchez le bouton + et écrivez ce que vous avez dépensé, par exemple « café 4,50 », ou scannez un reçu. Vérifiez ce qui a été compris et touchez Ajouter au budget. Vous pouvez aussi choisir Saisir manuellement. Pour ajouter un revenu, ouvrez l’onglet Budget et touchez Ajouter à côté de Revenus."
       },
+      "daily_number": {
+        "question": "Comment mon montant du jour est-il calculé ?",
+        "answer": "Il compte toute la paie du mois, y compris celle qui n’est pas encore arrivée. Les factures et votre épargne sont retirées d’abord, et le reste est réparti également sur les jours restants du mois. Si vous avez peu d’argent avant la paie, l’app regarde aussi ce que vous avez maintenant, moins les factures dues avant la paie, réparti sur les jours jusqu’à la paie, et garde le montant le plus bas. Elle ne vous dit donc jamais de dépenser de l’argent que vous n’avez pas encore. Touchez « Comment est-ce calculé ? » sous votre montant pour voir vos propres chiffres."
+      },
+      "rollover": {
+        "question": "Que se passe-t-il si je dépense moins, ou plus ?",
+        "answer": "Ce que vous ne dépensez pas passe au lendemain. Si vous dépassez, la différence est répartie sur les jours restants, qui baissent chacun un peu."
+      },
+      "extra_money": {
+        "question": "Et si je reçois de l’argent en plus en cours de mois ?",
+        "answer": "L’argent imprévu, comme un cadeau, une prime ou une vente, compte à partir du jour où il arrive. Il est réparti sur les jours restants, qui montent chacun un peu. La paie que vous avez configurée comme récurrente fait partie du plan dès le début du mois."
+      },
       "setup_budget": {
         "question": "Comment configurer un budget ?",
         "answer": "Allez à l'onglet Budget. Vous pouvez ajouter des sources de revenus, des dépenses fixes et des dépenses variables. L'application calculera automatiquement votre budget restant."
@@ -509,6 +521,9 @@
     "pay_arrives_tomorrow": "{{amount}} arrive demain · pas encore compté",
     "pay_arrives_in": "{{amount}} arrive dans {{count}} jours · pas encore compté",
     "pay_late": "{{amount}} attendu le {{date}} · pas encore compté",
+    "pay_coming_tomorrow": "{{amount}} arrive demain",
+    "pay_coming_in": "{{amount}} arrive dans {{count}} jours",
+    "pay_overdue": "{{amount}} attendu le {{date}}",
     "received": "Reçu",
     "early_income_title": "Cet argent est-il arrivé ?",
     "early_income_message": "{{amount}} est attendu le {{date}}. Ne le marquez comme reçu que s’il est déjà sur votre compte.",
@@ -892,6 +907,10 @@
     "received": "Reçu",
     "left": "Reste"
   },
+  "first": {
+    "intro": "Voici comment nous l’avons calculé.",
+    "start": "C’est parti"
+  },
   "how": {
     "link": "Comment est-ce calculé ?",
     "title": "Comment est calculé le montant du jour",
@@ -900,6 +919,9 @@
     "have_until": "Reste jusqu’à la paie · {{date}}",
     "money_in": "Rentrées du mois",
     "received": "Argent reçu",
+    "to_come": "Paie à venir",
+    "in_bank": "Sur votre compte",
+    "bills_left": "Factures à payer",
     "carried": "Des mois précédents",
     "balance": "Ajustements de solde",
     "bills": "Factures",
@@ -917,6 +939,6 @@
     "rule_bills": "Les factures et votre épargne sont mises de côté en premier.",
     "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
-    "rule_pay": "Un salaire pas encore reçu n’est jamais compté."
+    "rule_pay": "La paie à venir compte pour le mois, mais aujourd’hui ne vous donne jamais plus que ce que vous avez."
   }
 }

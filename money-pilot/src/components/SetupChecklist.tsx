@@ -6,7 +6,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "./ui/Text";
 import { useCurrency } from "../contexts/CurrencyContext";
-import { showToast } from "./Toast";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { successFeedback, tapFeedback } from "../utils/feedback";
@@ -92,6 +91,8 @@ export const SetupChecklist: React.FC<{
   onPayDone: () => void;
   onBillsDone: () => void;
   onFinish: () => void;
+  /** All the steps were done (not skipped): show the first number. */
+  onComplete: () => void;
 }> = ({
   navigation,
   selectedMonth,
@@ -107,6 +108,7 @@ export const SetupChecklist: React.FC<{
   onPayDone,
   onBillsDone,
   onFinish,
+  onComplete,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -116,12 +118,13 @@ export const SetupChecklist: React.FC<{
   // list open (Debit stays the default when it is not answered).
   const all = payDone && billsDone && balanceSet;
 
-  // All three done: a moment of celebration, then the list is gone.
+  // All three done: the list is gone, and the first number is shown
+  // being worked out (see FirstNumberScreen).
   useEffect(() => {
     if (!all) return;
     successFeedback();
-    showToast({ message: t("onboarding.all_set") });
     onFinish();
+    onComplete();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all]);
 

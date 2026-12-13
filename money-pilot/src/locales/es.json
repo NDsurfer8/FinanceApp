@@ -197,6 +197,18 @@
         "question": "¿Cómo agrego mi primera transacción?",
         "answer": "En la pestaña Gastos, toca el botón + y escribe lo que gastaste, como «café 4,50», o escanea un recibo. Revisa lo que se entendió y toca Añadir al presupuesto. También puedes elegir Introducir manualmente. Para añadir ingresos, abre la pestaña Presupuesto y toca Añadir junto a Ingresos."
       },
+      "daily_number": {
+        "question": "¿Cómo se calcula mi número del día?",
+        "answer": "Cuenta todo el pago de este mes, incluido el que aún no ha llegado. Primero se restan las facturas y tu ahorro, y el resto se reparte por igual entre los días que quedan del mes. Si te queda poco dinero antes del día de pago, la app también mira lo que tienes ahora, menos las facturas que vencen antes de cobrar, repartido entre los días hasta el día de pago, y usa la cifra más baja. Así nunca te dice que gastes dinero que aún no tienes. Toca «¿Cómo se calcula?» debajo de tu número para ver tus propias cifras."
+      },
+      "rollover": {
+        "question": "¿Qué pasa si gasto menos o más?",
+        "answer": "Lo que no gastas pasa a mañana. Si te pasas, la diferencia se reparte entre los días que quedan, así que cada uno baja un poco."
+      },
+      "extra_money": {
+        "question": "¿Y si recibo dinero extra a mitad de mes?",
+        "answer": "El dinero que no tenías previsto, como un regalo, un bono o una venta, cuenta desde el día en que llega. Se reparte entre los días que quedan, así que cada día sube un poco. El pago que configuraste como repetido forma parte del plan desde el inicio del mes."
+      },
       "setup_budget": {
         "question": "¿Cómo configuro un presupuesto?",
         "answer": "Ve a la pestaña de Presupuesto. Puedes agregar fuentes de ingresos, gastos fijos y gastos variables. La aplicación calculará automáticamente tu presupuesto restante."
@@ -509,6 +521,9 @@
     "pay_arrives_tomorrow": "{{amount}} llega mañana · aún no cuenta",
     "pay_arrives_in": "{{amount}} llega en {{count}} días · aún no cuenta",
     "pay_late": "{{amount}} debía llegar el {{date}} · aún no cuenta",
+    "pay_coming_tomorrow": "{{amount}} llega mañana",
+    "pay_coming_in": "{{amount}} llega en {{count}} días",
+    "pay_overdue": "{{amount}} debía llegar el {{date}}",
     "received": "Recibido",
     "early_income_title": "¿Ya llegó este dinero?",
     "early_income_message": "{{amount}} se espera el {{date}}. Márcalo como recibido solo si ya está en tu cuenta.",
@@ -892,6 +907,10 @@
     "received": "Recibido",
     "left": "Queda"
   },
+  "first": {
+    "intro": "Así lo calculamos.",
+    "start": "¡Vamos!"
+  },
   "how": {
     "link": "¿Cómo se calcula?",
     "title": "Cómo se calcula el número de hoy",
@@ -900,6 +919,9 @@
     "have_until": "Te queda hasta el cobro · {{date}}",
     "money_in": "Ingresos de este mes",
     "received": "Dinero recibido",
+    "to_come": "Pago por llegar",
+    "in_bank": "En tu banco",
+    "bills_left": "Facturas por pagar",
     "carried": "De meses anteriores",
     "balance": "Ajustes de saldo",
     "bills": "Facturas",
@@ -917,6 +939,6 @@
     "rule_bills": "Las facturas y tu ahorro se apartan primero.",
     "rule_roll": "Lo que no gastas pasa a mañana.",
     "rule_over": "Si te pasas, se reparte entre los días que quedan.",
-    "rule_pay": "El sueldo que aún no has recibido nunca se cuenta."
+    "rule_pay": "El pago por llegar cuenta para el mes, pero hoy nunca te da más de lo que tienes ahora."
   }
 }

@@ -1,8 +1,8 @@
 // "How is this worked out?": today's number, taken apart into a few lines
 // that add up exactly, from the same figures the Today screen shows. No
 // React here, so the sums can be tested on their own.
-import { correctionOf, isCorrection, toCents } from "./monthSummary";
-import { isOccurrence } from "./recurring";
+import { balanceByEntries, billsStillDue, correctionOf, isCorrection, toCents } from "./monthSummary";
+import { isExpectedIncome, isOccurrence } from "./recurring";
 
 /** One line of the breakdown: a label (an i18n key) and a signed amount. */
 export type HowLine = { key: string; amount: number };
@@ -28,6 +28,8 @@ export const explainToday = (
     setAside: number;
     /** Earlier months overspent (0, or below zero). */
     behind: number;
+    /** When it is read: pay not in by then is "still to come". */
+    now?: Date;
   }
 ) => {
   if (!today) return null;
@@ -40,8 +42,24 @@ export const explainToday = (
     if (always || value !== 0) lines.push({ key, amount: value });
   };
 
+  const now = month.now ?? new Date();
+  // Once a bank balance has been given, the money is shown from it: what is
+  // in the bank now (pay received and everything paid or spent are inside
+  // it), then what is still to come in and go out. Shown as income, bills
+  // and the difference the balance made, a balance of 500 read as "+542".
+  const balanceGiven = [...month.income, ...month.expenses].some(isCorrection);
+
   let kind: "hand" | "month";
-  if (basis?.kind === "hand") {
+  if (basis?.kind === "hand" && balanceGiven) {
+    kind = "hand";
+    add(
+      "how.in_bank",
+      basis.received + basis.carried + basis.correction - (basis.paidBefore + spentToday),
+      true
+    );
+    add("how.bills_before", -basis.dueFirst);
+    add("how.saving", -basis.saving);
+  } else if (basis?.kind === "hand") {
     kind = "hand";
     add("how.received", basis.received, true);
     add("how.carried", basis.carried);
@@ -49,11 +67,24 @@ export const explainToday = (
     add("how.spent", -(basis.paidBefore + spentToday), true);
     add("how.bills_before", -basis.dueFirst);
     add("how.saving", -basis.saving);
+  } else if (balanceGiven) {
+    kind = "month";
+    // The bank now, pay still to come, and what is still to go out: the
+    // same total as the lines below would give (see balanceByEntries).
+    add("how.in_bank", balanceByEntries(month.income, month.expenses, now), true);
+    add("how.to_come", sum(month.income.filter((tx) => !isCorrection(tx) && isExpectedIncome(tx, now))));
+    add("how.bills_left", -billsStillDue(month.expenses, now));
+    add("how.saving", -month.setAside);
+    add("how.behind", month.behind);
   } else {
     kind = "month";
     const income = month.income.filter((tx) => !isCorrection(tx));
     const expenses = month.expenses.filter((tx) => !isCorrection(tx));
-    add("how.money_in", sum(income), true);
+    // The month's plan counts pay still to come: shown on its own line, so
+    // it is clear it is part of the sum.
+    const toCome = income.filter((tx) => isExpectedIncome(tx, now));
+    add("how.received", sum(income.filter((tx) => !toCome.includes(tx))), true);
+    add("how.to_come", sum(toCome));
     add("how.balance", correctionOf(month.income, month.expenses));
     add("how.bills", -sum(expenses.filter(isBill)));
     add("how.spent", -sum(expenses.filter((tx) => !isBill(tx))), true);

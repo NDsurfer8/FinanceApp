@@ -558,9 +558,14 @@ const rolling = (options: {
 };
 
 /**
- * What balances given changed on each day of a run, from its first day to
- * its `count`-th (today), in order: more money than the entries said (+),
- * or less (−). One given before the run began is part of its money.
+ * Money that arrived during a run, by day, from its first day to its
+ * `count`-th (today), in order: what balances given changed (more money
+ * than the entries said +, or less −), and income nobody planned for (a
+ * gift, a bonus, money from a sale) on the day it came in. Either is new
+ * money from its day on, shared over the days left (see `rolling`), never
+ * handed to days already gone. Anything from before the run began is part
+ * of its money. Pay set up to repeat is planned from the start, and income
+ * entered ahead of its day was known all along: neither is counted here.
  */
 const adjustEachDay = (
   income: any[],
@@ -570,17 +575,35 @@ const adjustEachDay = (
 ) => {
   const totals: number[] = Array(Math.max(count, 0)).fill(0);
   const first = new Date(start.day);
-  // Each step on its own day (see balanceStepsOf).
-  [...income, ...expenses].filter(isCorrection).flatMap(balanceStepsOf).forEach((step) => {
-    const date = new Date(startOfDay(new Date(step.at)));
-    const index = Math.round(
+  const indexOf = (time: number) => {
+    const date = new Date(startOfDay(new Date(time)));
+    return Math.round(
       (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
         Date.UTC(first.getFullYear(), first.getMonth(), first.getDate())) /
         86400000
     );
-    if (index >= 0 && index < totals.length) totals[index] += step.change;
+  };
+  const add = (time: number, change: number) => {
+    const index = indexOf(time);
+    if (index >= 0 && index < totals.length) totals[index] += change;
+  };
+  // Each step on its own day (see balanceStepsOf).
+  [...income, ...expenses].filter(isCorrection).flatMap(balanceStepsOf).forEach((step) => {
+    add(step.at, step.change);
   });
+  income.filter(isUnplanned).forEach((tx) => add(Number(tx.date), Number(tx.amount) || 0));
   return totals.map(toCents);
+};
+
+/**
+ * Income that came in without being planned for: entered by hand on its
+ * day or later, not set up to repeat, not a refund (that takes spending
+ * back) and not a balance given.
+ */
+const isUnplanned = (tx: any) => {
+  if (tx.recurringTransactionId || isOccurrence(tx) || isCorrection(tx) || isRefund(tx)) return false;
+  const made = Number(tx.createdAt);
+  return !(made > 0 && made < startOfDay(new Date(Number(tx.date))));
 };
 
 /**

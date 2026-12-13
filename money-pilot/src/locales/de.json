@@ -197,6 +197,18 @@
         "question": "Wie füge ich meine erste Transaktion hinzu?",
         "answer": "Tippe im Tab „Ausgaben“ auf + und schreib, was du ausgegeben hast, zum Beispiel „Kaffee 4,50“, oder scanne einen Beleg. Prüfe, was verstanden wurde, und tippe auf „Zum Budget hinzufügen“. Du kannst auch „Manuell eingeben“ wählen. Um Einnahmen hinzuzufügen, öffne den Tab „Budget“ und tippe neben „Einnahmen“ auf „Hinzufügen“."
       },
+      "daily_number": {
+        "question": "Wie wird meine Tageszahl berechnet?",
+        "answer": "Sie zählt das ganze Gehalt dieses Monats, auch das, was noch nicht angekommen ist. Zuerst werden Rechnungen und deine Sparrate abgezogen, der Rest wird gleichmäßig auf die restlichen Tage des Monats verteilt. Wenn du vor dem Zahltag knapp bist, prüft die App auch, was du jetzt hast, abzüglich der Rechnungen bis zum Zahltag, verteilt auf die Tage bis dahin, und nimmt den niedrigeren Betrag. So sagt sie dir nie, Geld auszugeben, das du noch nicht hast. Tippe unter deiner Zahl auf „Wie wird das berechnet?“, um deine eigenen Zahlen zu sehen."
+      },
+      "rollover": {
+        "question": "Was passiert, wenn ich weniger oder mehr ausgebe?",
+        "answer": "Was du nicht ausgibst, geht auf morgen über. Gehst du drüber, wird der Unterschied auf die restlichen Tage verteilt, die dann jeweils etwas niedriger sind."
+      },
+      "extra_money": {
+        "question": "Und wenn ich mitten im Monat zusätzliches Geld bekomme?",
+        "answer": "Ungeplantes Geld, etwa ein Geschenk, ein Bonus oder ein Verkauf, zählt ab dem Tag, an dem es ankommt. Es wird auf die restlichen Tage verteilt, die dann jeweils etwas steigen. Gehalt, das du als wiederkehrend eingerichtet hast, ist von Anfang des Monats an eingeplant."
+      },
       "setup_budget": {
         "question": "Wie richte ich ein Budget ein?",
         "answer": "Gehen Sie zum Budget-Tab. Sie können Einkommensquellen, feste Ausgaben und variable Ausgaben hinzufügen. Die App berechnet automatisch Ihr verbleibendes Budget."
@@ -509,6 +521,9 @@
     "pay_arrives_tomorrow": "{{amount}} kommt morgen · noch nicht gezählt",
     "pay_arrives_in": "{{amount}} kommt in {{count}} Tagen · noch nicht gezählt",
     "pay_late": "{{amount}} war am {{date}} fällig · noch nicht gezählt",
+    "pay_coming_tomorrow": "{{amount}} kommt morgen",
+    "pay_coming_in": "{{amount}} kommt in {{count}} Tagen",
+    "pay_overdue": "{{amount}} war am {{date}} fällig",
     "received": "Erhalten",
     "early_income_title": "Ist dieses Geld schon da?",
     "early_income_message": "{{amount}} wird am {{date}} erwartet. Markiere es nur als erhalten, wenn es schon auf deinem Konto ist.",
@@ -892,6 +907,10 @@
     "received": "Erhalten",
     "left": "Übrig"
   },
+  "first": {
+    "intro": "So haben wir es berechnet.",
+    "start": "Los geht’s"
+  },
   "how": {
     "link": "Wie wird das berechnet?",
     "title": "So entsteht die Zahl für heute",
@@ -900,6 +919,9 @@
     "have_until": "Übrig bis zum Zahltag · {{date}}",
     "money_in": "Einnahmen diesen Monat",
     "received": "Erhaltenes Geld",
+    "to_come": "Gehalt, das noch kommt",
+    "in_bank": "Auf deinem Konto",
+    "bills_left": "Offene Rechnungen",
     "carried": "Aus früheren Monaten",
     "balance": "Kontostand-Korrekturen",
     "bills": "Rechnungen",
@@ -917,6 +939,6 @@
     "rule_bills": "Rechnungen und dein Sparbetrag werden zuerst zurückgelegt.",
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
-    "rule_pay": "Noch nicht erhaltenes Gehalt wird nie mitgezählt."
+    "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber heute bekommst du nie mehr, als du gerade hast."
   }
 }

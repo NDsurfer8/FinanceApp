@@ -122,6 +122,18 @@
         "question": "How do I add my first transaction?",
         "answer": "On the Expenses tab, tap the + button and type what you spent, like “coffee 4.50”, or scan a receipt. Check what was understood and tap Add to budget. You can also choose Enter manually. To add income, open the Budget tab and tap Add next to Income."
       },
+      "daily_number": {
+        "question": "How is my daily number worked out?",
+        "answer": "It counts all of this month’s pay, including pay that hasn’t arrived yet. Bills and your saving come off first, and the rest is shared evenly over the days left in the month. If you’re low on cash before payday, the app also checks what you have right now, less bills due before payday, spread over the days until payday, and uses whichever is lower. So it never tells you to spend money you don’t have yet. Tap “How is this worked out?” under your number to see your own figures."
+      },
+      "rollover": {
+        "question": "What happens if I spend less, or more?",
+        "answer": "Whatever you don’t spend rolls into tomorrow. If you go over, the difference is shared over the days left, so each one is a little lower."
+      },
+      "extra_money": {
+        "question": "What if I get extra money mid-month?",
+        "answer": "Money you didn’t plan for, like a gift, a bonus or something you sold, counts from the day it comes in. It’s shared over the days left, so each day goes up a little. Pay you set up to repeat is part of the plan from the start of the month."
+      },
       "setup_budget": {
         "question": "How do I set up a budget?",
         "answer": "Go to the Budget tab. You can add income sources, fixed expenses, and variable expenses. The app will automatically calculate your remaining budget."
@@ -509,6 +521,9 @@
     "pay_arrives_tomorrow": "{{amount}} arrives tomorrow · not counted yet",
     "pay_arrives_in": "{{amount}} arrives in {{count}} days · not counted yet",
     "pay_late": "{{amount}} was due {{date}} · not counted yet",
+    "pay_coming_tomorrow": "{{amount}} arrives tomorrow",
+    "pay_coming_in": "{{amount}} arrives in {{count}} days",
+    "pay_overdue": "{{amount}} was due {{date}}",
     "received": "Received",
     "early_income_title": "Has this money arrived?",
     "early_income_message": "{{amount}} is expected {{date}}. Mark it as received only if it is already in your account.",
@@ -892,6 +907,10 @@
     "received": "Received",
     "left": "Left"
   },
+  "first": {
+    "intro": "Here’s how we worked it out.",
+    "start": "Let’s go"
+  },
   "how": {
     "link": "How is this worked out?",
     "title": "How today's number works",
@@ -900,6 +919,9 @@
     "have_until": "Left until payday · {{date}}",
     "money_in": "Money in this month",
     "received": "Money received",
+    "to_come": "Pay still to come",
+    "in_bank": "In your bank",
+    "bills_left": "Bills still to pay",
     "carried": "From earlier months",
     "balance": "Balance updates",
     "bills": "Bills",
@@ -917,6 +939,6 @@
     "rule_bills": "Bills and your saving are set aside first.",
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
-    "rule_pay": "Pay you haven't received yet is never counted."
+    "rule_pay": "Pay still to come counts toward the month, but today never gives you more than you have now."
   }
 }
