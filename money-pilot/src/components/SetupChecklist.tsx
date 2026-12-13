@@ -203,6 +203,6 @@ const makeStyles = (colors: ThemeColors) =>
       justifyContent: "center",
     },
     number: { fontSize: 15, fontWeight: "800", color: colors.textTertiary },
-    title: { fontSize: 18, fontWeight: "700", color: colors.textSecondary },
-    note: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+    title: { fontSize: 17, fontWeight: "700", color: colors.textSecondary },
+    note: { fontSize: 15, color: colors.textSecondary, marginTop: 2 },
   });

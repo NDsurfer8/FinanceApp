@@ -369,7 +369,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
       marginTop: 18,
@@ -386,7 +386,7 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surfaceSecondary,
       marginRight: 4,
     },
-    signText: { fontSize: 24, fontWeight: "700", color: colors.textSecondary },
+    signText: { fontSize: 22, fontWeight: "700", color: colors.textSecondary },
     amountSymbol: {
       fontSize: 40,
       fontWeight: "700",
@@ -424,11 +424,11 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.primary,
     },
     howLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", marginTop: 22, paddingVertical: 6 },
-    howLinkText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
-    howText: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 8, paddingHorizontal: 6 },
+    howLinkText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
+    howText: { fontSize: 15, lineHeight: 20, color: colors.textSecondary, marginTop: 8, paddingHorizontal: 6 },
     working: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
       marginBottom: 14,
@@ -454,7 +454,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     workingStrong: { fontSize: 17, fontWeight: "700", color: colors.text },
     note: {
-      fontSize: 14,
+      fontSize: 15,
       lineHeight: 20,
       color: colors.textSecondary,
       paddingHorizontal: 4,

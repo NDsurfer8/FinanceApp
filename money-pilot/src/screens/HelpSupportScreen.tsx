@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "700",
     letterSpacing: -0.3,
   },
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
     marginBottom: 16,
   },
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   supportTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
     marginBottom: 4,
     textAlign: "center",
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emailSupportDescription: {
-    fontSize: 14,
+    fontSize: 15,
   },
   faqItem: {
     borderRadius: 16,
@@ -891,7 +891,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   emergencyTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
     marginTop: 12,
     marginBottom: 8,
@@ -922,7 +922,7 @@ const styles = StyleSheet.create({
   settingIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -936,13 +936,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   settingDescription: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
   },
   emergencyButton: {
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: 16,
   },
   emergencyButtonText: {
     fontSize: 16,

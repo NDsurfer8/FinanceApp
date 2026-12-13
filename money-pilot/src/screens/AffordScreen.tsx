@@ -161,7 +161,7 @@ const makeStyles = (colors: ThemeColors) =>
     question: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 8 },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
       marginTop: 18,
@@ -186,7 +186,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     answer: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       padding: 18,
       gap: 8,
     },
@@ -196,7 +196,7 @@ const makeStyles = (colors: ThemeColors) =>
     add: {
       marginTop: 8,
       minHeight: 50,
-      borderRadius: 14,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
     },

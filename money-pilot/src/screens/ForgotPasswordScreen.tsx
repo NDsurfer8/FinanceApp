@@ -177,7 +177,7 @@ const makeStyles = (colors: ThemeColors) =>
   },
   title: {
     fontSize: 28,
-    fontWeight: "bold",
+    fontWeight: "700",
     color: colors.text,
     textAlign: "center",
     marginBottom: 8,

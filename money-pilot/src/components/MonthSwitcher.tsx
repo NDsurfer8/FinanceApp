@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   onBand: { overflow: "hidden" },
   titleText: {
     flex: 1,
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: "800",
   },
   today: {

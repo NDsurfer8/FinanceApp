@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   title: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
   },
   closeButton: {
@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   languageEnglish: {
-    fontSize: 14,
+    fontSize: 15,
   },
 });

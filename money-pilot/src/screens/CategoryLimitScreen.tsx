@@ -324,11 +324,11 @@ const makeStyles = (colors: ThemeColors) =>
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
     chip: {
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 18,
+      borderRadius: 16,
       paddingHorizontal: 14,
       paddingVertical: 8,
     },
-    chipText: { fontSize: 14, fontWeight: "600", color: colors.text },
+    chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
     amountRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -352,7 +352,7 @@ const makeStyles = (colors: ThemeColors) =>
     save: {
       marginTop: 28,
       backgroundColor: colors.primary,
-      borderRadius: 18,
+      borderRadius: 16,
       paddingVertical: 16,
       alignItems: "center",
     },

@@ -477,7 +477,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     jarRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 },
     jarTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
-    jarNote: { fontSize: 14, marginTop: 2, color: colors.textSecondary },
+    jarNote: { fontSize: 15, marginTop: 2, color: colors.textSecondary },
     carryRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 },
     carryLabel: { flex: 1, fontSize: 16, fontWeight: "500", color: colors.text },
     carryAmount: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },

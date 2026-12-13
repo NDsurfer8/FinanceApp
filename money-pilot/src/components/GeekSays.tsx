@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { Text } from "./ui/Text";
-import { DayMood, GEEK_HEIGHT, Mood } from "./DayMood";
+import { DayMood, GEEK_HEIGHT, HAT_ROOM, Mood } from "./DayMood";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 
 // How quickly the words come: a word at a time, or a character at a time
@@ -88,8 +88,9 @@ const makeStyles = (colors: ThemeColors) =>
     // the bubble's top edge.
     tail: {
       position: "absolute",
-      // The face, its margin, the bubble's margin, then half the point up.
-      top: GEEK_HEIGHT + 8 + 10 - 8,
+      // The room for a hat, the face, its margin, the bubble's margin, then
+      // half the point up.
+      top: HAT_ROOM + GEEK_HEIGHT + 8 + 10 - 8,
       width: 16,
       height: 16,
       backgroundColor: colors.surfaceSolid,

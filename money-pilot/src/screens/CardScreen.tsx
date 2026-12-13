@@ -428,7 +428,7 @@ const makeStyles = (colors: ThemeColors) =>
     question: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 8 },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
       marginTop: 18,
@@ -440,8 +440,8 @@ const makeStyles = (colors: ThemeColors) =>
     amountPlaceholder: { position: "absolute", top: 0, bottom: 0, left: 0, justifyContent: "center" },
     amountInput: { height: 60, paddingVertical: 0 },
     amount: { fontSize: 40, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
-    note: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginBottom: 12, paddingHorizontal: 4 },
-    button: { minHeight: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 8 },
+    note: { fontSize: 15, lineHeight: 20, color: colors.textSecondary, marginBottom: 12, paddingHorizontal: 4 },
+    button: { minHeight: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", marginTop: 8 },
     buttonText: { fontSize: 17, fontWeight: "600", color: "#ffffff" },
     links: { alignItems: "center", marginTop: 8 },
     choice: {
@@ -451,8 +451,8 @@ const makeStyles = (colors: ThemeColors) =>
       padding: 2,
       marginBottom: 12,
     },
-    choiceItem: { flex: 1, minHeight: 36, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
-    choiceText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+    choiceItem: { flex: 1, minHeight: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+    choiceText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     link: { paddingVertical: 12 },
     linkText: { fontSize: 15, fontWeight: "600", color: colors.primary },
     dueRow: {

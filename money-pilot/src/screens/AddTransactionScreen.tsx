@@ -1161,7 +1161,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               style={[
                 styles.amount,
                 styles.amountInput,
-                amountText.length > 9 && { fontSize: 26 },
+                amountText.length > 9 && { fontSize: 28 },
               ]}
             />
           </View>
@@ -1636,13 +1636,13 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: "row",
       alignSelf: "center",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 14,
+      borderRadius: 16,
       padding: 3,
     },
     segmentItem: {
       paddingVertical: 8,
       paddingHorizontal: 22,
-      borderRadius: 11,
+      borderRadius: 10,
     },
     // The chosen option is a grey clearly darker than the track (lighter,
     // in the dark theme). A white pill on the pale track was close to
@@ -1657,12 +1657,12 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     paymentItem: {
       paddingVertical: 6,
       paddingHorizontal: 14,
-      borderRadius: 8,
+      borderRadius: 10,
     },
     datePill: {
       paddingHorizontal: 12,
       paddingVertical: 7,
-      borderRadius: 8,
+      borderRadius: 10,
       backgroundColor: colors.surfaceSecondary,
     },
     datePillText: { fontSize: 16, fontWeight: "600", color: colors.text },
@@ -1676,7 +1676,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     dateSheet: {
       width: "100%",
       maxWidth: 380,
-      borderRadius: 20,
+      borderRadius: 22,
       padding: 8,
       backgroundColor: colors.surfaceSolid,
     },
@@ -1693,7 +1693,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       backgroundColor: colors.surfaceSecondary,
     },
     frequencyText: {
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: "600",
       color: colors.textSecondary,
     },
@@ -1704,7 +1704,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       paddingHorizontal: 18,
       paddingTop: 14,
       paddingBottom: 10,
@@ -1773,7 +1773,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    sumKeyText: { fontSize: 18, fontWeight: "600", color: colors.textSecondary },
+    sumKeyText: { fontSize: 17, fontWeight: "600", color: colors.textSecondary },
     sumTotal: {
       flex: 1,
       textAlign: "right",
@@ -1809,7 +1809,7 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
     chip: {
       backgroundColor: colors.surface,
-      borderRadius: 18,
+      borderRadius: 16,
       paddingHorizontal: 14,
       paddingVertical: 9,
     },

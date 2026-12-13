@@ -309,16 +309,17 @@ const ACCENTS: Record<
 
 /**
  * The themes in the order they are offered, each with its swatch colour.
- * Two come with the app; the rest are part of Premium.
+ * Graphite, the app's own (its icon is graphite on white), is the default;
+ * it and two others come with the app, the rest are part of Premium.
  */
 const ALL_ACCENTS: {
   id: ThemeAccent;
   swatch: string;
   premium: boolean;
 }[] = [
+  { id: "graphite", swatch: "#3b3f4a", premium: false },
   { id: "mint", swatch: "#0e8d6b", premium: false },
   { id: "ocean", swatch: "#2478dc", premium: false },
-  { id: "graphite", swatch: "#3b3f4a", premium: true },
   { id: "sunset", swatch: "#d24e62", premium: true },
   { id: "grape", swatch: "#7854e0", premium: true },
   { id: "bubblegum", swatch: "#c84495", premium: true },
@@ -345,7 +346,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // "system" until the user picks a theme explicitly.
   const [theme, setThemeState] = useState<ThemeMode>("system");
 
-  const [accentName, setAccentState] = useState<ThemeAccent>("mint");
+  // Graphite until another theme is chosen (see ALL_ACCENTS).
+  const [accentName, setAccentState] = useState<ThemeAccent>("graphite");
   const [glassOn, setGlassState] = useState(false);
   // Glass needs iOS 26 and a build with the glass module.
   const glass = glassOn && GLASS_AVAILABLE;

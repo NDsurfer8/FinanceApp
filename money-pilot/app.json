@@ -24,7 +24,7 @@
         "foregroundImage": "./assets/android/adaptive-foreground.png",
         "monochromeImage": "./assets/android/adaptive-monochrome.png",
         "backgroundImage": "./assets/android/adaptive-background.png",
-        "backgroundColor": "#1B1C21"
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.ndsurf888.budgetgeek"
     },
@@ -38,7 +38,7 @@
           "image": "./assets/splash-budget-geek.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#f5f1fb",
+          "backgroundColor": "#f3f3f5",
           "dark": {
             "image": "./assets/splash-budget-geek-dark.png",
             "backgroundColor": "#15131f"

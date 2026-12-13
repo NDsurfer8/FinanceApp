@@ -770,7 +770,7 @@ const MainTabs: React.FC = () => {
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
         tabBarHideOnKeyboard: true,
-        tabBarLabelStyle: { fontFamily: fontFamily.semiBold, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: fontFamily.semiBold, fontSize: 12 },
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: colors.border,

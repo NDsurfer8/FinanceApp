@@ -64,7 +64,7 @@ const SkeletonCard: React.FC<{ lines?: number; tall?: boolean }> = ({
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: 20,
+        borderRadius: 22,
         padding: 20,
         marginBottom: 16,
       }}

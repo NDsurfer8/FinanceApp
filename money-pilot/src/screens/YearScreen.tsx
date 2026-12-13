@@ -342,7 +342,7 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     yearChipTextSelected: {
-      fontSize: 18,
+      fontSize: 17,
       fontWeight: "800",
       color: colors.buttonText,
     },
@@ -362,7 +362,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     caption: { fontSize: 13, fontWeight: "500", color: colors.textSecondary },
     hero: {
-      fontSize: 38,
+      fontSize: 34,
       fontWeight: "800",
       color: colors.text,
       marginTop: 2,
@@ -383,7 +383,7 @@ const makeStyles = (colors: ThemeColors) =>
     barDown: { borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
     baseline: { height: 1, backgroundColor: colors.border },
     columnLabel: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
       color: colors.textTertiary,
       textAlign: "center",
@@ -394,14 +394,14 @@ const makeStyles = (colors: ThemeColors) =>
       flexBasis: "30%",
       flexGrow: 1,
       backgroundColor: colors.surface,
-      borderRadius: 18,
+      borderRadius: 16,
       padding: 14,
       borderWidth: 2,
       borderColor: "transparent",
     },
     tileTop: { flexDirection: "row", alignItems: "center", gap: 6 },
     tileName: {
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: "600",
       color: colors.textSecondary,
       textTransform: "capitalize",

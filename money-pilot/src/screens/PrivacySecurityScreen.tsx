@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "700",
     letterSpacing: -0.3,
   },
@@ -1013,7 +1013,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   securityDescription: {
-    fontSize: 14,
+    fontSize: 15,
     marginBottom: 16,
   },
   securityStats: {
@@ -1025,7 +1025,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statValue: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
   },
   statLabel: {
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
     marginBottom: 16,
   },
@@ -1057,7 +1057,7 @@ const styles = StyleSheet.create({
   },
   settingIcon: {
     padding: 8,
-    borderRadius: 8,
+    borderRadius: 10,
     marginRight: 12,
   },
   settingText: {
@@ -1070,12 +1070,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   settingDescription: {
-    fontSize: 14,
+    fontSize: 15,
   },
   actionButton: {
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
     alignSelf: "flex-start",
   },
@@ -1102,7 +1102,7 @@ const styles = StyleSheet.create({
   deleteButton: {
     paddingVertical: 16,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 2,
     alignSelf: "center",
     minWidth: 140,

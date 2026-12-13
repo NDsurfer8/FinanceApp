@@ -601,8 +601,8 @@ const makeStyles = (colors: ThemeColors) =>
     },
     avatarImage: { width: 56, height: 56 },
     avatarInitial: { fontSize: 22, fontWeight: "700", color: colors.buttonText },
-    name: { fontSize: 18, fontWeight: "700", color: colors.text },
-    email: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+    name: { fontSize: 17, fontWeight: "700", color: colors.text },
+    email: { fontSize: 15, color: colors.textSecondary, marginTop: 2 },
     verify: {
       flexDirection: "row",
       alignItems: "center",
@@ -623,7 +623,7 @@ const makeStyles = (colors: ThemeColors) =>
     planHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
     planTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
     planText: {
-      fontSize: 14,
+      fontSize: 15,
       lineHeight: 20,
       color: colors.textSecondary,
       marginTop: 6,
@@ -645,7 +645,7 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.buttonText,
     },
     restore: { alignSelf: "center", marginTop: 12, paddingVertical: 4 },
-    restoreText: { fontSize: 14, fontWeight: "600", color: colors.primary },
+    restoreText: { fontSize: 15, fontWeight: "600", color: colors.primary },
     group: {
       backgroundColor: colors.surface,
       borderRadius: 22,
@@ -676,7 +676,7 @@ const makeStyles = (colors: ThemeColors) =>
     themeOption: {
       minHeight: 30,
       paddingHorizontal: 10,
-      borderRadius: 8,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
     },

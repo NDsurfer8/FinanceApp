@@ -306,7 +306,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
         >
           <Text
             style={{
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: "600",
               color: colors.text,
               marginBottom: 20,
@@ -352,7 +352,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                 backgroundColor: colors.surfaceSecondary,
                 paddingHorizontal: 16,
                 paddingVertical: 8,
-                borderRadius: 12,
+                borderRadius: 16,
                 borderWidth: 1,
                 borderColor: colors.border,
               }}
@@ -381,7 +381,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
             style={{
               borderWidth: 1,
               borderColor: colors.border,
-              borderRadius: 8,
+              borderRadius: 10,
               padding: 12,
               fontSize: 16,
               color: colors.text,
@@ -410,7 +410,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
             style={{
               borderWidth: 1,
               borderColor: colors.border,
-              borderRadius: 8,
+              borderRadius: 10,
               padding: 12,
               backgroundColor: colors.surfaceSecondary,
             }}
@@ -445,7 +445,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
           <View
             style={{
               backgroundColor: colors.card,
-              borderRadius: 8,
+              borderRadius: 10,
               padding: 16,
               borderWidth: 1,
               borderColor: colors.border,
@@ -459,11 +459,11 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                 marginBottom: 12,
               }}
             >
-              <Text style={{ fontSize: 14, color: colors.textSecondary }}>
+              <Text style={{ fontSize: 15, color: colors.textSecondary }}>
                 {t("edit_profile.member_since")}
               </Text>
               <Text
-                style={{ fontSize: 14, fontWeight: "600", color: colors.text }}
+                style={{ fontSize: 15, fontWeight: "600", color: colors.text }}
               >
                 {user?.metadata?.creationTime
                   ? new Date(user.metadata.creationTime).toLocaleDateString(
@@ -484,7 +484,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontSize: 14, color: colors.textSecondary }}>
+              <Text style={{ fontSize: 15, color: colors.textSecondary }}>
                 {t("edit_profile.email_verified")}
               </Text>
               <View
@@ -494,7 +494,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                     : colors.errorLight,
                   paddingHorizontal: 8,
                   paddingVertical: 4,
-                  borderRadius: 8,
+                  borderRadius: 10,
                 }}
               >
                 <Text
@@ -520,7 +520,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
               opacity: loading ? 0.6 : 1,
               backgroundColor: colors.primary,
               padding: 16,
-              borderRadius: 8,
+              borderRadius: 10,
               alignItems: "center",
               flexDirection: "row",
               justifyContent: "center",

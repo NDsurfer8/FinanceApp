@@ -229,7 +229,7 @@ const makeStyles = (colors: ThemeColors) =>
     question: { flex: 1, fontSize: 22, fontWeight: "700", color: colors.text },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 20,
+      borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
       marginTop: 18,

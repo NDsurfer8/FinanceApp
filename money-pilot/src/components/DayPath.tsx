@@ -585,7 +585,7 @@ const makeStyles = (colors: ThemeColors) =>
     place: { position: "absolute" },
     bubble: {
       flex: 1,
-      borderRadius: 24,
+      borderRadius: 22,
       borderWidth: 3,
       paddingVertical: 6,
       paddingHorizontal: 8,
@@ -602,7 +602,7 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 2,
     },
     sum: { alignSelf: "stretch", alignItems: "center", marginTop: 4 },
-    small: { fontSize: 11, fontWeight: "600", color: colors.textSecondary },
+    small: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
     part: {
       fontSize: 16,
       fontWeight: "800",

@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   title: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
   },
   placeholder: {
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   groupTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
     marginHorizontal: 20,
     marginBottom: 8,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   currencyCode: {
-    fontSize: 14,
+    fontSize: 15,
   },
   emptyState: {
     alignItems: "center",

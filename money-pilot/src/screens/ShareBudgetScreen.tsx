@@ -415,9 +415,9 @@ const makeStyles = (colors: ThemeColors) =>
     input: {
       flex: 1,
       height: 48,
-      borderRadius: 14,
+      borderRadius: 16,
       paddingHorizontal: 14,
-      fontSize: 18,
+      fontSize: 17,
       letterSpacing: 2,
       color: colors.text,
       backgroundColor: colors.surfaceSecondary,
@@ -425,7 +425,7 @@ const makeStyles = (colors: ThemeColors) =>
     joinButton: {
       height: 48,
       paddingHorizontal: 20,
-      borderRadius: 14,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.primary,
@@ -437,7 +437,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 10,
     },
     problem: {
-      fontSize: 14,
+      fontSize: 15,
       color: colors.error,
       textAlign: "center",
       marginTop: 16,
