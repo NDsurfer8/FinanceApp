@@ -19,6 +19,7 @@ import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { usePaywall } from "../hooks/usePaywall";
+import revenueCatService from "../services/revenueCat";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import {
   useTheme,
@@ -65,8 +66,24 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       setLoading(false);
     }
   };
-  const { subscriptionStatus, isEligibleForIntroOffer, hasPremiumAccess } =
+  const { subscriptionStatus, isEligibleForIntroOffer, hasPremiumAccess, refreshSubscriptionStatus } =
     useSubscription();
+  // Bought before, on this phone or another, or as a guest whose account is
+  // gone: the store gives it back to whoever is signed in now.
+  const [restoring, setRestoring] = useState(false);
+  const restorePurchases = async () => {
+    setRestoring(true);
+    try {
+      await revenueCatService.restorePurchases();
+      const status = await refreshSubscriptionStatus(true);
+      const back = status ? status.isPremium : hasPremiumAccess();
+      Alert.alert(t(back ? "settings.restore_done" : "settings.restore_none"));
+    } catch {
+      Alert.alert(t("settings.restore_failed"));
+    } finally {
+      setRestoring(false);
+    }
+  };
   const {
     theme,
     setTheme,
@@ -374,6 +391,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </Text>
             </PressableScale>
           )}
+          {!isPremium && (
+            <Pressable
+              onPress={restorePurchases}
+              disabled={restoring}
+              accessibilityRole="button"
+              hitSlop={8}
+              style={({ pressed }) => [styles.restore, (pressed || restoring) && { opacity: 0.5 }]}
+            >
+              <Text style={styles.restoreText}>{t("settings.restore_purchases")}</Text>
+            </Pressable>
+          )}
         </Card>
 
         {/* Preferences */}
@@ -614,6 +642,8 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "700",
       color: colors.buttonText,
     },
+    restore: { alignSelf: "center", marginTop: 12, paddingVertical: 4 },
+    restoreText: { fontSize: 14, fontWeight: "600", color: colors.primary },
     group: {
       backgroundColor: colors.surface,
       borderRadius: 22,

@@ -1,10 +1,31 @@
 import { useCallback } from "react";
+import { Alert } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import PurchasesUI from "react-native-purchases-ui";
+import i18n from "../config/i18n";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import revenueCatService from "../services/revenueCat";
+import { isGuest } from "../services/guest";
+
+/**
+ * Just subscribed without an account: the subscription is safe (the store
+ * can always restore it), but the budget lives only on this phone. The
+ * moment someone has paid is when it matters most, so they are asked, once,
+ * to create an account. "Not now" is fine.
+ */
+const offerAccount = (navigation: any) =>
+  Alert.alert(i18n.t("guest.nudge_title"), i18n.t("guest.nudge_text"), [
+    { text: i18n.t("guest.not_now"), style: "cancel" },
+    {
+      text: i18n.t("guest.create_account"),
+      onPress: () => navigation.navigate("CreateAccount"),
+    },
+  ]);
 
 export const usePaywall = () => {
-  const { refreshSubscriptionStatus } = useSubscription();
+  const { refreshSubscriptionStatus, subscriptionStatus } = useSubscription();
+  const navigation = useNavigation<any>();
+  const wasPremium = !!subscriptionStatus?.isPremium;
 
   const presentPaywall = useCallback(async () => {
     try {
@@ -48,6 +69,8 @@ export const usePaywall = () => {
       // Also refresh the global subscription context
       if (subscriptionStatus?.isPremium) {
         await refreshSubscriptionStatus(true);
+        // A guest who has just subscribed: offer an account (see above).
+        if (!wasPremium && isGuest()) offerAccount(navigation);
       }
 
       return true;
@@ -55,7 +78,7 @@ export const usePaywall = () => {
       console.error("Failed to present paywall:", error);
       return false;
     }
-  }, [refreshSubscriptionStatus]);
+  }, [refreshSubscriptionStatus, wasPremium, navigation]);
 
   return { presentPaywall };
 };
