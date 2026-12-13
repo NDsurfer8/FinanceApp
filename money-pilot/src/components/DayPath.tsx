@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
+  interpolateColor,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
@@ -53,6 +54,10 @@ const AHEAD = 2;
 const PIECES = 14;
 /** Thin strips each day's stretch of shading is drawn with. */
 const STRIPS = 12;
+/** Over how many points above zero the line blends into the warning colour. */
+const BLEND = 40;
+/** How thick the line is. */
+const LINE = 2.5;
 /** How far above today the line comes in when today is over. */
 const DIP = 36;
 
@@ -115,6 +120,14 @@ export const DayPath: React.FC<{
   const ys = useMemo(() => made, []); // eslint-disable-line react-hooks/exhaustive-deps
   const placed = useRef(0);
   const edge = useSharedValue(LOW_Y);
+  // Where zero sits on the chart: the line turns red below it.
+  const zeroY = useSharedValue(LOW_Y);
+  // The line's colours: bright where a day is high, the theme's own colour
+  // as it gets low, the warning colour where it dips below zero.
+  const lineColors = useMemo(
+    () => ({ high: colors.primaryLight, low: colors.primary, over: colors.warning }),
+    [colors.primaryLight, colors.primary, colors.warning]
+  );
 
   const column = width / VISIBLE;
   const over = (days[0]?.amount ?? 0) < 0;
@@ -151,6 +164,7 @@ export const DayPath: React.FC<{
       ys[index].value = index < placed.current ? withSpring(y, SPRING) : y;
     });
     edge.value = placed.current ? withSpring(edgeTarget(), SPRING) : edgeTarget();
+    zeroY.value = placed.current ? withSpring(yOf(0), SPRING) : yOf(0);
     placed.current = Math.max(placed.current, count);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, count, values.join("|"), over, low, high]);
@@ -249,13 +263,6 @@ export const DayPath: React.FC<{
             }}
             contentContainerStyle={{ width: contentWidth, height: HEIGHT }}
           >
-            {/* Faint guides between the days. */}
-            {drawn
-              .filter((index) => index > 0)
-              .map((index) => (
-                <View key={`guide-${index}`} pointerEvents="none" style={[styles.guide, { left: column * index }]} />
-              ))}
-
             {/* Shading under the line: today's colour while it is over. */}
             {drawn.map((index) =>
               Array.from({ length: STRIPS }, (_, strip) => (
@@ -285,6 +292,8 @@ export const DayPath: React.FC<{
                   edge={edge}
                   count={count}
                   color={colors.text}
+                  zeroY={zeroY}
+                  lineColors={lineColors}
                 />
               ))
             )}
@@ -384,28 +393,55 @@ type LineProps = {
   color: string;
 };
 
-/** One short piece of the line, from `ax` to `bx`. */
-const Segment = React.memo<LineProps & { ax: number; bx: number }>(
-  ({ ax, bx, column, ys, edge, count, color }) => {
-    const style = useAnimatedStyle(() => {
-      const ay = lineAt(ax, column, ys, edge, count);
-      const by = lineAt(bx, column, ys, edge, count);
-      const length = Math.hypot(bx - ax, by - ay) + 1;
-      return {
-        width: length,
-        left: (ax + bx) / 2 - length / 2,
-        top: (ay + by) / 2 - 2,
-        transform: [{ rotate: `${Math.atan2(by - ay, bx - ax)}rad` }],
-      };
-    });
-    return (
-      <Animated.View
-        pointerEvents="none"
-        style={[{ position: "absolute", height: 4, borderRadius: 2, backgroundColor: color }, style]}
-      />
-    );
+/**
+ * One short piece of the line, from `ax` to `bx`. Its colour follows its
+ * height (bright high up, the theme's colour lower down, blending into the
+ * warning colour as it nears zero and below it), with a soft glow of the same colour, so the line changes
+ * colour as the money moves.
+ */
+const Segment = React.memo<
+  LineProps & {
+    ax: number;
+    bx: number;
+    zeroY: SharedValue<number>;
+    lineColors: { high: string; low: string; over: string };
   }
-);
+>(({ ax, bx, column, ys, edge, count, zeroY, lineColors }) => {
+  const style = useAnimatedStyle(() => {
+    const ay = lineAt(ax, column, ys, edge, count);
+    const by = lineAt(bx, column, ys, edge, count);
+    const length = Math.hypot(bx - ax, by - ay) + 1;
+    const middle = (ay + by) / 2;
+    // Blends into the warning colour as it nears zero, fully so just below.
+    const base = interpolateColor(middle, [HIGH_Y, LOW_Y], [lineColors.high, lineColors.low]);
+    const toward = Math.min(Math.max((middle - (zeroY.value - BLEND)) / (BLEND + 6), 0), 1);
+    const tint = interpolateColor(toward, [0, 1], [base, lineColors.over]);
+    return {
+      width: length,
+      left: (ax + bx) / 2 - length / 2,
+      top: middle - LINE / 2,
+      backgroundColor: tint,
+      shadowColor: tint,
+      transform: [{ rotate: `${Math.atan2(by - ay, bx - ax)}rad` }],
+    };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: "absolute",
+          height: LINE,
+          borderRadius: LINE / 2,
+          shadowOpacity: 0.55,
+          shadowRadius: 5,
+          shadowOffset: { width: 0, height: 0 },
+        },
+        style,
+      ]}
+    />
+  );
+});
 
 /** A thin upright strip of the shading, from the line down to the bottom. */
 const Strip = React.memo<LineProps & { left: number; w: number }>(
@@ -566,13 +602,6 @@ const Bubble: React.FC<{
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     box: { height: HEIGHT, marginBottom: 12, overflow: "hidden" },
-    guide: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      width: StyleSheet.hairlineWidth,
-      backgroundColor: colors.border,
-    },
     place: { position: "absolute" },
     bubble: {
       flex: 1,
