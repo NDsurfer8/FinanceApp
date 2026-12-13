@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import PurchasesUI from "react-native-purchases-ui";
+import PurchasesUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 import i18n from "../config/i18n";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import revenueCatService from "../services/revenueCat";
@@ -18,14 +18,14 @@ const offerAccount = (navigation: any) =>
     { text: i18n.t("guest.not_now"), style: "cancel" },
     {
       text: i18n.t("guest.create_account"),
-      onPress: () => navigation.navigate("CreateAccount"),
+      // Back to what they were doing once the account is made.
+      onPress: () => navigation.navigate("CreateAccount", { reason: "subscribed" }),
     },
   ]);
 
 export const usePaywall = () => {
-  const { refreshSubscriptionStatus, subscriptionStatus } = useSubscription();
+  const { refreshSubscriptionStatus } = useSubscription();
   const navigation = useNavigation<any>();
-  const wasPremium = !!subscriptionStatus?.isPremium;
 
   const presentPaywall = useCallback(async () => {
     try {
@@ -37,7 +37,10 @@ export const usePaywall = () => {
         return false;
       }
 
-      await PurchasesUI.presentPaywall();
+      // Only a purchase or a restore made on the paywall counts (not
+      // closing it, whatever the status was before).
+      const result = await PurchasesUI.presentPaywall();
+      const bought = result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED;
 
       // Handle purchase completion with multiple attempts
       let attempts = 0;
@@ -70,7 +73,7 @@ export const usePaywall = () => {
       if (subscriptionStatus?.isPremium) {
         await refreshSubscriptionStatus(true);
         // A guest who has just subscribed: offer an account (see above).
-        if (!wasPremium && isGuest()) offerAccount(navigation);
+        if (bought && isGuest()) offerAccount(navigation);
       }
 
       return true;
@@ -78,7 +81,7 @@ export const usePaywall = () => {
       console.error("Failed to present paywall:", error);
       return false;
     }
-  }, [refreshSubscriptionStatus, wasPremium, navigation]);
+  }, [refreshSubscriptionStatus, navigation]);
 
   return { presentPaywall };
 };

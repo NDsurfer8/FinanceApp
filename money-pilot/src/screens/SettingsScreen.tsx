@@ -74,9 +74,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const restorePurchases = async () => {
     setRestoring(true);
     try {
-      await revenueCatService.restorePurchases();
-      const status = await refreshSubscriptionStatus(true);
-      const back = status ? status.isPremium : hasPremiumAccess();
+      // Decided from the store's own answer to the restore: a later check
+      // that fails must not read as "nothing found".
+      const info = await revenueCatService.restorePurchases();
+      const back = revenueCatService.hasPremium(info);
+      refreshSubscriptionStatus(true).catch(() => {});
       Alert.alert(t(back ? "settings.restore_done" : "settings.restore_none"));
     } catch {
       Alert.alert(t("settings.restore_failed"));

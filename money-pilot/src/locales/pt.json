@@ -909,19 +909,19 @@
   },
   "first": {
     "start": "Vamos lá",
-    "say_hand": "Você tem {{left}} para gastar até o pagamento em {{date}}, depois das contas. São {{daily}} por dia até lá, e no dia do pagamento entra mais!",
+    "say_hand": "Você tem {{left}} para gastar até o pagamento em {{date}}, depois das contas e da poupança. São {{daily}} por dia até lá, e no dia do pagamento entra mais!",
     "say_month": "Você tem {{left}} para gastar este mês, depois das contas e da poupança. São {{daily}} por dia pelo resto do mês.",
     "after_payday": "A partir de {{date}}: cerca de {{amount}} por dia",
-    "say_over": "Suas contas somam {{amount}} a mais que seu pagamento este mês. Vamos dar uma olhada em {{plan}}.",
-    "say_saving": "Depois das contas, sobram {{left}} este mês, o que não dá para sua poupança de {{saving}}. Você pode diminuí-la em {{plan}}.",
-    "say_none": "Depois das contas, não sobra nada para gastar este mês. Vamos dar uma olhada em {{plan}}.",
+    "say_over": "Suas contas somam {{amount}} a mais que seu pagamento este mês. Vamos dar uma olhada na aba {{plan}}.",
+    "say_saving": "Depois das contas, sobram {{left}} este mês, o que não dá para sua poupança de {{saving}}. Você pode diminuí-la na aba {{plan}}.",
+    "say_none": "Depois das contas, não sobra nada para gastar este mês. Vamos dar uma olhada na aba {{plan}}.",
     "say_short": "Suas contas antes do pagamento em {{date}} somam {{amount}} a mais do que você tem agora. Melhora no dia do pagamento.",
     "look_plan": "Ver minhas contas"
   },
   "setup": {
     "say_intro": "Oi, eu sou o seu Budget Geek! Vamos descobrir quanto você pode gastar por dia. São quatro passos rápidos, cerca de um minuto.",
     "say_pay": "Primeiro, seu pagamento. Adicione cada salário e com que frequência ele chega, para eu saber o que entra.",
-    "say_bills": "Agora suas contas, como aluguel, celular e assinaturas. Eu separo essas primeiro, para estarem sempre cobertas.",
+    "say_bills": "Agora suas contas, como aluguel, celular e assinaturas. Eu separo essas primeiro, para seu número do dia sempre deixar espaço para elas.",
     "say_paid_with": "Débito ou crédito no dia a dia? A {{feature}} preenche isso para você.",
     "say_balance": "Último passo! Quanto tem no seu banco agora? Isso me ajuda a começar seu número do jeito certo. Pode pular, se quiser.",
     "go": "Vamos lá",
@@ -960,6 +960,6 @@
     "rule_bills": "Contas e sua poupança são reservadas primeiro.",
     "rule_roll": "O que você não gasta passa para amanhã.",
     "rule_over": "Se passar do limite, isso é dividido pelos dias restantes.",
-    "rule_pay": "O pagamento a receber conta para o mês, mas hoje você nunca recebe mais do que tem agora."
+    "rule_pay": "O pagamento a receber conta para o mês, mas o número de hoje nunca passa do que você tem agora."
   }
 }

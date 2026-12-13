@@ -124,7 +124,7 @@
     "logout": "Cerrar Sesión",
     "see_plans_pricing": "Ver Planes y Precios",
     "restore_purchases": "Restaurar compras",
-    "restore_done": "Tu suscripción está de vuelta. ¡Gracias por apoyar Budget Geek!",
+    "restore_done": "Se restauró tu suscripción. ¡Gracias por apoyar Budget Geek!",
     "restore_none": "No se encontraron compras en esta cuenta de la tienda.",
     "restore_failed": "No se pudieron restaurar las compras. Revisa tu conexión e inténtalo de nuevo.",
     "renews": "Renueva:",
@@ -909,7 +909,7 @@
   },
   "first": {
     "start": "¡Vamos!",
-    "say_hand": "Tienes {{left}} para gastar hasta el día de pago, el {{date}}, después de tus facturas. Son {{daily}} al día hasta entonces, ¡y el día de pago entra más!",
+    "say_hand": "Tienes {{left}} para gastar hasta el día de pago, el {{date}}, después de tus facturas y tu ahorro. Son {{daily}} al día hasta entonces, ¡y el día de pago entra más dinero!",
     "say_month": "Tienes {{left}} para gastar este mes, después de tus facturas y tu ahorro. Son {{daily}} al día por el resto del mes.",
     "after_payday": "Desde el {{date}}: unos {{amount}} al día",
     "say_over": "Tus facturas suman {{amount}} más que tu sueldo este mes. Echemos un vistazo en {{plan}}.",
@@ -920,8 +920,8 @@
   },
   "setup": {
     "say_intro": "¡Hola, soy tu Budget Geek! Vamos a calcular cuánto puedes gastar cada día. Son cuatro pasos rápidos, como un minuto.",
-    "say_pay": "Primero, tu sueldo. Añade cada pago y cada cuánto llega, para saber lo que entra.",
-    "say_bills": "Ahora tus facturas, como el alquiler, el teléfono y las suscripciones. Las aparto primero para que siempre estén cubiertas.",
+    "say_pay": "Primero, tu sueldo. Añade cada pago y cada cuánto llega, para que yo sepa lo que entra.",
+    "say_bills": "Ahora tus facturas, como el alquiler, el teléfono y las suscripciones. Las aparto primero, para que tu número diario siempre les deje espacio.",
     "say_paid_with": "¿Débito o crédito para el día a día? {{feature}} lo pondrá por ti.",
     "say_balance": "¡El último! ¿Cuánto tienes ahora en el banco? Me ayuda a que tu número empiece bien. Puedes saltarlo.",
     "go": "¡Vamos!",
@@ -960,6 +960,6 @@
     "rule_bills": "Las facturas y tu ahorro se apartan primero.",
     "rule_roll": "Lo que no gastas pasa a mañana.",
     "rule_over": "Si te pasas, se reparte entre los días que quedan.",
-    "rule_pay": "El pago por llegar cuenta para el mes, pero hoy nunca te da más de lo que tienes ahora."
+    "rule_pay": "El pago por llegar cuenta para el mes, pero tu número de hoy nunca supera lo que tienes ahora."
   }
 }

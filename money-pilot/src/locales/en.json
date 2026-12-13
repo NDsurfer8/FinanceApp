@@ -668,7 +668,7 @@
     "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days",
     "catch_up_undo": "Undo my balance update (back to {{left}} left)",
     "catch_up_how": "How this works",
-    "catch_up_how_1": "Without a balance, I work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
+    "catch_up_how_1": "If you haven’t given a balance, I work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
     "catch_up_how_2": "When you type your balance, I save the difference as one adjustment, so everything matches your bank from now on.",
     "catch_up_how_3": "You can undo it any time and go back to your entries alone."
   },
@@ -909,7 +909,7 @@
   },
   "first": {
     "start": "Let’s go",
-    "say_hand": "You have {{left}} to spend until payday on {{date}}, after your bills. That’s {{daily}} a day until then, and more comes in on payday!",
+    "say_hand": "You have {{left}} to spend until payday on {{date}}, after your bills and saving. That’s {{daily}} a day until then, and more comes in on payday!",
     "say_month": "You have {{left}} to spend this month, after your bills and saving. That’s {{daily}} a day for the rest of the month.",
     "after_payday": "From {{date}}: about {{amount}} a day",
     "say_over": "Your bills come to {{amount}} more than your pay this month. Let’s take a look at them on {{plan}}.",
@@ -921,7 +921,7 @@
   "setup": {
     "say_intro": "Hi, I’m your Budget Geek! Let’s work out how much you can spend each day. Four quick steps, about a minute.",
     "say_pay": "First, your pay. Add each paycheck and how often it comes, so I know what’s coming in.",
-    "say_bills": "Now your bills, like rent, phone and subscriptions. I set these aside first, so they’re always covered.",
+    "say_bills": "Now your bills, like rent, phone and subscriptions. I set these aside first, so your daily number always leaves room for them.",
     "say_paid_with": "Debit or credit for everyday buys? {{feature}} fills it in for you.",
     "say_balance": "Last one! What’s in your bank right now? It helps me start your number off right. You can skip this.",
     "go": "Let’s go",
@@ -960,6 +960,6 @@
     "rule_bills": "Bills and your saving are set aside first.",
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
-    "rule_pay": "Pay still to come counts toward the month, but today never gives you more than you have now."
+    "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now."
   }
 }

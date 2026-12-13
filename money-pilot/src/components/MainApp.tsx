@@ -609,7 +609,9 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   : undefined
               }
               onSignUp={() =>
-                (route.params as any)?.reason === "join"
+                // Back where they were (the join carries on; what was being
+                // added after subscribing is still there).
+                (route.params as any)?.reason
                   ? navigation.goBack()
                   : navigation.popToTop()
               }

@@ -527,7 +527,7 @@
     "pay_late": "{{amount}} 应于 {{date}} 到账 · 暂未计入",
     "pay_coming_tomorrow": "{{amount}} 明天到账",
     "pay_coming_in": "{{amount}} {{count}} 天后到账",
-    "pay_overdue": "{{amount}} 应于 {{date}} 到账",
+    "pay_overdue": "{{amount}} 原定 {{date}} 到账",
     "received": "已收到",
     "early_income_title": "这笔钱到账了吗？",
     "early_income_message": "{{amount}} 预计 {{date}} 到账。只有已到账时才标记为已收到。",
@@ -668,7 +668,7 @@
     "rolled_note": "今天已花 {{spent}} / {{perDay}} · 结余 {{rolled}}",
     "catch_up_undo": "撤销我的余额更新（恢复为剩余 {{left}}）",
     "catch_up_how": "这是怎么算的",
-    "catch_up_how_1": "没有余额时，我根据你记录的内容来算剩下多少：已收到的收入，减去你的花费和已付的账单。",
+    "catch_up_how_1": "没有输入余额时，我根据你记录的内容来算剩下多少：已收到的收入，减去你的花费和已付的账单。",
     "catch_up_how_2": "当你输入余额时，我会把差额保存为一笔调整，这样从现在起一切都和你的银行一致。",
     "catch_up_how_3": "你可以随时撤销，回到只按你的记录来算。"
   },
@@ -909,7 +909,7 @@
   },
   "first": {
     "start": "开始吧",
-    "say_hand": "扣除账单后，在 {{date}} 发薪前你还有 {{left}} 可以花。在那之前每天 {{daily}}，发薪日还会有更多进账！",
+    "say_hand": "扣除账单和储蓄后，在 {{date}} 发薪前你还有 {{left}} 可以花。在那之前每天 {{daily}}，发薪日还会有更多进账！",
     "say_month": "扣除账单和储蓄后，本月你还有 {{left}} 可以花。本月剩下的每天 {{daily}}。",
     "after_payday": "从 {{date}} 起：每天约 {{amount}}",
     "say_over": "本月你的账单比收入多 {{amount}}。我们去“{{plan}}”里看看吧。",
@@ -921,7 +921,7 @@
   "setup": {
     "say_intro": "嗨，我是你的 Budget Geek！我们来算算你每天能花多少钱。只要四个简单步骤，大约一分钟。",
     "say_pay": "首先是你的收入。添加每一笔工资和发放频率，这样我就知道会有多少钱进账。",
-    "say_bills": "接下来是账单，比如房租、话费和订阅。我会先把它们留出来，确保总能付得上。",
+    "say_bills": "接下来是账单，比如房租、话费和订阅。我会先把它们留出来，让你的每日数字始终为它们留好空间。",
     "say_paid_with": "日常消费用借记卡还是信用卡？{{feature}}会自动帮你填好。",
     "say_balance": "最后一步！你的银行账户里现在有多少钱？这能让你的数字一开始就准确。也可以先跳过。",
     "go": "开始吧",

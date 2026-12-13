@@ -909,20 +909,20 @@
   },
   "first": {
     "start": "Los geht’s",
-    "say_hand": "Du hast {{left}} zum Ausgeben bis zum Zahltag am {{date}}, nach deinen Rechnungen. Das sind {{daily}} pro Tag bis dahin, und am Zahltag kommt mehr rein!",
+    "say_hand": "Du hast {{left}} zum Ausgeben bis zum Zahltag am {{date}}, nach Rechnungen und Sparrate. Das sind {{daily}} pro Tag bis dahin, und am Zahltag kommt mehr rein!",
     "say_month": "Du hast {{left}} zum Ausgeben diesen Monat, nach Rechnungen und Sparrate. Das sind {{daily}} pro Tag für den Rest des Monats.",
     "after_payday": "Ab {{date}}: etwa {{amount}} pro Tag",
-    "say_over": "Deine Rechnungen sind diesen Monat {{amount}} höher als dein Gehalt. Schauen wir sie uns in {{plan}} an.",
-    "say_saving": "Nach deinen Rechnungen bleiben diesen Monat {{left}}, nicht genug für deine Sparrate von {{saving}}. Du kannst sie in {{plan}} senken.",
-    "say_none": "Nach deinen Rechnungen bleibt diesen Monat nichts zum Ausgeben. Schauen wir sie uns in {{plan}} an.",
-    "say_short": "Deine Rechnungen bis zum Zahltag am {{date}} sind {{amount}} höher, als du gerade hast. Am Zahltag wird es besser.",
+    "say_over": "Deine Rechnungen sind diesen Monat {{amount}} höher als dein Gehalt. Schauen wir sie uns im Tab „{{plan}}“ an.",
+    "say_saving": "Nach deinen Rechnungen bleiben diesen Monat {{left}}, nicht genug für deine Sparrate von {{saving}}. Du kannst sie im Tab „{{plan}}“ senken.",
+    "say_none": "Nach deinen Rechnungen bleibt diesen Monat nichts zum Ausgeben. Schauen wir sie uns im Tab „{{plan}}“ an.",
+    "say_short": "Deine Rechnungen bis zum Zahltag am {{date}} übersteigen dein aktuelles Geld um {{amount}}. Am Zahltag wird es besser.",
     "look_plan": "Meine Rechnungen ansehen"
   },
   "setup": {
     "say_intro": "Hi, ich bin dein Budget Geek! Lass uns ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
     "say_pay": "Zuerst dein Gehalt. Füge jede Zahlung hinzu und wie oft sie kommt, damit ich weiß, was reinkommt.",
-    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die lege ich zuerst zur Seite, damit sie immer gedeckt sind.",
-    "say_paid_with": "Debit oder Kredit im Alltag? {{feature}} trägt es für dich ein.",
+    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die lege ich zuerst zur Seite, damit deine Tageszahl immer Platz für sie lässt.",
+    "say_paid_with": "Debit- oder Kreditkarte im Alltag? {{feature}} trägt es für dich ein.",
     "say_balance": "Der letzte! Wie viel ist gerade auf deinem Konto? Damit startet deine Zahl genau richtig. Du kannst das auch überspringen.",
     "go": "Los geht’s",
     "continue": "Weiter",
@@ -960,6 +960,6 @@
     "rule_bills": "Rechnungen und dein Sparbetrag werden zuerst zurückgelegt.",
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
-    "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber heute bekommst du nie mehr, als du gerade hast."
+    "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast."
   }
 }

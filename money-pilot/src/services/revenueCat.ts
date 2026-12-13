@@ -241,7 +241,17 @@ class RevenueCatService {
     }
   }
 
+  /** True when this answer from the store includes the premium entitlement. */
+  hasPremium(customerInfo: CustomerInfo): boolean {
+    return (
+      customerInfo.entitlements.active["premium"] !== undefined ||
+      customerInfo.entitlements.active["premium_monthly"] !== undefined
+    );
+  }
+
   async restorePurchases(): Promise<CustomerInfo> {
+    // Tapped before setup finished: wait for it rather than fail.
+    await this.initialize();
     try {
       const customerInfo = await Purchases.restorePurchases();
       console.log("Purchases restored successfully");
