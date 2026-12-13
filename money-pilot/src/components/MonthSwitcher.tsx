@@ -20,7 +20,10 @@ import { BandFill } from "./ui/Card";
 export const MonthSwitcher: React.FC<{
   /** The bar is the top of the screen's colour band (see BandFill). */
   onBand?: boolean;
-}> = ({ onBand }) => {
+  /** Today's date in the title ("December 12"), for a screen about today.
+   * Screens about the whole month show the month alone. */
+  showDay?: boolean;
+}> = ({ onBand, showDay }) => {
   const { colors } = useTheme();
   // On the band: its own ink, and soft fills instead of surfaces.
   const tint = onBand;
@@ -36,9 +39,9 @@ export const MonthSwitcher: React.FC<{
     selectedMonth.getMonth() === now.getMonth() &&
     selectedMonth.getFullYear() === now.getFullYear();
 
-  // The title: today's date in the current month ("December 12"), the
+  // The title: today's date on a screen about today ("December 12"), the
   // month with its year in another year ("March 2027"), otherwise the month.
-  const written = isCurrent
+  const written = isCurrent && showDay
     ? now.toLocaleDateString(i18n.language, { month: "long", day: "numeric" })
     : selectedMonth.toLocaleDateString(
         i18n.language,

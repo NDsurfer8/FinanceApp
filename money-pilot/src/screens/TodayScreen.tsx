@@ -264,7 +264,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand={b.totalIncome > 0} />
+      <MonthSwitcher onBand={b.totalIncome > 0} showDay />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
