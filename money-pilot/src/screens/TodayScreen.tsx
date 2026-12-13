@@ -66,24 +66,27 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const fromEarlier = today.roll
       ? Math.max(toCents(today.perDay) - toCents(today.roll.each), 0)
       : 0;
-    return {
-      today: {
-        fromEarlier,
+    const now = new Date();
+    return [
+      {
+        date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),
+        amount: today.left,
         share: toCents(toCents(today.perDay) - fromEarlier),
+        fromEarlier,
         spent: today.spentToday,
-        left: today.left,
+        isToday: true,
       },
-      ahead: daysAhead(
+      ...daysAhead(
         b.income,
         b.expenses,
         left,
-        new Date(),
+        now,
         b.month.usedBefore,
         b.setAside,
         b.carriedNow,
         2
       ),
-    };
+    ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today, tight, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey]);
 
@@ -370,7 +373,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
         {/* Shown once getting started is done: until then, the checklist
             is the one thing on the screen. */}
-        {path && !checklist.active && <DayPath today={path.today} ahead={path.ahead} />}
+        {path && !checklist.active && <DayPath days={path} />}
 
         {checklist.active && (
           <SetupChecklist

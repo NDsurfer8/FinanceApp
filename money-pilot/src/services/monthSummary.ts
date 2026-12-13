@@ -770,17 +770,24 @@ export const daysAhead = (
   saving: number,
   carried: number,
   count: number
-): { date: number; amount: number; short: boolean }[] => {
+): { date: number; amount: number; short: boolean; share: number; fromEarlier: number }[] => {
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const days: { date: number; amount: number; short: boolean }[] = [];
+  const days: { date: number; amount: number; short: boolean; share: number; fromEarlier: number }[] = [];
   for (let ahead = 1; ahead <= count && now.getDate() + ahead <= lastDay; ahead++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead);
     const reading = spendableToday(income, expenses, left, day, usedBefore, saving, carried);
     const short = !!reading?.waiting && reading.waiting.inHand <= 0;
+    const amount = reading ? toCents(short ? 0 : reading.perDay) : 0;
+    // How it is made up, as for today: its own share, and what the days
+    // before it left (to the cent, so the two add up to the amount).
+    const fromEarlier =
+      reading?.roll && !short ? Math.max(toCents(amount - toCents(reading.roll.each)), 0) : 0;
     days.push({
       date: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime(),
-      amount: reading ? toCents(short ? 0 : reading.perDay) : 0,
+      amount,
       short,
+      share: toCents(amount - fromEarlier),
+      fromEarlier,
     });
   }
   return days;

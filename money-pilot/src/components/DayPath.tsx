@@ -1,86 +1,92 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Text } from "./ui/Text";
+import { PressableScale } from "./ui/PressableScale";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 
+export type PathDay = {
+  date: number;
+  /** What the day has to spend (today: what is left of it). */
+  amount: number;
+  /** Its own share, and what the days before it left. */
+  share: number;
+  fromEarlier: number;
+  /** Spent on it so far (today only). */
+  spent?: number;
+  isToday?: boolean;
+};
+
+// A little bounce: it overshoots once and settles.
+const SPRING = { damping: 12, stiffness: 190, mass: 0.7 };
+
+const HEIGHT = 196;
+// The line's lowest and highest points, inside the box.
+const LOW_Y = HEIGHT - 36;
+const HIGH_Y = 36;
+const BUBBLE_W = 92;
+const BUBBLE_H = 52;
+const OPEN_W = 116;
+const OPEN_H = 168;
+/** At most this many days are drawn (today and two ahead). */
+const MAX_DAYS = 3;
+
 /**
- * Where the money is heading: today, and the next days as they stand if
+ * Where the money is heading: today and the next days, as they stand if
  * nothing more is spent today, joined by a line that climbs while money is
- * kept and drops when it is spent. Today's bubble holds the short sum that
- * makes today's amount: what earlier days left, today's own share, what
- * went today, and what is left.
+ * kept and drops when it is spent. Every day looks the same, its name and
+ * its amount; tapping one springs it open to show how that amount is made
+ * up. When an amount changes, its day springs to its new height and the
+ * line follows.
  *
  * Every figure comes from the same sums as today's amount (see
  * monthSummary.spendableToday and daysAhead); this only draws them.
  */
-export const DayPath: React.FC<{
-  today: { fromEarlier: number; share: number; spent: number; left: number };
-  ahead: { date: number; amount: number }[];
-}> = ({ today, ahead }) => {
+export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
   const { colors } = useTheme();
-  const { t, i18n } = useTranslation();
-  const { formatCurrency } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const days = given.slice(0, MAX_DAYS);
   const [width, setWidth] = useState(0);
-  const over = today.left < 0;
-  const accent = over ? colors.warning : colors.primary;
-  const signed = (value: number, sign: "+" | "−") =>
-    `${value < 0 ? (sign === "+" ? "−" : "+") : sign}${formatCurrency(Math.abs(value))}`;
+  const [open, setOpen] = useState<number | null>(null);
 
-  // Where each bubble sits: across the width, and up for more money.
-  const values = [today.left, ...ahead.map((day) => day.amount)];
+  // Each day's point on the line, moved by springs. A fixed number of them,
+  // so the hooks are the same on every render.
+  const xs = [useSharedValue(0), useSharedValue(0), useSharedValue(0)];
+  const ys = [useSharedValue(LOW_Y), useSharedValue(LOW_Y), useSharedValue(LOW_Y)];
+
+  const values = days.map((day) => day.amount);
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 1);
-  const columns = values.length;
-  // Today on the left; the days ahead share the rest of the width, each
-  // narrower on a small phone so none overlap.
-  const rest = Math.max(width - TODAY_W, 0);
-  const dayW = Math.min(DAY_W, columns > 1 ? rest / (columns - 1) - 8 : DAY_W);
-  const point = (index: number) => {
-    const x =
-      index === 0 ? TODAY_W / 2 : TODAY_W + rest * ((index - 0.5) / (columns - 1));
-    // Today's bubble is the tallest: keep the line's ends within the box.
-    const top = 48;
-    const bottom = HEIGHT - 70;
-    const y = bottom - ((values[index] - low) / (high - low || 1)) * (bottom - top);
-    return { x, y };
-  };
+  const column = width / Math.max(days.length, 1);
+  const bubbleW = Math.max(Math.min(BUBBLE_W, column - 8), 60);
+  const target = (index: number) => ({
+    x: column * (index + 0.5),
+    y: LOW_Y - ((values[index] - low) / (high - low || 1)) * (LOW_Y - HIGH_Y),
+  });
 
-  // The line between neighbouring bubbles, drawn as a thin bar turned to
-  // the angle between them.
-  const segment = (from: number, to: number) => {
-    const a = point(from);
-    const b = point(to);
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    return (
-      <View
-        key={`line-${from}`}
-        pointerEvents="none"
-        style={[
-          styles.line,
-          {
-            width: length,
-            left: (a.x + b.x) / 2 - length / 2,
-            top: (a.y + b.y) / 2 - 1.5,
-            transform: [{ rotate: `${angle}rad` }],
-            backgroundColor: colors.textTertiary,
-          },
-        ]}
-      />
-    );
-  };
-
-  const place = (index: number, w: number, h: number) => {
-    const { x, y } = point(index);
-    return {
-      left: Math.min(Math.max(x - w / 2, 0), Math.max(width - w, 0)),
-      top: Math.min(Math.max(y - h / 2, 0), HEIGHT - h),
-    };
-  };
+  useEffect(() => {
+    if (!width) return;
+    days.forEach((_, index) => {
+      const { x, y } = target(index);
+      // The first time: straight there; after that, a spring.
+      if (xs[index].value === 0) {
+        xs[index].value = x;
+        ys[index].value = y;
+      } else {
+        xs[index].value = withSpring(x, SPRING);
+        ys[index].value = withSpring(y, SPRING);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [width, days.length, values.join("|")]);
 
   return (
     <View
@@ -89,53 +95,29 @@ export const DayPath: React.FC<{
     >
       {width > 0 && (
         <Animated.View entering={FadeIn.duration(220)} style={StyleSheet.absoluteFill}>
-          {values.slice(1).map((_, index) => segment(index, index + 1))}
-
-          {/* Today: the short sum. */}
-          <View
-            accessible
-            accessibilityLabel={`${t("home.today")}: ${formatCurrency(today.left)}`}
-            style={[styles.today, { borderColor: accent }, place(0, TODAY_W, TODAY_H)]}
-          >
-            <View style={[styles.todayTag, { backgroundColor: accent }]}>
-              <Text style={styles.todayTagText}>{t("home.today")}</Text>
-            </View>
-            <Text style={styles.small}>{t("calendar.from_before")}</Text>
-            <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
-              {signed(today.fromEarlier, "+")}
-            </Text>
-            <Text style={styles.small}>{t("calendar.share")}</Text>
-            <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(today.share)}
-            </Text>
-            {today.spent !== 0 && (
-              <Text style={[styles.spent, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
-                {signed(today.spent, "−")}
-              </Text>
-            )}
-            <View style={styles.rule} />
-            <Text style={[styles.total, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
-              {over ? `−${formatCurrency(-today.left)}` : formatCurrency(today.left)}
-            </Text>
-          </View>
-
-          {/* The days ahead, if nothing more is spent today. */}
-          {ahead.map((day, index) => (
-            <View
+          {days.slice(1).map((_, index) => (
+            <Segment
+              key={`line-${index}`}
+              ax={xs[index]}
+              ay={ys[index]}
+              bx={xs[index + 1]}
+              by={ys[index + 1]}
+              color={colors.textTertiary}
+            />
+          ))}
+          {days.map((day, index) => (
+            <Bubble
               key={day.date}
-              accessible
-              accessibilityLabel={`${new Date(day.date).toLocaleDateString(i18n.language, {
-                weekday: "long",
-              })}: ${formatCurrency(day.amount)}`}
-              style={[styles.day, { width: dayW }, place(index + 1, dayW, DAY_H)]}
-            >
-              <Text style={styles.small}>
-                {new Date(day.date).toLocaleDateString(i18n.language, { weekday: "short" })}
-              </Text>
-              <Text style={styles.dayValue} numberOfLines={1} adjustsFontSizeToFit>
-                {formatCurrency(day.amount)}
-              </Text>
-            </View>
+              day={day}
+              x={xs[index]}
+              y={ys[index]}
+              width={width}
+              closedW={bubbleW}
+              open={open === index}
+              onToggle={() => setOpen(open === index ? null : index)}
+              styles={styles}
+              colors={colors}
+            />
           ))}
         </Animated.View>
       )}
@@ -143,67 +125,144 @@ export const DayPath: React.FC<{
   );
 };
 
-const HEIGHT = 270;
-const TODAY_W = 132;
-const TODAY_H = 196;
-const DAY_W = 108;
-const DAY_H = 64;
+/** The line between two days, stretching and turning as they move. */
+const Segment: React.FC<{
+  ax: SharedValue<number>;
+  ay: SharedValue<number>;
+  bx: SharedValue<number>;
+  by: SharedValue<number>;
+  color: string;
+}> = ({ ax, ay, bx, by, color }) => {
+  const style = useAnimatedStyle(() => {
+    const length = Math.hypot(bx.value - ax.value, by.value - ay.value);
+    return {
+      width: length,
+      left: (ax.value + bx.value) / 2 - length / 2,
+      top: (ay.value + by.value) / 2 - 1.5,
+      transform: [{ rotate: `${Math.atan2(by.value - ay.value, bx.value - ax.value)}rad` }],
+    };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute", height: 3, borderRadius: 2, backgroundColor: color }, style]}
+    />
+  );
+};
+
+/** One day: its name and amount; opened, how the amount is made up. */
+const Bubble: React.FC<{
+  day: PathDay;
+  x: SharedValue<number>;
+  y: SharedValue<number>;
+  width: number;
+  closedW: number;
+  open: boolean;
+  onToggle: () => void;
+  styles: ReturnType<typeof makeStyles>;
+  colors: ThemeColors;
+}> = ({ day, x, y, width, closedW, open, onToggle, styles, colors }) => {
+  const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrency();
+  const over = day.amount < 0;
+  const accent = over ? colors.warning : colors.primary;
+  const label = day.isToday
+    ? t("home.today")
+    : new Date(day.date).toLocaleDateString(i18n.language, { weekday: "short" });
+  const money = (value: number) =>
+    value < 0 ? `−${formatCurrency(-value)}` : formatCurrency(value);
+
+  // Its size springs open and shut.
+  const w = useSharedValue(closedW);
+  const h = useSharedValue(BUBBLE_H);
+  useEffect(() => {
+    w.value = withSpring(open ? Math.max(closedW, OPEN_W) : closedW, SPRING);
+    h.value = withSpring(open ? OPEN_H : BUBBLE_H, SPRING);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, closedW]);
+
+  // Centred on its point, kept inside the box.
+  const style = useAnimatedStyle(() => ({
+    width: w.value,
+    height: h.value,
+    left: Math.min(Math.max(x.value - w.value / 2, 0), Math.max(width - w.value, 0)),
+    top: Math.min(Math.max(y.value - h.value / 2, 0), HEIGHT - h.value),
+  }));
+
+  return (
+    <Animated.View style={[styles.place, { zIndex: open ? 2 : 1 }, style]}>
+      <PressableScale
+        haptic
+        scaleTo={0.92}
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${label}: ${money(day.amount)}`}
+        style={[styles.bubble, { borderColor: accent }]}
+      >
+        <Text style={[styles.label, day.isToday && { color: accent }]}>{label}</Text>
+        {open && (
+          <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
+            <Text style={styles.small}>{t("calendar.from_before")}</Text>
+            <Text style={styles.part} numberOfLines={1} adjustsFontSizeToFit>
+              +{formatCurrency(day.fromEarlier)}
+            </Text>
+            <Text style={styles.small}>{t("calendar.share")}</Text>
+            <Text style={styles.part} numberOfLines={1} adjustsFontSizeToFit>
+              {formatCurrency(day.share)}
+            </Text>
+            {!!day.spent && (
+              <Text style={[styles.part, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
+                −{formatCurrency(day.spent)}
+              </Text>
+            )}
+            <View style={styles.rule} />
+          </Animated.View>
+        )}
+        <Text style={[styles.amount, over && { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
+          {money(day.amount)}
+        </Text>
+      </PressableScale>
+    </Animated.View>
+  );
+};
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    box: { height: HEIGHT, marginHorizontal: 12, marginBottom: 12 },
-    line: { position: "absolute", height: 3, borderRadius: 2 },
-    today: {
-      position: "absolute",
-      width: TODAY_W,
-      minHeight: TODAY_H,
-      borderRadius: 26,
-      borderWidth: 3,
-      paddingTop: 22,
-      paddingBottom: 10,
-      paddingHorizontal: 10,
+    box: { height: HEIGHT, marginHorizontal: 16, marginBottom: 10 },
+    place: { position: "absolute" },
+    bubble: {
+      flex: 1,
+      borderRadius: 18,
+      borderWidth: 2,
+      paddingVertical: 6,
+      paddingHorizontal: 6,
       alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
       backgroundColor: colors.backdrop,
     },
-    todayTag: {
-      position: "absolute",
-      top: -12,
-      paddingHorizontal: 12,
-      paddingVertical: 3,
-      borderRadius: 999,
+    label: { fontSize: 11, fontWeight: "700", color: colors.textSecondary },
+    amount: {
+      fontSize: 15,
+      fontWeight: "800",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+      paddingHorizontal: 2,
     },
-    todayTagText: { fontSize: 13, fontWeight: "800", color: colors.buttonText },
-    small: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
-    value: {
-      fontSize: 17,
+    sum: { alignSelf: "stretch", alignItems: "center", marginTop: 4 },
+    small: { fontSize: 10, fontWeight: "600", color: colors.textSecondary },
+    part: {
+      fontSize: 14,
       fontWeight: "800",
       color: colors.text,
       marginBottom: 2,
       fontVariant: ["tabular-nums"],
     },
-    spent: { fontSize: 16, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
     rule: {
       alignSelf: "stretch",
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.border,
-      marginVertical: 6,
-    },
-    total: { fontSize: 20, fontWeight: "800", fontVariant: ["tabular-nums"] },
-    day: {
-      position: "absolute",
-      height: DAY_H,
-      borderRadius: 22,
-      borderWidth: 2,
-      borderColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.backdrop,
-    },
-    dayValue: {
-      fontSize: 18,
-      fontWeight: "800",
-      color: colors.text,
-      fontVariant: ["tabular-nums"],
-      paddingHorizontal: 6,
+      marginVertical: 4,
     },
   });
