@@ -40,11 +40,16 @@ const OPEN_H = 168;
 const MAX_DAYS = 3;
 /** Thin strips the shading under the line is drawn with. */
 const STRIPS = 40;
+/** Short pieces the line is drawn with, so it can curve. */
+const SEGMENTS = 48;
+/** How far above today the line comes in when today is over. */
+const DIP = 36;
 
 /**
  * Where the money is heading: today and the next days, as they stand if
  * nothing more is spent today, on a line running across the screen that
  * climbs while money is kept and drops when it is spent, shaded below.
+ * When today is over, the line is pulled down into it and climbs back out.
  * Each day is a bubble on the line with its name and amount; tapping one
  * springs it open to show how that amount is made up. When an amount
  * changes, its day springs to its new height and the line follows.
@@ -65,14 +70,26 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
   const ys = [useSharedValue(LOW_Y), useSharedValue(LOW_Y), useSharedValue(LOW_Y)];
   const count = days.length;
 
+  const over = (days[0]?.amount ?? 0) < 0;
   const values = days.map((day) => day.amount);
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 1);
   const column = width / Math.max(count, 1);
-  const target = (index: number) => ({
-    x: column * (index + 0.5),
-    y: LOW_Y - ((values[index] - low) / (high - low || 1)) * (LOW_Y - HIGH_Y),
-  });
+  const yOf = (value: number) =>
+    LOW_Y - ((value - low) / (high - low || 1)) * (LOW_Y - HIGH_Y);
+  const target = (index: number) => ({ x: column * (index + 0.5), y: yOf(values[index]) });
+  // Where the line comes in from the left edge. Over today, it comes in a
+  // little higher and is pulled down into today, then climbs back out: a
+  // dip. Otherwise it carries on at the slope into tomorrow.
+  const edgeTarget = () => {
+    const y0 = yOf(values[0]);
+    if (count < 2) return over ? y0 - DIP : y0;
+    const rise = yOf(values[1]) - y0;
+    if (over) return y0 - Math.max(Math.abs(rise) * 0.3, DIP);
+    // The first day sits half a column in: half the rise to the next.
+    return y0 - rise / 2;
+  };
+  const edge = useSharedValue(LOW_Y);
 
   useEffect(() => {
     if (!width) return;
@@ -82,15 +99,15 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
       if (xs[index].value === 0) {
         xs[index].value = x;
         ys[index].value = y;
+        if (index === 0) edge.value = edgeTarget();
       } else {
         xs[index].value = withSpring(x, SPRING);
         ys[index].value = withSpring(y, SPRING);
+        if (index === 0) edge.value = withSpring(edgeTarget(), SPRING);
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, count, values.join("|")]);
-
-  const over = (days[0]?.amount ?? 0) < 0;
+  }, [width, count, values.join("|"), over]);
 
   return (
     <View
@@ -112,14 +129,16 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
               width={width}
               xs={xs}
               ys={ys}
+              edge={edge}
               count={count}
               color={strip < STRIPS / count && over ? colors.warning : colors.primary}
             />
           ))}
 
-          {/* The line, from the left edge through each day to the right. */}
-          {Array.from({ length: count + 1 }, (_, part) => (
-            <Segment key={`line-${part}`} part={part} width={width} xs={xs} ys={ys} count={count} color={colors.text} />
+          {/* The line, from the left edge through each day to the right,
+              drawn as short pieces so it can curve. */}
+          {Array.from({ length: SEGMENTS }, (_, part) => (
+            <Segment key={`line-${part}`} part={part} width={width} xs={xs} ys={ys} edge={edge} count={count} color={colors.text} />
           ))}
 
           {days.map((day, index) => (
@@ -142,33 +161,68 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
   );
 };
 
-// The line's height at `x`: straight between neighbouring days, carried on
-// at the same slope past the first and the last to the edges.
-const lineAt = (x: number, xs: SharedValue<number>[], ys: SharedValue<number>[], count: number) => {
+// The line's height at `x`: a smooth curve through the left edge's point,
+// each day, and on past the last day to the right edge at the same slope.
+// Each point's slope is the average of its two sides, and flat at a low or
+// high point, so the curve never swings past a day (a rounded dip at today
+// when it is over).
+const lineAt = (
+  x: number,
+  xs: SharedValue<number>[],
+  ys: SharedValue<number>[],
+  edge: SharedValue<number>,
+  count: number,
+  width: number
+) => {
   "worklet";
-  if (count === 1) return ys[0].value;
+  const px = [0];
+  const py = [edge.value];
+  for (let d = 0; d < count; d++) {
+    px.push(xs[d].value);
+    py.push(ys[d].value);
+  }
+  const n = px.length;
+  const runOn =
+    count > 1 ? (py[n - 1] - py[n - 2]) / (px[n - 1] - px[n - 2] || 1) : 0;
+  px.push(width);
+  py.push(py[n - 1] + runOn * (width - px[n - 1]));
+  const m = px.length;
+  const slope = (k: number) => {
+    if (k === 0) return (py[1] - py[0]) / (px[1] - px[0] || 1);
+    if (k === m - 1) return (py[k] - py[k - 1]) / (px[k] - px[k - 1] || 1);
+    if ((py[k] - py[k - 1]) * (py[k + 1] - py[k]) <= 0) return 0;
+    return (py[k + 1] - py[k - 1]) / (px[k + 1] - px[k - 1] || 1);
+  };
   let i = 0;
-  while (i < count - 2 && x > xs[i + 1].value) i++;
-  const x0 = xs[i].value;
-  const x1 = xs[i + 1].value;
-  const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
-  return ys[i].value + (ys[i + 1].value - ys[i].value) * t;
+  while (i < m - 2 && x > px[i + 1]) i++;
+  const h = px[i + 1] - px[i];
+  if (h <= 0) return py[i];
+  const t = Math.min(Math.max((x - px[i]) / h, 0), 1);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    (2 * t3 - 3 * t2 + 1) * py[i] +
+    (t3 - 2 * t2 + t) * h * slope(i) +
+    (3 * t2 - 2 * t3) * py[i + 1] +
+    (t3 - t2) * h * slope(i + 1)
+  );
 };
 
-/** One stretch of the line: edge to first day, day to day, last to edge. */
+/** One short piece of the line. */
 const Segment: React.FC<{
   part: number;
   width: number;
   xs: SharedValue<number>[];
   ys: SharedValue<number>[];
+  edge: SharedValue<number>;
   count: number;
   color: string;
-}> = ({ part, width, xs, ys, count, color }) => {
+}> = ({ part, width, xs, ys, edge, count, color }) => {
   const style = useAnimatedStyle(() => {
-    const ax = part === 0 ? 0 : xs[part - 1].value;
-    const bx = part === count ? width : xs[part].value;
-    const ay = lineAt(ax, xs, ys, count);
-    const by = lineAt(bx, xs, ys, count);
+    const ax = (width * part) / SEGMENTS;
+    const bx = (width * (part + 1)) / SEGMENTS;
+    const ay = lineAt(ax, xs, ys, edge, count, width);
+    const by = lineAt(bx, xs, ys, edge, count, width);
     const length = Math.hypot(bx - ax, by - ay) + 1;
     return {
       width: length,
@@ -191,12 +245,13 @@ const Strip: React.FC<{
   width: number;
   xs: SharedValue<number>[];
   ys: SharedValue<number>[];
+  edge: SharedValue<number>;
   count: number;
   color: string;
-}> = ({ strip, width, xs, ys, count, color }) => {
+}> = ({ strip, width, xs, ys, edge, count, color }) => {
   const stripW = width / STRIPS;
   const style = useAnimatedStyle(() => {
-    const top = lineAt(stripW * (strip + 0.5), xs, ys, count);
+    const top = lineAt(stripW * (strip + 0.5), xs, ys, edge, count, width);
     return { top, height: Math.max(HEIGHT - top, 0) };
   });
   return (
