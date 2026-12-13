@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { ActionSheetIOS, Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -1031,6 +1031,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const setDate = (date?: Date) => {
     if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
   };
+  // iPhone: the calendar opens on a tap and closes as soon as a day is
+  // picked (the system's own pop-up waits for a second tap outside it).
+  const [pickingDate, setPickingDate] = useState(false);
 
   const title = editMode
     ? isIncome
@@ -1189,14 +1192,24 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           <View style={[styles.row, styles.divider]}>
             <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
             {Platform.OS === "ios" ? (
-              <DateTimePicker
-                value={new Date(formData.date)}
-                mode="date"
-                display="compact"
-                accentColor={colors.primary}
-                {...(template ? dayLimits : {})}
-                onChange={(_, date) => setDate(date)}
-              />
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  Keyboard.dismiss();
+                  setPickingDate(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t("add_transaction.date")}
+                style={({ pressed }) => [styles.datePill, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={styles.datePillText}>
+                  {new Date(formData.date).toLocaleDateString(i18n.language, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </Text>
+              </Pressable>
             ) : (
               <Pressable
                 hitSlop={8}
@@ -1555,6 +1568,32 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </Pressable>
         </View>
       )}
+      {/* The calendar: one tap on a day picks it and closes it. */}
+      {Platform.OS === "ios" && (
+        <Modal
+          visible={pickingDate}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setPickingDate(false)}
+        >
+          <Pressable style={styles.dateBackdrop} onPress={() => setPickingDate(false)}>
+            <Pressable style={styles.dateSheet} onPress={() => {}}>
+              <DateTimePicker
+                value={new Date(formData.date)}
+                mode="date"
+                display="inline"
+                accentColor={colors.primary}
+                themeVariant={isDark ? "dark" : "light"}
+                {...(template ? dayLimits : {})}
+                onChange={(_, date) => {
+                  setDate(date);
+                  setPickingDate(false);
+                }}
+              />
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
     </KeyboardAwareScrollView>
   );
 };
@@ -1588,6 +1627,27 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       paddingVertical: 6,
       paddingHorizontal: 14,
       borderRadius: 8,
+    },
+    datePill: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 8,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    datePillText: { fontSize: 16, fontWeight: "600", color: colors.text },
+    dateBackdrop: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 20,
+      backgroundColor: colors.modalOverlay,
+    },
+    dateSheet: {
+      width: "100%",
+      maxWidth: 380,
+      borderRadius: 20,
+      padding: 8,
+      backgroundColor: colors.surfaceSolid,
     },
     frequencyValue: { fontSize: 16, fontWeight: "600", color: colors.text, marginRight: 6 },
     dayInput: {
