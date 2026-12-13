@@ -754,3 +754,34 @@ export const readingOn = (
     rolledOver: reading?.roll ? reading.roll.rolledOver : 0,
   };
 };
+
+/**
+ * The coming days of this month as today's figures make them: what each
+ * would have to spend if nothing more is spent today, worked out by the
+ * same sum as today's amount (as the home-screen widget does). Days past
+ * the month's end are left out: a new month needs its own figures.
+ */
+export const daysAhead = (
+  income: any[],
+  expenses: any[],
+  left: number,
+  now: Date,
+  usedBefore: boolean,
+  saving: number,
+  carried: number,
+  count: number
+): { date: number; amount: number; short: boolean }[] => {
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const days: { date: number; amount: number; short: boolean }[] = [];
+  for (let ahead = 1; ahead <= count && now.getDate() + ahead <= lastDay; ahead++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead);
+    const reading = spendableToday(income, expenses, left, day, usedBefore, saving, carried);
+    const short = !!reading?.waiting && reading.waiting.inHand <= 0;
+    days.push({
+      date: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime(),
+      amount: reading ? toCents(short ? 0 : reading.perDay) : 0,
+      short,
+    });
+  }
+  return days;
+};

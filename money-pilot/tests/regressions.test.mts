@@ -347,3 +347,19 @@ test("a refund on an earlier day gives that day back to what rolls over", () => 
   const second = monthFigures(txs, [], 0, clock(2)).today!;
   assert.equal(Math.round(second.perDay * 100) / 100, 200);
 });
+
+test("the coming days show what each would have if nothing more is spent today", async () => {
+  const { daysAhead } = await import("../src/services/monthSummary.ts");
+  // 3,100 for December, 100 a day, 30 spent today (the 10th).
+  const txs = [pay(3100, 1), entry("expense", 30, noon(10))];
+  const now = clock(10);
+  const f = monthFigures(txs, [], 0, now);
+  const ahead = daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2);
+  assert.equal(ahead.length, 2);
+  // Tomorrow: today's 70 left rolls in on top of its own 100.
+  const tomorrow = monthFigures(txs, [], 0, new Date(2026, 11, 11, 9)).today!;
+  assert.equal(ahead[0].amount, Math.round(tomorrow.perDay * 100) / 100);
+  assert.ok(ahead[1].amount > ahead[0].amount);
+  // Near the month's end: only the days left in it.
+  assert.equal(daysAhead(f.month.income, f.month.expenses, f.left, clock(30), f.month.usedBefore, 0, 0, 3).length, 1);
+});

@@ -21,7 +21,8 @@ import { useData } from "../contexts/DataContext";
 // Streak off for now (see the stats row below).
 import { /* streakOf, */ yesterdayOf } from "../services/monthDays";
 import { showToast } from "../components/Toast";
-import { behindOf, isCorrection, keptBack, shortfallOf, toCents } from "../services/monthSummary";
+import { behindOf, daysAhead, isCorrection, keptBack, shortfallOf, toCents } from "../services/monthSummary";
+import { DayPath } from "../components/DayPath";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -56,6 +57,35 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // A month that is over, said the way the widget and reminders say it:
   // into the saving, or over (earlier months' shortfall included).
   const short = shortfallOf(left, b.setAside);
+
+  // Where the money is heading (see DayPath): today's short sum, and the
+  // next two days as they stand if nothing more is spent today. Worked out
+  // by the same sums as today's amount.
+  const path = useMemo(() => {
+    if (!today || tight || !b.isThisMonth) return null;
+    const fromEarlier = today.roll
+      ? Math.max(toCents(today.perDay) - toCents(today.roll.each), 0)
+      : 0;
+    return {
+      today: {
+        fromEarlier,
+        share: toCents(toCents(today.perDay) - fromEarlier),
+        spent: today.spentToday,
+        left: today.left,
+      },
+      ahead: daysAhead(
+        b.income,
+        b.expenses,
+        left,
+        new Date(),
+        b.month.usedBefore,
+        b.setAside,
+        b.carriedNow,
+        2
+      ),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, tight, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey]);
 
 
   // The home-screen widget shows the same number, from the same figures.
@@ -338,6 +368,10 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
+        {/* Shown once getting started is done: until then, the checklist
+            is the one thing on the screen. */}
+        {path && !checklist.active && <DayPath today={path.today} ahead={path.ahead} />}
+
         {checklist.active && (
           <SetupChecklist
             navigation={navigation}
@@ -360,7 +394,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         {/* Numbers that move every day. Only what is saved for now; the
             streak and bills paid are switched off (kept below to bring
             back). */}
-        {today && (b.goal > 0 || b.savings !== 0) && (
+        {today && !checklist.active && (b.goal > 0 || b.savings !== 0) && (
           <View style={styles.stats}>
             {/* Off for now: the streak.
             <View style={styles.stat}>
@@ -403,7 +437,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
         {/* Two things to do with the number: check a purchase first, or put
             it right from the bank balance. */}
-        {!b.isNew && b.totalIncome > 0 && b.isThisMonth && (
+        {!b.isNew && !checklist.active && b.totalIncome > 0 && b.isThisMonth && (
           <View style={styles.tools}>
             {[
               { icon: "pricetag" as const, label: t("home.afford_button"), to: "Afford" },
