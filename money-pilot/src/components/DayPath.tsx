@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -7,6 +7,8 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 import { Text } from "./ui/Text";
 import { PressableScale } from "./ui/PressableScale";
@@ -50,6 +52,10 @@ const DIP = 36;
  * nothing more is spent today, on a line running across the screen that
  * climbs while money is kept and drops when it is spent, shaded below.
  * When today is over, the line is pulled down into it and climbs back out.
+ *
+ * Dragging a day down tries out a spend on it: the bubble shows the spend,
+ * and the days after it are worked out again as if it had been entered
+ * (by `tryOn`), live. Letting go springs everything back; nothing is saved.
  * Each day is a bubble on the line with its name and amount; tapping one
  * springs it open to show how that amount is made up. When an amount
  * changes, its day springs to its new height and the line follows.
@@ -57,12 +63,24 @@ const DIP = 36;
  * Every figure comes from the same sums as today's amount (see
  * monthSummary.spendableToday and daysAhead); this only draws them.
  */
-export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
+export const DayPath: React.FC<{
+  days: PathDay[];
+  /** The days with a spend tried on one of them (today is 0). */
+  tryOn?: (index: number, amount: number) => PathDay[] | null;
+  /** A day is being held: the page should stay still. */
+  onDragging?: (holding: boolean) => void;
+}> = ({ days: given, tryOn, onDragging }) => {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const days = given.slice(0, MAX_DAYS);
   const [width, setWidth] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
+
+  // A spend being tried by dragging, and the scale as it was when the drag
+  // began: held still, so the day follows the finger.
+  const [trying, setTrying] = useState<{ index: number; amount: number } | null>(null);
+  const held = useRef<{ low: number; high: number; perPx: number; step: number; max: number } | null>(null);
+  const lastAmount = useRef(0);
+  const days = ((trying && tryOn?.(trying.index, trying.amount)) || given).slice(0, MAX_DAYS);
 
   // Each day's point, moved by springs. A fixed number, so the hooks are
   // the same on every render.
@@ -72,11 +90,15 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
 
   const over = (days[0]?.amount ?? 0) < 0;
   const values = days.map((day) => day.amount);
-  const low = Math.min(...values, 0);
-  const high = Math.max(...values, 1);
+  const low = held.current?.low ?? Math.min(...values, 0);
+  const high = held.current?.high ?? Math.max(...values, 1);
   const column = width / Math.max(count, 1);
+  // Kept inside the box, so a day dragged far down rests at the bottom.
   const yOf = (value: number) =>
-    LOW_Y - ((value - low) / (high - low || 1)) * (LOW_Y - HIGH_Y);
+    Math.min(
+      Math.max(LOW_Y - ((value - low) / (high - low || 1)) * (LOW_Y - HIGH_Y), BUBBLE_H / 2),
+      HEIGHT - BUBBLE_H / 2
+    );
   const target = (index: number) => ({ x: column * (index + 0.5), y: yOf(values[index]) });
   // Where the line comes in from the left edge. Over today, it comes in a
   // little higher and is pulled down into today, then climbs back out: a
@@ -108,6 +130,33 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, count, values.join("|"), over]);
+
+  const drag = {
+    begin: () => onDragging?.(true),
+    start: () => {
+      // Money per point of drag, moved in round steps of about six points.
+      const perPx = (high - low) / (LOW_Y - HIGH_Y);
+      const step = roundStep(perPx * 6);
+      held.current = { low, high, perPx, step, max: Math.floor((HEIGHT * perPx) / step) * step };
+      lastAmount.current = 0;
+      setOpen(null);
+    },
+    move: (index: number, dy: number) => {
+      const h = held.current;
+      if (!h) return;
+      const amount = Math.min(Math.max(Math.round((dy * h.perPx) / h.step) * h.step, 0), h.max);
+      if (amount === lastAmount.current) return;
+      lastAmount.current = amount;
+      Haptics.selectionAsync().catch(() => {});
+      setTrying(amount > 0 ? { index, amount } : null);
+    },
+    end: () => {
+      held.current = null;
+      lastAmount.current = 0;
+      setTrying(null);
+      onDragging?.(false);
+    },
+  };
 
   return (
     <View
@@ -151,6 +200,9 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
               closedW={Math.min(BUBBLE_W, column - 8)}
               open={open === index}
               onToggle={() => setOpen(open === index ? null : index)}
+              tried={trying?.index === index ? trying.amount : 0}
+              drag={tryOn ? drag : null}
+              index={index}
               styles={styles}
               colors={colors}
             />
@@ -159,6 +211,13 @@ export const DayPath: React.FC<{ days: PathDay[] }> = ({ days: given }) => {
       )}
     </View>
   );
+};
+
+// A round amount to move in: 1, 2 or 5 times a power of ten.
+const roundStep = (raw: number) => {
+  const power = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  const f = raw / power;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * power;
 };
 
 // The line's height at `x`: a smooth curve through the left edge's point,
@@ -274,11 +333,32 @@ const Bubble: React.FC<{
   closedW: number;
   open: boolean;
   onToggle: () => void;
+  /** A spend being tried on it by dragging. */
+  tried: number;
+  drag: {
+    begin: () => void;
+    start: () => void;
+    move: (index: number, dy: number) => void;
+    end: () => void;
+  } | null;
+  index: number;
   styles: ReturnType<typeof makeStyles>;
   colors: ThemeColors;
-}> = ({ day, x, y, width, closedW, open, onToggle, styles, colors }) => {
+}> = ({ day, x, y, width, closedW, open, onToggle, tried, drag, index, styles, colors }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
+  // Dragged up or down (not sideways, and not a tap); run on the JS side,
+  // where the days are worked out.
+  const pan = usePanGesture({
+    enabled: !!drag,
+    runOnJS: true,
+    activeOffsetY: [-8, 8],
+    failOffsetX: [-24, 24],
+    onBegin: () => drag?.begin(),
+    onActivate: () => drag?.start(),
+    onUpdate: (event) => drag?.move(index, event.translationY),
+    onFinalize: () => drag?.end(),
+  });
   const over = day.amount < 0;
   const accent = over ? colors.warning : colors.primary;
   const label = day.isToday
@@ -305,44 +385,49 @@ const Bubble: React.FC<{
   }));
 
   return (
-    <Animated.View style={[styles.place, { zIndex: open ? 3 : 2 }, style]}>
-      <PressableScale
-        haptic
-        scaleTo={0.92}
-        onPress={onToggle}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${label}: ${money(day.amount)}`}
-        style={[styles.bubble, { borderColor: accent }]}
-      >
-        <Text style={styles.label}>{label}</Text>
-        {open && (
-          <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
-            <Text style={styles.small}>{t("calendar.from_before")}</Text>
-            <Text
-              style={[styles.part, { color: day.fromEarlier < 0 ? colors.warning : accent }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {day.fromEarlier < 0 ? money(day.fromEarlier) : `+${formatCurrency(day.fromEarlier)}`}
-            </Text>
-            <Text style={styles.small}>{t("calendar.share")}</Text>
-            <Text style={[styles.part, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(day.share)}
-            </Text>
-            {!!day.spent && (
-              <Text style={[styles.part, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
-                −{formatCurrency(day.spent)}
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[styles.place, { zIndex: open || tried ? 3 : 2 }, style]}>
+        <PressableScale
+          haptic
+          scaleTo={0.92}
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${label}: ${money(day.amount)}`}
+          style={[styles.bubble, { borderColor: accent }]}
+        >
+          {/* While a spend is tried on it, the spend takes the name's place. */}
+          <Text style={[styles.label, !!tried && { color: colors.warning }]} numberOfLines={1}>
+            {tried ? money(-tried) : label}
+          </Text>
+          {open && (
+            <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
+              <Text style={styles.small}>{t("calendar.from_before")}</Text>
+              <Text
+                style={[styles.part, { color: day.fromEarlier < 0 ? colors.warning : accent }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {day.fromEarlier < 0 ? money(day.fromEarlier) : `+${formatCurrency(day.fromEarlier)}`}
               </Text>
-            )}
-            <View style={styles.rule} />
-          </Animated.View>
-        )}
-        <Text style={[styles.amount, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
-          {money(day.amount)}
-        </Text>
-      </PressableScale>
-    </Animated.View>
+              <Text style={styles.small}>{t("calendar.share")}</Text>
+              <Text style={[styles.part, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
+                {formatCurrency(day.share)}
+              </Text>
+              {!!day.spent && (
+                <Text style={[styles.part, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
+                  −{formatCurrency(day.spent)}
+                </Text>
+              )}
+              <View style={styles.rule} />
+            </Animated.View>
+          )}
+          <Text style={[styles.amount, { color: accent }]} numberOfLines={1} adjustsFontSizeToFit>
+            {money(day.amount)}
+          </Text>
+        </PressableScale>
+      </Animated.View>
+    </GestureDetector>
   );
 };
 

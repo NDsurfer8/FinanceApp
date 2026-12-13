@@ -761,11 +761,52 @@ export const readingOn = (
   };
 };
 
+type AheadDay = {
+  date: number;
+  amount: number;
+  short: boolean;
+  share: number;
+  fromEarlier: number;
+  /** A spend tried on it (see `tried`). */
+  spent?: number;
+};
+
+/**
+ * The month's spending and what is left as they would be with a spend tried
+ * out on a coming day (`ahead` days from today; 0 is today), as if it had
+ * been entered. For trying a spend on the chart; nothing is saved.
+ */
+export const withTriedSpend = (
+  expenses: any[],
+  left: number,
+  now: Date,
+  ahead: number,
+  amount: number
+): { expenses: any[]; left: number } => {
+  const spend = toCents(amount);
+  if (!(spend > 0)) return { expenses, left };
+  const tried = {
+    id: "tried-spend",
+    type: "expense",
+    amount: spend,
+    date: new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead, 12).getTime(),
+    createdAt: now.getTime(),
+    description: "",
+    category: "Other",
+  };
+  return { expenses: [...expenses, tried], left: toCents(left - spend) };
+};
+
 /**
  * The coming days of this month as today's figures make them: what each
  * would have to spend if nothing more is spent today, worked out by the
  * same sum as today's amount (as the home-screen widget does). Days past
  * the month's end are left out: a new month needs its own figures.
+ *
+ * `tried` is a spend tried out on one day (`ahead` days from today; 0 is
+ * today), as if it had been entered (see withTriedSpend). Days before it
+ * are not touched, since it has not happened yet on them; the day itself
+ * shows what it would have left, and the days after it follow.
  */
 export const daysAhead = (
   income: any[],
@@ -775,25 +816,31 @@ export const daysAhead = (
   usedBefore: boolean,
   saving: number,
   carried: number,
-  count: number
-): { date: number; amount: number; short: boolean; share: number; fromEarlier: number }[] => {
+  count: number,
+  tried?: { ahead: number; amount: number }
+): AheadDay[] => {
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const days: { date: number; amount: number; short: boolean; share: number; fromEarlier: number }[] = [];
+  const days: AheadDay[] = [];
+  const spend = tried ? toCents(tried.amount) : 0;
+  const withSpend = tried && spend > 0 ? withTriedSpend(expenses, left, now, tried.ahead, spend) : null;
   for (let ahead = 1; ahead <= count && now.getDate() + ahead <= lastDay; ahead++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead);
-    const reading = spendableToday(income, expenses, left, day, usedBefore, saving, carried);
+    const use = withSpend && ahead >= tried!.ahead ? withSpend : { expenses, left };
+    const reading = spendableToday(income, use.expenses, use.left, day, usedBefore, saving, carried);
     const short = !!reading?.waiting && reading.waiting.inHand <= 0;
     const amount = reading ? toCents(short ? 0 : reading.perDay) : 0;
     // How it is made up, as for today: its own share, and what the days
     // before it left or took (to the cent, so the two add up to the amount).
     // Below zero after overspending: earlier days took that much away.
     const fromEarlier = reading && !short ? toCents(amount - toCents(reading.share)) : 0;
+    const onIt = withSpend && ahead === tried!.ahead ? spend : 0;
     days.push({
       date: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime(),
-      amount,
+      amount: onIt ? toCents(amount - onIt) : amount,
       short,
       share: toCents(amount - fromEarlier),
       fromEarlier,
+      ...(onIt ? { spent: onIt } : {}),
     });
   }
   return days;

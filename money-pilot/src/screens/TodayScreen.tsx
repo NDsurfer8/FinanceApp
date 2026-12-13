@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,7 +21,14 @@ import { useData } from "../contexts/DataContext";
 // Streak off for now (see the stats row below).
 import { /* streakOf, */ yesterdayOf } from "../services/monthDays";
 import { showToast } from "../components/Toast";
-import { behindOf, daysAhead, isCorrection, keptBack, shortfallOf, toCents } from "../services/monthSummary";
+import {
+  behindOf,
+  daysAhead,
+  isCorrection,
+  keptBack,
+  shortfallOf,
+  toCents,
+} from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -69,33 +76,44 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // Where the money is heading (see DayPath): today's short sum, and the
   // next two days as they stand if nothing more is spent today. Worked out
   // by the same sums as today's amount.
-  const path = useMemo(() => {
-    if (!today || tight || !b.isThisMonth) return null;
-    // Below zero when earlier days went over (see daysAhead).
-    const fromEarlier = toCents(toCents(today.perDay) - toCents(today.share));
-    const now = new Date();
-    return [
-      {
-        date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),
-        amount: today.left,
-        share: toCents(toCents(today.perDay) - fromEarlier),
-        fromEarlier,
-        spent: today.spentToday,
-        isToday: true,
-      },
-      ...daysAhead(
-        b.income,
-        b.expenses,
-        left,
-        now,
-        b.month.usedBefore,
-        b.setAside,
-        b.carriedNow,
-        2
-      ),
-    ];
+  // `pretend` is a spend tried out by dragging a day down on the chart: the
+  // days are worked out as if it had been entered on that day (today is 0).
+  // Nothing is saved.
+  const pathWith = useCallback(
+    (pretend?: { index: number; amount: number }) => {
+      if (!today || tight || !b.isThisMonth) return null;
+      const now = new Date();
+      const onToday = pretend?.index === 0 && pretend.amount > 0 ? toCents(pretend.amount) : 0;
+      // Below zero when earlier days went over (see daysAhead).
+      const fromEarlier = toCents(toCents(today.perDay) - toCents(today.share));
+      return [
+        {
+          date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),
+          amount: toCents(today.left - onToday),
+          share: toCents(toCents(today.perDay) - fromEarlier),
+          fromEarlier,
+          spent: toCents(today.spentToday + onToday),
+          isToday: true,
+        },
+        ...daysAhead(
+          b.income,
+          b.expenses,
+          left,
+          now,
+          b.month.usedBefore,
+          b.setAside,
+          b.carriedNow,
+          2,
+          pretend && { ahead: pretend.index, amount: pretend.amount }
+        ),
+      ];
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, tight, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey]);
+    [today, tight, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey]
+  );
+  const path = useMemo(() => pathWith(), [pathWith]);
+  // The page holds still while a day on the chart is being dragged.
+  const [dragging, setDragging] = useState(false);
 
 
   // The home-screen widget shows the same number, from the same figures.
@@ -236,6 +254,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!dragging}
       >
         {showBand && (
           // Pulling down past the top shows more of the band, not a gap.
@@ -386,7 +405,13 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
         {/* Shown once getting started is done: until then, the checklist
             is the one thing on the screen. */}
-        {path && !checklist.active && <DayPath days={path} />}
+        {path && !checklist.active && (
+          <DayPath
+            days={path}
+            tryOn={(index, amount) => pathWith({ index, amount })}
+            onDragging={setDragging}
+          />
+        )}
 
         {checklist.active && (
           <SetupChecklist

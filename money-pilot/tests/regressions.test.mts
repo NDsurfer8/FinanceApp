@@ -364,6 +364,50 @@ test("the coming days show what each would have if nothing more is spent today",
   assert.equal(daysAhead(f.month.income, f.month.expenses, f.left, clock(30), f.month.usedBefore, 0, 0, 3).length, 1);
 });
 
+test("a spend tried on a coming day changes the days after it, and nothing else", async () => {
+  const { daysAhead, withTriedSpend } = await import("../src/services/monthSummary.ts");
+  // 3,100 for December (100 a day), kept to it; nothing spent yet on the 10th.
+  const txs = [pay(3100, 1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, noon(d)))];
+  const now = clock(10);
+  const f = monthFigures(txs, [], 0, now);
+  const ahead = (expenses: any[], left: number) =>
+    daysAhead(f.month.income, expenses, left, now, f.month.usedBefore, f.saving, 0, 2);
+  const [tomorrow, dayAfter] = ahead(f.month.expenses, f.left);
+  assert.equal(tomorrow.amount, 200);
+  assert.equal(dayAfter.amount, 300);
+  // 50 tried tomorrow: tomorrow's own amount stands, the day after gets 50 less.
+  const small = withTriedSpend(f.month.expenses, f.left, now, 1, 50);
+  assert.equal(small.left, f.left - 50);
+  const [t1, d1] = ahead(small.expenses, small.left);
+  assert.equal(t1.amount, 200);
+  assert.equal(d1.amount, 250);
+  // 300 tried tomorrow (100 over): shared over the 20 days left.
+  const big = withTriedSpend(f.month.expenses, f.left, now, 1, 300);
+  assert.equal(ahead(big.expenses, big.left)[1].amount, 95);
+  // Through daysAhead: a spend tried on the day after leaves tomorrow alone.
+  const [onlyLater, triedDay] = daysAhead(
+    f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 2, amount: 50 }
+  );
+  assert.equal(onlyLater.amount, 200, "a later spend does not change an earlier day");
+  assert.equal(triedDay.amount, 250, "the day tried on shows what it would have left");
+  assert.equal(triedDay.spent, 50);
+  // Tried tomorrow: tomorrow shows what it would have left, the day after follows.
+  const [triedTomorrow, after] = daysAhead(
+    f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 1, amount: 50 }
+  );
+  assert.equal(triedTomorrow.amount, 150);
+  assert.equal(after.amount, 250);
+  // Tried today: both coming days follow.
+  assert.equal(
+    daysAhead(f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 0, amount: 50 })[0].amount,
+    150
+  );
+  // Nothing tried: the same lists back.
+  assert.equal(withTriedSpend(f.month.expenses, f.left, now, 1, 0).expenses, f.month.expenses);
+  // And the real entries are left alone.
+  assert.equal(f.month.expenses.length, 9);
+});
+
 test("after an over day, the coming days show what it took from them", async () => {
   const { daysAhead } = await import("../src/services/monthSummary.ts");
   // 3,100 for December (100 a day), kept to it, then 300 spent on the 10th.
