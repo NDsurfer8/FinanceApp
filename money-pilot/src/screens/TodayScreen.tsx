@@ -13,7 +13,7 @@ import { seeThrough } from "../utils/color";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
 import { AddButton, useFloatingBottom } from "../components/AddButton";
-import { SetupChecklist, useSetupChecklist } from "../components/SetupChecklist";
+import { useSetupChecklist } from "../components/SetupChecklist";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
@@ -26,7 +26,6 @@ import { showToast } from "../components/Toast";
 import {
   behindOf,
   daysAhead,
-  isCorrection,
   keptBack,
   shortfallOf,
   toCents,
@@ -52,28 +51,15 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const b = useBudgetMonth();
   const { month, today, tight, payday, left } = b;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  // Getting started: pay, bills, the bank. Only for a budget that began
-  // empty, until all three are done (see SetupChecklist).
+  // Getting started: pay, bills, debit or credit, the bank, as slides (see
+  // SetupScreen). Only for a budget that began empty, until it is done. It
+  // opens by itself whenever Today is in front and it is not finished.
   const checklist = useSetupChecklist(b.isNew);
-  // Getting started was just finished: the first number is shown being
-  // worked out, once Today is back in front (the last step finishes in a
-  // sheet that may still be closing).
-  const [firstNumber, setFirstNumber] = useState(false);
   const focused = useIsFocused();
   useEffect(() => {
-    if (!firstNumber || !focused) return;
-    setFirstNumber(false);
-    if (b.today) navigation.navigate("FirstNumber");
+    if (checklist.loaded && checklist.active && focused) navigation.navigate("Setup");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firstNumber, focused]);
-  const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
-  // Each pay and each bill counted once: a repeating one by its series (a
-  // weekly paycheck is one source, not four), one entered once as itself.
-  const sources = (type: "income" | "expense") =>
-    recurringTransactions.filter((item: any) => item?.type === type && item?.isActive !== false).length +
-    transactions.filter(
-      (tx: any) => tx?.type === type && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund
-    ).length;
+  }, [checklist.loaded, checklist.active, focused]);
   // Words around the number: the band's ink, or the page's.
   // An ordinary day: no band; the number sits on the page and the day
   // chart fills the space under it. Setting up, short before payday and
@@ -306,6 +292,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <Text style={[styles.caption, ink]}>{t("onboarding.title")}</Text>
             <Text style={[styles.amount, { color: colors.text }]}>?</Text>
             <Text style={[styles.amountLabel, ink]}>{t("onboarding.number_hint")}</Text>
+            <PressableScale haptic onPress={() => navigation.navigate("Setup")} style={styles.button}>
+              <Text style={styles.buttonText}>{t("setup.continue")}</Text>
+            </PressableScale>
           </View>
         ) : b.totalIncome <= 0 ? (
           // Nothing to work from yet: one clear first step.
@@ -439,8 +428,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
-        {/* Shown once getting started is done: until then, the checklist
-            is the one thing on the screen. */}
+        {/* Shown once getting started is done (see SetupScreen). */}
         {path && !checklist.active && (
           <DayPath
             days={path}
@@ -449,27 +437,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           />
         )}
 
-        {checklist.active && (
-          <SetupChecklist
-            navigation={navigation}
-            selectedMonth={b.selectedMonth}
-            payCount={sources("income")}
-            billCount={recurringTransactions.filter((item: any) => item?.type === "expense" && item?.isActive !== false).length}
-            payTotal={b.month.earned}
-            billTotal={b.billsTotal}
-            balanceSet={balanceSet}
-            payDone={checklist.payDone}
-            paidWith={checklist.paidWith}
-            onPaidWith={checklist.choosePaidWith}
-            billsDone={checklist.billsDone}
-            onPayDone={checklist.markPayDone}
-            onBillsDone={checklist.markBillsDone}
-            balanceSkipped={checklist.balanceSkipped}
-            onSkipBalance={checklist.skipBalance}
-            onFinish={checklist.finish}
-            onComplete={() => setFirstNumber(true)}
-          />
-        )}
 
         {/* Numbers that move every day. Only what is saved for now; the
             streak and bills paid are switched off (kept below to bring

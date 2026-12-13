@@ -52,7 +52,7 @@ import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { AffordScreen } from "../screens/AffordScreen";
 import { HowTodayScreen } from "../screens/HowTodayScreen";
-import { FirstNumberScreen } from "../screens/FirstNumberScreen";
+import { SetupScreen } from "../screens/SetupScreen";
 import { CardScreen } from "../screens/CardScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
@@ -580,12 +580,12 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>
 
-      {/* Once, when getting started is done: the first daily number, built
-          up step by step. Closed only with its own button. */}
+      {/* Getting started, as slides, ending on the first daily number.
+          Closed only by finishing it. */}
       <Stack.Group
         screenOptions={{ presentation: "fullScreenModal", headerShown: false, gestureEnabled: false }}
       >
-        <Stack.Screen name="FirstNumber" component={FirstNumberScreen} />
+        <Stack.Screen name="Setup" component={SetupScreen} />
       </Stack.Group>
 
       {/* For a guest: creating an account, or signing in to one they

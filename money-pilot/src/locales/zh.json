@@ -625,7 +625,6 @@
     "catch_up_title": "更新剩余金额",
     "catch_up_app_has": "应用计算你现在有",
     "catch_up_app_has_note": "和银行核对一下。如果不一样，请在下面输入银行显示的金额。",
-    "left_month_line": "本月还剩 {{amount}}",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
     "catch_up_expense": "未记录的支出",
@@ -887,8 +886,7 @@
     "savings": "储蓄",
     "bills_paid": "已付账单",
     "won": "昨天：比预算少花 {{amount}}。真棒！",
-    "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。",
-    "rolled_in": "前几天结余 +{{amount}}"
+    "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。"
   },
   "onboarding": {
     "title": "你的每日数字",
@@ -901,12 +899,8 @@
     "no_bills": "我没有账单",
     "balance": "你银行里有多少钱？",
     "balance_note": "让今天的数字一开始就准确",
-    "skip": "暂时跳过",
-    "all_set": "设置完成！这就是你的数字。",
-    "added": "已添加 {{count}} 项 · 点按再添加",
     "pay_done": "收入就这些",
-    "paid_with": "常用付款方式",
-    "summary": "本月：收入 {{income}} · 账单 {{bills}}"
+    "paid_with": "常用付款方式"
   },
   "spent": {
     "received": "已收到",
@@ -916,13 +910,25 @@
     "intro": "我们是这样算出来的。",
     "start": "开始吧"
   },
+  "setup": {
+    "say_intro": "嗨，我是你的 Budget Geek！我们来算算你每天能花多少钱。只要四个简单步骤，大约一分钟。",
+    "say_pay": "首先是你的收入。添加每一笔工资和发放频率，这样我就知道会有多少钱进账。",
+    "say_bills": "接下来是账单，比如房租、话费和订阅。我会先把它们留出来，确保总能付得上。",
+    "say_paid_with": "你平时用借记卡还是信用卡付款？如果是信用卡，我会帮你记着卡上欠了多少。",
+    "say_balance": "最后一步！你的银行账户里现在有多少钱？这能让你的数字一开始就准确。也可以先跳过。",
+    "go": "开始吧",
+    "continue": "继续",
+    "add_pay": "添加收入",
+    "add_bill": "添加账单",
+    "enter_balance": "输入我的余额",
+    "pay_month": "本月收入"
+  },
   "how": {
     "link": "这是怎么算的？",
     "title": "今天的金额是怎么算的",
     "none": "还没有可显示的内容。添加你的收入即可开始。",
     "have_month": "本月剩余",
     "have_until": "发薪日前剩余 · {{date}}",
-    "money_in": "本月收入",
     "received": "已收到的钱",
     "to_come": "待到账收入",
     "in_bank": "银行里的钱",

@@ -625,7 +625,6 @@
     "catch_up_title": "Atualizar o que resta",
     "catch_up_app_has": "O app calcula que você tem",
     "catch_up_app_has_note": "Compare com o seu banco. Se for diferente, digite abaixo o que o banco mostra.",
-    "left_month_line": "Restam {{amount}} este mês",
     "catch_up_question": "Quanto você ainda tem para gastar este mês?",
     "catch_up_note": "O app mostra {{left}}. Ao salvar, é adicionado um lançamento pela diferença, para que tudo fique certo a partir de hoje.",
     "catch_up_expense": "Gastos não registrados",
@@ -887,8 +886,7 @@
     "savings": "poupança",
     "bills_paid": "contas pagas",
     "won": "Ontem: {{amount}} abaixo do orçamento. Boa!",
-    "lost": "Ontem: {{amount}} acima. Isso é dividido pelo resto do mês.",
-    "rolled_in": "+{{amount}} de dias anteriores"
+    "lost": "Ontem: {{amount}} acima. Isso é dividido pelo resto do mês."
   },
   "onboarding": {
     "title": "Seu número do dia",
@@ -901,12 +899,8 @@
     "no_bills": "Não tenho contas",
     "balance": "Quanto você tem no banco?",
     "balance_note": "Para o número de hoje começar certo",
-    "skip": "Pular por enquanto",
-    "all_set": "Pronto! Esse é o seu número.",
-    "added": "Adicionados: {{count}} · toque para adicionar outro",
     "pay_done": "Essa é toda a minha renda",
-    "paid_with": "Costumo pagar com",
-    "summary": "Este mês: {{income}} de entrada · {{bills}} em contas"
+    "paid_with": "Costumo pagar com"
   },
   "spent": {
     "received": "Recebido",
@@ -916,13 +910,25 @@
     "intro": "Veja como chegamos a esse valor.",
     "start": "Vamos lá"
   },
+  "setup": {
+    "say_intro": "Oi, eu sou o seu Budget Geek! Vamos descobrir quanto você pode gastar por dia. São quatro passos rápidos, cerca de um minuto.",
+    "say_pay": "Primeiro, seu pagamento. Adicione cada salário e com que frequência ele chega, para eu saber o que entra.",
+    "say_bills": "Agora suas contas, como aluguel, celular e assinaturas. Eu separo essas primeiro, para estarem sempre cobertas.",
+    "say_paid_with": "Você costuma pagar no débito ou no crédito? Se for crédito, eu acompanho quanto você deve no cartão.",
+    "say_balance": "Último passo! Quanto tem no seu banco agora? Isso me ajuda a começar seu número do jeito certo. Pode pular, se quiser.",
+    "go": "Vamos lá",
+    "continue": "Continuar",
+    "add_pay": "Adicionar pagamento",
+    "add_bill": "Adicionar conta",
+    "enter_balance": "Informar meu saldo",
+    "pay_month": "Pagamento deste mês"
+  },
   "how": {
     "link": "Como isso é calculado?",
     "title": "Como o valor de hoje é calculado",
     "none": "Ainda não há nada para mostrar. Adicione seu salário para começar.",
     "have_month": "Resta este mês",
     "have_until": "Resta até o pagamento · {{date}}",
-    "money_in": "Entradas deste mês",
     "received": "Dinheiro recebido",
     "to_come": "Pagamento a receber",
     "in_bank": "No seu banco",

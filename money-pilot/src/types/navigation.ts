@@ -12,7 +12,7 @@ export type RootStackParamList = {
   CatchUp: undefined;
   Afford: { instant?: boolean } | undefined;
   HowToday: undefined;
-  FirstNumber: undefined;
+  Setup: undefined;
   Card: undefined;
   /** The month (year * 12 + month) the saving is changed from. */
   SavingsGoal: { month?: number } | undefined;

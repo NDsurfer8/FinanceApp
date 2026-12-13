@@ -22,6 +22,12 @@ const FRAME = 3.5;
 const BRIDGE = 12;
 const TEMPLE = 9;
 const WIDTH = TEMPLE * 2 + LENS * 2 + BRIDGE;
+/** Where the mouth sits, under the bridge. */
+const MOUTH_TOP = LENS + 7;
+/** The whole face, glasses and smile, from the top of the lenses. */
+export const GEEK_HEIGHT = MOUTH_TOP + 10;
+/** How thick the smile is drawn: thinner than the frame. */
+const MOUTH = 2;
 
 /**
  * The app icon's glasses over Today's number, with a face for the day:
@@ -29,7 +35,7 @@ const WIDTH = TEMPLE * 2 + LENS * 2 + BRIDGE;
  * (or more) is there; eyes glancing down at the number, blinking now and
  * then, once some of it is spent; a squint and a drop of sweat when money
  * is tight before payday; × eyes and the glasses knocked crooked when today
- * is over. They float gently, and spring when the face changes. Drawn from
+ * is over. A small mouth goes with it: a smile, a flat line, a frown. They float gently, and spring when the face changes. Drawn from
  * plain views, like the day chart.
  */
 export const DayMood: React.FC<{ mood: Mood }> = ({ mood }) => {
@@ -119,6 +125,7 @@ export const DayMood: React.FC<{ mood: Mood }> = ({ mood }) => {
       <View style={[styles.lens, { left: TEMPLE + LENS + BRIDGE }]}>{eye("right")}</View>
       <View style={[styles.temple, { right: 0 }]} />
       {mood === "tight" && <Animated.View style={[styles.drop, dripping]} />}
+      <View style={[styles.mouth, styles[mood]]} />
     </Animated.View>
   );
 };
@@ -126,7 +133,53 @@ export const DayMood: React.FC<{ mood: Mood }> = ({ mood }) => {
 const makeStyles = (colors: ThemeColors) => {
   const frame = colors.textSecondary;
   return StyleSheet.create({
-    wrap: { width: WIDTH, height: LENS + 6, alignSelf: "center", marginBottom: 8 },
+    wrap: { width: WIDTH, height: GEEK_HEIGHT, alignSelf: "center", marginBottom: 8 },
+    // The mouth, centred under the bridge; each face shapes it.
+    mouth: { position: "absolute", top: MOUTH_TOP, alignSelf: "center" },
+    // A smile: the bottom of a small circle, drawn as a thin line. Wider
+    // on a good day.
+    rich: {
+      top: MOUTH_TOP + 1,
+      width: 16,
+      height: 6,
+      borderBottomLeftRadius: 8,
+      borderBottomRightRadius: 8,
+      borderLeftWidth: MOUTH,
+      borderRightWidth: MOUTH,
+      borderBottomWidth: MOUTH,
+      borderColor: frame,
+    },
+    fine: {
+      top: MOUTH_TOP + 1,
+      width: 12,
+      height: 5,
+      borderBottomLeftRadius: 6,
+      borderBottomRightRadius: 6,
+      borderLeftWidth: MOUTH,
+      borderRightWidth: MOUTH,
+      borderBottomWidth: MOUTH,
+      borderColor: frame,
+    },
+    // Not sure: a short flat line.
+    tight: {
+      top: MOUTH_TOP + 3,
+      width: 9,
+      height: MOUTH,
+      borderRadius: MOUTH / 2,
+      backgroundColor: frame,
+    },
+    // A small frown: the smile turned over.
+    over: {
+      top: MOUTH_TOP + 3,
+      width: 10,
+      height: 4,
+      borderTopLeftRadius: 5,
+      borderTopRightRadius: 5,
+      borderLeftWidth: MOUTH,
+      borderRightWidth: MOUTH,
+      borderTopWidth: MOUTH,
+      borderColor: frame,
+    },
     lens: {
       position: "absolute",
       top: 0,

@@ -4,9 +4,9 @@ import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { Text } from "../components/ui/Text";
-import { AnimatedAmount } from "../components/ui/AnimatedAmount";
-import { PressableScale } from "../components/ui/PressableScale";
+import { Text } from "./ui/Text";
+import { AnimatedAmount } from "./ui/AnimatedAmount";
+import { PressableScale } from "./ui/PressableScale";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
@@ -23,13 +23,13 @@ const GAP = 6;
 const SIDE = 20;
 
 /**
- * Shown once, when getting started is done: the first daily number, built
+ * The last slide of getting started (see SetupScreen): the first daily number, built
  * up in front of the person. What came in, what the bills and the saving
  * take, what is left, that money cut into one slice a day (each with its
  * amount), and the slice that is today. The lines are the How sheet's
  * (services/explainToday), so they always add up to the number on Today.
  */
-export const FirstNumberScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+export const FirstNumber: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { formatCurrency } = useCurrency();
@@ -65,7 +65,6 @@ export const FirstNumberScreen: React.FC<{ navigation: any }> = ({ navigation })
   const look = (key: string): { icon: keyof typeof Ionicons.glyphMap; color: string } => {
     switch (key) {
       case "how.received":
-      case "how.money_in":
         return { icon: "cash", color: colors.success };
       case "how.to_come":
         return { icon: "time", color: colors.info };
@@ -89,7 +88,7 @@ export const FirstNumberScreen: React.FC<{ navigation: any }> = ({ navigation })
   const now = new Date();
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 24 }]}>
+    <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.caption}>{t("onboarding.title")}</Text>
         <AnimatedAmount
@@ -184,7 +183,7 @@ export const FirstNumberScreen: React.FC<{ navigation: any }> = ({ navigation })
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PressableScale haptic onPress={() => navigation.goBack()} style={styles.button}>
+        <PressableScale haptic onPress={onDone} style={styles.button}>
           <Text style={styles.buttonText}>{t("first.start")}</Text>
         </PressableScale>
       </View>
@@ -194,7 +193,7 @@ export const FirstNumberScreen: React.FC<{ navigation: any }> = ({ navigation })
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.backdrop },
+    screen: { flex: 1, paddingTop: 8 },
     content: { paddingHorizontal: SIDE, paddingBottom: 24 },
     caption: { fontSize: 17, fontWeight: "600", color: colors.textSecondary, textAlign: "center" },
     amount: {
