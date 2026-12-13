@@ -836,7 +836,8 @@
     "over_ahead": "Überzogen: wird von den nächsten Tagen abgezogen",
     "left_today": "Heute übrig",
     "year_view": "Jahr",
-    "month_view": "Monat"
+    "month_view": "Monat",
+    "share": "Tagesanteil"
   },
   "plan": {
     "coming_up": "Demnächst",
@@ -848,6 +849,13 @@
   },
   "today": {
     "ask": "Was hast du ausgegeben?",
-    "example": "Probier „Kaffee 5“"
+    "example": "Probier „Kaffee 5“",
+    "streak": "Tage in Folge",
+    "saved": "diesen Monat gespart",
+    "savings": "Ersparnisse",
+    "bills_paid": "Rechnungen bezahlt",
+    "won": "Gestern: {{amount}} unter dem Budget. Super!",
+    "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats.",
+    "rolled_in": "+{{amount}} von früheren Tagen"
   }
 }

@@ -836,7 +836,8 @@
     "over_ahead": "Excedido: se descuenta de los próximos días",
     "left_today": "Queda hoy",
     "year_view": "Año",
-    "month_view": "Mes"
+    "month_view": "Mes",
+    "share": "Parte del día"
   },
   "plan": {
     "coming_up": "Próximamente",
@@ -848,6 +849,13 @@
   },
   "today": {
     "ask": "¿Qué gastaste?",
-    "example": "Prueba «café 5»"
+    "example": "Prueba «café 5»",
+    "streak": "días seguidos",
+    "saved": "ahorrado este mes",
+    "savings": "ahorros",
+    "bills_paid": "facturas pagadas",
+    "won": "Ayer: {{amount}} por debajo del presupuesto. ¡Bien!",
+    "lost": "Ayer: {{amount}} de más. Se reparte en el resto del mes.",
+    "rolled_in": "+{{amount}} de días anteriores"
   }
 }

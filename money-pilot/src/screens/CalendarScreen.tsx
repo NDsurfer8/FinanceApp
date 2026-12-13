@@ -9,7 +9,7 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
-import { monthDays, MonthDay } from "../services/monthDays";
+import { dayWon, monthDays, MonthDay, startedOn } from "../services/monthDays";
 import { isRefund, toCents } from "../services/monthSummary";
 import { formatMoneyShort } from "../utils/money";
 import { categoryLabel } from "../utils/categories";
@@ -79,6 +79,12 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       .toLocaleDateString(i18n.language, { weekday: "narrow" })
   );
 
+  // Days before the budget began are not part of the score.
+  const began = useMemo(
+    () => startedOn({ transactions, recurringTransactions, plan, carryStart, now: new Date() }),
+    [transactions, recurringTransactions, plan, carryStart]
+  );
+  const counts = (day: MonthDay) => began !== null && day.date >= began;
   const over = (day: MonthDay) =>
     day.allowance !== null && toCents(day.spent) > toCents(day.allowance);
   const signedShort = (value: number) =>
@@ -93,7 +99,9 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     const billPaid = day.bills.length > 0 && !billDue;
     const payday = day.income.length > 0;
     // What the day left: rolled on to the next day (+) or overspent (−).
-    const leftover = day.leftover;
+    // Days before the budget began show only the date: nothing was being
+    // kept then, so there is nothing to score.
+    const leftover = counts(day) ? day.leftover : null;
     return (
       <Pressable
         key={day.day}
@@ -112,6 +120,10 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           styles.cell,
           styles.day,
           day.when !== "future" && { backgroundColor: colors.surface },
+          // The scoreboard: a day that went over is amber; a day kept
+          // within its amount lights up (today only once it is over).
+          day.when === "past" && counts(day) && dayWon(day) && { backgroundColor: colors.successLight },
+          day.when !== "future" && over(day) && { backgroundColor: colors.warningLight },
           day.when === "today" && { borderColor: colors.primary },
           selected && { backgroundColor: colors.primary, borderColor: colors.primary },
         ]}
@@ -152,6 +164,10 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       <Text style={[styles.lineValue, tone ? { color: tone } : null]}>{value}</Text>
     </View>
   );
+
+  // The day picked has figures once the budget had begun and the day has come.
+  const figures = counts(pickedDay) && pickedDay.allowance !== null;
+  const carriedIn = Math.max(toCents(pickedDay.rolledOver), 0);
 
   const monthTitle = selectedMonth.toLocaleDateString(i18n.language, {
     month: "long",
@@ -223,19 +239,29 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             day: "numeric",
           })}
         </Text>
-        {pickedDay.rolledOver > 0 &&
-          line("from", t("calendar.from_before"), signed(pickedDay.rolledOver))}
-        {pickedDay.allowance !== null &&
+        {/* How the day's amount is made up, to the cent as shown: its own
+            share, plus what earlier days left. */}
+        {figures &&
+          line(
+            "share",
+            t("calendar.share"),
+            formatCurrency(toCents(pickedDay.allowance!) - carriedIn)
+          )}
+        {figures &&
+          carriedIn > 0 &&
+          line("from", t("calendar.from_before"), signed(carriedIn))}
+        {figures &&
           line(
             "spent",
             t("calendar.spent"),
             t("calendar.spent_of", {
               spent: formatCurrency(pickedDay.spent),
-              perDay: formatCurrency(pickedDay.allowance),
+              perDay: formatCurrency(pickedDay.allowance ?? 0),
             }),
             over(pickedDay) ? colors.warning : undefined
           )}
-        {pickedDay.leftover !== null &&
+        {figures &&
+          pickedDay.leftover !== null &&
           line(
             "leftover",
             pickedDay.leftover < 0

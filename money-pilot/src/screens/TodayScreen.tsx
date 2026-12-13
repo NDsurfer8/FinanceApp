@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,12 +15,16 @@ import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
+import { useCarryOverSetting } from "../hooks/useCarryOver";
+import { useData } from "../contexts/DataContext";
+import { streakOf, yesterdayOf } from "../services/monthDays";
+import { showToast } from "../components/Toast";
 import { behindOf, keptBack, toCents } from "../services/monthSummary";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { daysUntil } from "../utils/dateUtils";
-import { tapFeedback } from "../utils/feedback";
+import { successFeedback, tapFeedback } from "../utils/feedback";
 
 /**
  * Today: one question, what can I spend today? One number, one line under
@@ -44,6 +49,41 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // The home-screen widget shows the same number, from the same figures.
   // It always follows the current month, whichever month is on screen.
   const { plan: savingsPlan } = useSavingsGoal();
+
+  // The day as a game: days in a row kept within their amount, and how
+  // yesterday went. Read from the same day figures as the calendar.
+  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
+  const { carryStart } = useCarryOverSetting();
+  const source = useMemo(
+    () => ({ transactions, recurringTransactions, plan: savingsPlan, carryStart, now: new Date() }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, savingsPlan, carryStart, b.todayKey]
+  );
+  const streak = useMemo(() => streakOf(source), [source]);
+
+  // The first time the app is opened each day: how yesterday went. A won
+  // day is celebrated; an over day is said gently, with no penalty.
+  useEffect(() => {
+    if (!hasLoadedOnce || !b.isThisMonth) return;
+    const result = yesterdayOf(source);
+    if (!result) return;
+    const now = new Date();
+    const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    AsyncStorage.getItem("dayResultShown")
+      .then((shown) => {
+        if (shown === key) return;
+        AsyncStorage.setItem("dayResultShown", key).catch(() => {});
+        if (result.won) successFeedback();
+        showToast({
+          message: t(result.won ? "today.won" : "today.lost", {
+            amount: formatCurrency(result.by),
+          }),
+        });
+      })
+      .catch(() => {});
+    // Once a day, after the budget has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLoadedOnce, b.todayKey]);
   const thisMonthDate = useMemo(
     () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -330,6 +370,19 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   ? t("home.today_over")
                   : t("home.today")}
               </Text>
+              {/* Saving up shows: what earlier days left that came into
+                  today's amount (the same figure as "Rolled over" in the
+                  breakdown, in whole cents). */}
+              {!tight && today.roll && toCents(today.perDay) - toCents(today.roll.each) > 0 && (
+                <View style={styles.rolled}>
+                  <Ionicons name="trending-up" size={14} color={colors.onBand} />
+                  <Text style={styles.rolledText}>
+                    {t("today.rolled_in", {
+                      amount: formatCurrency(toCents(today.perDay) - toCents(today.roll.each)),
+                    })}
+                  </Text>
+                </View>
+              )}
             </Pressable>
 
             {line && (
@@ -431,6 +484,45 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
+        {/* Three numbers that move every day: the streak, what is saved,
+            and how many bills are paid. */}
+        {today && (
+          <View style={styles.stats}>
+            <View style={styles.stat}>
+              <View style={styles.statTop}>
+                <Ionicons name="flame" size={18} color={streak > 0 ? colors.warning : colors.textTertiary} />
+                <Text style={styles.statValue}>{streak}</Text>
+              </View>
+              <Text style={styles.statLabel}>{t("today.streak")}</Text>
+            </View>
+            {(b.goal > 0 || b.savings !== 0) && (
+              <View style={[styles.stat, styles.statDivider]}>
+                <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {formatCurrency(b.goal > 0 ? b.setAside - b.savingsUsed : b.savings)}
+                </Text>
+                <Text style={styles.statLabel}>
+                  {b.goal > 0 ? t("today.saved") : t("today.savings")}
+                </Text>
+              </View>
+            )}
+            {b.bills.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  navigation.navigate("Plan");
+                }}
+                accessibilityRole="button"
+                style={[styles.stat, styles.statDivider]}
+              >
+                <Text style={styles.statValue}>
+                  {b.paidCount}/{b.bills.length}
+                </Text>
+                <Text style={styles.statLabel}>{t("today.bills_paid")}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
         {/* The one thing done every day: say what was spent. It opens
             Quick add with the keyboard up, which reads "coffee 5" and saves
             it (at once for a name used before), and the number above moves. */}
@@ -497,6 +589,17 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 2,
     },
     amountLabel: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
+    rolled: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginTop: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: colors.bandSoft,
+    },
+    rolledText: { fontSize: 14, fontWeight: "700", color: colors.onBand },
     line: {
       flexDirection: "row",
       alignItems: "center",
@@ -529,6 +632,17 @@ const makeStyles = (colors: ThemeColors) =>
     whyValue: { fontSize: 14, fontVariant: ["tabular-nums"], opacity: 0.9 },
     whyBold: { fontWeight: "700", opacity: 1 },
     actions: { flexDirection: "row", gap: 10, marginTop: 14 },
+    stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
+    stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
+    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
+    statTop: { flexDirection: "row", alignItems: "center", gap: 4 },
+    statValue: {
+      fontSize: 24,
+      fontWeight: "800",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    statLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary, marginTop: 2 },
     ask: {
       flexDirection: "row",
       alignItems: "center",

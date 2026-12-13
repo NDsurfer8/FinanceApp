@@ -836,7 +836,8 @@
     "over_ahead": "超支：从之后几天扣除",
     "left_today": "今天剩余",
     "year_view": "全年",
-    "month_view": "本月"
+    "month_view": "本月",
+    "share": "当天份额"
   },
   "plan": {
     "coming_up": "即将到来",
@@ -848,6 +849,13 @@
   },
   "today": {
     "ask": "你花了什么？",
-    "example": "试试“咖啡 5”"
+    "example": "试试“咖啡 5”",
+    "streak": "连续天数",
+    "saved": "本月已存",
+    "savings": "储蓄",
+    "bills_paid": "已付账单",
+    "won": "昨天：比预算少花 {{amount}}。真棒！",
+    "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。",
+    "rolled_in": "前几天结余 +{{amount}}"
   }
 }

@@ -836,7 +836,8 @@
     "over_ahead": "Over: comes off the days ahead",
     "left_today": "Left today",
     "year_view": "Year",
-    "month_view": "Month"
+    "month_view": "Month",
+    "share": "Day’s share"
   },
   "plan": {
     "coming_up": "Coming up",
@@ -848,6 +849,13 @@
   },
   "today": {
     "ask": "What did you spend?",
-    "example": "Try “coffee 5”"
+    "example": "Try “coffee 5”",
+    "streak": "days in a row",
+    "saved": "saved this month",
+    "savings": "savings",
+    "bills_paid": "bills paid",
+    "won": "Yesterday: under budget by {{amount}}. Nice!",
+    "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month.",
+    "rolled_in": "+{{amount}} from earlier days"
   }
 }

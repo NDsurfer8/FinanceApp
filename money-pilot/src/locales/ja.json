@@ -836,7 +836,8 @@
     "over_ahead": "超過：この先の日から差し引き",
     "left_today": "今日の残り",
     "year_view": "年間",
-    "month_view": "月間"
+    "month_view": "月間",
+    "share": "1日の割り当て"
   },
   "plan": {
     "coming_up": "今後の予定",
@@ -848,6 +849,13 @@
   },
   "today": {
     "ask": "何に使いましたか？",
-    "example": "例:「コーヒー 5」"
+    "example": "例:「コーヒー 5」",
+    "streak": "日連続",
+    "saved": "今月の貯金",
+    "savings": "貯金",
+    "bills_paid": "支払い済み",
+    "won": "昨日：予算より {{amount}} 少なく済みました。いいね！",
+    "lost": "昨日：{{amount}} 超過。残りの日に分けて調整されます。",
+    "rolled_in": "前日までの繰り越し +{{amount}}"
   }
 }
