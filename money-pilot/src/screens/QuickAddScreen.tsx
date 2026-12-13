@@ -852,14 +852,15 @@ const QuickAddForm: React.FC<
     }
   };
 
-  // Off, then the three ways something can repeat, then off again.
+  // Off, then the three ways something can repeat (shortest first, as on
+  // the Add screen), then off again.
   const nextRepeat = (repeats: ParsedEntry["repeats"]): ParsedEntry["repeats"] =>
     repeats === "none"
-      ? "monthly"
-      : repeats === "monthly"
+      ? "weekly"
+      : repeats === "weekly"
       ? "biweekly"
       : repeats === "biweekly"
-      ? "weekly"
+      ? "monthly"
       : "none";
   const repeatLabel = (repeats: ParsedEntry["repeats"]) =>
     repeats === "none" ? null : t(`quick.repeats_${repeats}`);

@@ -96,6 +96,7 @@ export const useExportData = () => {
           credit: t("export.credit"),
           monthly: t("export.monthly"),
           everyTwoWeeks: t("export.every_2_weeks"),
+          twiceAMonth: t("export.twice_a_month"),
           weekly: t("export.weekly"),
           quarterly: t("export.quarterly"),
           yearly: t("export.yearly"),

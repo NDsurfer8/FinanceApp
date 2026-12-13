@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -42,6 +42,8 @@ import {
   editedFromPayment,
   withDueDay,
   periodDays,
+  semiDaysOf,
+  isByDays,
   slotKeyOf,
   stoppedAfter,
   entriesOfMonth,
@@ -135,9 +137,17 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     !!template && !!transaction && continuesPast(template, transaction);
   // 7 or 14 when the series being edited comes every week or two.
   const seriesPeriod = template ? periodDays(template) : 0;
+  // The two days of a series that comes twice a month.
+  const seriesSemi = template ? semiDaysOf(template) : null;
   // How often the series comes now.
-  const seriesFrequency: "weekly" | "biweekly" | "monthly" =
-    seriesPeriod === 7 ? "weekly" : seriesPeriod === 14 ? "biweekly" : "monthly";
+  const seriesFrequency: "weekly" | "biweekly" | "semimonthly" | "monthly" =
+    seriesPeriod === 7
+      ? "weekly"
+      : seriesPeriod === 14
+      ? "biweekly"
+      : seriesSemi
+      ? "semimonthly"
+      : "monthly";
   // How often can be changed on a bill or pay that is still to come (one
   // already paid is an entry of its own). Yearly and quarterly items keep
   // their rhythm.
@@ -192,7 +202,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         : new Date(transaction?.date || Date.now()).getTime()
       : new Date(getInitialDate()).getTime(),
     isRecurring: editMode ? seriesContinues : !!repeats,
-    frequency: seriesFrequency,
+    // Something new starts on what is usual for its kind: most people are
+    // paid every two weeks, and most bills come monthly. One being edited
+    // keeps its own.
+    frequency: editMode
+      ? seriesFrequency
+      : (initialType || "expense") === "income"
+      ? ("biweekly" as const)
+      : seriesFrequency,
     // A bill the bank pays by itself: it counts as paid once its day comes.
     autoPay: !!(editMode && template?.autoPay),
     // How an expense is paid. A label only: it does not change the sums.
@@ -225,6 +242,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // Whether debit or credit was picked here; if not, paying a bill uses the
   // bill's own way of paying.
   const [paymentChosen, setPaymentChosen] = useState(!!editMode);
+  // Twice a month: the two days, as typed. Days that are not 1 to 31, or
+  // the same twice, fall back to the 15th and the last day.
+  const [semiText, setSemiText] = useState<[string, string]>(() =>
+    seriesSemi ? [String(seriesSemi[0]), String(seriesSemi[1])] : ["15", "31"]
+  );
+  const semiDays: [number, number] = (() => {
+    const [a, b] = semiText.map((text) => Math.floor(Number(text)));
+    const ok = a >= 1 && a <= 31 && b >= 1 && b <= 31 && a !== b;
+    return ok ? (a < b ? [a, b] : [b, a]) : [15, 31];
+  })();
   // A new entry starts as the person usually pays (asked when getting
   // started, then the last one used): see utils/paidWith.
   useEffect(() => {
@@ -422,7 +449,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           template &&
           canChangeRhythm &&
           formData.isRecurring &&
-          formData.frequency !== seriesFrequency
+          (formData.frequency !== seriesFrequency ||
+            (formData.frequency === "semimonthly" &&
+              (semiDays[0] !== seriesSemi?.[0] || semiDays[1] !== seriesSemi?.[1])))
         ) {
           // How often it comes was changed. What has already come round
           // stays as it was: the old series ends before this one, and a
@@ -459,6 +488,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               category: formData.category,
               type: formData.type,
               frequency: formData.frequency,
+              ...(formData.frequency === "semimonthly" ? { semiDays } : {}),
               date: formData.date,
               ...paymentField,
               endDate: undefined,
@@ -572,6 +602,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               category: formData.category,
               type: formData.type,
               frequency: formData.frequency,
+              ...(formData.frequency === "semimonthly" ? { semiDays } : {}),
               date: formData.date,
               ...paymentField,
               ...autoPayField,
@@ -602,7 +633,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               ...paymentField,
               recurringTransactionId: newId,
               // A series by days knows its payments by day.
-              ...(template.everyDays
+              ...(isByDays(template)
                 ? { occurrenceKey: dayKeyOf(atNoon(formData.date)) }
                 : {}),
             };
@@ -697,7 +728,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             Object.keys(changes).length > 0 &&
             continuesPast(series, transaction)
           ) {
-            const byDays = periodDays(series) > 0;
+            const byDays = isByDays(series);
             Alert.alert(
               updatedTransaction.description,
               t("home.change_later_question"),
@@ -740,6 +771,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             category: formData.category,
             type: formData.type,
             frequency: finalFrequency,
+            ...(finalFrequency === "semimonthly" ? { semiDays } : {}),
             date: formData.date,
             ...paymentField,
             ...autoPayField,
@@ -1037,7 +1069,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               onPress={() => {
                 if (active) return;
                 tapFeedback();
-                setFormData((prev) => ({ ...prev, type, category: "" }));
+                setFormData((prev) => ({
+                  ...prev,
+                  type,
+                  category: "",
+                  // A new entry takes the usual rhythm of its new kind.
+                  ...(editMode ? {} : { frequency: type === "income" ? "biweekly" : "monthly" }),
+                }));
               }}
               // Red for money going out, green for money coming in, so the
               // kind of entry is plain before a number is typed.
@@ -1192,6 +1230,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 ? t("home.repeats_every_week")
                 : seriesPeriod === 14
                 ? t("home.repeats_every_2_weeks")
+                : seriesSemi
+                ? t("home.repeats_twice_monthly")
                 : t("home.repeats_monthly")
               : t("home.repeats")}
           </Text>
@@ -1206,40 +1246,65 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           />
         </View>
 
-        {/* How often. Changing it on an existing bill starts the new
-            rhythm from this one on; what has passed stays as it was. */}
+        {/* How often, chosen from a menu. Changing it on an existing bill
+            starts the new rhythm from this one on; what has passed stays as
+            it was. */}
         {canChangeRhythm && !isPayment && formData.isRecurring && (
-          <View style={[styles.frequencyRow, styles.divider]}>
-            <View style={styles.frequency}>
-              {(["monthly", "biweekly", "weekly"] as const).map((frequency) => {
-                const active = formData.frequency === frequency;
-                return (
-                  <Pressable
-                    key={frequency}
-                    onPress={() => {
-                      if (active) return;
-                      tapFeedback();
-                      setFormData((prev) => ({ ...prev, frequency }));
-                    }}
-                    style={[
-                      styles.frequencyItem,
-                      active && styles.segmentItemActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.frequencyText,
-                        active && { color: colors.text },
-                      ]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                    >
-                      {t(`quick.repeats_${frequency}`)}
-                    </Text>
-                  </Pressable>
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              const choices = ["weekly", "biweekly", "semimonthly", "monthly"] as const;
+              const labels = choices.map((choice) => t(`quick.repeats_${choice}`));
+              const pick = (index: number) => {
+                const frequency = choices[index];
+                if (frequency) setFormData((prev) => ({ ...prev, frequency }));
+              };
+              if (Platform.OS === "ios") {
+                ActionSheetIOS.showActionSheetWithOptions(
+                  {
+                    title: t("add_transaction.frequency"),
+                    options: [...labels, t("common.cancel")],
+                    cancelButtonIndex: labels.length,
+                  },
+                  (index) => {
+                    if (index < labels.length) pick(index);
+                  }
                 );
-              })}
-            </View>
+              } else {
+                Alert.alert(t("add_transaction.frequency"), undefined, [
+                  ...labels.map((label, index) => ({ text: label, onPress: () => pick(index) })),
+                  { text: t("common.cancel"), style: "cancel" as const },
+                ]);
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${t("add_transaction.frequency")}: ${t(`quick.repeats_${formData.frequency}`)}`}
+            style={({ pressed }) => [styles.row, styles.divider, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.frequency")}</Text>
+            <Text style={styles.frequencyValue}>{t(`quick.repeats_${formData.frequency}`)}</Text>
+            <Ionicons name="chevron-down" size={16} color={colors.textTertiary} />
+          </Pressable>
+        )}
+
+        {/* Twice a month: the two days it comes (the 15th and the last
+            day to start with; 31 means the last day of a shorter month). */}
+        {canChangeRhythm && !isPayment && formData.isRecurring && formData.frequency === "semimonthly" && (
+          <View style={[styles.row, styles.divider]}>
+            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.on_days")}</Text>
+            {[0, 1].map((index) => (
+              <TextInput
+                key={index}
+                value={semiText[index]}
+                onChangeText={(text) => {
+                  const clean = text.replace(/[^0-9]/g, "").slice(0, 2);
+                  setSemiText((prev) => (index === 0 ? [clean, prev[1]] : [prev[0], clean]));
+                }}
+                keyboardType="number-pad"
+                accessibilityLabel={t("add_transaction.on_days")}
+                style={styles.dayInput}
+              />
+            ))}
           </View>
         )}
 
@@ -1513,7 +1578,6 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     // in the dark theme). A white pill on the pale track was close to
     // invisible in light mode. Colour is kept for Expense and Income.
     segmentItemActive: { backgroundColor: isDark ? "#4b4563" : "#cfc8de" },
-    frequencyRow: { paddingVertical: 10 },
     payment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
@@ -1525,18 +1589,17 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       paddingHorizontal: 14,
       borderRadius: 8,
     },
-    frequency: {
-      flexDirection: "row",
+    frequencyValue: { fontSize: 16, fontWeight: "600", color: colors.text, marginRight: 6 },
+    dayInput: {
+      width: 52,
+      height: 40,
+      marginLeft: 8,
+      borderRadius: 10,
+      textAlign: "center",
+      fontSize: 17,
+      fontWeight: "700",
+      color: colors.text,
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 12,
-      padding: 3,
-    },
-    frequencyItem: {
-      flex: 1,
-      alignItems: "center",
-      paddingVertical: 7,
-      paddingHorizontal: 4,
-      borderRadius: 9,
     },
     frequencyText: {
       fontSize: 14,
