@@ -898,6 +898,7 @@
     "bills": "Add your bills",
     "bills_note": "Rent, phone, subscriptions…",
     "bills_done": "That’s all my bills",
+    "no_bills": "I don’t have any bills",
     "balance": "What’s in your bank?",
     "balance_note": "So today’s number starts out right",
     "skip": "Skip for now",

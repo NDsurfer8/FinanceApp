@@ -464,6 +464,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             billsDone={checklist.billsDone}
             onPayDone={checklist.markPayDone}
             onBillsDone={checklist.markBillsDone}
+            balanceSkipped={checklist.balanceSkipped}
+            onSkipBalance={checklist.skipBalance}
             onFinish={checklist.finish}
             onComplete={() => setFirstNumber(true)}
           />

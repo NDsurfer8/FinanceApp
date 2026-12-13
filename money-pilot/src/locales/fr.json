@@ -898,6 +898,7 @@
     "bills": "Ajoutez vos factures",
     "bills_note": "Loyer, téléphone, abonnements…",
     "bills_done": "C’est tout pour mes factures",
+    "no_bills": "Je n’ai pas de factures",
     "balance": "Combien sur votre compte ?",
     "balance_note": "Pour que le chiffre du jour soit juste dès le départ",
     "skip": "Passer pour l’instant",

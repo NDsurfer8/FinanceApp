@@ -15,6 +15,8 @@ type Stored = {
   state: "active" | "done";
   payDone?: boolean;
   billsDone?: boolean;
+  /** The bank balance was left for later ("Not now"). */
+  balanceSkipped?: boolean;
   /** How everyday spending is usually paid, once answered. */
   paidWith?: PaidWith;
 };
@@ -63,6 +65,8 @@ export const useSetupChecklist = (startedEmpty: boolean) => {
     billsDone: !!stored?.billsDone,
     markPayDone: () => save((current) => ({ ...(current ?? {}), state: "active", payDone: true })),
     markBillsDone: () => save((current) => ({ ...(current ?? {}), state: "active", billsDone: true })),
+    balanceSkipped: !!stored?.balanceSkipped,
+    skipBalance: () => save((current) => ({ ...(current ?? {}), state: "active", balanceSkipped: true })),
     paidWith: stored?.paidWith ?? null,
     // Also the default for Quick add and the Add screen from now on.
     choosePaidWith: (value: PaidWith) => {
@@ -90,6 +94,9 @@ export const SetupChecklist: React.FC<{
   onPaidWith: (value: PaidWith) => void;
   onPayDone: () => void;
   onBillsDone: () => void;
+  /** The bank balance is optional: "Not now" finishes that step. */
+  balanceSkipped: boolean;
+  onSkipBalance: () => void;
   onFinish: () => void;
   /** All the steps were done (not skipped): show the first number. */
   onComplete: () => void;
@@ -107,6 +114,8 @@ export const SetupChecklist: React.FC<{
   onPaidWith,
   onPayDone,
   onBillsDone,
+  balanceSkipped,
+  onSkipBalance,
   onFinish,
   onComplete,
 }) => {
@@ -116,7 +125,9 @@ export const SetupChecklist: React.FC<{
   const styles = makeStyles(colors);
   // Debit or credit is a nicety, not a step to finish: it never holds the
   // list open (Debit stays the default when it is not answered).
-  const all = payDone && billsDone && balanceSet;
+  // The bank balance can be left for later: Update balance is always on
+  // Today, and Today asks for it if the money looks short without it.
+  const all = payDone && billsDone && (balanceSet || balanceSkipped);
 
   // All three done: the list is gone, and the first number is shown
   // being worked out (see FirstNumberScreen).
@@ -155,6 +166,8 @@ export const SetupChecklist: React.FC<{
     count?: number;
     finishLabel?: string;
     onFinishStep?: () => void;
+    /** Finishes the step with nothing added (no bills at all). */
+    noneLabel?: string;
     /** Answered right here, with one tap, instead of on another screen. */
     choice?: boolean;
   }[] = [
@@ -180,6 +193,7 @@ export const SetupChecklist: React.FC<{
       count: billCount,
       finishLabel: t("onboarding.bills_done"),
       onFinishStep: onBillsDone,
+      noneLabel: t("onboarding.no_bills"),
     },
     {
       key: "paidWith",
@@ -191,9 +205,11 @@ export const SetupChecklist: React.FC<{
     },
     {
       key: "balance",
-      done: balanceSet,
+      done: balanceSet || balanceSkipped,
       title: t("onboarding.balance"),
       note: t("onboarding.balance_note"),
+      onFinishStep: onSkipBalance,
+      noneLabel: t("guest.not_now"),
       onPress: () => {
         tapFeedback();
         finishEarlier("balance");
@@ -232,7 +248,7 @@ export const SetupChecklist: React.FC<{
               style={({ pressed }) => [
                 styles.step,
                 // With a link under it, the row gives up its bottom room to it.
-                !step.done && (step.count ?? 0) > 0 && step.onFinishStep && styles.stepWithLink,
+                !step.done && step.onFinishStep && ((step.count ?? 0) > 0 || !!step.noneLabel) && styles.stepWithLink,
                 pressed && { opacity: 0.6 },
               ]}
             >
@@ -297,8 +313,9 @@ export const SetupChecklist: React.FC<{
                 />
               )}
             </Pressable>
-            {/* Once one is added: "that's all" finishes the step. */}
-            {!step.done && (step.count ?? 0) > 0 && step.onFinishStep && (
+            {/* Once one is added: "that's all" finishes the step. Bills can
+                also be finished with none at all. */}
+            {!step.done && step.onFinishStep && ((step.count ?? 0) > 0 || !!step.noneLabel) && (
               <Pressable
                 onPress={() => {
                   tapFeedback();
@@ -308,15 +325,14 @@ export const SetupChecklist: React.FC<{
                 accessibilityRole="button"
                 style={styles.finishStep}
               >
-                <Text style={styles.finishStepText}>{step.finishLabel}</Text>
+                <Text style={styles.finishStepText}>
+                  {(step.count ?? 0) > 0 ? step.finishLabel : step.noneLabel}
+                </Text>
               </Pressable>
             )}
           </View>
         );
       })}
-      <Pressable onPress={onFinish} hitSlop={8} accessibilityRole="button" style={styles.skip}>
-        <Text style={styles.skipText}>{t("onboarding.skip")}</Text>
-      </Pressable>
     </Animated.View>
   );
 };
@@ -360,6 +376,4 @@ const makeStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
     },
     choiceText: { fontSize: 14, fontWeight: "700", color: colors.text },
-    skip: { alignItems: "center", paddingVertical: 14 },
-    skipText: { fontSize: 14, color: colors.textSecondary },
   });

@@ -898,6 +898,7 @@
     "bills": "添加账单",
     "bills_note": "房租、话费、订阅…",
     "bills_done": "账单就这些",
+    "no_bills": "我没有账单",
     "balance": "你银行里有多少钱？",
     "balance_note": "让今天的数字一开始就准确",
     "skip": "暂时跳过",
