@@ -891,5 +891,32 @@
   "spent": {
     "received": "Recibido",
     "left": "Queda"
+  },
+  "how": {
+    "link": "¿Cómo se calcula?",
+    "title": "Cómo se calcula el número de hoy",
+    "none": "Aún no hay nada que mostrar. Añade tu sueldo para empezar.",
+    "have_month": "Te queda este mes",
+    "have_until": "Te queda hasta el cobro · {{date}}",
+    "money_in": "Ingresos de este mes",
+    "received": "Dinero recibido",
+    "carried": "De meses anteriores",
+    "balance": "Ajustes de saldo",
+    "bills": "Facturas",
+    "bills_before": "Facturas antes del cobro",
+    "spent": "Gastado",
+    "saving": "Ahorro apartado",
+    "behind": "Exceso de meses anteriores",
+    "total": "Disponible para gastar",
+    "days_month": "Repartido en los {{count}} días que quedan del mes.",
+    "days_until": "Repartido en los {{count}} días hasta el cobro.",
+    "today": "Hoy",
+    "spent_today": "Gastado hoy",
+    "left_today": "Te queda hoy",
+    "rules": "Bueno saber",
+    "rule_bills": "Las facturas y tu ahorro se apartan primero.",
+    "rule_roll": "Lo que no gastas pasa a mañana.",
+    "rule_over": "Si te pasas, se reparte entre los días que quedan.",
+    "rule_pay": "El sueldo que aún no has recibido nunca se cuenta."
   }
 }

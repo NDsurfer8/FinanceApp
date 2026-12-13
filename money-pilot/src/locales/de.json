@@ -891,5 +891,32 @@
   "spent": {
     "received": "Erhalten",
     "left": "Übrig"
+  },
+  "how": {
+    "link": "Wie wird das berechnet?",
+    "title": "So entsteht die Zahl für heute",
+    "none": "Noch nichts anzuzeigen. Füge dein Einkommen hinzu, um zu starten.",
+    "have_month": "Übrig diesen Monat",
+    "have_until": "Übrig bis zum Zahltag · {{date}}",
+    "money_in": "Einnahmen diesen Monat",
+    "received": "Erhaltenes Geld",
+    "carried": "Aus früheren Monaten",
+    "balance": "Kontostand-Korrekturen",
+    "bills": "Rechnungen",
+    "bills_before": "Rechnungen vor dem Zahltag",
+    "spent": "Ausgegeben",
+    "saving": "Zurückgelegtes Sparen",
+    "behind": "Überzogen in früheren Monaten",
+    "total": "Zum Ausgeben übrig",
+    "days_month": "Verteilt auf die {{count}} restlichen Tage des Monats.",
+    "days_until": "Verteilt auf die {{count}} Tage bis zum Zahltag.",
+    "today": "Heute",
+    "spent_today": "Heute ausgegeben",
+    "left_today": "Heute übrig",
+    "rules": "Gut zu wissen",
+    "rule_bills": "Rechnungen und dein Sparbetrag werden zuerst zurückgelegt.",
+    "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
+    "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
+    "rule_pay": "Noch nicht erhaltenes Gehalt wird nie mitgezählt."
   }
 }

@@ -891,5 +891,32 @@
   "spent": {
     "received": "已收到",
     "left": "剩余"
+  },
+  "how": {
+    "link": "这是怎么算的？",
+    "title": "今天的金额是怎么算的",
+    "none": "还没有可显示的内容。添加你的收入即可开始。",
+    "have_month": "本月剩余",
+    "have_until": "发薪日前剩余 · {{date}}",
+    "money_in": "本月收入",
+    "received": "已收到的钱",
+    "carried": "来自之前的月份",
+    "balance": "余额调整",
+    "bills": "账单",
+    "bills_before": "发薪日前的账单",
+    "spent": "已花费",
+    "saving": "预留的储蓄",
+    "behind": "之前月份超支",
+    "total": "可支配金额",
+    "days_month": "分摊到本月剩余的 {{count}} 天。",
+    "days_until": "分摊到距发薪日的 {{count}} 天。",
+    "today": "今天",
+    "spent_today": "今天已花",
+    "left_today": "今天剩余",
+    "rules": "小贴士",
+    "rule_bills": "账单和储蓄会先预留出来。",
+    "rule_roll": "没花完的钱会转到明天。",
+    "rule_over": "如果超支，会分摊到剩下的日子里。",
+    "rule_pay": "尚未收到的收入永远不会被计入。"
   }
 }

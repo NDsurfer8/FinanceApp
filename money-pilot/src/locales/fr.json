@@ -891,5 +891,32 @@
   "spent": {
     "received": "Reçu",
     "left": "Reste"
+  },
+  "how": {
+    "link": "Comment est-ce calculé ?",
+    "title": "Comment est calculé le montant du jour",
+    "none": "Rien à afficher pour l’instant. Ajoutez votre salaire pour commencer.",
+    "have_month": "Reste ce mois-ci",
+    "have_until": "Reste jusqu’à la paie · {{date}}",
+    "money_in": "Rentrées du mois",
+    "received": "Argent reçu",
+    "carried": "Des mois précédents",
+    "balance": "Ajustements de solde",
+    "bills": "Factures",
+    "bills_before": "Factures avant la paie",
+    "spent": "Dépensé",
+    "saving": "Épargne mise de côté",
+    "behind": "Dépassement des mois précédents",
+    "total": "Reste à dépenser",
+    "days_month": "Réparti sur les {{count}} jours restants du mois.",
+    "days_until": "Réparti sur les {{count}} jours avant la paie.",
+    "today": "Aujourd’hui",
+    "spent_today": "Dépensé aujourd’hui",
+    "left_today": "Reste aujourd’hui",
+    "rules": "Bon à savoir",
+    "rule_bills": "Les factures et votre épargne sont mises de côté en premier.",
+    "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
+    "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
+    "rule_pay": "Un salaire pas encore reçu n’est jamais compté."
   }
 }

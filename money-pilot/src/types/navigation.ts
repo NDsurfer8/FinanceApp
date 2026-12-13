@@ -11,6 +11,7 @@ export type RootStackParamList = {
   QuickAdd: { selectedMonth?: number; start?: "camera" } | undefined;
   CatchUp: undefined;
   Afford: { instant?: boolean } | undefined;
+  HowToday: undefined;
   Card: undefined;
   /** The month (year * 12 + month) the saving is changed from. */
   SavingsGoal: { month?: number } | undefined;

@@ -891,5 +891,32 @@
   "spent": {
     "received": "Received",
     "left": "Left"
+  },
+  "how": {
+    "link": "How is this worked out?",
+    "title": "How today's number works",
+    "none": "Nothing to show yet. Add your pay to get started.",
+    "have_month": "Left this month",
+    "have_until": "Left until payday · {{date}}",
+    "money_in": "Money in this month",
+    "received": "Money received",
+    "carried": "From earlier months",
+    "balance": "Balance updates",
+    "bills": "Bills",
+    "bills_before": "Bills before payday",
+    "spent": "Spent",
+    "saving": "Saving kept back",
+    "behind": "Earlier months overspent",
+    "total": "Left to spend",
+    "days_month": "Shared over the {{count}} days left this month.",
+    "days_until": "Shared over the {{count}} days until payday.",
+    "today": "Today",
+    "spent_today": "Spent today",
+    "left_today": "Left today",
+    "rules": "Good to know",
+    "rule_bills": "Bills and your saving are set aside first.",
+    "rule_roll": "What you don't spend rolls into tomorrow.",
+    "rule_over": "If you go over, it's shared out over the days left.",
+    "rule_pay": "Pay you haven't received yet is never counted."
   }
 }

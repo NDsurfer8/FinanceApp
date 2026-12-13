@@ -891,5 +891,32 @@
   "spent": {
     "received": "Recebido",
     "left": "Resta"
+  },
+  "how": {
+    "link": "Como isso é calculado?",
+    "title": "Como o valor de hoje é calculado",
+    "none": "Ainda não há nada para mostrar. Adicione seu salário para começar.",
+    "have_month": "Resta este mês",
+    "have_until": "Resta até o pagamento · {{date}}",
+    "money_in": "Entradas deste mês",
+    "received": "Dinheiro recebido",
+    "carried": "De meses anteriores",
+    "balance": "Ajustes de saldo",
+    "bills": "Contas",
+    "bills_before": "Contas antes do pagamento",
+    "spent": "Gasto",
+    "saving": "Poupança reservada",
+    "behind": "Excesso de meses anteriores",
+    "total": "Disponível para gastar",
+    "days_month": "Dividido pelos {{count}} dias que restam no mês.",
+    "days_until": "Dividido pelos {{count}} dias até o pagamento.",
+    "today": "Hoje",
+    "spent_today": "Gasto hoje",
+    "left_today": "Resta hoje",
+    "rules": "Bom saber",
+    "rule_bills": "Contas e sua poupança são reservadas primeiro.",
+    "rule_roll": "O que você não gasta passa para amanhã.",
+    "rule_over": "Se passar do limite, isso é dividido pelos dias restantes.",
+    "rule_pay": "Salário que você ainda não recebeu nunca é contado."
   }
 }

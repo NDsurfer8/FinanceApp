@@ -667,3 +667,40 @@ test("after an over day, the coming days show what it took from them", async () 
   const kept = monthFigures(txs.slice(0, 10), [], 0, now).today!;
   assert.equal(Math.round((kept.perDay - kept.share) * 100) / 100, 0);
 });
+
+// ---------------------------------------------------------------- how it is worked out
+
+test("how today's number is worked out: the lines add up, for the month and until payday", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  const add = (lines: { amount: number }[]) => Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  // The month: 3,000 pay, 900 rent, 120 spent, 40 of it today; saving 300.
+  const salary = repeating("income", 3000, noon(1, 10));
+  const rent = repeating("expense", 900, noon(1, 10));
+  const txs = [
+    entry("income", 3000, noon(1), { recurringTransactionId: salary.id }),
+    entry("expense", 900, noon(1), { recurringTransactionId: rent.id }),
+    entry("expense", 80, noon(5)),
+    entry("expense", 40, noon(12)),
+  ];
+  const f = monthFigures(txs, [salary, rent], 300, clock(12, 15));
+  const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: f.saving, behind: 0 })!;
+  assert.equal(how.have.kind, "month");
+  assert.equal(how.have.total, f.left, "what there is to spend is the month's left");
+  assert.equal(add(how.have.lines), how.have.total);
+  assert.equal(Math.round((how.today.share + how.today.fromEarlier - how.today.spent) * 100) / 100, how.today.left);
+  assert.equal(how.today.left, Math.round(f.today!.left * 100) / 100, "the same as Today shows");
+  assert.equal(how.today.spent, 40);
+
+  // Until payday: biweekly 1,400, the next on the 15th.
+  setIncomeConfirmedFrom(noon(1, 9));
+  const { txs: p, recurring } = paydaySetup([entry("expense", 25, noon(12))]);
+  const g = monthFigures(p, recurring, 0, clock(12, 15));
+  setIncomeConfirmedFrom(null);
+  const how2 = explainToday(g.today, { income: g.month.income, expenses: g.month.expenses, setAside: g.saving, behind: 0 })!;
+  assert.equal(how2.have.kind, "hand");
+  assert.equal(add(how2.have.lines), how2.have.total);
+  // 1,400 in, 1,200 rent, 50 and 25 spent: 125 in hand now.
+  assert.equal(how2.have.total, 125);
+  assert.equal(how2.have.days, 3, "the 12th, 13th and 14th");
+  assert.equal(how2.today.left, Math.round(g.today!.left * 100) / 100);
+});

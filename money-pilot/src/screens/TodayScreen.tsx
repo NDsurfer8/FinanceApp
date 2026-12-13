@@ -325,19 +325,16 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   ? t("home.today_over")
                   : t("home.today")}
               </Text>
-              {/* Saving up shows: what earlier days left that came into
-                  today's amount (the same figure as "Rolled over" in the
-                  breakdown, in whole cents). */}
-              {!tight && today.roll && toCents(today.perDay) - toCents(today.roll.each) > 0 && (
-                <View style={[styles.rolled, openLayout && { backgroundColor: colors.surface }]}>
-                  <Ionicons name="trending-up" size={14} color={openLayout ? colors.primary : colors.onBand} />
-                  <Text style={[styles.rolledText, openLayout && { color: colors.text }]}>
-                    {t("today.rolled_in", {
-                      amount: formatCurrency(toCents(today.perDay) - toCents(today.roll.each)),
-                    })}
-                  </Text>
-                </View>
-              )}
+              {/* For anyone who wants to see the sum behind the number. */}
+              <Pressable
+                onPress={() => navigation.navigate("HowToday")}
+                accessibilityRole="button"
+                hitSlop={10}
+                style={({ pressed }) => [styles.how, pressed && { opacity: 0.5 }]}
+              >
+                <Ionicons name="information-circle-outline" size={15} color={ink.color} />
+                <Text style={[styles.howText, ink]}>{t("how.link")}</Text>
+              </Pressable>
             </View>
 
             {line && (
@@ -582,6 +579,8 @@ const makeStyles = (colors: ThemeColors) =>
       paddingVertical: 6,
     },
     lineText: { fontSize: 15, fontWeight: "600", textAlign: "center", flexShrink: 1 },
+    how: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
+    howText: { fontSize: 13, fontWeight: "600" },
     stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
     stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
