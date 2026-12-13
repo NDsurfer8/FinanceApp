@@ -15,6 +15,8 @@ type Stored = {
   billsDone?: boolean;
   /** The bank balance was left for later ("Not now"). */
   balanceSkipped?: boolean;
+  /** The bank balance given on its slide: given again if pay or bills change. */
+  balanceGiven?: number;
   /** How everyday spending is usually paid, once answered. */
   paidWith?: PaidWith;
 };
@@ -94,6 +96,9 @@ export const useSetupChecklist = (startedEmpty: boolean) => {
     markBillsDone: () => save((current) => ({ ...(current ?? {}), state: "active", billsDone: true })),
     balanceSkipped: !!stored?.balanceSkipped,
     skipBalance: () => save((current) => ({ ...(current ?? {}), state: "active", balanceSkipped: true })),
+    balanceGiven: typeof stored?.balanceGiven === "number" ? stored.balanceGiven : null,
+    rememberBalance: (value: number) =>
+      save((current) => ({ ...(current ?? {}), state: "active", balanceGiven: value })),
     paidWith: stored?.paidWith ?? null,
     // Also the default for Quick add and the Add screen from now on.
     choosePaidWith: (value: PaidWith) => {

@@ -11,7 +11,8 @@
     "on": "On",
     "off": "Off",
     "skip": "Skip",
-    "undo": "Undo"
+    "undo": "Undo",
+    "back": "Back"
   },
   "auth": {
     "sign_up": "Sign Up",
@@ -931,7 +932,8 @@
     "pay_month": "Pay this month",
     "paid_with_note": "For everyday purchases",
     "debit_note": "From your bank",
-    "credit_note": "Paid off later"
+    "credit_note": "Paid off later",
+    "joining": "Joining someone’s budget?"
   },
   "how": {
     "link": "How is this worked out?",

@@ -63,6 +63,8 @@ export const FirstNumber: React.FC<{
     expenses: b.expenses,
     setAside: b.setAside,
     behind: b.behind,
+    carried: b.carriedNow,
+    owed: b.card.owed,
   });
   const perDay = b.today ? Math.max(b.today.perDay, 0) : 0;
   // The big figure: the daily number, or how far short.
@@ -155,7 +157,11 @@ export const FirstNumber: React.FC<{
       case "how.bills_left":
         return { icon: "home", color: colors.warning };
       case "how.saving":
+      case "home.savings_note":
         return { icon: "leaf", color: colors.primary };
+      case "home.card_owed":
+      case "home.card_credit":
+        return { icon: "card", color: colors.warning };
       default:
         return { icon: "cart", color: colors.error };
     }

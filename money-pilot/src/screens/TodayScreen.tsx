@@ -56,10 +56,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // opens by itself whenever Today is in front and it is not finished.
   const checklist = useSetupChecklist(b.isNew);
   const focused = useIsFocused();
+  // Only once the budget has loaded: setup shows what is already there.
+  const { hasLoadedOnce: dataReady } = useData();
   useEffect(() => {
-    if (checklist.loaded && checklist.active && focused) navigation.navigate("Setup");
+    if (dataReady && checklist.loaded && checklist.active && focused) navigation.navigate("Setup");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checklist.loaded, checklist.active, focused]);
+  }, [dataReady, checklist.loaded, checklist.active, focused]);
   // Words around the number: the band's ink, or the page's.
   // An ordinary day: no band; the number sits on the page and the day
   // chart fills the space under it. Setting up, short before payday and
@@ -312,12 +314,18 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <View style={styles.number}>
               <DayMood mood={mood} />
               {/* One label; the small (i) says the number can be tapped. */}
-              <View style={styles.captionRow}>
+              <Pressable
+                onPress={() => navigation.navigate("HowToday")}
+                accessibilityRole="button"
+                accessibilityHint={t("how.link")}
+                hitSlop={10}
+                style={({ pressed }) => [styles.captionRow, pressed && { opacity: 0.6 }]}
+              >
                 <Text style={[styles.caption, ink]}>
                   {t(tight ? "home.none_left" : today.left < 0 ? "home.today_over" : "how.left_today")}
                 </Text>
                 <Ionicons name="information-circle-outline" size={16} color={ink.color} />
-              </View>
+              </Pressable>
               {/* Tapping the number shows how it is worked out. Nothing in
                   hand until payday: how far short, with a minus, so the
                   amber figure cannot be read as money to spend. */}

@@ -498,6 +498,8 @@ const rolling = (options: {
   adjust?: number[];
   /** What each day had spent when its balance was given (see above). */
   early?: number[];
+  /** Income nobody planned for that came in on each day (see arrivalsEachDay). */
+  arrive?: number[];
 }) => {
   const days = Math.max(options.days, 1);
   const dayNumber = Math.min(Math.max(options.dayNumber, 1), days);
@@ -528,19 +530,23 @@ const rolling = (options: {
   for (let i = 0; i < dayNumber; i++) {
     const change = options.adjust?.[i] ?? 0;
     const early = options.early?.[i] ?? 0;
+    const arrived = options.arrive?.[i] ?? 0;
     // A balance given this day: what the day had spent by then is inside
     // it. Less money comes off what was left; more is shared over the days
-    // from here on.
-    if (change || early) {
+    // from here on. Income that came in that day is shared the same way.
+    if (change || early || arrived) {
       spent += early;
       rolled -= early;
-      adjusted += change;
+      adjusted += change + arrived;
       if (change < 0) rolled += change;
       else share += change / (days - i);
+      share += arrived / (days - i);
       if (rolled < -0.005) catchUp(i);
       // Only a real difference sets the plan again: a balance that matches
-      // leaves what is shown exactly as it was.
+      // leaves what is shown exactly as it was. Income raises each day's
+      // share by its own part, so what earlier days left stays as it was.
       if (change) planned = share;
+      else if (arrived) planned += arrived / (days - i);
     }
     if (i === dayNumber - 1) break;
     const later = (daily[i] ?? 0) - early;
@@ -557,15 +563,21 @@ const rolling = (options: {
   };
 };
 
+/** Which day of a run (0 for its first) `time` falls on. */
+const dayOfRun = (start: { day: number }, time: number) => {
+  const first = new Date(start.day);
+  const date = new Date(startOfDay(new Date(time)));
+  return Math.round(
+    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+      Date.UTC(first.getFullYear(), first.getMonth(), first.getDate())) /
+      86400000
+  );
+};
+
 /**
- * Money that arrived during a run, by day, from its first day to its
- * `count`-th (today), in order: what balances given changed (more money
- * than the entries said +, or less −), and income nobody planned for (a
- * gift, a bonus, money from a sale) on the day it came in. Either is new
- * money from its day on, shared over the days left (see `rolling`), never
- * handed to days already gone. Anything from before the run began is part
- * of its money. Pay set up to repeat is planned from the start, and income
- * entered ahead of its day was known all along: neither is counted here.
+ * What balances given changed on each day of a run, from its first day to
+ * its `count`-th (today), in order: more money than the entries said (+),
+ * or less (−). One given before the run began is part of its money.
  */
 const adjustEachDay = (
   income: any[],
@@ -574,36 +586,48 @@ const adjustEachDay = (
   count: number
 ) => {
   const totals: number[] = Array(Math.max(count, 0)).fill(0);
-  const first = new Date(start.day);
-  const indexOf = (time: number) => {
-    const date = new Date(startOfDay(new Date(time)));
-    return Math.round(
-      (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
-        Date.UTC(first.getFullYear(), first.getMonth(), first.getDate())) /
-        86400000
-    );
-  };
-  const add = (time: number, change: number) => {
-    const index = indexOf(time);
-    if (index >= 0 && index < totals.length) totals[index] += change;
-  };
   // Each step on its own day (see balanceStepsOf).
   [...income, ...expenses].filter(isCorrection).flatMap(balanceStepsOf).forEach((step) => {
-    add(step.at, step.change);
+    const index = dayOfRun(start, step.at);
+    if (index >= 0 && index < totals.length) totals[index] += step.change;
   });
-  income.filter(isUnplanned).forEach((tx) => add(Number(tx.date), Number(tx.amount) || 0));
   return totals.map(toCents);
 };
 
 /**
- * Income that came in without being planned for: entered by hand on its
- * day or later, not set up to repeat, not a refund (that takes spending
- * back) and not a balance given.
+ * Income nobody planned for (see isUnplanned) that came in during a run, on
+ * the day it came, from its first day to its `count`-th (today). New money
+ * from its day on, shared over the days left (see `rolling`), never handed
+ * to days already gone. Any from before the run began is part of its money.
  */
-const isUnplanned = (tx: any) => {
+const arrivalsEachDay = (
+  income: any[],
+  start: { day: number; after: number },
+  count: number,
+  countStart: number
+) => {
+  const totals: number[] = Array(Math.max(count, 0)).fill(0);
+  income
+    .filter((tx) => isUnplanned(tx, countStart))
+    .forEach((tx) => {
+      const index = dayOfRun(start, Number(tx.date));
+      if (index >= 0 && index < totals.length) totals[index] += Number(tx.amount) || 0;
+    });
+  return totals.map(toCents);
+};
+
+/**
+ * Income that comes in without being planned for: a gift, a bonus, money
+ * from a sale, entered by hand. It counts from the day it is dated (not
+ * before, however early it is typed in), unless it was entered before the
+ * month's count began: then it was known all along, and is planned from the
+ * start like pay set up to repeat. Not a refund (that takes spending back)
+ * and not a balance given.
+ */
+const isUnplanned = (tx: any, countStart: number) => {
   if (tx.recurringTransactionId || isOccurrence(tx) || isCorrection(tx) || isRefund(tx)) return false;
   const made = Number(tx.createdAt);
-  return !(made > 0 && made < startOfDay(new Date(Number(tx.date))));
+  return !(made > 0 && made < countStart);
 };
 
 /**
@@ -741,6 +765,12 @@ export const spendableToday = (
     Math.round((to - from) / 86400000);
   const monthDay = daysBetween(start.day, today) + 1;
   const monthAdjust = adjustEachDay(income, expenses, start, monthDay);
+  const monthArrive = arrivalsEachDay(income, start, monthDay, start.day);
+  // Income nobody planned for, dated after today: not there yet. It counts
+  // from its own day (see isUnplanned).
+  const arrivesLater = sumOf(
+    income.filter((tx) => isUnplanned(tx, start.day) && Number(tx.date) >= tomorrow)
+  );
   const monthEarly = spentBeforeBalance(income, expenses, start, monthDay);
   const month = rolling({
     // Today's spending entered before a balance given today is part of the
@@ -749,12 +779,15 @@ export const spendableToday = (
       pool +
       spentSince(expenses, start, today, income) +
       (monthEarly[monthDay - 1] ?? 0) -
-      sumOfNumbers(monthAdjust),
+      sumOfNumbers(monthAdjust) -
+      sumOfNumbers(monthArrive) -
+      arrivesLater,
     days: lastDay - new Date(start.day).getDate() + 1,
     dayNumber: monthDay,
     spentBefore: spentSince(expenses, start, today, income),
     daily: spentEachDay(expenses, start, monthDay - 1, income),
     adjust: monthAdjust,
+    arrive: monthArrive,
     early: monthEarly,
   });
   const plan = month.amount;
@@ -812,8 +845,10 @@ export const spendableToday = (
     // are not part of the money it started with.
     const runDay = daysBetween(runStart.day, today) + 1;
     const runAdjust = adjustEachDay(income, expenses, runStart, runDay);
+    const runArrive = arrivalsEachDay(income, runStart, runDay, start.day);
     const runEarly = spentBeforeBalance(income, expenses, runStart, runDay);
-    const runMoney = moneyNow + (runEarly[runDay - 1] ?? 0) - sumOfNumbers(runAdjust);
+    const runMoney =
+      moneyNow + (runEarly[runDay - 1] ?? 0) - sumOfNumbers(runAdjust) - sumOfNumbers(runArrive);
     const carriedIn = (() => {
       // (A payday counted from a later day, as legacy pay ticked early can
       // be, has no day before it gone by yet: nothing carried.)
@@ -855,6 +890,7 @@ export const spendableToday = (
       carriedIn,
       daily: spentEachDay(expenses, runStart, runDay - 1, income),
       adjust: runAdjust,
+      arrive: runArrive,
       early: runEarly,
     });
   };

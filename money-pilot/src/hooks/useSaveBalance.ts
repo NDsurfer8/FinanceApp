@@ -119,7 +119,12 @@ export const useSaveBalance = () => {
             : current
         );
       })
-      .catch(fail);
+      .catch(fail)
+      // Free for the next one once this is written (or has failed): setup
+      // stays open, and its balance can be given again.
+      .finally(() => {
+        busy.current = false;
+      });
     return true;
   };
 
@@ -138,7 +143,10 @@ export const useSaveBalance = () => {
         live.clear();
         await Promise.all(ids.map((id) => removeIfThere(uid, id)));
       })
-      .catch(fail);
+      .catch(fail)
+      .finally(() => {
+        busy.current = false;
+      });
     return true;
   };
 

@@ -11,7 +11,8 @@
     "on": "Activé",
     "off": "Désactivé",
     "skip": "Ignorer",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "back": "Retour"
   },
   "auth": {
     "email": "E-mail",
@@ -931,7 +932,8 @@
     "pay_month": "Paie ce mois-ci",
     "paid_with_note": "Pour les achats du quotidien",
     "debit_note": "Depuis votre compte",
-    "credit_note": "Payé plus tard"
+    "credit_note": "Payé plus tard",
+    "joining": "Vous rejoignez le budget de quelqu’un ?"
   },
   "how": {
     "link": "Comment est-ce calculé ?",

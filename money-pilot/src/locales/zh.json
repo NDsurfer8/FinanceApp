@@ -11,7 +11,8 @@
     "on": "开启",
     "off": "关闭",
     "skip": "跳过",
-    "undo": "撤销"
+    "undo": "撤销",
+    "back": "返回"
   },
   "auth": {
     "email": "邮箱",
@@ -931,7 +932,8 @@
     "pay_month": "本月收入",
     "paid_with_note": "用于日常消费",
     "debit_note": "从银行扣款",
-    "credit_note": "之后再还"
+    "credit_note": "之后再还",
+    "joining": "要加入别人的预算吗？"
   },
   "how": {
     "link": "这是怎么算的？",

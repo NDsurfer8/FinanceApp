@@ -11,7 +11,8 @@
     "on": "An",
     "off": "Aus",
     "skip": "Überspringen",
-    "undo": "Rückgängig"
+    "undo": "Rückgängig",
+    "back": "Zurück"
   },
   "auth": {
     "email": "E-Mail",
@@ -931,7 +932,8 @@
     "pay_month": "Gehalt diesen Monat",
     "paid_with_note": "Für alltägliche Einkäufe",
     "debit_note": "Vom Konto",
-    "credit_note": "Später bezahlt"
+    "credit_note": "Später bezahlt",
+    "joining": "Trittst du einem Budget bei?"
   },
   "how": {
     "link": "Wie wird das berechnet?",

@@ -285,14 +285,21 @@ export const correctionAmount = (tx: any) =>
  * shows it, and counting it again would be wrong. So each is asked about
  * (see CatchUpScreen), and those marked are ticked when the balance is saved.
  */
-export const overdueOf = (transactions: any[], recurringTransactions: any[], now = new Date()) => {
+export const overdueOf = (
+  transactions: any[],
+  recurringTransactions: any[],
+  now = new Date(),
+  /** Pay due today counts too (setup: it is usually in the bank by now). */
+  payToday = false
+) => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const payBefore = payToday ? today + 86400000 : today;
   const month = summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth());
   return [
     ...month.expenses.filter(
       (tx: any) => isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < today
     ),
-    ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < today),
+    ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < payBefore),
   ].sort((a: any, b: any) => a.date - b.date);
 };
 

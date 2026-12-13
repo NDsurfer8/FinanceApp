@@ -490,10 +490,19 @@ const NotificationLinks: React.FC = () => {
       return;
     }
     handled.current = id;
+    if (setupOpen(navigation.getState())) return;
     navigation.navigate("MainTabs", { screen: "Budget" });
   }, [response, navigation]);
   return null;
 };
+
+/**
+ * Setup is open somewhere in the navigation: links from widgets and
+ * notifications wait until it is finished (opening Today under it would
+ * stack a second Today, which would open setup a second time).
+ */
+const setupOpen = (state: any): boolean =>
+  !!state?.routes?.some((route: any) => route.name === "Setup" || setupOpen(route.state));
 
 const WidgetLinks: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -501,6 +510,7 @@ const WidgetLinks: React.FC = () => {
     const open = (url?: string | null) => {
       const prefix = "budgetgeek://";
       if (!url || !url.startsWith(prefix)) return;
+      if (setupOpen(navigation.getState())) return;
       const [path, query = ""] = url.slice(prefix.length).split("?");
       if (path === "quick-add") {
         navigation.navigate(

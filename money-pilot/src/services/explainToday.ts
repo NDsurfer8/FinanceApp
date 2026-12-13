@@ -1,7 +1,7 @@
 // "How is this worked out?": today's number, taken apart into a few lines
 // that add up exactly, from the same figures the Today screen shows. No
 // React here, so the sums can be tested on their own.
-import { balanceByEntries, billsStillDue, correctionOf, isCorrection, toCents } from "./monthSummary";
+import { balanceByEntries, billsStillDue, carriedOf, correctionOf, isCorrection, toCents } from "./monthSummary";
 import { isExpectedIncome, isOccurrence } from "./recurring";
 
 /** One line of the breakdown: a label (an i18n key) and a signed amount. */
@@ -30,6 +30,10 @@ export const explainToday = (
     behind: number;
     /** When it is read: pay not in by then is "still to come". */
     now?: Date;
+    /** Money from earlier months in the budget's history (see cashInHand). */
+    carried?: number;
+    /** What is owed on credit cards (below zero: a credit). */
+    owed?: number;
   }
 ) => {
   if (!today) return null;
@@ -52,13 +56,22 @@ export const explainToday = (
   let kind: "hand" | "month";
   if (basis?.kind === "hand" && balanceGiven) {
     kind = "hand";
-    add(
-      "how.in_bank",
-      basis.received + basis.carried + basis.correction - (basis.paidBefore + spentToday),
-      true
-    );
-    add("how.bills_before", -basis.dueFirst);
+    // The bank as given (see the month's view below), then the card to pay,
+    // the bills still to go out before payday (one on autopay already taken
+    // is inside the bank, not still to go), and the saving's share.
+    const earlier = carriedOf(month.income, month.expenses, month.carried ?? 0);
+    const owed = toCents(month.owed ?? 0);
+    const before = Number(today.waiting?.until) || Infinity;
+    const bank = toCents(balanceByEntries(month.income, month.expenses, now) + earlier + owed);
+    const billsBefore = billsStillDue(month.expenses, now, before);
+    add("how.in_bank", bank, true);
+    add(owed >= 0 ? "home.card_owed" : "home.card_credit", -owed);
+    add("how.bills_before", -billsBefore);
     add("how.saving", -basis.saving);
+    // Anything else the money in hand takes into account, so the lines
+    // always add up to it (nothing, as the sums stand).
+    const inHand = toCents(basis.received + basis.carried + basis.correction - (basis.paidBefore + spentToday) - basis.dueFirst - basis.saving);
+    add("how.spent", inHand - toCents(bank - owed - billsBefore - basis.saving));
   } else if (basis?.kind === "hand") {
     kind = "hand";
     add("how.received", basis.received, true);
@@ -69,13 +82,20 @@ export const explainToday = (
     add("how.saving", -basis.saving);
   } else if (balanceGiven) {
     kind = "month";
-    // The bank now, pay still to come, and what is still to go out: the
-    // same total as the lines below would give (see balanceByEntries).
-    add("how.in_bank", balanceByEntries(month.income, month.expenses, now), true);
+    // The bank as it was given (see correction.ts): the month's entries,
+    // money from earlier months (below zero when they overspent, which the
+    // month makes up), and card spending not paid off yet (still in the
+    // bank). Then what of it is not this month's to spend: savings kept
+    // apart and the card to pay, and what is still to come in and go out.
+    // The same total as the lines below would give.
+    const earlier = carriedOf(month.income, month.expenses, month.carried ?? 0);
+    const owed = toCents(month.owed ?? 0);
+    add("how.in_bank", balanceByEntries(month.income, month.expenses, now) + earlier + owed, true);
+    if (earlier > 0) add("home.savings_note", -earlier);
     add("how.to_come", sum(month.income.filter((tx) => !isCorrection(tx) && isExpectedIncome(tx, now))));
+    add(owed >= 0 ? "home.card_owed" : "home.card_credit", -owed);
     add("how.bills_left", -billsStillDue(month.expenses, now));
     add("how.saving", -month.setAside);
-    add("how.behind", month.behind);
   } else {
     kind = "month";
     const income = month.income.filter((tx) => !isCorrection(tx));

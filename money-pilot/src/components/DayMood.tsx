@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
+  useReducedMotion,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -49,7 +50,10 @@ export const DayMood: React.FC<{ mood: Mood }> = ({ mood }) => {
   const shine = useSharedValue(-LENS);
   const drop = useSharedValue(0);
 
+  // With Reduce Motion the face holds still (and the drop stays in view).
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
+    if (reduceMotion) return;
     float.value = withRepeat(
       withSequence(
         withTiming(-4, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
@@ -75,7 +79,7 @@ export const DayMood: React.FC<{ mood: Mood }> = ({ mood }) => {
       withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 1400, easing: Easing.in(Easing.quad) })),
       -1
     );
-  }, [float, blink, shine, drop]);
+  }, [float, blink, shine, drop, reduceMotion]);
 
   // A new face: a little bounce, and the glasses knocked crooked when over.
   useEffect(() => {
@@ -117,6 +121,7 @@ export const DayMood: React.FC<{ mood: Mood }> = ({ mood }) => {
     <Animated.View
       style={[styles.wrap, whole]}
       accessible={false}
+      accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       <View style={[styles.temple, { left: 0 }]} />

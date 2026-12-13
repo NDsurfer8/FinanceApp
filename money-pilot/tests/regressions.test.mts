@@ -822,3 +822,55 @@ test("once a bank balance is given, the breakdown starts from the bank, not from
   assert.equal(how.have.total, 420, "500 in the bank, 80 still to pay");
   setIncomeConfirmedFrom(null);
 });
+
+test("the bank line is the balance as given, with savings from earlier months and card spending", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  const { cardOwed } = await import("../src/services/creditCard.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  // 3,000 pay in, 500 saved from earlier months, 200 bought on a card, then
+  // a balance of 2,900 given on the 13th.
+  const salary = repeating("income", 3000, noon(1, 10));
+  const base = [
+    entry("income", 3000, noon(1), { recurringTransactionId: salary.id, scheduledFor: noon(1), isManual: true }),
+    entry("expense", 200, noon(5), { paymentType: "credit" }),
+  ];
+  const now = clock(13, 9);
+  const plan = planCorrection({ transactions: base, recurringTransactions: [salary], goal: 0, now, balance: 2900, carried: 500, uid: "u" });
+  const txs = [...base, { ...(plan.entry ?? plan.pin), id: "c1" }];
+  const f = monthFigures(txs, [salary], 0, now, 500);
+  const owed = cardOwed(txs, [salary], now).owed;
+  const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: 0, behind: 0, now, carried: 500, owed })!;
+  const line = (key: string) => how.have.lines.find((l) => l.key === key)?.amount;
+  assert.equal(line("how.in_bank"), 2900, "what was typed");
+  assert.equal(line("home.savings_note"), -500, "savings are kept apart");
+  assert.equal(line("home.card_owed"), -owed);
+  assert.equal(how.have.total, f.left);
+  setIncomeConfirmedFrom(null);
+});
+
+test("a gift typed in before its day counts from its day, and does not lower the day's share", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  const salary = repeating("income", 3100, noon(1, 10));
+  const txs: any[] = [entry("income", 3100, noon(1), { recurringTransactionId: salary.id, scheduledFor: noon(1), isManual: true })];
+  for (let d = 1; d <= 19; d++) txs.push(entry("expense", 100, noon(d)));
+  // Typed in on the 10th for the 20th: nothing changes until the 20th.
+  const early = entry("income", 500, noon(20), { createdAt: clock(10, 9).getTime() });
+  const tenth = monthFigures([...txs.filter((tx) => tx.date <= noon(10)), early], [salary], 0, clock(10, 21)).today!;
+  assert.equal(tenth.perDay, 100);
+  const twentieth = monthFigures([...txs, early], [salary], 0, clock(20, 12)).today!;
+  assert.equal(Math.round(twentieth.perDay * 100) / 100, 141.67);
+  // After an overspend, a gift raises the day's own share a little and
+  // leaves what earlier days left as it was.
+  const over = [txs[0], entry("expense", 1500, noon(5))];
+  for (let d = 6; d <= 19; d++) over.push(entry("expense", 50, noon(d)));
+  const read = (list: any[]) => {
+    const f = monthFigures(list, [salary], 0, clock(20, 12));
+    return explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: 0, behind: 0 })!.today;
+  };
+  const before = read(over);
+  const after = read([...over, entry("income", 10, noon(20), { createdAt: clock(20, 11).getTime() })]);
+  assert.ok(after.share > before.share, "the share goes up, not down");
+  assert.ok(Math.abs(after.fromEarlier - before.fromEarlier) <= 0.02, "what earlier days left is unchanged");
+  setIncomeConfirmedFrom(null);
+});

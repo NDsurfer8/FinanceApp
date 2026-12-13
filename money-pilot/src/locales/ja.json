@@ -11,7 +11,8 @@
     "on": "オン",
     "off": "オフ",
     "skip": "スキップ",
-    "undo": "元に戻す"
+    "undo": "元に戻す",
+    "back": "戻る"
   },
   "auth": {
     "email": "メール",
@@ -931,7 +932,8 @@
     "pay_month": "今月の給料",
     "paid_with_note": "ふだんの買い物用",
     "debit_note": "口座から",
-    "credit_note": "あとで支払い"
+    "credit_note": "あとで支払い",
+    "joining": "だれかの予算に参加しますか？"
   },
   "how": {
     "link": "どうやって計算されている？",

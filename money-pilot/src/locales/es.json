@@ -11,7 +11,8 @@
     "on": "Activado",
     "off": "Desactivado",
     "skip": "Omitir",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "back": "Atrás"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -931,7 +932,8 @@
     "pay_month": "Ingresos de este mes",
     "paid_with_note": "Para compras del día a día",
     "debit_note": "De tu banco",
-    "credit_note": "Se paga después"
+    "credit_note": "Se paga después",
+    "joining": "¿Te unes al presupuesto de alguien?"
   },
   "how": {
     "link": "¿Cómo se calcula?",

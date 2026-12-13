@@ -30,6 +30,8 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     expenses: b.expenses,
     setAside: b.setAside,
     behind: b.behind,
+    carried: b.carriedNow,
+    owed: b.card.owed,
   });
   const money = (value: number, signed = false) =>
     value < 0

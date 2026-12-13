@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   SlideInLeft,
@@ -22,6 +22,7 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
+import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
 import { useAuth } from "../hooks/useAuth";
 import { cleanTypedAmount } from "../utils/typedAmount";
@@ -54,6 +55,12 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const setup = useSetupChecklist(false);
   const b = useBudgetMonth();
   const { transactions, recurringTransactions } = useData();
+  // Setup is about this month, whichever month was on screen before.
+  const { setSelectedMonth } = useSelectedMonth();
+  useEffect(() => {
+    setSelectedMonth(new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [slide, setSlide] = useState(0);
   const [forward, setForward] = useState(true);
@@ -99,15 +106,22 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   };
   // What has been added so far: each pay and each bill once, with how often.
   // Tapping one opens it to change.
+  // Only those with a date still to come: one ended ("this and later"
+  // deleted) is gone from the list, as it is from Plan.
+  const nextDates = useMemo(
+    () => new Map(recurringTransactions.map((item: any) => [item.id, nextOf(item.id)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions]
+  );
   const repeating = (type: "income" | "expense") =>
     recurringTransactions
-      .filter((item: any) => item?.type === type && item?.isActive !== false)
+      .filter((item: any) => item?.type === type && item?.isActive !== false && nextDates.get(item.id))
       .map((item: any) => ({
         id: item.id,
         name: item.name || item.description,
         amount: item.amount,
         often: howOften(item),
-        open: () => edit(nextOf(item.id)),
+        open: () => edit(nextDates.get(item.id)),
       }));
   const pays = [
     ...repeating("income"),
@@ -125,7 +139,8 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
 
   const done: Record<SetupStep, boolean> = {
-    pay: setup.payDone,
+    // Done only while there is pay: deleting it all opens the step again.
+    pay: setup.payDone && pays.length > 0,
     bills: setup.billsDone,
     paidWith: !!setup.paidWith,
     balance: balanceSet || setup.balanceSkipped,
@@ -145,9 +160,38 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const canSaveBalance = typed !== "" && Number.isFinite(balance) && !!user?.uid;
   const saveTyped = () => {
     if (!canSaveBalance || !user?.uid) return;
-    const paid = paymentsFor(overdueOf(transactions, recurringTransactions), user.uid);
-    if (saveBalance(balance, paid)) after("balance");
+    const paid = paymentsFor(overdueOf(transactions, recurringTransactions, new Date(), true), user.uid);
+    if (saveBalance(balance, paid)) {
+      setup.rememberBalance(balance);
+      after("balance");
+    }
   };
+
+  // The balance was given against the pay and bills as they were then.
+  // Adding, changing or removing one afterwards would count it twice (or
+  // not at all), so the same balance is given again: the bank still shows
+  // what was typed.
+  const enteredKey = JSON.stringify([
+    recurringTransactions.map((item: any) => [item.id, item.amount, item.frequency, item.everyDays, item.startDate, item.endDate, item.isActive, item.autoPay]),
+    transactions
+      .filter((tx: any) => tx?.type === "income" && !tx.recurringTransactionId && !isCorrection(tx))
+      .map((tx: any) => [tx.id, tx.amount, tx.date]),
+  ]);
+  const seenKey = useRef(enteredKey);
+  const [giveAgain, setGiveAgain] = useState(false);
+  useEffect(() => {
+    if (enteredKey === seenKey.current) return;
+    seenKey.current = enteredKey;
+    if (setup.balanceGiven !== null) setGiveAgain(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enteredKey]);
+  useEffect(() => {
+    if (!giveAgain || setup.balanceGiven === null || !user?.uid) return;
+    const paid = paymentsFor(overdueOf(transactions, recurringTransactions, new Date(), true), user.uid);
+    // Busy with the last one: tried again when the list next changes.
+    if (saveBalance(setup.balanceGiven, paid)) setGiveAgain(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [giveAgain, transactions, recurringTransactions]);
 
   // Back goes to the list of steps; from there, nowhere (setup is the way in).
   useFocusEffect(
@@ -287,7 +331,19 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       page(
         t("setup.say_intro"),
         "rich",
-        <SetupChecklist done={done} next={next} onOpen={(step) => go(slideOf(step))} />,
+        <>
+          <SetupChecklist done={done} next={next} onOpen={(step) => go(slideOf(step))} />
+          {/* Joining a partner's budget: nothing of one's own to set up. */}
+          {button(
+            t("setup.joining"),
+            () => {
+              setup.finish();
+              navigation.goBack();
+              navigation.navigate("ShareBudget");
+            },
+            "plain"
+          )}
+        </>,
         button(t(next === "pay" && !pays.length ? "setup.go" : "setup.continue"), () => go(slideOf(next)))
       ),
     1: () =>
@@ -389,7 +445,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           disabled={slide === 0}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel={t("common.back", { defaultValue: "Back" })}
+          accessibilityLabel={t("common.back")}
           style={[styles.back, slide === 0 && { opacity: 0 }]}
         >
           <Ionicons name="chevron-back" size={26} color={colors.primary} />
