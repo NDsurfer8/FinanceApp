@@ -150,3 +150,27 @@ export const useTodayWidget = (
     // todayKey: recompute when the day changes while the app stays open.
   }, [month, todayKey, t, formatCurrency, i18n.language]);
 };
+
+/**
+ * Leaves the widget asking to open the app, with no money on it: after
+ * signing out or deleting the account, the home screen must not keep
+ * showing that budget's figures.
+ */
+export const clearTodayWidget = () => {
+  if (Platform.OS !== "ios" || !requireOptionalNativeModule("ExpoWidgets")) return;
+  try {
+    const i18n = require("i18next").default;
+    const widget = require("../../widgets/TodayWidget").default;
+    widget.updateSnapshot({
+      detail: "",
+      warn: false,
+      amount: "",
+      caption: i18n.t("widget.app_name"),
+      note: i18n.t("widget.open_app"),
+      affordLabel: i18n.t("widget.afford"),
+      addLabel: i18n.t("quick.title"),
+    });
+  } catch {
+    // A build without the widget: nothing to clear.
+  }
+};

@@ -604,6 +604,8 @@
     "card_deleted": "Gelöscht",
     "card_saved_as_payment": "Als Kreditkartenzahlung gespeichert",
     "catch_up_title": "Restbetrag aktualisieren",
+    "catch_up_app_has": "Die App geht von diesem Betrag aus",
+    "catch_up_app_has_note": "Vergleiche ihn mit deiner Bank. Wenn er abweicht, gib unten ein, was deine Bank anzeigt.",
     "left_month_line": "Noch {{amount}} diesen Monat",
     "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
     "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",
@@ -652,6 +654,10 @@
     "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag"
   },
   "quick": {
+    "ai_consent_title": "Mit KI lesen?",
+    "ai_consent_message": "Um zu verstehen, was du tippst oder fotografierst, sendet die Schnelleingabe es an OpenAI, einen KI-Dienst. Dein Name und deine Kontodaten werden nicht gesendet.",
+    "ai_consent_no": "Nicht jetzt",
+    "ai_consent_yes": "Erlauben",
     "title": "Schnell hinzufügen",
     "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
     "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",

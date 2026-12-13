@@ -69,9 +69,21 @@ export const withPaymentType = (
   const was = template?.paymentType === "credit" ? "credit" : "debit";
   if (was === type) return { ...template, paymentType: type };
   const day = startOfDay(at);
-  return type === "credit"
-    ? { ...template, paymentType: "credit", creditFrom: day, creditUntil: null }
-    : { ...template, paymentType: "debit", creditUntil: day };
+  if (type === "debit") return { ...template, paymentType: "debit", creditUntil: day };
+  // Back on the card: the stretch it was on before is kept, so charges
+  // made then stay owed.
+  const earlier = Array.isArray(template?.creditPeriods) ? template.creditPeriods : [];
+  const until = Number(template?.creditUntil);
+  const from =
+    Number(template?.creditFrom) ||
+    (template?.createdAt ? startOfDay(Number(template.createdAt)) : 0);
+  return {
+    ...template,
+    paymentType: "credit",
+    creditFrom: day,
+    creditUntil: null,
+    creditPeriods: until > 0 && until > from ? [...earlier, { from, to: until }] : earlier,
+  };
 };
 
 /**
@@ -81,10 +93,20 @@ export const withPaymentType = (
  * that were never tracked, so nothing from them can be owed here).
  */
 const chargedToCard = (template: any, date: number) => {
-  const from = Math.max(
-    Number(template?.creditFrom) || 0,
-    template?.createdAt ? startOfDay(Number(template.createdAt)) : 0
-  );
+  // Earlier stretches it was on the card (see withPaymentType).
+  const earlier = Array.isArray(template?.creditPeriods) ? template.creditPeriods : [];
+  if (earlier.some((period: any) => date >= Number(period?.from) && date < Number(period?.to))) {
+    return true;
+  }
+  // From when it went on the card; with no such day, from when it was
+  // added. A day carried over from an earlier series (its frequency was
+  // changed) counts even if it is before this series was added.
+  const from =
+    Number(template?.creditFrom) > 0
+      ? Number(template.creditFrom)
+      : template?.createdAt
+      ? startOfDay(Number(template.createdAt))
+      : 0;
   if (date < from) return false;
   if (template?.paymentType === "credit") return true;
   return Number(template?.creditUntil) > 0 && date < Number(template.creditUntil);

@@ -9,6 +9,7 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
+import { useToday } from "../hooks/useToday";
 import { dayWon, monthDays, MonthDay, startedOn } from "../services/monthDays";
 import { isRefund, toCents } from "../services/monthSummary";
 import { formatMoneyShort } from "../utils/money";
@@ -38,6 +39,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
   const year = selectedMonth.getFullYear();
   const monthIndex = selectedMonth.getMonth();
+  const todayKey = useToday();
   const days = useMemo(
     () =>
       monthDays(
@@ -46,7 +48,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         monthIndex
       ),
     // The currency too: amounts are rounded to its decimals.
-    [transactions, recurringTransactions, plan, carryStart, year, monthIndex, selectedCurrency]
+    // The day too: past, today and days ahead move at midnight.
+    [transactions, recurringTransactions, plan, carryStart, year, monthIndex, selectedCurrency, todayKey]
   );
 
   // Today when this month is on screen, otherwise its first day.
@@ -55,7 +58,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [picked, setPicked] = useState<number | null>(null);
   const pickedDay =
     days.find((day) => day.day === picked) ??
-    days.find((day) => (isThisMonth ? day.when === "today" : day.day === 1))!;
+    days.find((day) => (isThisMonth ? day.when === "today" : day.day === 1)) ??
+    days[0];
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t("calendar.title") });

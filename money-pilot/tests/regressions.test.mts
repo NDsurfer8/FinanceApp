@@ -300,3 +300,50 @@ test("the week strip shows a past day as it stood, not with income entered later
   const withLate = readingOn([...base, late], [], leftBase + 300, new Date(2026, 11, 4, 12));
   assert.equal(withLate.allowance, before.allowance);
 });
+
+test("Update balance shows what the bank should hold, and it matches a balance just given", () => {
+  // 3,000 in, 400 spent, 120 of it on the card (still in the bank), 500
+  // saved from earlier months: the bank should hold 3,000 − 280 + 500.
+  const txs = [pay(3000, 1), entry("expense", 280, noon(4)), credit(120, 5)];
+  const now = clock(10);
+  const before = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now, carried: 500 });
+  assert.equal(before.appBalance, 3220);
+  // The bank says 3,100: after saving it, the app's figure is exactly that.
+  const plan = planCorrection({ transactions: txs, recurringTransactions: [], goal: 0, now, balance: 3100, carried: 500, uid: "u" });
+  const saved = [...txs, { ...(plan.entry ?? plan.pin), id: "c1" }];
+  const after = planCorrection({ transactions: saved, recurringTransactions: [], goal: 0, now, carried: 500 });
+  assert.equal(after.appBalance, 3100);
+  // Spending 50 more afterwards moves it by 50.
+  const later = planCorrection({
+    transactions: [...saved, { ...entry("expense", 50, noon(10)), createdAt: clock(10, 11).getTime() }],
+    recurringTransactions: [],
+    goal: 0,
+    now: clock(10, 12),
+    carried: 500,
+  });
+  assert.equal(later.appBalance, 3050);
+});
+
+test("a mid-month paycheck is shared out from its own day, not back to the 1st", () => {
+  // Paid 1,500 on the 15th and on the 31st; rent of 1,000 paid on the 2nd.
+  const salary = repeating("income", 1500, noon(15, 10), { semiDays: [15, 31], autoPay: true });
+  const txs = [entry("expense", 1000, noon(2))];
+  // The 15th: 500 in hand (1,500 − 1,000) over the 17 days to the 31st.
+  const fifteenth = monthFigures(txs, [salary], 0, clock(15)).today!;
+  assert.ok(Math.abs(fifteenth.perDay - 500 / 16) < 0.01, `got ${fifteenth.perDay}`);
+  assert.equal(fifteenth.roll, null);
+  // Nothing spent on the 15th: the 16th gets two days' worth, no more.
+  const sixteenth = monthFigures(txs, [salary], 0, clock(16)).today!;
+  assert.ok(Math.abs(sixteenth.perDay - 2 * (500 / 16)) < 0.02, `got ${sixteenth.perDay}`);
+});
+
+test("a refund on an earlier day gives that day back to what rolls over", () => {
+  // 3,100 for December: 100 a day. On the 1st, 50 spent and 50 refunded.
+  const txs = [
+    pay(3100, 1),
+    entry("expense", 50, noon(1)),
+    entry("income", 50, noon(1), { refund: true, category: "Refund" }),
+  ];
+  const second = monthFigures(txs, [], 0, clock(2)).today!;
+  assert.equal(Math.round(second.perDay * 100) / 100, 200);
+});

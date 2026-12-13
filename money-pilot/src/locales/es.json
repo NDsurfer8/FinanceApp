@@ -604,6 +604,8 @@
     "card_deleted": "Eliminado",
     "card_saved_as_payment": "Guardado como pago de la tarjeta",
     "catch_up_title": "Actualizar lo que queda",
+    "catch_up_app_has": "La app calcula que tienes",
+    "catch_up_app_has_note": "Compáralo con tu banco. Si no coincide, escribe abajo lo que muestra tu banco.",
     "left_month_line": "Quedan {{amount}} este mes",
     "catch_up_question": "¿Cuánto te queda para gastar este mes?",
     "catch_up_note": "La app muestra {{left}}. Al guardar se añade un movimiento por la diferencia, para que todo sea correcto desde hoy.",
@@ -652,6 +654,10 @@
     "rolled_note": "{{spent}} de {{perDay}} gastado hoy · {{rolled}} de sobrante"
   },
   "quick": {
+    "ai_consent_title": "¿Leer con IA?",
+    "ai_consent_message": "Para entender lo que escribes o fotografías, Añadir rápido lo envía a OpenAI, un servicio de IA. No se envían tu nombre ni los datos de tu cuenta.",
+    "ai_consent_no": "Ahora no",
+    "ai_consent_yes": "Permitir",
     "title": "Añadir rápido",
     "placeholder": "Café 4,50, gasolina 40, alquiler 1200 cada mes",
     "hint": "Escríbelo como lo dirías, o haz una foto del recibo o de lo que compraste.",
@@ -846,7 +852,7 @@
     "share": "Parte del día"
   },
   "plan": {
-    "coming_up": "Próximamente",
+    "coming_up": "Próximos",
     "nothing_coming": "Nada pendiente. Añade tu sueldo y tus facturas.",
     "done": "Hecho",
     "add_income": "Ingreso",
@@ -876,7 +882,7 @@
     "balance_note": "Para que el número de hoy empiece bien",
     "skip": "Omitir por ahora",
     "all_set": "¡Listo! Ese es tu número.",
-    "added": "{{count}} añadidos · toca para añadir otro",
+    "added": "Añadidos: {{count}} · toca para añadir otro",
     "pay_done": "Ese es todo mi ingreso",
     "paid_with": "Suelo pagar con",
     "summary": "Este mes: {{income}} de ingresos · {{bills}} en facturas"

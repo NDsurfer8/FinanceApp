@@ -4,6 +4,7 @@
 import {
   isAutoPaid,
   isExpectedIncome,
+  incomeConfirmedFrom,
   isOccurrence,
   occurrencesForMonth,
 } from "./recurring";
@@ -378,19 +379,35 @@ const countStart = (
 const spentSince = (
   expenses: any[],
   start: { day: number; after: number },
-  before: number
+  before: number,
+  /** The month's income: refunds in the same days take spending back. */
+  income: any[] = []
 ) => {
   const madeAt = (tx: any) => Number(tx.createdAt) || Number(tx.date) || 0;
-  return sumOf(
-    expenses.filter((tx) => {
-      if (tx.recurringTransactionId || isCorrection(tx)) return false;
-      const day = startOfDay(new Date(tx.date));
-      return (
-        day < before &&
-        (day > start.day || (day === start.day && madeAt(tx) > start.after))
-      );
-    })
-  );
+  const inDays = (tx: any) => {
+    if (tx.recurringTransactionId || isCorrection(tx)) return false;
+    const day = startOfDay(new Date(tx.date));
+    return (
+      day < before &&
+      (day > start.day || (day === start.day && madeAt(tx) > start.after))
+    );
+  };
+  // Money back on one of those days gives that day back, as it does today
+  // (see spentTodayOf): what earlier days left is what they really spent.
+  return toCents(sumOf(expenses.filter(inDays)) - sumOf(income.filter((tx) => isRefund(tx) && inDays(tx))));
+};
+
+/**
+ * The day a paycheck counts from. A tick saves the day it was ticked and
+ * the day it was due (`scheduledFor`). Pay that was waiting to be
+ * confirmed arrived when it was ticked. Pay from before the budget began
+ * waiting for ticks (see recurring.incomeConfirmedFrom) already counted
+ * from its own day, and ticking it later changes nothing.
+ */
+const arrivedOn = (tx: any): number => {
+  const due = Number(tx?.scheduledFor);
+  const from = incomeConfirmedFrom();
+  return due > 0 && (from === null || due < from) ? due : Number(tx.date);
 };
 
 /**
@@ -479,10 +496,10 @@ export const spendableToday = (
   const daysBetween = (from: number, to: number) =>
     Math.round((to - from) / 86400000);
   const month = rolling({
-    money: pool + spentSince(expenses, start, today),
+    money: pool + spentSince(expenses, start, today, income),
     days: lastDay - new Date(start.day).getDate() + 1,
     dayNumber: daysBetween(start.day, today) + 1,
-    spentBefore: spentSince(expenses, start, today),
+    spentBefore: spentSince(expenses, start, today, income),
   });
   const plan = month.amount;
 
@@ -523,15 +540,33 @@ export const spendableToday = (
   );
   // As it stood this morning: today's spending is taken off further down.
   const inHand = toCents(cash.untilPayday + spentToday - savingNow);
-  // The money in hand is counted over the same days as the month's, up
-  // to the day before payday. (It used to restart whenever any income
-  // came in, so a small refund wiped out what had been carried over.)
-  const handStart = start;
+  // The money in hand is shared out from the day the last paycheck came
+  // in (or from the start of the count, when none has this month) up to
+  // the day before the next payday. Starting it earlier would share a
+  // paycheck out over days that had already passed, and hand those days
+  // back as "rolled over": today would jump on payday and later days
+  // would pay for it. Only a paycheck restarts it (repeating income that
+  // has arrived), never a refund, a correction or a one-off sum, so a
+  // small refund cannot reshuffle the days.
+  const lastPayday = Math.max(
+    0,
+    ...income
+      .filter(
+        (tx) =>
+          (!!tx.recurringTransactionId || isOccurrence(tx)) &&
+          !isExpectedIncome(tx, now) &&
+          !isCorrection(tx) &&
+          !isRefund(tx) &&
+          startOfDay(new Date(tx.date)) <= today
+      )
+      .map((tx) => startOfDay(new Date(arrivedOn(tx))))
+  );
+  const handStart = lastPayday > start.day ? { day: lastPayday, after: 0 } : start;
   const hand = rolling({
-    money: Math.max(inHand + spentSince(expenses, handStart, today), 0),
+    money: Math.max(inHand + spentSince(expenses, handStart, today, income), 0),
     days: daysBetween(handStart.day, cash.payday),
     dayNumber: daysBetween(handStart.day, today) + 1,
-    spentBefore: spentSince(expenses, handStart, today),
+    spentBefore: spentSince(expenses, handStart, today, income),
   });
   const limit = hand.amount;
   // The lower of the two; either way the screen shows what is in hand

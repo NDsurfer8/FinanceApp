@@ -161,6 +161,22 @@ export const semiDaysOf = (template: any): [number, number] | null => {
 export const isByDays = (template: any): boolean =>
   periodDays(template) > 0 || semiDaysOf(template) !== null;
 
+/**
+ * For an item that comes twice a month: the first of its days on or after
+ * the given day, in that month, as its occurrence key ("2026-12-15"); null
+ * when none is left that month. An entry made into such a series settles
+ * that day, not a day the series does not have.
+ */
+export const semiKeyFrom = (template: any, timestamp: number): string | null => {
+  const semi = semiDaysOf(template);
+  if (!semi) return null;
+  const date = new Date(timestamp);
+  const day = semiDaysIn(semi, date.getFullYear(), date.getMonth()).find(
+    (value) => value >= date.getDate()
+  );
+  return day ? keyOfDay(dayNumber(new Date(date.getFullYear(), date.getMonth(), day))) : null;
+};
+
 /** The days of a month an item that comes twice a month falls on. */
 const semiDaysIn = (semi: [number, number], year: number, monthIndex: number) => {
   const last = new Date(year, monthIndex + 1, 0).getDate();
@@ -816,16 +832,19 @@ export const findEntryForBill = (
     startDate: number;
     /** 7 or 14 for one that repeats by days. */
     everyDays?: number;
+    /** The two days of one that comes twice a month. */
+    semiDays?: number[];
   }
 ): any | undefined => {
   const amount = Number(bill.amount) || 0;
   const distance = (item: any) => Math.abs((Number(item.amount) || 0) - amount);
-  // An item that repeats by days starts on its own day: a payment from
+  // An item that repeats by days (every week or two, or twice a month)
+  // starts on its own day: a payment from
   // weeks before is an earlier one, not this one's first. A few days early
   // still counts (pay that came before the day it was set up for).
   const start = new Date(bill.startDate);
   const earliest =
-    bill.everyDays === 7 || bill.everyDays === 14
+    bill.everyDays === 7 || bill.everyDays === 14 || semiDaysOf(bill) !== null
       ? new Date(start.getFullYear(), start.getMonth(), start.getDate() - 3).getTime()
       : -Infinity;
   return entriesOfMonth(entries, bill.startDate)

@@ -49,7 +49,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Budget Geek uses your photos so you can add a receipt or choose a profile picture.",
-          "cameraPermission": "Budget Geek uses your camera so you can scan a receipt or take a profile picture."
+          "cameraPermission": "Budget Geek uses your camera so you can scan a receipt or take a profile picture.",
+          "microphonePermission": false
         }
       ],
       [

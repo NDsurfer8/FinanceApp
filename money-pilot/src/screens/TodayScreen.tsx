@@ -21,7 +21,7 @@ import { useData } from "../contexts/DataContext";
 // Streak off for now (see the stats row below).
 import { /* streakOf, */ yesterdayOf } from "../services/monthDays";
 import { showToast } from "../components/Toast";
-import { behindOf, isCorrection, keptBack, toCents } from "../services/monthSummary";
+import { behindOf, isCorrection, keptBack, shortfallOf, toCents } from "../services/monthSummary";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -53,6 +53,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       (tx: any) => tx?.type === type && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund
     ).length;
   const showBand = b.totalIncome > 0 || checklist.active;
+  // A month that is over, said the way the widget and reminders say it:
+  // into the saving, or over (earlier months' shortfall included).
+  const short = shortfallOf(left, b.setAside);
 
 
   // The home-screen widget shows the same number, from the same figures.
@@ -93,7 +96,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       .catch(() => {});
     // Once a day, after the budget has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasLoadedOnce, b.todayKey]);
+  }, [hasLoadedOnce, b.todayKey, b.isThisMonth]);
   const thisMonthDate = useMemo(
     () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -298,16 +301,16 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           <View style={styles.band}>
             <BandFill />
             <Text style={[styles.caption, styles.onColor]}>
-              {b.intoSavings
-                ? t("home.into_savings")
-                : b.isOver
-                ? t("home.over_by")
+              {short
+                ? short.intoSavings
+                  ? t("home.into_savings")
+                  : t("home.over_by")
                 : t("home.left_to_spend")}
             </Text>
             {/* Dipping into the saving shows how far into it; a month that is
                 over even without the saving shows that overspend alone. */}
             <AnimatedAmount
-              value={Math.abs(b.isOver && !b.intoSavings ? b.monthLeft : left)}
+              value={short ? short.amount : left}
               format={formatCurrency}
               style={[styles.amount, { color: b.isOver ? colors.onBandWarning : colors.onBand }]}
               numberOfLines={1}
@@ -416,7 +419,14 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 style={({ pressed }) => [styles.tool, pressed && { opacity: 0.6 }]}
               >
                 <Ionicons name={action.icon} size={18} color={colors.primary} />
-                <Text style={styles.toolText} numberOfLines={1} adjustsFontSizeToFit>
+                {/* Two lines for long labels (German, Russian), shrinking a
+                    little at most, rather than one line of tiny text. */}
+                <Text
+                  style={styles.toolText}
+                  numberOfLines={2}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                >
                   {action.label}
                 </Text>
               </Pressable>
@@ -521,7 +531,13 @@ const makeStyles = (colors: ThemeColors) =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
     },
-    toolText: { fontSize: 15, fontWeight: "700", color: colors.text, flexShrink: 1 },
+    toolText: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: colors.text,
+      flexShrink: 1,
+      textAlign: "center",
+    },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },
     totals: { flexDirection: "row", marginTop: 16 },
     total: { fontSize: 18, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },

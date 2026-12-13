@@ -16,6 +16,7 @@
 import {
   balanceByEntries,
   behindOf,
+  carriedOf,
   billsStillDue,
   cashInHand,
   isCorrection,
@@ -122,6 +123,14 @@ export const planCorrection = (options: {
   // is taken off the balance before comparing; otherwise it would come
   // back as money to spend.
   const owed = cardOwed(transactions, recurringTransactions, now).owed;
+  // What the bank should show now, by the app's own record: this month's
+  // entries with the balance given (if any), earlier months' leftover, and
+  // card purchases not yet paid off (still in the bank). Right after a
+  // balance is given it is exactly that balance.
+  const current = figures(transactions, recurringTransactions, goal, now, carried);
+  const appBalance = toCents(
+    current.balance + carriedOf(current.month.income, current.month.expenses, carried) + owed
+  );
 
   let entry: any = null;
   // When the entries already add up to the balance: nothing to correct,
@@ -203,6 +212,8 @@ export const planCorrection = (options: {
   return {
     replaced,
     entry,
+    /** What the bank should show now, by the app's record (see above). */
+    appBalance,
     /** Saved instead of `entry` when that is null: see `pin` above. */
     pin,
     /** Earlier months' leftover taken off the balance (see `carried`). */

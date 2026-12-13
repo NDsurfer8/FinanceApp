@@ -36,7 +36,7 @@ export const useBudgetMonth = () => {
   // Money from earlier months, as recorded by the budget's own history.
   const carriedNow = useCarryInto(new Date());
   const goal = goalIn(selectedMonth);
-  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
+  const { transactions, recurringTransactions, hasLoadedData } = useData();
   const { isPaid, togglePaid } = useBillPayment();
 
   const isThisMonth = useMemo(() => {
@@ -64,12 +64,15 @@ export const useBudgetMonth = () => {
       ...transactions.map((tx: any) => tx.updatedAt || tx.createdAt || tx.date || 0)
     );
     return Date.now() - latest > 3 * 24 * 60 * 60 * 1000;
-  }, [transactions]);
+    // The day too: an app left open for days notices it has been quiet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, todayKey]);
 
   // Nothing has ever been entered: a single first step, nothing else.
-  // (Only once loading has finished, so someone with data never sees it.)
+  // (Only after a load that succeeded: a failed one, offline at start,
+  // also leaves the lists empty, and someone with data must not see it.)
   const isNew =
-    hasLoadedOnce && transactions.length === 0 && recurringTransactions.length === 0;
+    hasLoadedData && transactions.length === 0 && recurringTransactions.length === 0;
 
   // What is owed on credit cards now: shown among this month's bills once
   // a card is in use. Already counted as spent, so not held back again.

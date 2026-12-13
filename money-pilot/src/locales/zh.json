@@ -604,6 +604,8 @@
     "card_deleted": "已删除",
     "card_saved_as_payment": "已记为信用卡还款",
     "catch_up_title": "更新剩余金额",
+    "catch_up_app_has": "应用计算你现在有",
+    "catch_up_app_has_note": "和银行核对一下。如果不一样，请在下面输入银行显示的金额。",
     "left_month_line": "本月还剩 {{amount}}",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
@@ -652,6 +654,10 @@
     "rolled_note": "今天已花 {{spent}} / {{perDay}} · 结余 {{rolled}}"
   },
   "quick": {
+    "ai_consent_title": "用 AI 读取？",
+    "ai_consent_message": "为了理解你输入或拍摄的内容，快速添加会把它发送给 AI 服务 OpenAI。不会发送你的姓名和账户信息。",
+    "ai_consent_no": "以后再说",
+    "ai_consent_yes": "允许",
     "title": "快速添加",
     "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
     "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
@@ -841,8 +847,8 @@
     "rolls_on": "转入下一天",
     "over_ahead": "超支：从之后几天扣除",
     "left_today": "今天剩余",
-    "year_view": "全年",
-    "month_view": "本月",
+    "year_view": "年",
+    "month_view": "月",
     "share": "当天份额"
   },
   "plan": {

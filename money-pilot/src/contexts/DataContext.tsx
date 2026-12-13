@@ -77,6 +77,9 @@ interface DataContextType {
   isLoading: boolean;
   // True once the first load attempt has finished (successfully or not)
   hasLoadedOnce: boolean;
+  /** A load has succeeded: what is shown is the budget, not an empty
+   * placeholder left by a failed load (offline at start, say). */
+  hasLoadedData: boolean;
   lastUpdated: Date | null;
 
   // Actions
@@ -128,6 +131,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
+  const [hasLoadedData, setHasLoadedData] = useState<boolean>(false);
 
   // Refs for tracking staleness
   const lastDataRefresh = useRef<Date | null>(null);
@@ -182,6 +186,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       tellIfPlanConflict(plan);
       setLastUpdated(new Date());
       lastDataRefresh.current = new Date();
+      setHasLoadedData(true);
     } catch (error) {
       console.error("Error loading user data:", error);
     } finally {
@@ -396,6 +401,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     updateBudgetPlan,
     isLoading,
     hasLoadedOnce,
+    hasLoadedData,
     lastUpdated,
     refreshData,
     refreshTransactions,

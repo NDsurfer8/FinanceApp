@@ -43,6 +43,7 @@ import {
   withDueDay,
   periodDays,
   semiDaysOf,
+  semiKeyFrom,
   isByDays,
   slotKeyOf,
   stoppedAfter,
@@ -477,6 +478,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                     ).getTime(),
                 }
               : {}),
+            // On a card: the new series is on it from when the old one
+            // was, so charges already made stay owed.
+            ...(template.paymentType === "credit" || Number(template.creditUntil) > 0
+              ? {
+                  creditFrom:
+                    Number(template.creditFrom) ||
+                    new Date(
+                      oldStart.getFullYear(),
+                      oldStart.getMonth(),
+                      oldStart.getDate()
+                    ).getTime(),
+                  ...(template.creditUntil ? { creditUntil: template.creditUntil } : {}),
+                }
+              : {}),
+            ...(Array.isArray(template.creditPeriods)
+              ? { creditPeriods: template.creditPeriods }
+              : {}),
             ...(template.autoPayPeriods
               ? { autoPayPeriods: template.autoPayPeriods }
               : {}),
@@ -632,9 +650,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               ...noteField,
               ...paymentField,
               recurringTransactionId: newId,
-              // A series by days knows its payments by day.
+              // A series by days knows its payments by day: its own day for
+              // one every week or two; for twice a month, the first of its
+              // two days from this one on (so it settles that payday rather
+              // than being counted beside both).
               ...(isByDays(template)
-                ? { occurrenceKey: dayKeyOf(atNoon(formData.date)) }
+                ? {
+                    occurrenceKey:
+                      semiKeyFrom(template, atNoon(formData.date)) ??
+                      dayKeyOf(atNoon(formData.date)),
+                  }
                 : {}),
             };
             updateDataOptimistically({
@@ -802,6 +827,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 type: template.type,
                 startDate: template.startDate,
                 everyDays: template.everyDays,
+                semiDays: (template as any).semiDays,
               })
             : undefined;
           if (existing) {
@@ -884,7 +910,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           !bill &&
           newTransaction.type === "expense" &&
           isCreditCardCategory(newTransaction.category) &&
-          (newTransaction as any).paymentType !== "credit" &&
+          // Credit as a habit (the usual way of paying) does not keep it a
+          // purchase: only Credit picked here for this entry does.
+          ((newTransaction as any).paymentType !== "credit" || !paymentChosen) &&
           cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
         const toSave: any = cardPayment
           ? cardEntry("paid", newTransaction.amount, new Date(), user.uid, new Date(newTransaction.date))
@@ -1180,6 +1208,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           }
           placeholder={t("add_transaction.description")}
           placeholderTextColor={colors.textTertiary}
+          // A repeating item's name may be at most 100 long (see the
+          // database rules); longer would never save.
+          maxLength={100}
           returnKeyType="done"
           style={[styles.row, styles.rowInput, styles.divider]}
         />

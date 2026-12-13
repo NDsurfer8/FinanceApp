@@ -604,6 +604,8 @@
     "card_deleted": "Deleted",
     "card_saved_as_payment": "Saved as a credit card payment",
     "catch_up_title": "Update what's left",
+    "catch_up_app_has": "The app thinks you have",
+    "catch_up_app_has_note": "Check it against your bank. If it’s different, type what your bank shows below.",
     "left_month_line": "{{amount}} left this month",
     "catch_up_question": "How much do you have left to spend this month?",
     "catch_up_note": "The app shows {{left}}. Saving adds one correction for the difference, so everything is right from today.",
@@ -652,6 +654,10 @@
     "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days"
   },
   "quick": {
+    "ai_consent_title": "Read with AI?",
+    "ai_consent_message": "To understand what you type or photograph, Quick add sends it to OpenAI, an AI service. Your name and account details are not sent.",
+    "ai_consent_no": "Not now",
+    "ai_consent_yes": "Allow",
     "title": "Quick add",
     "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
     "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",

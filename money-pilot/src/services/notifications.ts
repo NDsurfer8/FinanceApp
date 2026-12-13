@@ -56,8 +56,14 @@ export class NotificationService {
   // Check if notifications are enabled globally
   private async areNotificationsEnabled(): Promise<boolean> {
     try {
-      const enabled = await AsyncStorage.getItem("notifications_enabled");
-      return enabled !== "false"; // Default to true if not set
+      // The Settings switch is saved as "notification_notifications_enabled";
+      // "notifications_enabled" is an older name. Off in either is off (as
+      // check-ins read it too); not set means on.
+      const [current, older] = await Promise.all([
+        AsyncStorage.getItem("notification_notifications_enabled"),
+        AsyncStorage.getItem("notifications_enabled"),
+      ]);
+      return current !== "false" && older !== "false";
     } catch (error) {
       console.error("Error checking global notification permission:", error);
       return true; // Default to true on error

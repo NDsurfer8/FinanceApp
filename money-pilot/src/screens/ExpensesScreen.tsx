@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { MonthSwitcher } from "../components/MonthSwitcher";
+import { useToday } from "../hooks/useToday";
 import { AddButton } from "../components/AddButton";
 import { BandFill } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
@@ -46,6 +47,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
+  // Changes at midnight: "Today" headings and bills paid by autopay today.
+  const todayKey = useToday();
   // Money that has gone out: everyday spending and bills that have been
   // paid, so "Spent" here is the same figure as on the Budget card. Bills
   // still to pay live on Budget.
@@ -67,7 +70,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
           (b.date || 0) - (a.date || 0) ||
           (b.createdAt || 0) - (a.createdAt || 0)
       ),
-    [month.expenses, month.income]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [month.expenses, month.income, todayKey]
   );
   const totalExpenses = expenses
     .filter((tx) => !tx.isAdjustment)
@@ -152,7 +156,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
     });
 
     return groups;
-  }, [expenses, t, i18n.language]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenses, t, i18n.language, todayKey]);
 
   // Only the latest day at first (today, when something was spent today);
   // the rest of the month is one tap away. A new month starts folded again.

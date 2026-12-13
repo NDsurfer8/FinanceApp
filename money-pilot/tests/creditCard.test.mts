@@ -159,3 +159,30 @@ test("a bill added today with an earlier start owes nothing for the months befor
   const added = gymOnCard({ startDate: noon(8, 0), createdAt: noon(9, DEC) });
   assert.equal(cardOwed([], [added], clock(10)).owed, 0);
 });
+
+test("credit, then debit, then credit again: charges from the first stretch stay owed", async () => {
+  const { cardOwed: owed, withPaymentType: switchTo } = await import("../src/services/creditCard.ts");
+  const at = (d: number, m: number, y = 2027) => new Date(y, m, d, 12);
+  const bill: any = {
+    id: "b", type: "expense", amount: 80, name: "Gym", category: "Health", frequency: "monthly",
+    startDate: at(3, 11, 2026).getTime(), createdAt: at(1, 11, 2026).getTime(), isActive: true,
+    autoPay: true, paymentType: "credit", userId: "u",
+  };
+  const back = switchTo(switchTo(bill, "debit", at(10, 0).getTime()), "credit", at(20, 0).getTime());
+  assert.equal(owed([], [back], at(25, 0)).owed, 160);
+  assert.equal(owed([], [back], at(5, 1)).owed, 240);
+});
+
+test("a credit bill whose frequency changed keeps the charges already made", async () => {
+  const { cardOwed: owed } = await import("../src/services/creditCard.ts");
+  const at = (d: number, m = 11, y = 2026) => new Date(y, m, d, 12).getTime();
+  const base: any = {
+    type: "expense", amount: 80, name: "Gym", category: "Health", frequency: "monthly",
+    isActive: true, autoPay: true, paymentType: "credit", userId: "u",
+  };
+  const old = { ...base, id: "o", startDate: at(3), createdAt: at(1), endDay: "2026-12-04", endDate: at(4) };
+  // The new series (every two weeks from the 5th, made on the 8th) carries
+  // over when the old one went on the card.
+  const fresh = { ...base, id: "n", everyDays: 14, startDate: at(5), createdAt: at(8), creditFrom: at(3) };
+  assert.equal(owed([], [old, fresh], new Date(2026, 11, 10, 12)).owed, 160);
+});

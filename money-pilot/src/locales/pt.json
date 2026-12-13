@@ -604,6 +604,8 @@
     "card_deleted": "Apagado",
     "card_saved_as_payment": "Salvo como pagamento do cartão",
     "catch_up_title": "Atualizar o que resta",
+    "catch_up_app_has": "O app calcula que você tem",
+    "catch_up_app_has_note": "Compare com o seu banco. Se for diferente, digite abaixo o que o banco mostra.",
     "left_month_line": "Restam {{amount}} este mês",
     "catch_up_question": "Quanto você ainda tem para gastar este mês?",
     "catch_up_note": "O app mostra {{left}}. Ao salvar, é adicionado um lançamento pela diferença, para que tudo fique certo a partir de hoje.",
@@ -652,6 +654,10 @@
     "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra"
   },
   "quick": {
+    "ai_consent_title": "Ler com IA?",
+    "ai_consent_message": "Para entender o que você digita ou fotografa, a Adição rápida envia isso para a OpenAI, um serviço de IA. Seu nome e os dados da sua conta não são enviados.",
+    "ai_consent_no": "Agora não",
+    "ai_consent_yes": "Permitir",
     "title": "Adição rápida",
     "placeholder": "Café 4,50, gasolina 40, aluguel 1200 todo mês",
     "hint": "Escreva do jeito que você falaria, ou tire uma foto do recibo ou do que você comprou.",
@@ -876,7 +882,7 @@
     "balance_note": "Para o número de hoje começar certo",
     "skip": "Pular por enquanto",
     "all_set": "Pronto! Esse é o seu número.",
-    "added": "{{count}} adicionados · toque para adicionar outro",
+    "added": "Adicionados: {{count}} · toque para adicionar outro",
     "pay_done": "Essa é toda a minha renda",
     "paid_with": "Costumo pagar com",
     "summary": "Este mês: {{income}} de entrada · {{bills}} em contas"

@@ -140,6 +140,8 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
             await Notifications.cancelAllScheduledNotificationsAsync().catch(
               () => {}
             );
+            const { clearTodayWidget } = await import("../hooks/useTodayWidget");
+            clearTodayWidget();
             // Removing the guest user signs out; if it cannot be removed,
             // sign out anyway (its data is already gone).
             await deleteUser(user).catch(() => signOutUser());
