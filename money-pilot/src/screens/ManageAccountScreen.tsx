@@ -83,6 +83,9 @@ export const ManageAccountScreen: React.FC<ManageAccountScreenProps> = ({
       // and reminders were scheduled from the data that is now gone.
       const { clearAfterReset } = await import("../services/localData");
       await clearAfterReset(user.uid);
+      // The budget is empty again: setup opens again on Today.
+      const { forgetSetup } = await import("../components/SetupChecklist");
+      forgetSetup(user.uid);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast({ message: t("settings.reset_all_done") });
     } catch (error) {

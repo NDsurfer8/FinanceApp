@@ -7,6 +7,7 @@ import { Text } from "./ui/Text";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { PaidWith, savePaidWith } from "../utils/paidWith";
+import { setupKeyOf } from "../services/localDataKeys";
 
 type Stored = {
   state: "active" | "done";
@@ -26,13 +27,23 @@ const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
 
 /**
+ * After "Reset all data": setup has not been done for the empty budget, so
+ * it opens again on Today. (The saved copy is removed with the rest; this
+ * is the one held in memory.)
+ */
+export const forgetSetup = (uid: string) => {
+  cache.set(setupKeyOf(uid), null);
+  changed();
+};
+
+/**
  * Getting started: the pay, the bills, debit or credit, and what is in the
  * bank, one slide each (see SetupScreen). Only for a budget that started
  * empty (someone who already had a number never sees it), until it is done.
  */
 export const useSetupChecklist = (startedEmpty: boolean) => {
   const { user } = useAuth();
-  const key = user?.uid ? `setupChecklist:${user.uid}` : null;
+  const key = user?.uid ? setupKeyOf(user.uid) : null;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
