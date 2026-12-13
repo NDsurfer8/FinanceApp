@@ -959,5 +959,24 @@
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
     "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast."
+  },
+  "savings": {
+    "title": "Ersparnisse",
+    "in_jar": "In deinen Ersparnissen",
+    "say_jar": "In deinem Glas sind {{amount}}. Jeder kleine Betrag zählt!",
+    "say_empty": "Dein Glas ist noch leer. Leg den Rest eines Tages hinein oder stell eine monatliche Sparrate ein, und sieh zu, wie es sich füllt!",
+    "monthly": "Du sparst {{amount}} im Monat · das kommt am Monatsende hinein",
+    "set_monthly": "Monatliche Sparrate einstellen",
+    "moved": "Von Heute zurückgelegt",
+    "left_over": "Übrig",
+    "overspent": "Überzogen",
+    "this_month": "Sparrate dieses Monats bisher",
+    "off_note": "Schalte es ein, um hinzuzufügen, was jeder Monat übrig lässt.",
+    "move_title": "Zurücklegen",
+    "move_say": "Den Rest von heute in dein Glas legen? Das geht von dem ab, was du ausgeben kannst.",
+    "move_button": "Zurücklegen",
+    "save_left": "{{amount}} sparen",
+    "moved_toast": "{{amount}} in dein Sparglas gelegt",
+    "moved_desc": "Zurückgelegt"
   }
 }

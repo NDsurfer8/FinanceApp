@@ -9,6 +9,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { tapFeedback } from "../utils/feedback";
 import { BandFill } from "./ui/Card";
+import { SavingsJar } from "./ui/SavingsJar";
 
 /**
  * The top of both tabs, in place of a navigation bar: the date (or the
@@ -23,7 +24,9 @@ export const MonthSwitcher: React.FC<{
   /** Today's date in the title ("December 12"), for a screen about today.
    * Screens about the whole month show the month alone. */
   showDay?: boolean;
-}> = ({ onBand, showDay }) => {
+  /** A jar button that opens the savings jar (see SavingsScreen). */
+  savings?: boolean;
+}> = ({ onBand, showDay, savings }) => {
   const { colors } = useTheme();
   // On the band: its own ink, and soft fills instead of surfaces.
   const tint = onBand;
@@ -131,6 +134,23 @@ export const MonthSwitcher: React.FC<{
           </Text>
         </Pressable>
       )}
+      {/* The savings jar: what has built up, against the plan. */}
+      {savings && (
+        <Pressable
+          onPress={() => {
+            tapFeedback();
+            navigation.navigate("Savings");
+          }}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("savings.title")}
+          style={({ pressed }) => [styles.button, { backgroundColor: fill, opacity: pressed ? 0.6 : 1 }]}
+        >
+          <View style={styles.miniJar}>
+            <SavingsJar level={0.6} color={colors.primary} outline={ink} />
+          </View>
+        </Pressable>
+      )}
       {/* The month day by day, or the whole year. */}
       {button("calendar-outline", openCalendar, t("calendar.title"))}
       {button(
@@ -146,6 +166,8 @@ export const MonthSwitcher: React.FC<{
 };
 
 const styles = StyleSheet.create({
+  // The savings jar, small enough for a header button.
+  miniJar: { transform: [{ scale: 0.42 }] },
   bar: {
     flexDirection: "row",
     alignItems: "center",

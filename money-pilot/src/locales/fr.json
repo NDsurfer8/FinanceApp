@@ -959,5 +959,24 @@
     "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
     "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant."
+  },
+  "savings": {
+    "title": "Épargne",
+    "in_jar": "Dans votre épargne",
+    "say_jar": "Votre bocal contient {{amount}}. Chaque petit montant compte !",
+    "say_empty": "Votre bocal est vide pour l’instant. Mettez-y ce qui reste d’une journée ou fixez une épargne mensuelle, et regardez-le se remplir !",
+    "monthly": "Épargne de {{amount}} par mois · elle y entre à la fin de chaque mois",
+    "set_monthly": "Fixer une épargne mensuelle",
+    "moved": "Mis de côté depuis Aujourd’hui",
+    "left_over": "Reste",
+    "overspent": "Dépassement",
+    "this_month": "Épargne de ce mois pour l’instant",
+    "off_note": "Activez-le pour ajouter ce que chaque mois laisse.",
+    "move_title": "Mettre de côté",
+    "move_say": "Mettre ce qui reste aujourd’hui dans votre bocal ? Ça sort de ce que vous pouvez dépenser.",
+    "move_button": "Mettre de côté",
+    "save_left": "Épargner {{amount}}",
+    "moved_toast": "{{amount}} mis dans votre bocal d’épargne",
+    "moved_desc": "Mis de côté"
   }
 }

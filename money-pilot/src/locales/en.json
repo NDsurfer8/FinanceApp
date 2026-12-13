@@ -959,5 +959,24 @@
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
     "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now."
+  },
+  "savings": {
+    "title": "Savings",
+    "in_jar": "In your savings",
+    "say_jar": "Your jar has {{amount}} in it. Every bit you move in adds up!",
+    "say_empty": "Your jar is empty for now. Move what's left of a day in, or set a monthly saving, and watch it fill up!",
+    "monthly": "Saving {{amount}} a month · it goes in when each month ends",
+    "set_monthly": "Set a monthly saving",
+    "moved": "Moved from Today",
+    "left_over": "Left over",
+    "overspent": "Overspent",
+    "this_month": "This month's saving so far",
+    "off_note": "Turn on to add what each month leaves over.",
+    "move_title": "Move to savings",
+    "move_say": "Move what's left of today into your jar? It comes out of what you can spend.",
+    "move_button": "Move to savings",
+    "save_left": "Save {{amount}}",
+    "moved_toast": "{{amount}} moved to your savings jar",
+    "moved_desc": "Moved to savings"
   }
 }

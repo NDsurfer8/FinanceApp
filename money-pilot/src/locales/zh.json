@@ -959,5 +959,24 @@
     "rule_roll": "没花完的钱会转到明天。",
     "rule_over": "如果超支，会分摊到剩下的日子里。",
     "rule_pay": "待到账的收入计入本月，但今天可花的钱不会超过你现在手头的钱。"
+  },
+  "savings": {
+    "title": "储蓄",
+    "in_jar": "你的储蓄",
+    "say_jar": "你的储蓄罐里有 {{amount}}。每一笔都会积少成多！",
+    "say_empty": "储蓄罐暂时是空的。把当天剩下的钱存进来，或设置每月储蓄，看着它慢慢装满！",
+    "monthly": "每月储蓄 {{amount}} · 每月结束时自动存入",
+    "set_monthly": "设置每月储蓄",
+    "moved": "从今天转入",
+    "left_over": "结余",
+    "overspent": "超支",
+    "this_month": "本月储蓄（到目前为止）",
+    "off_note": "打开后会把每个月的结余加进来。",
+    "move_title": "存入储蓄",
+    "move_say": "把今天剩下的钱存进储蓄罐？这笔钱会从可花的钱里扣除。",
+    "move_button": "存入储蓄",
+    "save_left": "存下 {{amount}}",
+    "moved_toast": "已将 {{amount}} 存入储蓄罐",
+    "moved_desc": "存入储蓄"
   }
 }

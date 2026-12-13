@@ -35,6 +35,7 @@ import {
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
 import { DayMood, Extra, Mood } from "../components/DayMood";
+import { SavingsJar } from "../components/ui/SavingsJar";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -425,6 +426,23 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 </Text>
               </Pressable>
             )}
+
+            {/* What is left today can go into the savings jar, in one tap. */}
+            {!tight && toCents(today.left) > 0 && (
+              <PressableScale
+                haptic
+                onPress={() => navigation.navigate("MoveToSavings", { amount: toCents(today.left) })}
+                accessibilityRole="button"
+                style={styles.save}
+              >
+                <View style={styles.saveJar}>
+                  <SavingsJar level={0.6} color={colors.primary} outline={colors.text} />
+                </View>
+                <Text style={styles.saveText}>
+                  {t("savings.save_left", { amount: formatCurrency(toCents(today.left)) })}
+                </Text>
+              </PressableScale>
+            )}
           </View>
         ) : (
           // Another month: how it stands as a whole.
@@ -602,6 +620,22 @@ const makeStyles = (colors: ThemeColors) =>
     lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     numberTap: { alignSelf: "stretch", alignItems: "center" },
+    // Saving what is left today: a small outlined chip with a tiny jar.
+    save: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "center",
+      gap: 4,
+      marginTop: 10,
+      height: 34,
+      paddingRight: 14,
+      paddingLeft: 4,
+      borderRadius: 17,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+    },
+    saveJar: { width: 22, height: 26, alignItems: "center", justifyContent: "center", transform: [{ scale: 0.42 }] },
+    saveText: { fontSize: 15, fontWeight: "700", color: colors.primary },
     stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
     stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },

@@ -52,3 +52,62 @@ export const carryInto = (
   }
   return toCents(total);
 };
+
+/** Money moved into the savings jar (see savingsJar): out of what can be spent. */
+export const isSavingsMove = (tx: any) => tx?.type === "expense" && tx?.toSavings === true;
+
+/** One line of the jar's history (see savingsJar). */
+export type JarEntry =
+  /** Money moved in from Today. */
+  | { kind: "move"; id: string; date: number; amount: number }
+  /** What a month that ended left over (below zero: it overspent). */
+  | { kind: "month"; month: number; amount: number }
+  /** The month in progress: its saving kept back so far. */
+  | { kind: "now"; month: number; amount: number };
+
+/**
+ * The savings jar: one jar that keeps filling up. In it is every amount
+ * moved in from Today, what each month left over once it ended (the
+ * monthly saving is part of that, so it goes in on its own; an overspent
+ * month takes some out), and this month's saving kept back so far
+ * (`keptSoFar`). A month's leftover already has what was moved out of it
+ * taken off (a move is money out, like spending), so the moves and the
+ * leftovers add up without counting anything twice. With "Put leftover
+ * into savings" off, only the moves and this month's saving count. Newest
+ * first.
+ */
+export const savingsJar = (
+  transactions: any[],
+  recurringTransactions: any[],
+  carryStart: number | null,
+  keptSoFar: number,
+  now: Date = new Date()
+) => {
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+  const entries: JarEntry[] = transactions
+    .filter((tx) => isSavingsMove(tx) && Number(tx.date) <= now.getTime())
+    .map((tx) => ({ kind: "move" as const, id: String(tx.id), date: Number(tx.date), amount: Number(tx.amount) || 0 }));
+  if (carryStart !== null) {
+    for (let value = Math.max(carryStart, thisMonth - MAX_MONTHS); value < thisMonth; value++) {
+      const { income, expenses, totalIncome, totalExpenses } = summarizeMonth(
+        transactions,
+        recurringTransactions,
+        Math.floor(value / 12),
+        value % 12
+      );
+      // Not tracked that month: it adds nothing (see carryInto).
+      if (![...income, ...expenses].some((tx) => !tx.isProjected)) continue;
+      const neverCame = income
+        .filter((tx) => tx.isProjected && tx.awaitsConfirming)
+        .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+      const left = toCents(totalIncome - neverCame - totalExpenses);
+      if (left !== 0) entries.push({ kind: "month", month: value, amount: left });
+    }
+  }
+  if (keptSoFar !== 0) entries.push({ kind: "now", month: thisMonth, amount: toCents(keptSoFar) });
+  const when = (entry: JarEntry) =>
+    entry.kind === "move" ? entry.date : new Date(Math.floor(entry.month / 12), (entry.month % 12) + 1, 0).getTime();
+  entries.sort((a, b) => when(b) - when(a));
+  const total = toCents(entries.reduce((sum, entry) => sum + entry.amount, 0));
+  return { entries, total };
+};

@@ -959,5 +959,24 @@
     "rule_roll": "Lo que no gastas pasa a mañana.",
     "rule_over": "Si te pasas, se reparte entre los días que quedan.",
     "rule_pay": "El pago por llegar cuenta para el mes, pero tu número de hoy nunca supera lo que tienes ahora."
+  },
+  "savings": {
+    "title": "Ahorros",
+    "in_jar": "En tus ahorros",
+    "say_jar": "Tu frasco tiene {{amount}}. ¡Cada poquito que metes suma!",
+    "say_empty": "Tu frasco está vacío por ahora. Mete lo que te sobre de un día o pon un ahorro mensual, ¡y míralo llenarse!",
+    "monthly": "Ahorras {{amount}} al mes · entra al terminar cada mes",
+    "set_monthly": "Poner un ahorro mensual",
+    "moved": "Pasado desde Hoy",
+    "left_over": "Sobró",
+    "overspent": "Gasto de más",
+    "this_month": "Ahorro de este mes hasta ahora",
+    "off_note": "Actívalo para sumar lo que sobra cada mes.",
+    "move_title": "Pasar a ahorros",
+    "move_say": "¿Pasar lo que te queda hoy a tu frasco? Sale de lo que puedes gastar.",
+    "move_button": "Pasar a ahorros",
+    "save_left": "Ahorrar {{amount}}",
+    "moved_toast": "{{amount}} pasado a tu frasco de ahorros",
+    "moved_desc": "Pasado a ahorros"
   }
 }

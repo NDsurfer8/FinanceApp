@@ -1,0 +1,215 @@
+import React, { useLayoutEffect, useMemo } from "react";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
+import { Text } from "../components/ui/Text";
+import { AnimatedAmount } from "../components/ui/AnimatedAmount";
+import { SavingsJar } from "../components/ui/SavingsJar";
+import { PressableScale } from "../components/ui/PressableScale";
+import { GeekSays } from "../components/GeekSays";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { useCurrency } from "../contexts/CurrencyContext";
+import { useData } from "../contexts/DataContext";
+import { useSavingsGoal } from "../hooks/useSavingsGoal";
+import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
+import { useToday } from "../hooks/useToday";
+import { monthFigures, toCents } from "../services/monthSummary";
+import { JarEntry, savingsJar } from "../services/savings";
+import { monthIndexOf } from "../services/savingsPlan";
+import { seeThrough } from "../utils/color";
+import { tapFeedback } from "../utils/feedback";
+
+/**
+ * The savings jar: one jar that keeps filling up. Money moved in from
+ * Today, what each month left over (the monthly saving goes in on its own
+ * when a month ends), and this month's saving so far, newest first. The
+ * sums are in services/savings (savingsJar).
+ */
+export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrency();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { transactions, recurringTransactions } = useData();
+  const { plan, goal } = useSavingsGoal();
+  const { carryOver, carryStart, toggleCarryOver } = useCarryOverSetting();
+  const todayKey = useToday();
+  const carriedNow = useCarryInto(new Date());
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: t("savings.title") });
+  }, [navigation, t]);
+
+  const jar = useMemo(() => {
+    const now = new Date();
+    // This month's saving, less any of it spending has had to use.
+    const month = monthFigures(transactions, recurringTransactions, plan ?? 0, now, carriedNow);
+    const used = Math.min(Math.max(-month.left, 0), month.saving);
+    return savingsJar(transactions, recurringTransactions, carryStart, toCents(month.saving - used), now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, recurringTransactions, plan, carryStart, carriedNow, todayKey]);
+
+  const money = (value: number, signed = false) =>
+    value < 0 ? `−${formatCurrency(-value)}` : `${signed ? "+" : ""}${formatCurrency(value)}`;
+  const monthName = (value: number) => {
+    const written = new Date(Math.floor(value / 12), value % 12, 1).toLocaleDateString(i18n.language, {
+      month: "long",
+    });
+    return written.charAt(0).toUpperCase() + written.slice(1);
+  };
+  // The jar fills over a year of monthly saving (or looks half full when no
+  // saving is set but something is in it).
+  const level =
+    jar.total <= 0 ? 0 : goal > 0 ? Math.min(jar.total / (goal * 12), 1) : 0.5;
+
+  const line = (entry: JarEntry) => {
+    switch (entry.kind) {
+      case "move":
+        return {
+          icon: "arrow-down-circle" as const,
+          tint: colors.primary,
+          title: t("savings.moved"),
+          note: new Date(entry.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
+        };
+      case "month":
+        return {
+          icon: entry.amount < 0 ? ("alert-circle" as const) : ("calendar" as const),
+          tint: entry.amount < 0 ? colors.warning : colors.success,
+          title: monthName(entry.month),
+          note: t(entry.amount < 0 ? "savings.overspent" : "savings.left_over"),
+        };
+      case "now":
+        return {
+          icon: "leaf" as const,
+          tint: colors.primary,
+          title: monthName(entry.month),
+          note: t("savings.this_month"),
+        };
+    }
+  };
+
+  return (
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+      <View style={styles.top}>
+        <View style={styles.bigJar}>
+          <SavingsJar
+            level={level}
+            color={jar.total < 0 ? colors.warning : colors.primary}
+            outline={colors.text}
+            empty={jar.total <= 0}
+          />
+        </View>
+        <Text style={styles.caption}>{t("savings.in_jar")}</Text>
+        <AnimatedAmount
+          value={jar.total}
+          format={(value) => money(value)}
+          style={[styles.total, jar.total < 0 ? { color: colors.warning } : {}]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        />
+      </View>
+
+      <View style={styles.geek}>
+        <GeekSays
+          text={jar.total > 0 ? t("savings.say_jar", { amount: formatCurrency(jar.total) }) : t("savings.say_empty")}
+          mood={jar.total > 0 ? "rich" : "fine"}
+        />
+      </View>
+
+      {/* The monthly saving: it goes in on its own when each month ends. */}
+      <PressableScale
+        onPress={() => navigation.navigate("SavingsGoal", { month: monthIndexOf(new Date()) })}
+        style={styles.monthly}
+      >
+        <View style={[styles.icon, { backgroundColor: seeThrough(colors.primary, 0.14) }]}>
+          <Ionicons name="repeat" size={18} color={colors.primary} />
+        </View>
+        <Text style={styles.monthlyText}>
+          {goal > 0 ? t("savings.monthly", { amount: formatCurrency(goal) }) : t("savings.set_monthly")}
+        </Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+      </PressableScale>
+
+      {/* Leftover only counts with "Put leftover into savings" on. */}
+      {!carryOver && (
+        <View style={styles.offRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.offTitle}>{t("settings.carry_over_title")}</Text>
+            <Text style={styles.offNote}>{t("savings.off_note")}</Text>
+          </View>
+          <Switch
+            value={carryOver}
+            onValueChange={() => {
+              tapFeedback();
+              toggleCarryOver();
+            }}
+            trackColor={{ false: colors.border, true: colors.primary }}
+          />
+        </View>
+      )}
+
+      {/* What went in (and came out), newest first. */}
+      {jar.entries.map((entry, index) => {
+        const { icon, tint, title, note } = line(entry);
+        return (
+          <View key={entry.kind === "move" ? entry.id : `${entry.kind}-${entry.month}`} style={[styles.row, index > 0 && styles.divider]}>
+            <View style={[styles.icon, { backgroundColor: seeThrough(tint, 0.14) }]}>
+              <Ionicons name={icon} size={18} color={tint} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{title}</Text>
+              <Text style={styles.rowNote}>{note}</Text>
+            </View>
+            <Text style={[styles.amount, entry.amount < 0 ? { color: colors.warning } : {}]}>
+              {money(entry.amount, true)}
+            </Text>
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+};
+
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 },
+    top: { alignItems: "center" },
+    // The small jar, drawn larger.
+    bigJar: { transform: [{ scale: 2.4 }], marginTop: 34, marginBottom: 44 },
+    caption: { fontSize: 16, fontWeight: "600", color: colors.textSecondary },
+    total: {
+      fontSize: 56,
+      fontWeight: "800",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+      letterSpacing: -1.5,
+    },
+    geek: { marginTop: 20, marginBottom: 18 },
+    monthly: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 12,
+      marginBottom: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    monthlyText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
+    offRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 12,
+      marginBottom: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    offTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+    offNote: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    icon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+    rowTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+    rowNote: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+    amount: { fontSize: 16, fontWeight: "800", color: colors.text, fontVariant: ["tabular-nums"] },
+  });

@@ -874,3 +874,43 @@ test("a gift typed in before its day counts from its day, and does not lower the
   assert.ok(Math.abs(after.fromEarlier - before.fromEarlier) <= 0.02, "what earlier days left is unchanged");
   setIncomeConfirmedFrom(null);
 });
+
+test("the savings jar: moves from Today, each month's leftover and this month's saving, each counted once", async () => {
+  const { savingsJar, carryInto } = await import("../src/services/savings.ts");
+  // From October: October left 450 over, November overspent by 100 but had
+  // 50 moved into the jar on the 20th, December (now) has 300 of its saving
+  // kept so far and 20 moved in today.
+  const txs = [
+    entry("income", 3000, noon(1, 9)), entry("expense", 2550, noon(10, 9)),
+    entry("income", 3000, noon(1, 10)), entry("expense", 3050, noon(10, 10)),
+    entry("expense", 50, noon(20, 10), { toSavings: true, category: "Savings" }),
+    entry("income", 3000, noon(1)),
+    entry("expense", 20, noon(13), { toSavings: true, category: "Savings" }),
+  ];
+  const start = 2026 * 12 + 9;
+  const now = clock(13, 15);
+  const jar = savingsJar(txs, [], start, 300, now);
+  // Newest first: November ended after its move on the 20th. November left
+  // -100 after that move; the move itself is +50.
+  assert.deepEqual(jar.entries.map((e) => [e.kind, e.amount]), [
+    ["now", 300], ["move", 20], ["month", -100], ["move", 50], ["month", 450],
+  ]);
+  assert.equal(jar.total, 720);
+  // The months that ended plus their moves are the savings figure, plus
+  // the moves taken out of them.
+  assert.equal(450 - 100 + 50, carryInto(txs, [], start, 2026 * 12 + 11, now) + 50);
+  // Put leftover into savings off: only the moves and this month's saving.
+  assert.equal(savingsJar(txs, [], null, 300, now).total, 370);
+});
+
+test("moving what is left today into the jar empties today, and nothing of it rolls into tomorrow", () => {
+  // 3,100 on the 1st: 100 a day, nothing spent until the 10th (so 1,000 by
+  // then), 40 spent on the 10th, then the 960 left is moved into the jar.
+  const txs = [entry("income", 3100, noon(1)), entry("expense", 40, noon(10, 11), { createdAt: clock(10, 12).getTime() })];
+  const before = monthFigures(txs, [], 0, clock(10, 18)).today!;
+  assert.equal(before.left, 960);
+  const moved = [...txs, entry("expense", 960, clock(10, 19).getTime(), { toSavings: true, category: "Savings", createdAt: clock(10, 19).getTime() })];
+  assert.equal(monthFigures(moved, [], 0, clock(10, 20)).today!.left, 0, "today is emptied");
+  // Tomorrow gets its own share and nothing rolled over.
+  assert.equal(Math.round(monthFigures(moved, [], 0, clock(11, 9)).today!.perDay * 100) / 100, 100);
+});

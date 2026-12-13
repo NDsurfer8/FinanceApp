@@ -959,5 +959,24 @@
     "rule_roll": "O que você não gasta passa para amanhã.",
     "rule_over": "Se passar do limite, isso é dividido pelos dias restantes.",
     "rule_pay": "O pagamento a receber conta para o mês, mas o número de hoje nunca passa do que você tem agora."
+  },
+  "savings": {
+    "title": "Poupança",
+    "in_jar": "Na sua poupança",
+    "say_jar": "Seu pote tem {{amount}}. Cada pouquinho que você guarda soma!",
+    "say_empty": "Seu pote está vazio por enquanto. Guarde o que sobrar de um dia ou defina uma poupança mensal, e veja ele encher!",
+    "monthly": "Poupando {{amount}} por mês · entra no fim de cada mês",
+    "set_monthly": "Definir poupança mensal",
+    "moved": "Guardado do Hoje",
+    "left_over": "Sobrou",
+    "overspent": "Gastou a mais",
+    "this_month": "Poupança deste mês até agora",
+    "off_note": "Ative para somar o que sobra de cada mês.",
+    "move_title": "Guardar na poupança",
+    "move_say": "Guardar o que sobrou hoje no seu pote? Sai do que você pode gastar.",
+    "move_button": "Guardar na poupança",
+    "save_left": "Guardar {{amount}}",
+    "moved_toast": "{{amount}} guardado no seu pote",
+    "moved_desc": "Guardado na poupança"
   }
 }

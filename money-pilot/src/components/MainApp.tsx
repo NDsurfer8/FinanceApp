@@ -53,6 +53,8 @@ import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { AffordScreen } from "../screens/AffordScreen";
 import { HowTodayScreen } from "../screens/HowTodayScreen";
 import { SetupScreen } from "../screens/SetupScreen";
+import { SavingsScreen } from "../screens/SavingsScreen";
+import { MoveToSavingsScreen } from "../screens/MoveToSavingsScreen";
 import { CardScreen } from "../screens/CardScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
@@ -586,6 +588,8 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="CatchUp" component={CatchUpScreen} />
         <Stack.Screen name="Afford" component={AffordScreen} />
         <Stack.Screen name="HowToday" component={HowTodayScreen} />
+        <Stack.Screen name="Savings" component={SavingsScreen} />
+        <Stack.Screen name="MoveToSavings" component={MoveToSavingsScreen} />
         <Stack.Screen name="Card" component={CardScreen} />
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>
