@@ -11,7 +11,8 @@
     "on": "On",
     "off": "Off",
     "skip": "Skip",
-    "undo": "Undo"
+    "undo": "Undo",
+    "back": "Back"
   },
   "auth": {
     "sign_up": "Sign Up",
@@ -122,6 +123,18 @@
         "question": "How do I add my first transaction?",
         "answer": "On the Expenses tab, tap the + button and type what you spent, like “coffee 4.50”, or scan a receipt. Check what was understood and tap Add to budget. You can also choose Enter manually. To add income, open the Budget tab and tap Add next to Income."
       },
+      "daily_number": {
+        "question": "How is my daily number worked out?",
+        "answer": "It counts all of this month’s pay, including pay that hasn’t arrived yet. Bills and your saving come off first, and the rest is shared evenly over the days left in the month. If you’re low on cash before payday, the app also checks what you have right now, less bills due before payday, spread over the days until payday, and uses whichever is lower. So it never tells you to spend money you don’t have yet. Tap your number to see your own figures."
+      },
+      "rollover": {
+        "question": "What happens if I spend less, or more?",
+        "answer": "Whatever you don’t spend rolls into tomorrow. If you go over, the difference is shared over the days left, so each one is a little lower."
+      },
+      "extra_money": {
+        "question": "What if I get extra money mid-month?",
+        "answer": "Money you didn’t plan for, like a gift, a bonus or something you sold, counts from the day it comes in. It’s shared over the days left, so each day goes up a little. Pay you set up to repeat is part of the plan from the start of the month."
+      },
       "setup_budget": {
         "question": "How do I set up a budget?",
         "answer": "Go to the Budget tab. You can add income sources, fixed expenses, and variable expenses. The app will automatically calculate your remaining budget."
@@ -213,6 +226,10 @@
     "about": "About",
     "logout": "Logout",
     "see_plans_pricing": "See Plans & Pricing",
+    "restore_purchases": "Restore purchases",
+    "restore_done": "Your subscription is back. Thanks for supporting Budget Geek!",
+    "restore_none": "No purchases found for this store account.",
+    "restore_failed": "Couldn’t restore purchases. Check your connection and try again.",
     "renews": "Renews:",
     "premium_active_description": "Premium: unlimited quick adds, sharing with a partner and extra colors.",
     "carry_over_title": "Put leftover into savings",
@@ -509,6 +526,9 @@
     "pay_arrives_tomorrow": "{{amount}} arrives tomorrow · not counted yet",
     "pay_arrives_in": "{{amount}} arrives in {{count}} days · not counted yet",
     "pay_late": "{{amount}} was due {{date}} · not counted yet",
+    "pay_coming_tomorrow": "{{amount}} arrives tomorrow",
+    "pay_coming_in": "{{amount}} arrives in {{count}} days",
+    "pay_overdue": "{{amount}} was due {{date}}",
     "received": "Received",
     "early_income_title": "Has this money arrived?",
     "early_income_message": "{{amount}} is expected {{date}}. Mark it as received only if it is already in your account.",
@@ -604,15 +624,11 @@
     "card_deleted": "Deleted",
     "card_saved_as_payment": "Saved as a credit card payment",
     "catch_up_title": "Update what's left",
-    "catch_up_app_has": "The app thinks you have",
-    "catch_up_app_has_note": "Check it against your bank. If it’s different, type what your bank shows below.",
-    "left_month_line": "{{amount}} left this month",
     "catch_up_question": "How much do you have left to spend this month?",
     "catch_up_note": "The app shows {{left}}. Saving adds one correction for the difference, so everything is right from today.",
     "catch_up_expense": "Spending not tracked",
     "catch_up_income": "Balance adjustment",
     "catch_up_done": "Updated",
-    "catch_up_reset": "Reset to the calculated amount ({{left}})",
     "catch_up_nudge": "Been away? Update what you have left",
     "search_placeholder": "Search everything",
     "search_found": "Found: {{number}}",
@@ -647,17 +663,17 @@
     "correction_until": "You set until {{date}} to {{amount}}",
     "balance": "Balance",
     "catch_up_balance_question": "What's your balance right now?",
-    "catch_up_balance_note": "Type what your bank shows. Bills still to come out are taken off for you. Saving adds one correction, so everything is right from now.",
     "correction_balance": "You set your balance to {{amount}}",
     "each_day": "Each day",
     "rolled_over": "Carried over from previous days",
-    "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days"
+    "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days",
+    "catch_up_undo": "Undo my balance update (back to {{left}} left)",
+    "catch_up_how": "How this works",
+    "catch_up_how_1": "If you haven’t given a balance, I work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
+    "catch_up_how_2": "When you type your balance, I save the difference as one adjustment, so everything matches your bank from now on.",
+    "catch_up_how_3": "You can undo it any time and go back to your entries alone."
   },
   "quick": {
-    "ai_consent_title": "Read with AI?",
-    "ai_consent_message": "To understand what you type or photograph, Quick add sends it to OpenAI, an AI service. Your name and account details are not sent.",
-    "ai_consent_no": "Not now",
-    "ai_consent_yes": "Allow",
     "title": "Quick add",
     "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
     "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
@@ -868,8 +884,7 @@
     "savings": "savings",
     "bills_paid": "bills paid",
     "won": "Yesterday: under budget by {{amount}}. Nice!",
-    "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month.",
-    "rolled_in": "+{{amount}} from earlier days"
+    "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month."
   },
   "onboarding": {
     "title": "Your daily number",
@@ -879,18 +894,42 @@
     "bills": "Add your bills",
     "bills_note": "Rent, phone, subscriptions…",
     "bills_done": "That’s all my bills",
+    "no_bills": "I don’t have any bills",
     "balance": "What’s in your bank?",
     "balance_note": "So today’s number starts out right",
-    "skip": "Skip for now",
-    "all_set": "You’re all set. That’s your number.",
-    "added": "{{count}} added · tap to add another",
     "pay_done": "That’s all my pay",
-    "paid_with": "Usually pay with",
-    "summary": "This month: {{income}} in · {{bills}} in bills"
+    "paid_with": "Usually pay with"
   },
   "spent": {
     "received": "Received",
     "left": "Left"
+  },
+  "first": {
+    "start": "Let’s go",
+    "say_hand": "You have {{left}} to spend until payday on {{date}}, after your bills and saving. That’s {{daily}} a day until then, and more comes in on payday!",
+    "say_month": "You have {{left}} to spend this month, after your bills and saving. That’s {{daily}} a day for the rest of the month.",
+    "after_payday": "From {{date}}: about {{amount}} a day",
+    "say_over": "Your bills come to {{amount}} more than your pay this month. Let’s take a look at them on {{plan}}.",
+    "say_saving": "After your bills, {{left}} is left this month, which isn’t enough for your saving of {{saving}}. You can lower it on {{plan}}.",
+    "say_none": "After your bills, there’s nothing left to spend this month. Let’s take a look at them on {{plan}}.",
+    "say_short": "Your bills before payday on {{date}} come to {{amount}} more than you have right now. Things pick up again on payday.",
+    "look_plan": "Look at my bills"
+  },
+  "setup": {
+    "say_intro": "Hi, I’m your Budget Geek! Let’s work out how much you can spend each day. Four quick steps, about a minute.",
+    "say_pay": "First, your pay. Add each paycheck and how often it comes, so I know what’s coming in.",
+    "say_bills": "Now your bills, like rent, phone and subscriptions. I set these aside first, so your daily number always leaves room for them.",
+    "say_paid_with": "Debit or credit for everyday buys? {{feature}} fills it in for you.",
+    "say_balance": "Last one! What’s in your bank right now? It helps me start your number off right. You can skip this.",
+    "go": "Let’s go",
+    "continue": "Continue",
+    "add_pay": "Add pay",
+    "add_bill": "Add a bill",
+    "pay_month": "Pay this month",
+    "paid_with_note": "For everyday purchases",
+    "debit_note": "From your bank",
+    "credit_note": "Paid off later",
+    "joining": "Joining someone’s budget?"
   },
   "how": {
     "link": "How is this worked out?",
@@ -898,8 +937,10 @@
     "none": "Nothing to show yet. Add your pay to get started.",
     "have_month": "Left this month",
     "have_until": "Left until payday · {{date}}",
-    "money_in": "Money in this month",
     "received": "Money received",
+    "to_come": "Pay still to come",
+    "in_bank": "In your bank",
+    "bills_left": "Bills still to pay",
     "carried": "From earlier months",
     "balance": "Balance updates",
     "bills": "Bills",
@@ -917,6 +958,6 @@
     "rule_bills": "Bills and your saving are set aside first.",
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
-    "rule_pay": "Pay you haven't received yet is never counted."
+    "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now."
   }
 }

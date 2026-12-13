@@ -704,3 +704,173 @@ test("how today's number is worked out: the lines add up, for the month and unti
   assert.equal(how2.have.days, 3, "the 12th, 13th and 14th");
   assert.equal(how2.today.left, Math.round(g.today!.left * 100) / 100);
 });
+
+test("pay still to come: counted in the month's plan, and the How sheet shows it on its own line", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  // 8,025.90 in hand on the 1st, 2,500 pay due on the 17th, 300 spent on the 6th.
+  setIncomeConfirmedFrom(noon(1, 9));
+  const pay = repeating("income", 2500, noon(17, 10));
+  const txs = [entry("income", 8025.9, noon(1)), entry("expense", 300, noon(6))];
+  const now = clock(13, 15);
+  const f = monthFigures(txs, [pay], 0, now);
+  const today = f.today!;
+  // Plenty in hand: the month's plan sets the number, and it counts the
+  // pay to come, so the Today screen must not say it is "not counted yet".
+  assert.equal(today.basis.kind, "month");
+  assert.ok(today.waiting, "the payday is still shown");
+  const how = explainToday(today, { income: f.month.income, expenses: f.month.expenses, setAside: 0, behind: 0, now })!;
+  const line = (key: string) => how.have.lines.find((l) => l.key === key)?.amount;
+  assert.equal(line("how.received"), 8025.9);
+  assert.equal(line("how.to_come"), 2500);
+  assert.equal(how.have.total, f.left);
+  // Spending most of it: now the money in hand sets the number, and the
+  // pay really is not counted until it arrives.
+  const low = monthFigures([...txs, entry("expense", 7500, noon(10))], [pay], 0, now);
+  assert.equal(low.today!.basis.kind, "hand");
+  setIncomeConfirmedFrom(null);
+});
+
+test("the first number: what is left, cut into one slice a day, is today's amount", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  // A budget set up today (the 13th): 8,025.90 in, rent 1,200 still due on
+  // the 20th, 2,500 pay on the 17th.
+  setIncomeConfirmedFrom(noon(1, 9));
+  const set = (extra: any = {}) => ({ createdAt: clock(13, 9).getTime(), ...extra });
+  const pay = repeating("income", 2500, noon(17, 10), set());
+  const rent = repeating("expense", 1200, noon(20, 10), set());
+  const txs = [entry("income", 8025.9, noon(13), set())];
+  const now = clock(13, 10);
+  const f = monthFigures(txs, [pay, rent], 0, now);
+  const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: f.saving, behind: 0, now })!;
+  assert.equal(how.have.kind, "month");
+  assert.equal(how.have.days, 19, "the 13th to the 31st");
+  assert.equal(Math.round((how.have.total / how.have.days) * 100) / 100, Math.round(f.today!.perDay * 100) / 100);
+  // Little in hand until payday: the slices are the days until then.
+  const low = [entry("income", 200, noon(13), set())];
+  const g = monthFigures(low, [pay, rent], 0, now);
+  const how2 = explainToday(g.today, { income: g.month.income, expenses: g.month.expenses, setAside: g.saving, behind: 0, now })!;
+  assert.equal(how2.have.kind, "hand");
+  assert.equal(how2.have.days, 4, "the 13th to the 16th");
+  assert.equal(Math.round((how2.have.total / how2.have.days) * 100) / 100, Math.round(g.today!.perDay * 100) / 100);
+  setIncomeConfirmedFrom(null);
+});
+
+// ---------------------------------------------------------------- money that comes in mid-month
+
+test("a gift mid-month is shared over the days left, not handed to days already gone", () => {
+  setIncomeConfirmedFrom(noon(1, 9));
+  // 3,100 on the 1st, 100 spent every day; a 500 gift comes in on the 20th.
+  const salary = repeating("income", 3100, noon(1, 10));
+  const txs: any[] = [
+    entry("income", 3100, noon(1), { recurringTransactionId: salary.id, scheduledFor: noon(1), isManual: true }),
+  ];
+  for (let d = 1; d <= 19; d++) txs.push(entry("expense", 100, noon(d)));
+  const before = monthFigures(txs, [salary], 0, clock(20, 9)).today!;
+  const gift = entry("income", 500, noon(20), { createdAt: clock(20, 11).getTime() });
+  const after = monthFigures([...txs, gift], [salary], 0, clock(20, 12)).today!;
+  assert.equal(before.perDay, 100);
+  // 500 over the 12 days from the 20th to the 31st.
+  assert.equal(Math.round(after.perDay * 100) / 100, 141.67);
+  // Typed in on the 25th for the 20th: it still counts from the 20th.
+  const late = { ...gift, createdAt: clock(25, 9).getTime() };
+  const onTime = monthFigures([...txs, gift], [salary], 0, clock(25, 9)).today!;
+  const typedLate = monthFigures([...txs, late], [salary], 0, clock(25, 9)).today!;
+  assert.equal(typedLate.perDay, onTime.perDay);
+  setIncomeConfirmedFrom(null);
+});
+
+test("only a bank balance, then pay logged when it comes: it starts on its day", () => {
+  // Set up on the 13th with just the balance (2,140), rent paid on the 15th
+  // as spending, 1,400 of pay logged on the 19th.
+  const balance = planCorrection({ transactions: [], recurringTransactions: [], goal: 0, now: clock(13, 9), balance: 2140, uid: "u" });
+  const txs: any[] = [{ ...balance.entry, id: "c1" }, entry("expense", 30, noon(13)), entry("expense", 1200, noon(15))];
+  const first = monthFigures(txs.slice(0, 1), [], 0, clock(13, 9)).today!;
+  assert.equal(Math.round(first.perDay * 100) / 100, 112.63, "2,140 over the 19 days left");
+  const before = monthFigures(txs, [], 0, clock(19, 9)).today!;
+  const pay = entry("income", 1400, noon(19), { createdAt: clock(19, 10).getTime() });
+  const after = monthFigures([...txs, pay], [], 0, clock(19, 12)).today!;
+  // What the quiet days saved up stays, and the pay adds its share of the
+  // 13 days from the 19th: 1,400 / 13 = 107.69.
+  assert.equal(Math.round((after.perDay - before.perDay) * 100) / 100, 107.69);
+});
+
+test("once a bank balance is given, the breakdown starts from the bank, not from the difference it made", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  // 3,000 pay on the 1st (in), 3,042 of bills: 2,000 rent paid, 1,042 on
+  // autopay on the 5th, 80 phone still to come on the 20th. The entries
+  // say the bank has -42; the bank says 500.
+  const salary = repeating("income", 3000, noon(1, 10), { createdAt: clock(13, 8).getTime() });
+  const rent = repeating("expense", 2000, noon(2, 10), { createdAt: clock(13, 8).getTime() });
+  const car = repeating("expense", 1042, noon(5, 10), { autoPay: true, createdAt: clock(13, 8).getTime() });
+  const phone = repeating("expense", 80, noon(20, 10), { createdAt: clock(13, 8).getTime() });
+  const now = clock(13, 9);
+  const base = [
+    entry("income", 3000, noon(1), { recurringTransactionId: salary.id, scheduledFor: noon(1), createdAt: clock(13, 8).getTime(), isManual: true }),
+    entry("expense", 2000, noon(2), { recurringTransactionId: rent.id, scheduledFor: noon(2), createdAt: clock(13, 8).getTime() }),
+  ];
+  const plan = planCorrection({ transactions: base, recurringTransactions: [salary, rent, car, phone], goal: 0, now, balance: 500, uid: "u" });
+  const txs = [...base, { ...plan.entry, id: "c1" }];
+  const f = monthFigures(txs, [salary, rent, car, phone], 0, now);
+  const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: 0, behind: 0, now })!;
+  const line = (key: string) => how.have.lines.find((l) => l.key === key)?.amount;
+  assert.equal(line("how.in_bank"), 500, "the balance as typed");
+  assert.equal(plan.entry.amount, 542, "the difference the balance made");
+  assert.equal(line("how.bills_left"), -80, "the phone bill still to come out");
+  assert.equal(line("how.balance"), undefined, "no '+542' line");
+  assert.equal(how.have.total, f.left);
+  assert.equal(how.have.total, 420, "500 in the bank, 80 still to pay");
+  setIncomeConfirmedFrom(null);
+});
+
+test("the bank line is the balance as given, with savings from earlier months and card spending", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  const { cardOwed } = await import("../src/services/creditCard.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  // 3,000 pay in, 500 saved from earlier months, 200 bought on a card, then
+  // a balance of 2,900 given on the 13th.
+  const salary = repeating("income", 3000, noon(1, 10));
+  const base = [
+    entry("income", 3000, noon(1), { recurringTransactionId: salary.id, scheduledFor: noon(1), isManual: true }),
+    entry("expense", 200, noon(5), { paymentType: "credit" }),
+  ];
+  const now = clock(13, 9);
+  const plan = planCorrection({ transactions: base, recurringTransactions: [salary], goal: 0, now, balance: 2900, carried: 500, uid: "u" });
+  const txs = [...base, { ...(plan.entry ?? plan.pin), id: "c1" }];
+  const f = monthFigures(txs, [salary], 0, now, 500);
+  const owed = cardOwed(txs, [salary], now).owed;
+  const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: 0, behind: 0, now, carried: 500, owed })!;
+  const line = (key: string) => how.have.lines.find((l) => l.key === key)?.amount;
+  assert.equal(line("how.in_bank"), 2900, "what was typed");
+  assert.equal(line("home.savings_note"), -500, "savings are kept apart");
+  assert.equal(line("home.card_owed"), -owed);
+  assert.equal(how.have.total, f.left);
+  setIncomeConfirmedFrom(null);
+});
+
+test("a gift typed in before its day counts from its day, and does not lower the day's share", async () => {
+  const { explainToday } = await import("../src/services/explainToday.ts");
+  setIncomeConfirmedFrom(noon(1, 9));
+  const salary = repeating("income", 3100, noon(1, 10));
+  const txs: any[] = [entry("income", 3100, noon(1), { recurringTransactionId: salary.id, scheduledFor: noon(1), isManual: true })];
+  for (let d = 1; d <= 19; d++) txs.push(entry("expense", 100, noon(d)));
+  // Typed in on the 10th for the 20th: nothing changes until the 20th.
+  const early = entry("income", 500, noon(20), { createdAt: clock(10, 9).getTime() });
+  const tenth = monthFigures([...txs.filter((tx) => tx.date <= noon(10)), early], [salary], 0, clock(10, 21)).today!;
+  assert.equal(tenth.perDay, 100);
+  const twentieth = monthFigures([...txs, early], [salary], 0, clock(20, 12)).today!;
+  assert.equal(Math.round(twentieth.perDay * 100) / 100, 141.67);
+  // After an overspend, a gift raises the day's own share a little and
+  // leaves what earlier days left as it was.
+  const over = [txs[0], entry("expense", 1500, noon(5))];
+  for (let d = 6; d <= 19; d++) over.push(entry("expense", 50, noon(d)));
+  const read = (list: any[]) => {
+    const f = monthFigures(list, [salary], 0, clock(20, 12));
+    return explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: 0, behind: 0 })!.today;
+  };
+  const before = read(over);
+  const after = read([...over, entry("income", 10, noon(20), { createdAt: clock(20, 11).getTime() })]);
+  assert.ok(after.share > before.share, "the share goes up, not down");
+  assert.ok(Math.abs(after.fromEarlier - before.fromEarlier) <= 0.02, "what earlier days left is unchanged");
+  setIncomeConfirmedFrom(null);
+});

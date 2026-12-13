@@ -11,7 +11,8 @@
     "on": "Activé",
     "off": "Désactivé",
     "skip": "Ignorer",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "back": "Retour"
   },
   "auth": {
     "email": "E-mail",
@@ -123,6 +124,10 @@
     "about": "À Propos",
     "logout": "Déconnexion",
     "see_plans_pricing": "Voir les Plans et Tarifs",
+    "restore_purchases": "Restaurer les achats",
+    "restore_done": "Votre abonnement a été restauré. Merci de soutenir Budget Geek !",
+    "restore_none": "Aucun achat trouvé pour ce compte de la boutique.",
+    "restore_failed": "Impossible de restaurer les achats. Vérifiez votre connexion et réessayez.",
     "renews": "Renouvelle:",
     "currency": "Devise",
     "select_currency": "Sélectionner la Devise",
@@ -196,6 +201,18 @@
       "add_transaction": {
         "question": "Comment ajouter ma première transaction ?",
         "answer": "Dans l’onglet Dépenses, touchez le bouton + et écrivez ce que vous avez dépensé, par exemple « café 4,50 », ou scannez un reçu. Vérifiez ce qui a été compris et touchez Ajouter au budget. Vous pouvez aussi choisir Saisir manuellement. Pour ajouter un revenu, ouvrez l’onglet Budget et touchez Ajouter à côté de Revenus."
+      },
+      "daily_number": {
+        "question": "Comment mon montant du jour est-il calculé ?",
+        "answer": "Il compte toute la paie du mois, y compris celle qui n’est pas encore arrivée. Les factures et votre épargne sont retirées d’abord, et le reste est réparti également sur les jours restants du mois. Si vous avez peu d’argent avant la paie, l’app regarde aussi ce que vous avez maintenant, moins les factures dues avant la paie, réparti sur les jours jusqu’à la paie, et garde le montant le plus bas. Elle ne vous dit donc jamais de dépenser de l’argent que vous n’avez pas encore. Touchez votre montant pour voir vos propres chiffres."
+      },
+      "rollover": {
+        "question": "Que se passe-t-il si je dépense moins, ou plus ?",
+        "answer": "Ce que vous ne dépensez pas passe au lendemain. Si vous dépassez, la différence est répartie sur les jours restants, qui baissent chacun un peu."
+      },
+      "extra_money": {
+        "question": "Et si je reçois de l’argent en plus en cours de mois ?",
+        "answer": "L’argent imprévu, comme un cadeau, une prime ou une vente, compte à partir du jour où il arrive. Il est réparti sur les jours restants, qui montent chacun un peu. La paie que vous avez configurée comme récurrente fait partie du plan dès le début du mois."
       },
       "setup_budget": {
         "question": "Comment configurer un budget ?",
@@ -509,6 +526,9 @@
     "pay_arrives_tomorrow": "{{amount}} arrive demain · pas encore compté",
     "pay_arrives_in": "{{amount}} arrive dans {{count}} jours · pas encore compté",
     "pay_late": "{{amount}} attendu le {{date}} · pas encore compté",
+    "pay_coming_tomorrow": "{{amount}} arrive demain",
+    "pay_coming_in": "{{amount}} arrive dans {{count}} jours",
+    "pay_overdue": "{{amount}} attendu le {{date}}",
     "received": "Reçu",
     "early_income_title": "Cet argent est-il arrivé ?",
     "early_income_message": "{{amount}} est attendu le {{date}}. Ne le marquez comme reçu que s’il est déjà sur votre compte.",
@@ -604,15 +624,11 @@
     "card_deleted": "Supprimé",
     "card_saved_as_payment": "Enregistré comme paiement de la carte",
     "catch_up_title": "Mettre à jour ce qui reste",
-    "catch_up_app_has": "L’app estime que vous avez",
-    "catch_up_app_has_note": "Comparez avec votre banque. Si c’est différent, saisissez ci-dessous ce qu’elle indique.",
-    "left_month_line": "Il reste {{amount}} ce mois-ci",
     "catch_up_question": "Combien vous reste-t-il à dépenser ce mois-ci ?",
     "catch_up_note": "L'app affiche {{left}}. L'enregistrement ajoute une entrée pour la différence, pour que tout soit juste dès aujourd'hui.",
     "catch_up_expense": "Dépenses non suivies",
     "catch_up_income": "Ajustement du solde",
     "catch_up_done": "Mis à jour",
-    "catch_up_reset": "Revenir au montant calculé ({{left}})",
     "catch_up_nudge": "De retour ? Mettez à jour ce qui vous reste",
     "search_placeholder": "Rechercher partout",
     "search_found": "Trouvés : {{number}}",
@@ -647,17 +663,17 @@
     "correction_until": "Vous avez fixé jusqu'au {{date}} à {{amount}}",
     "balance": "Solde",
     "catch_up_balance_question": "Quel est votre solde en ce moment ?",
-    "catch_up_balance_note": "Saisissez ce qu'affiche votre banque. Les factures encore à payer sont déduites pour vous. L'enregistrement ajoute une correction, afin que tout soit juste dès maintenant.",
     "correction_balance": "Vous avez fixé votre solde à {{amount}}",
     "each_day": "Chaque jour",
     "rolled_over": "Reporté des jours précédents",
-    "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté"
+    "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté",
+    "catch_up_undo": "Annuler ma mise à jour du solde (revenir à {{left}})",
+    "catch_up_how": "Comment ça marche",
+    "catch_up_how_1": "Si vous n’indiquez pas de solde, je calcule ce qui reste à partir de ce que vous avez saisi : la paie reçue, moins vos dépenses et les factures payées.",
+    "catch_up_how_2": "Quand vous saisissez votre solde, j’enregistre la différence en un seul ajustement, pour que tout corresponde à votre banque désormais.",
+    "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies."
   },
   "quick": {
-    "ai_consent_title": "Lire avec l’IA ?",
-    "ai_consent_message": "Pour comprendre ce que vous tapez ou photographiez, l’ajout rapide l’envoie à OpenAI, un service d’IA. Votre nom et les infos de votre compte ne sont pas envoyés.",
-    "ai_consent_no": "Pas maintenant",
-    "ai_consent_yes": "Autoriser",
     "title": "Ajout rapide",
     "placeholder": "Café 4,50, essence 40, loyer 1200 chaque mois",
     "hint": "Écrivez-le comme vous le diriez, ou photographiez un reçu ou ce que vous avez acheté.",
@@ -868,8 +884,7 @@
     "savings": "épargne",
     "bills_paid": "factures payées",
     "won": "Hier : {{amount}} sous le budget. Bravo !",
-    "lost": "Hier : {{amount}} de dépassement, réparti sur le reste du mois.",
-    "rolled_in": "+{{amount}} des jours précédents"
+    "lost": "Hier : {{amount}} de dépassement, réparti sur le reste du mois."
   },
   "onboarding": {
     "title": "Votre chiffre du jour",
@@ -879,18 +894,42 @@
     "bills": "Ajoutez vos factures",
     "bills_note": "Loyer, téléphone, abonnements…",
     "bills_done": "C’est tout pour mes factures",
+    "no_bills": "Je n’ai pas de factures",
     "balance": "Combien sur votre compte ?",
     "balance_note": "Pour que le chiffre du jour soit juste dès le départ",
-    "skip": "Passer pour l’instant",
-    "all_set": "C’est prêt. Voici votre chiffre.",
-    "added": "Ajoutés : {{count}} · touchez pour en ajouter",
     "pay_done": "C’est tout pour mes revenus",
-    "paid_with": "Je paie surtout par",
-    "summary": "Ce mois-ci : {{income}} de revenus · {{bills}} de factures"
+    "paid_with": "Je paie surtout par"
   },
   "spent": {
     "received": "Reçu",
     "left": "Reste"
+  },
+  "first": {
+    "start": "C’est parti",
+    "say_hand": "Il vous reste {{left}} à dépenser jusqu’à la paie du {{date}}, après vos factures et votre épargne. Ça fait {{daily}} par jour d’ici là, et votre paie arrive ce jour-là !",
+    "say_month": "Il vous reste {{left}} à dépenser ce mois-ci, après vos factures et votre épargne. Ça fait {{daily}} par jour pour le reste du mois.",
+    "after_payday": "À partir du {{date}} : environ {{amount}} par jour",
+    "say_over": "Vos factures dépassent votre paie de {{amount}} ce mois-ci. Regardons-les dans l’onglet {{plan}}.",
+    "say_saving": "Après vos factures, il reste {{left}} ce mois-ci, pas assez pour votre épargne de {{saving}}. Vous pouvez la baisser dans l’onglet {{plan}}.",
+    "say_none": "Après vos factures, il ne reste rien à dépenser ce mois-ci. Regardons-les dans l’onglet {{plan}}.",
+    "say_short": "Vos factures avant la paie du {{date}} dépassent de {{amount}} ce que vous avez maintenant. Ça ira mieux le jour de paie.",
+    "look_plan": "Voir mes factures"
+  },
+  "setup": {
+    "say_intro": "Salut, je suis votre Budget Geek ! Calculons combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
+    "say_pay": "D’abord, votre paie. Ajoutez chaque salaire et sa fréquence, pour que je sache ce qui rentre.",
+    "say_bills": "Maintenant vos factures : loyer, téléphone, abonnements. Je les mets de côté en premier, pour que votre montant du jour leur laisse toujours la place.",
+    "say_paid_with": "Débit ou crédit au quotidien ? {{feature}} le remplira pour vous.",
+    "say_balance": "Dernière étape ! Combien avez-vous sur votre compte en ce moment ? Ça m’aide à calculer votre montant juste dès le départ. Vous pouvez passer cette étape.",
+    "go": "C’est parti",
+    "continue": "Continuer",
+    "add_pay": "Ajouter une paie",
+    "add_bill": "Ajouter une facture",
+    "pay_month": "Paie ce mois-ci",
+    "paid_with_note": "Pour les achats du quotidien",
+    "debit_note": "Depuis votre compte",
+    "credit_note": "Payé plus tard",
+    "joining": "Vous rejoignez le budget de quelqu’un ?"
   },
   "how": {
     "link": "Comment est-ce calculé ?",
@@ -898,8 +937,10 @@
     "none": "Rien à afficher pour l’instant. Ajoutez votre salaire pour commencer.",
     "have_month": "Reste ce mois-ci",
     "have_until": "Reste jusqu’à la paie · {{date}}",
-    "money_in": "Rentrées du mois",
     "received": "Argent reçu",
+    "to_come": "Paie à venir",
+    "in_bank": "Sur votre compte",
+    "bills_left": "Factures à payer",
     "carried": "Des mois précédents",
     "balance": "Ajustements de solde",
     "bills": "Factures",
@@ -917,6 +958,6 @@
     "rule_bills": "Les factures et votre épargne sont mises de côté en premier.",
     "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
-    "rule_pay": "Un salaire pas encore reçu n’est jamais compté."
+    "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant."
   }
 }

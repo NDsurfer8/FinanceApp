@@ -52,8 +52,6 @@ const MAX_DAYS = 32;
 const AHEAD = 2;
 /** Short pieces each day's stretch of the line is drawn with, so it curves. */
 const PIECES = 8;
-/** Thin strips each day's stretch of shading is drawn with. */
-const STRIPS = 6;
 /** Over how many points above zero the line blends into the warning colour. */
 const BLEND = 40;
 /** How thick the line is. */
@@ -64,7 +62,7 @@ const DIP = 36;
 /**
  * Where the money is heading: today and the rest of the month, as they
  * stand if nothing more is spent, on a line that climbs while money is kept
- * and drops when it is spent, shaded below. Three days fit on screen;
+ * and drops when it is spent. Three days fit on screen;
  * swiping sideways goes on, a day at a time, to the month's end, and the
  * height springs to fit the days in view. A payday is marked, and the days
  * from it on show that pay there (see daysAhead). When today is over, the
@@ -277,22 +275,6 @@ export const DayPath: React.FC<{
             onScrollEndDrag={settle}
             contentContainerStyle={{ width: contentWidth, height: HEIGHT }}
           >
-            {/* Shading under the line: today's colour while it is over. */}
-            {drawn.map((index) =>
-              Array.from({ length: STRIPS }, (_, strip) => (
-                <Strip
-                  key={`strip-${index}-${strip}`}
-                  left={column * index + (column / STRIPS) * strip}
-                  w={column / STRIPS}
-                  column={column}
-                  ys={ys}
-                  edge={edge}
-                  count={count}
-                  color={index === 0 && over ? colors.warning : colors.primary}
-                />
-              ))
-            )}
-
             {/* The line, each day's stretch drawn as short pieces so it can
                 curve; from the left edge to the last day's column. */}
             {drawn.map((index) =>
@@ -457,25 +439,6 @@ const Segment = React.memo<
   );
 });
 
-/** A thin upright strip of the shading, from the line down to the bottom. */
-const Strip = React.memo<LineProps & { left: number; w: number }>(
-  ({ left, w, column, ys, edge, count, color }) => {
-    const style = useAnimatedStyle(() => {
-      const top = lineAt(left + w / 2, column, ys, edge, count);
-      return { top, height: Math.max(HEIGHT - top, 0) };
-    });
-    return (
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          { position: "absolute", left, width: w + 0.5, backgroundColor: color, opacity: 0.1 },
-          style,
-        ]}
-      />
-    );
-  }
-);
-
 /** One day: its name and amount on the line; opened, how it is made up. */
 const BubbleView: React.FC<{
   day: PathDay;
@@ -560,8 +523,8 @@ const BubbleView: React.FC<{
           accessibilityLabel={`${label}: ${money(day.amount)}`}
           style={[styles.bubble, { borderColor: accent }]}
         >
-          {/* Tinted with its colour, a little see-through (the shading shows
-              faintly), still dark enough for the line not to cross its words. */}
+          {/* Tinted with its colour, a little see-through, still dark
+              enough for the line not to cross its words. */}
           <View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, { backgroundColor: seeThrough(accent, 0.16) }]}

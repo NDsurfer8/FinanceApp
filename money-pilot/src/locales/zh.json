@@ -11,7 +11,8 @@
     "on": "开启",
     "off": "关闭",
     "skip": "跳过",
-    "undo": "撤销"
+    "undo": "撤销",
+    "back": "返回"
   },
   "auth": {
     "email": "邮箱",
@@ -123,6 +124,10 @@
     "about": "关于",
     "logout": "退出登录",
     "see_plans_pricing": "查看计划和定价",
+    "restore_purchases": "恢复购买",
+    "restore_done": "你的订阅已恢复。感谢支持 Budget Geek！",
+    "restore_none": "此商店账户中没有找到购买记录。",
+    "restore_failed": "无法恢复购买。请检查网络连接后重试。",
     "renews": "续订:",
     "currency": "货币",
     "select_currency": "选择货币",
@@ -196,6 +201,18 @@
       "add_transaction": {
         "question": "如何添加我的第一笔交易？",
         "answer": "在“支出”标签页点按 + 按钮，输入花费内容（如“咖啡 4.50”）或扫描小票。确认识别结果后点按“添加到预算”。也可以选择“手动输入”。要添加收入，请打开“预算”标签页，点按“收入”旁的“添加”。"
+      },
+      "daily_number": {
+        "question": "我的每日数字是怎么算出来的？",
+        "answer": "它计入本月的全部收入，包括还没到账的。先扣除账单和你的储蓄，剩下的平均分到本月剩余的每一天。如果发薪前手头紧，应用还会看你现在有多少钱，减去发薪前要付的账单，再分到发薪前的每一天，然后取较低的那个数。所以它绝不会让你花还没到手的钱。点一下你的数字，就能查看你自己的明细。"
+      },
+      "rollover": {
+        "question": "如果我花得少或者花得多会怎样？",
+        "answer": "没花完的钱会转到明天。如果超支了，差额会分摊到剩下的日子里，每天都会少一点。"
+      },
+      "extra_money": {
+        "question": "如果月中收到额外的钱呢？",
+        "answer": "计划外的钱，比如礼金、奖金或卖东西的收入，从到账那天开始计算。它会分到剩下的日子里，每天都会多一点。设置为定期的工资从月初就已计入计划。"
       },
       "setup_budget": {
         "question": "如何设置预算？",
@@ -509,6 +526,9 @@
     "pay_arrives_tomorrow": "{{amount}} 明天到账 · 暂未计入",
     "pay_arrives_in": "{{amount}} {{count}} 天后到账 · 暂未计入",
     "pay_late": "{{amount}} 应于 {{date}} 到账 · 暂未计入",
+    "pay_coming_tomorrow": "{{amount}} 明天到账",
+    "pay_coming_in": "{{amount}} {{count}} 天后到账",
+    "pay_overdue": "{{amount}} 原定 {{date}} 到账",
     "received": "已收到",
     "early_income_title": "这笔钱到账了吗？",
     "early_income_message": "{{amount}} 预计 {{date}} 到账。只有已到账时才标记为已收到。",
@@ -604,15 +624,11 @@
     "card_deleted": "已删除",
     "card_saved_as_payment": "已记为信用卡还款",
     "catch_up_title": "更新剩余金额",
-    "catch_up_app_has": "应用计算你现在有",
-    "catch_up_app_has_note": "和银行核对一下。如果不一样，请在下面输入银行显示的金额。",
-    "left_month_line": "本月还剩 {{amount}}",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
     "catch_up_expense": "未记录的支出",
     "catch_up_income": "余额调整",
     "catch_up_done": "已更新",
-    "catch_up_reset": "恢复为计算金额（{{left}}）",
     "catch_up_nudge": "有段时间没用了？更新一下剩余金额",
     "search_placeholder": "搜索全部",
     "search_found": "找到：{{number}}",
@@ -647,17 +663,17 @@
     "correction_until": "你将{{date}}前的可用金额设为{{amount}}",
     "balance": "余额",
     "catch_up_balance_question": "你现在的余额是多少？",
-    "catch_up_balance_note": "输入银行显示的余额。尚未支付的账单会自动扣除。保存后会添加一笔校正，从现在起一切就准确了。",
     "correction_balance": "你将余额设为{{amount}}",
     "each_day": "每天",
     "rolled_over": "前几天结余",
-    "rolled_note": "今天已花 {{spent}} / {{perDay}} · 结余 {{rolled}}"
+    "rolled_note": "今天已花 {{spent}} / {{perDay}} · 结余 {{rolled}}",
+    "catch_up_undo": "撤销我的余额更新（恢复为剩余 {{left}}）",
+    "catch_up_how": "这是怎么算的",
+    "catch_up_how_1": "没有输入余额时，我根据你记录的内容来算剩下多少：已收到的收入，减去你的花费和已付的账单。",
+    "catch_up_how_2": "当你输入余额时，我会把差额保存为一笔调整，这样从现在起一切都和你的银行一致。",
+    "catch_up_how_3": "你可以随时撤销，回到只按你的记录来算。"
   },
   "quick": {
-    "ai_consent_title": "用 AI 读取？",
-    "ai_consent_message": "为了理解你输入或拍摄的内容，快速添加会把它发送给 AI 服务 OpenAI。不会发送你的姓名和账户信息。",
-    "ai_consent_no": "以后再说",
-    "ai_consent_yes": "允许",
     "title": "快速添加",
     "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
     "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
@@ -868,8 +884,7 @@
     "savings": "储蓄",
     "bills_paid": "已付账单",
     "won": "昨天：比预算少花 {{amount}}。真棒！",
-    "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。",
-    "rolled_in": "前几天结余 +{{amount}}"
+    "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。"
   },
   "onboarding": {
     "title": "你的每日数字",
@@ -879,18 +894,42 @@
     "bills": "添加账单",
     "bills_note": "房租、话费、订阅…",
     "bills_done": "账单就这些",
+    "no_bills": "我没有账单",
     "balance": "你银行里有多少钱？",
     "balance_note": "让今天的数字一开始就准确",
-    "skip": "暂时跳过",
-    "all_set": "设置完成！这就是你的数字。",
-    "added": "已添加 {{count}} 项 · 点按再添加",
     "pay_done": "收入就这些",
-    "paid_with": "常用付款方式",
-    "summary": "本月：收入 {{income}} · 账单 {{bills}}"
+    "paid_with": "常用付款方式"
   },
   "spent": {
     "received": "已收到",
     "left": "剩余"
+  },
+  "first": {
+    "start": "开始吧",
+    "say_hand": "扣除账单和储蓄后，在 {{date}} 发薪前你还有 {{left}} 可以花。在那之前每天 {{daily}}，发薪日还会有更多进账！",
+    "say_month": "扣除账单和储蓄后，本月你还有 {{left}} 可以花。本月剩下的每天 {{daily}}。",
+    "after_payday": "从 {{date}} 起：每天约 {{amount}}",
+    "say_over": "本月你的账单比收入多 {{amount}}。我们去“{{plan}}”里看看吧。",
+    "say_saving": "扣除账单后，本月还剩 {{left}}，不够你 {{saving}} 的储蓄。你可以在“{{plan}}”里调低储蓄。",
+    "say_none": "扣除账单后，本月没有可以花的钱了。我们去“{{plan}}”里看看吧。",
+    "say_short": "{{date}} 发薪前的账单比你现在手头的钱多 {{amount}}。发薪日就会好起来。",
+    "look_plan": "查看我的账单"
+  },
+  "setup": {
+    "say_intro": "嗨，我是你的 Budget Geek！我们来算算你每天能花多少钱。只要四个简单步骤，大约一分钟。",
+    "say_pay": "首先是你的收入。添加每一笔工资和发放频率，这样我就知道会有多少钱进账。",
+    "say_bills": "接下来是账单，比如房租、话费和订阅。我会先把它们留出来，让你的每日数字始终为它们留好空间。",
+    "say_paid_with": "日常消费用借记卡还是信用卡？{{feature}}会自动帮你填好。",
+    "say_balance": "最后一步！你的银行账户里现在有多少钱？这能让你的数字一开始就准确。也可以先跳过。",
+    "go": "开始吧",
+    "continue": "继续",
+    "add_pay": "添加收入",
+    "add_bill": "添加账单",
+    "pay_month": "本月收入",
+    "paid_with_note": "用于日常消费",
+    "debit_note": "从银行扣款",
+    "credit_note": "之后再还",
+    "joining": "要加入别人的预算吗？"
   },
   "how": {
     "link": "这是怎么算的？",
@@ -898,8 +937,10 @@
     "none": "还没有可显示的内容。添加你的收入即可开始。",
     "have_month": "本月剩余",
     "have_until": "发薪日前剩余 · {{date}}",
-    "money_in": "本月收入",
     "received": "已收到的钱",
+    "to_come": "待到账收入",
+    "in_bank": "银行里的钱",
+    "bills_left": "待付账单",
     "carried": "来自之前的月份",
     "balance": "余额调整",
     "bills": "账单",
@@ -917,6 +958,6 @@
     "rule_bills": "账单和储蓄会先预留出来。",
     "rule_roll": "没花完的钱会转到明天。",
     "rule_over": "如果超支，会分摊到剩下的日子里。",
-    "rule_pay": "尚未收到的收入永远不会被计入。"
+    "rule_pay": "待到账的收入计入本月，但今天可花的钱不会超过你现在手头的钱。"
   }
 }

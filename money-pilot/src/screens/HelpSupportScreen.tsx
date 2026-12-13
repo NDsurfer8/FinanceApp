@@ -46,6 +46,14 @@ export const HelpSupportScreen: React.FC<HelpSupportScreenProps> = ({
         answer: t("help_support.faq.add_transaction.answer"),
         category: t("help_support.categories.getting_started"),
       },
+      // How the daily number works: the same rules the How sheet on Today
+      // lists, in a few more words.
+      ...(["daily_number", "rollover", "extra_money"] as const).map((key) => ({
+        id: key,
+        question: t(`help_support.faq.${key}.question`),
+        answer: t(`help_support.faq.${key}.answer`),
+        category: t("help_support.categories.budgeting"),
+      })),
       {
         id: "3",
         question: t("help_support.faq.setup_budget.question"),

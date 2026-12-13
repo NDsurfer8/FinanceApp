@@ -11,7 +11,8 @@
     "on": "Ligado",
     "off": "Desligado",
     "skip": "Pular",
-    "undo": "Desfazer"
+    "undo": "Desfazer",
+    "back": "Voltar"
   },
   "auth": {
     "email": "E-mail",
@@ -123,6 +124,10 @@
     "about": "Sobre",
     "logout": "Sair",
     "see_plans_pricing": "Ver Planos e Preços",
+    "restore_purchases": "Restaurar compras",
+    "restore_done": "Sua assinatura voltou. Obrigado por apoiar o Budget Geek!",
+    "restore_none": "Nenhuma compra encontrada nesta conta da loja.",
+    "restore_failed": "Não foi possível restaurar as compras. Verifique sua conexão e tente novamente.",
     "renews": "Renova:",
     "currency": "Moeda",
     "select_currency": "Selecionar Moeda",
@@ -196,6 +201,18 @@
       "add_transaction": {
         "question": "Como adiciono minha primeira transação?",
         "answer": "Na aba Despesas, toque no botão + e escreva o que gastou, como “café 4,50”, ou escaneie um recibo. Confira o que foi entendido e toque em Adicionar ao orçamento. Você também pode escolher Inserir manualmente. Para adicionar receita, abra a aba Orçamento e toque em Adicionar ao lado de Receitas."
+      },
+      "daily_number": {
+        "question": "Como meu número do dia é calculado?",
+        "answer": "Ele conta todo o pagamento deste mês, inclusive o que ainda não chegou. Primeiro saem as contas e a sua poupança, e o resto é dividido igualmente pelos dias que faltam no mês. Se você estiver com pouco dinheiro antes do pagamento, o app também olha o que você tem agora, menos as contas que vencem antes do pagamento, dividido pelos dias até lá, e usa o valor menor. Assim ele nunca diz para você gastar um dinheiro que ainda não tem. Toque no seu número para ver os seus próprios valores."
+      },
+      "rollover": {
+        "question": "O que acontece se eu gastar menos, ou mais?",
+        "answer": "O que você não gasta passa para amanhã. Se passar do limite, a diferença é dividida pelos dias restantes, e cada um fica um pouco menor."
+      },
+      "extra_money": {
+        "question": "E se eu receber um dinheiro extra no meio do mês?",
+        "answer": "Dinheiro que você não tinha planejado, como um presente, um bônus ou uma venda, conta a partir do dia em que chega. Ele é dividido pelos dias restantes, e cada dia sobe um pouco. O pagamento que você configurou como recorrente faz parte do plano desde o início do mês."
       },
       "setup_budget": {
         "question": "Como configuro um orçamento?",
@@ -509,6 +526,9 @@
     "pay_arrives_tomorrow": "{{amount}} chega amanhã · ainda não conta",
     "pay_arrives_in": "{{amount}} chega em {{count}} dias · ainda não conta",
     "pay_late": "{{amount}} era esperado em {{date}} · ainda não conta",
+    "pay_coming_tomorrow": "{{amount}} chega amanhã",
+    "pay_coming_in": "{{amount}} chega em {{count}} dias",
+    "pay_overdue": "{{amount}} era esperado em {{date}}",
     "received": "Recebido",
     "early_income_title": "Esse dinheiro já chegou?",
     "early_income_message": "{{amount}} está previsto para {{date}}. Marque como recebido somente se já estiver na sua conta.",
@@ -604,15 +624,11 @@
     "card_deleted": "Apagado",
     "card_saved_as_payment": "Salvo como pagamento do cartão",
     "catch_up_title": "Atualizar o que resta",
-    "catch_up_app_has": "O app calcula que você tem",
-    "catch_up_app_has_note": "Compare com o seu banco. Se for diferente, digite abaixo o que o banco mostra.",
-    "left_month_line": "Restam {{amount}} este mês",
     "catch_up_question": "Quanto você ainda tem para gastar este mês?",
     "catch_up_note": "O app mostra {{left}}. Ao salvar, é adicionado um lançamento pela diferença, para que tudo fique certo a partir de hoje.",
     "catch_up_expense": "Gastos não registrados",
     "catch_up_income": "Ajuste de saldo",
     "catch_up_done": "Atualizado",
-    "catch_up_reset": "Voltar ao valor calculado ({{left}})",
     "catch_up_nudge": "Esteve fora? Atualize o que resta",
     "search_placeholder": "Buscar em tudo",
     "search_found": "Encontrados: {{number}}",
@@ -647,17 +663,17 @@
     "correction_until": "Você definiu até {{date}} em {{amount}}",
     "balance": "Saldo",
     "catch_up_balance_question": "Qual é o seu saldo agora?",
-    "catch_up_balance_note": "Digite o que seu banco mostra. As contas ainda a pagar são descontadas para você. Salvar adiciona uma correção, para que tudo fique certo a partir de agora.",
     "correction_balance": "Você definiu seu saldo em {{amount}}",
     "each_day": "Cada dia",
     "rolled_over": "Sobra de dias anteriores",
-    "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra"
+    "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra",
+    "catch_up_undo": "Desfazer minha atualização de saldo (voltar para {{left}})",
+    "catch_up_how": "Como funciona",
+    "catch_up_how_1": "Sem um saldo, calculo o que sobra com o que você anotou: o pagamento recebido, menos o que você gastou e as contas pagas.",
+    "catch_up_how_2": "Quando você digita seu saldo, salvo a diferença como um único ajuste, para tudo bater com o seu banco daqui em diante.",
+    "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou."
   },
   "quick": {
-    "ai_consent_title": "Ler com IA?",
-    "ai_consent_message": "Para entender o que você digita ou fotografa, a Adição rápida envia isso para a OpenAI, um serviço de IA. Seu nome e os dados da sua conta não são enviados.",
-    "ai_consent_no": "Agora não",
-    "ai_consent_yes": "Permitir",
     "title": "Adição rápida",
     "placeholder": "Café 4,50, gasolina 40, aluguel 1200 todo mês",
     "hint": "Escreva do jeito que você falaria, ou tire uma foto do recibo ou do que você comprou.",
@@ -868,8 +884,7 @@
     "savings": "poupança",
     "bills_paid": "contas pagas",
     "won": "Ontem: {{amount}} abaixo do orçamento. Boa!",
-    "lost": "Ontem: {{amount}} acima. Isso é dividido pelo resto do mês.",
-    "rolled_in": "+{{amount}} de dias anteriores"
+    "lost": "Ontem: {{amount}} acima. Isso é dividido pelo resto do mês."
   },
   "onboarding": {
     "title": "Seu número do dia",
@@ -879,18 +894,42 @@
     "bills": "Adicione suas contas",
     "bills_note": "Aluguel, celular, assinaturas…",
     "bills_done": "Essas são todas as minhas contas",
+    "no_bills": "Não tenho contas",
     "balance": "Quanto você tem no banco?",
     "balance_note": "Para o número de hoje começar certo",
-    "skip": "Pular por enquanto",
-    "all_set": "Pronto! Esse é o seu número.",
-    "added": "Adicionados: {{count}} · toque para adicionar outro",
     "pay_done": "Essa é toda a minha renda",
-    "paid_with": "Costumo pagar com",
-    "summary": "Este mês: {{income}} de entrada · {{bills}} em contas"
+    "paid_with": "Costumo pagar com"
   },
   "spent": {
     "received": "Recebido",
     "left": "Resta"
+  },
+  "first": {
+    "start": "Vamos lá",
+    "say_hand": "Você tem {{left}} para gastar até o pagamento em {{date}}, depois das contas e da poupança. São {{daily}} por dia até lá, e no dia do pagamento entra mais!",
+    "say_month": "Você tem {{left}} para gastar este mês, depois das contas e da poupança. São {{daily}} por dia pelo resto do mês.",
+    "after_payday": "A partir de {{date}}: cerca de {{amount}} por dia",
+    "say_over": "Suas contas somam {{amount}} a mais que seu pagamento este mês. Vamos dar uma olhada na aba {{plan}}.",
+    "say_saving": "Depois das contas, sobram {{left}} este mês, o que não dá para sua poupança de {{saving}}. Você pode diminuí-la na aba {{plan}}.",
+    "say_none": "Depois das contas, não sobra nada para gastar este mês. Vamos dar uma olhada na aba {{plan}}.",
+    "say_short": "Suas contas antes do pagamento em {{date}} somam {{amount}} a mais do que você tem agora. Melhora no dia do pagamento.",
+    "look_plan": "Ver minhas contas"
+  },
+  "setup": {
+    "say_intro": "Oi, eu sou o seu Budget Geek! Vamos descobrir quanto você pode gastar por dia. São quatro passos rápidos, cerca de um minuto.",
+    "say_pay": "Primeiro, seu pagamento. Adicione cada salário e com que frequência ele chega, para eu saber o que entra.",
+    "say_bills": "Agora suas contas, como aluguel, celular e assinaturas. Eu separo essas primeiro, para seu número do dia sempre deixar espaço para elas.",
+    "say_paid_with": "Débito ou crédito no dia a dia? A {{feature}} preenche isso para você.",
+    "say_balance": "Último passo! Quanto tem no seu banco agora? Isso me ajuda a começar seu número do jeito certo. Pode pular, se quiser.",
+    "go": "Vamos lá",
+    "continue": "Continuar",
+    "add_pay": "Adicionar pagamento",
+    "add_bill": "Adicionar conta",
+    "pay_month": "Pagamento deste mês",
+    "paid_with_note": "Para compras do dia a dia",
+    "debit_note": "Do seu banco",
+    "credit_note": "Pago depois",
+    "joining": "Vai entrar no orçamento de alguém?"
   },
   "how": {
     "link": "Como isso é calculado?",
@@ -898,8 +937,10 @@
     "none": "Ainda não há nada para mostrar. Adicione seu salário para começar.",
     "have_month": "Resta este mês",
     "have_until": "Resta até o pagamento · {{date}}",
-    "money_in": "Entradas deste mês",
     "received": "Dinheiro recebido",
+    "to_come": "Pagamento a receber",
+    "in_bank": "No seu banco",
+    "bills_left": "Contas a pagar",
     "carried": "De meses anteriores",
     "balance": "Ajustes de saldo",
     "bills": "Contas",
@@ -917,6 +958,6 @@
     "rule_bills": "Contas e sua poupança são reservadas primeiro.",
     "rule_roll": "O que você não gasta passa para amanhã.",
     "rule_over": "Se passar do limite, isso é dividido pelos dias restantes.",
-    "rule_pay": "Salário que você ainda não recebeu nunca é contado."
+    "rule_pay": "O pagamento a receber conta para o mês, mas o número de hoje nunca passa do que você tem agora."
   }
 }

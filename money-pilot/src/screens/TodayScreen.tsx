@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { AnimatedAmount } from "../components/ui/AnimatedAmount";
-import { BandFill, GlassFill, glassClear } from "../components/ui/Card";
+import { GlassFill, glassClear } from "../components/ui/Card";
 import { seeThrough } from "../utils/color";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { BackupNudge } from "../components/BackupNudge";
 import { AddButton, useFloatingBottom } from "../components/AddButton";
-import { SetupChecklist, useSetupChecklist } from "../components/SetupChecklist";
+import { useSetupChecklist } from "../components/SetupChecklist";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
@@ -25,12 +26,12 @@ import { showToast } from "../components/Toast";
 import {
   behindOf,
   daysAhead,
-  isCorrection,
   keptBack,
   shortfallOf,
   toCents,
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
+import { DayMood, Mood } from "../components/DayMood";
 import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -50,24 +51,24 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const b = useBudgetMonth();
   const { month, today, tight, payday, left } = b;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  // Getting started: pay, bills, the bank. Only for a budget that began
-  // empty, until all three are done (see SetupChecklist).
+  // Getting started: pay, bills, debit or credit, the bank, as slides (see
+  // SetupScreen). Only for a budget that began empty, until it is done. It
+  // opens by itself whenever Today is in front and it is not finished.
   const checklist = useSetupChecklist(b.isNew);
-  const balanceSet = [...b.income, ...b.expenses].some(isCorrection);
-  // Each pay and each bill counted once: a repeating one by its series (a
-  // weekly paycheck is one source, not four), one entered once as itself.
-  const sources = (type: "income" | "expense") =>
-    recurringTransactions.filter((item: any) => item?.type === type && item?.isActive !== false).length +
-    transactions.filter(
-      (tx: any) => tx?.type === type && !tx.recurringTransactionId && !isCorrection(tx) && !tx.refund
-    ).length;
+  const focused = useIsFocused();
+  // Only once the budget has loaded: setup shows what is already there.
+  const { hasLoadedOnce: dataReady } = useData();
+  useEffect(() => {
+    if (dataReady && checklist.loaded && checklist.active && focused) navigation.navigate("Setup");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataReady, checklist.loaded, checklist.active, focused]);
   // Words around the number: the band's ink, or the page's.
   // An ordinary day: no band; the number sits on the page and the day
   // chart fills the space under it. Setting up, short before payday and
   // other months keep the band.
-  const openLayout = !!today && !tight && b.isThisMonth && !checklist.active;
-  const showBand = (b.totalIncome > 0 || checklist.active) && !openLayout;
-  const ink = { color: openLayout ? colors.textSecondary : colors.onBand };
+  // Every state of Today uses the open layout: the number on the page, no
+  // colour band (setting up, short before payday and other months too).
+  const ink = { color: colors.textSecondary };
   // The dock sits level with the +, which is 62 tall.
   const dockBottom = useFloatingBottom() + 9;
   // A month that is over, said the way the widget and reminders say it:
@@ -200,7 +201,13 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       ? t("home.due_today")
       : t("home.due_tomorrow");
   };
-  const line: { text: string; icon?: keyof typeof Ionicons.glyphMap; onPress?: () => void } | null =
+  // Shown only when there is something to know; nothing on an ordinary day.
+  const line: {
+    text: string;
+    icon?: keyof typeof Ionicons.glyphMap;
+    tone?: string;
+    onPress?: () => void;
+  } | null =
     !today
       ? null
       : today.waiting &&
@@ -209,24 +216,34 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         !today.waiting.carried
       ? // Short only because nothing is known about money from before
         // this month: say how to tell the app.
-        { text: t("home.balance_hint"), icon: "wallet", onPress: () => navigation.navigate("CatchUp") }
+        { text: t("home.balance_hint"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
       : urgentBill
       ? {
           text: `${urgentBill.name || urgentBill.description} · ${billWhen(urgentBill)}`,
           icon: "alert-circle",
+          tone: colors.warning,
           onPress: () => navigation.navigate("Plan"),
         }
       : b.beenAway
       ? // A few quiet days: the number has probably drifted.
-        { text: t("home.catch_up_nudge"), icon: "wallet", onPress: () => navigation.navigate("CatchUp") }
+        { text: t("home.catch_up_nudge"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
       : today.waiting
       ? {
+          // "Not counted yet" only while today's amount is held to the money
+          // in hand. Otherwise the month's plan sets it, and that plan
+          // already counts this pay (see spendableToday).
           text: t(
-            today.waiting.late
-              ? "home.pay_late"
+            today.basis.kind === "hand"
+              ? today.waiting.late
+                ? "home.pay_late"
+                : daysUntil(today.waiting.date) <= 1
+                ? "home.pay_arrives_tomorrow"
+                : "home.pay_arrives_in"
+              : today.waiting.late
+              ? "home.pay_overdue"
               : daysUntil(today.waiting.date) <= 1
-              ? "home.pay_arrives_tomorrow"
-              : "home.pay_arrives_in",
+              ? "home.pay_coming_tomorrow"
+              : "home.pay_coming_in",
             {
               name: today.waiting.name,
               amount: formatCurrency(today.waiting.amount),
@@ -239,8 +256,20 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             }
           ),
           icon: "time",
+          tone: colors.info,
         }
-      : { text: t("home.left_month_line", { amount: formatCurrency(left) }) };
+      : null;
+
+  // How the day is going, as the geek's face over the number (see DayMood).
+  const mood: Mood = !today
+    ? "fine"
+    : tight
+    ? "tight"
+    : today.left < 0
+    ? "over"
+    : toCents(today.left) >= toCents(today.share)
+    ? "rich"
+    : "fine";
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -251,27 +280,23 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <MonthSwitcher onBand={showBand} showDay />
+      <MonthSwitcher showDay />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!dragging}
       >
-        {showBand && (
-          // Pulling down past the top shows more of the band, not a gap.
-          <View style={styles.bandOverscroll}>
-            <BandFill />
-          </View>
-        )}
 
         {b.totalIncome <= 0 && checklist.active ? (
           // Getting started: the number is a question until the pay is in.
-          <View style={[styles.band, styles.number]}>
-            <BandFill />
-            <Text style={[styles.caption, styles.onColor]}>{t("onboarding.title")}</Text>
-            <Text style={[styles.amount, styles.onColor]}>?</Text>
-            <Text style={[styles.amountLabel, styles.onColor]}>{t("onboarding.number_hint")}</Text>
+          <View style={[styles.open, styles.number]}>
+            <Text style={[styles.caption, ink]}>{t("onboarding.title")}</Text>
+            <Text style={[styles.amount, { color: colors.text }]}>?</Text>
+            <Text style={[styles.amountLabel, ink]}>{t("onboarding.number_hint")}</Text>
+            <PressableScale haptic onPress={() => navigation.navigate("Setup")} style={styles.button}>
+              <Text style={styles.buttonText}>{t("setup.continue")}</Text>
+            </PressableScale>
           </View>
         ) : b.totalIncome <= 0 ? (
           // Nothing to work from yet: one clear first step.
@@ -285,14 +310,33 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </View>
           </PressableScale>
         ) : today ? (
-          <View style={openLayout ? styles.open : styles.band}>
-            {!openLayout && <BandFill />}
+          <View style={styles.open}>
             <View style={styles.number}>
-              <Text style={[styles.caption, ink]}>
-                {t(tight ? "home.none_left" : "home.left_to_spend")}
-              </Text>
-              {/* Nothing in hand until payday: how far short, with a minus,
-                  so the amber figure cannot be read as money to spend. */}
+              <DayMood mood={mood} />
+              {/* One label; the small (i) says the number can be tapped. */}
+              <Pressable
+                onPress={() => navigation.navigate("HowToday")}
+                accessibilityRole="button"
+                accessibilityHint={t("how.link")}
+                hitSlop={10}
+                style={({ pressed }) => [styles.captionRow, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={[styles.caption, ink]}>
+                  {t(tight ? "home.none_left" : today.left < 0 ? "home.today_over" : "how.left_today")}
+                </Text>
+                <Ionicons name="information-circle-outline" size={16} color={ink.color} />
+              </Pressable>
+              {/* Tapping the number shows how it is worked out. Nothing in
+                  hand until payday: how far short, with a minus, so the
+                  amber figure cannot be read as money to spend. */}
+              <PressableScale
+                scaleTo={0.92}
+                haptic
+                onPress={() => navigation.navigate("HowToday")}
+                accessibilityRole="button"
+                accessibilityHint={t("how.link")}
+                style={styles.numberTap}
+              >
               <AnimatedAmount
                 value={tight ? today.waiting!.short : Math.abs(today.left)}
                 format={
@@ -305,36 +349,22 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   {
                     color:
                       (tight ? today.waiting!.short > 0 : today.left < 0)
-                        ? openLayout
-                          ? colors.warning
-                          : colors.onBandWarning
-                        : openLayout
-                        ? colors.text
-                        : colors.onBand,
+                        ? colors.warning
+                        : colors.text,
                   },
                 ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               />
-              <Text style={[styles.amountLabel, ink]}>
-                {tight
-                  ? t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
-                      date: payday,
-                    })
-                  : today.left < 0
-                  ? t("home.today_over")
-                  : t("home.today")}
-              </Text>
-              {/* For anyone who wants to see the sum behind the number. */}
-              <Pressable
-                onPress={() => navigation.navigate("HowToday")}
-                accessibilityRole="button"
-                hitSlop={10}
-                style={({ pressed }) => [styles.how, pressed && { opacity: 0.5 }]}
-              >
-                <Ionicons name="information-circle-outline" size={15} color={ink.color} />
-                <Text style={[styles.howText, ink]}>{t("how.link")}</Text>
-              </Pressable>
+              </PressableScale>
+              {/* Short before payday: until when. */}
+              {tight && (
+                <Text style={[styles.amountLabel, ink]}>
+                  {t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
+                    date: payday,
+                  })}
+                </Text>
+              )}
             </View>
 
             {line && (
@@ -349,12 +379,16 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 }
                 disabled={!line.onPress}
                 accessibilityRole={line.onPress ? "button" : "text"}
-                style={({ pressed }) => [styles.line, pressed && line.onPress && { opacity: 0.6 }]}
+                style={({ pressed }) => [
+                  styles.line,
+                  { backgroundColor: seeThrough(line.tone ?? colors.primary, 0.12) },
+                  pressed && line.onPress && { opacity: 0.6 },
+                ]}
               >
                 {line.icon && (
-                  <Ionicons name={line.icon} size={16} color={openLayout ? colors.textSecondary : colors.onBand} />
+                  <Ionicons name={line.icon} size={16} color={line.tone ?? colors.primary} />
                 )}
-                <Text style={[styles.lineText, ink]} numberOfLines={2}>
+                <Text style={[styles.lineText, { color: colors.text }]} numberOfLines={2}>
                   {line.text}
                 </Text>
               </Pressable>
@@ -362,9 +396,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         ) : (
           // Another month: how it stands as a whole.
-          <View style={styles.band}>
-            <BandFill />
-            <Text style={[styles.caption, styles.onColor]}>
+          <View style={[styles.open, styles.number]}>
+            <Text style={[styles.caption, ink]}>
               {short
                 ? short.intoSavings
                   ? t("home.into_savings")
@@ -376,25 +409,26 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <AnimatedAmount
               value={short ? short.amount : left}
               format={formatCurrency}
-              style={[styles.amount, { color: b.isOver ? colors.onBandWarning : colors.onBand }]}
+              style={[styles.amount, { color: b.isOver ? colors.warning : colors.text }]}
               numberOfLines={1}
               adjustsFontSizeToFit
             />
             <ProgressBar
               ratio={b.isOver ? 1 : b.spentRatio}
-              color={b.isOver ? colors.onBandWarning : colors.onBand}
-              trackColor={colors.bandSoft}
+              color={b.isOver ? colors.warning : colors.primary}
+              trackColor={colors.surfaceSecondary}
+              style={styles.stretch}
             />
             <View style={styles.totals}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.small, styles.onColor]}>{t("budget.income")}</Text>
-                <Text style={[styles.total, styles.onColor]}>{formatCurrency(month.earned)}</Text>
+                <Text style={[styles.small, ink]}>{t("budget.income")}</Text>
+                <Text style={[styles.total, { color: colors.text }]}>{formatCurrency(month.earned)}</Text>
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
-                <Text style={[styles.small, styles.onColor]}>{t("budget.spent")}</Text>
+                <Text style={[styles.small, ink]}>{t("budget.spent")}</Text>
                 {/* Money that has actually gone out: the same figure as on
                     the Spent tab. Bills still to pay are on Plan. */}
-                <Text style={[styles.total, styles.onColor]}>
+                <Text style={[styles.total, { color: colors.text }]}>
                   {formatCurrency(toCents(month.spent - b.unpaidTotal))}
                 </Text>
               </View>
@@ -402,8 +436,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         )}
 
-        {/* Shown once getting started is done: until then, the checklist
-            is the one thing on the screen. */}
+        {/* Shown once getting started is done (see SetupScreen). */}
         {path && !checklist.active && (
           <DayPath
             days={path}
@@ -412,24 +445,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           />
         )}
 
-        {checklist.active && (
-          <SetupChecklist
-            navigation={navigation}
-            selectedMonth={b.selectedMonth}
-            payCount={sources("income")}
-            billCount={recurringTransactions.filter((item: any) => item?.type === "expense" && item?.isActive !== false).length}
-            payTotal={b.month.earned}
-            billTotal={b.billsTotal}
-            balanceSet={balanceSet}
-            payDone={checklist.payDone}
-            paidWith={checklist.paidWith}
-            onPaidWith={checklist.choosePaidWith}
-            billsDone={checklist.billsDone}
-            onPayDone={checklist.markPayDone}
-            onBillsDone={checklist.markBillsDone}
-            onFinish={checklist.finish}
-          />
-        )}
 
         {/* Numbers that move every day. Only what is saved for now; the
             streak and bills paid are switched off (kept below to bring
@@ -527,28 +542,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { paddingBottom: 120 },
-    // The colour band: the top of the screen, its foot rounded off.
-    band: {
-      overflow: "hidden",
-      paddingHorizontal: 24,
-      paddingTop: 24,
-      paddingBottom: 24,
-      borderBottomLeftRadius: 32,
-      borderBottomRightRadius: 32,
-      marginBottom: 20,
-    },
-    bandOverscroll: {
-      position: "absolute",
-      top: -1000,
-      left: 0,
-      right: 0,
-      height: 1000,
-      overflow: "hidden",
-    },
     gutter: { paddingHorizontal: 20 },
     // An ordinary day: the number centred on the page, room above it.
     open: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 8 },
-    onColor: { color: colors.onBand },
     number: { alignItems: "center", paddingVertical: 8 },
     caption: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
     amount: {
@@ -559,17 +555,21 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 2,
     },
     amountLabel: { fontSize: 16, fontWeight: "700", opacity: 0.85 },
+    // Something to know, as a small coloured chip under the number.
     line: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
+      alignSelf: "center",
       gap: 6,
-      marginTop: 14,
-      paddingVertical: 6,
+      marginTop: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 18,
     },
-    lineText: { fontSize: 15, fontWeight: "600", textAlign: "center", flexShrink: 1 },
-    how: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
-    howText: { fontSize: 13, fontWeight: "600" },
+    lineText: { fontSize: 14, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+    captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    numberTap: { alignSelf: "stretch", alignItems: "center" },
     stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
     stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
@@ -604,7 +604,9 @@ const makeStyles = (colors: ThemeColors) =>
     },
     dockText: { fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1 },
     small: { fontSize: 13, fontWeight: "600", opacity: 0.85 },
-    totals: { flexDirection: "row", marginTop: 16 },
+    totals: { flexDirection: "row", marginTop: 16, alignSelf: "stretch" },
+    // Full width inside the centred column.
+    stretch: { alignSelf: "stretch", marginTop: 12 },
     total: { fontSize: 18, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
     start: { alignItems: "center", paddingVertical: 48, paddingHorizontal: 24 },
     startIcon: {

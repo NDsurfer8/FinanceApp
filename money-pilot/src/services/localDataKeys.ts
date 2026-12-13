@@ -6,9 +6,16 @@
 // another account's data or the phone's own preferences (appearance,
 // language, notification switches).
 
+/** How far getting started has gone (see SetupChecklist). */
+export const setupKeyOf = (uid: string) => `setupChecklist:${uid}`;
+
 /** Everything stored under one person's id. */
 export const keysOfPerson = (uid: string, all: readonly string[]): string[] =>
-  uid ? all.filter((key) => key.endsWith(`_${uid}`) || key.includes(`_${uid}_`)) : [];
+  uid
+    ? all.filter(
+        (key) => key.endsWith(`_${uid}`) || key.includes(`_${uid}_`) || key === setupKeyOf(uid)
+      )
+    : [];
 
 /** This phone's copies of a budget shared by someone else. */
 export const keysOfSharedBudget = (owner: string): string[] => [
@@ -24,6 +31,8 @@ export const keysOfSharedBudget = (owner: string): string[] => [
  */
 export const keysForReset = (uid: string): string[] => [
   `outbox_${uid}`,
+  // An empty budget starts again from the setup slides.
+  setupKeyOf(uid),
   `budget_plan_${uid}`,
   `savings_plan_${uid}`,
   `savings_goal_${uid}`,

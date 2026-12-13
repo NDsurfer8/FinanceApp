@@ -52,6 +52,7 @@ import { useBiometricAuth } from "../hooks/useBiometricAuth";
 import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { AffordScreen } from "../screens/AffordScreen";
 import { HowTodayScreen } from "../screens/HowTodayScreen";
+import { SetupScreen } from "../screens/SetupScreen";
 import { CardScreen } from "../screens/CardScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
@@ -489,10 +490,19 @@ const NotificationLinks: React.FC = () => {
       return;
     }
     handled.current = id;
+    if (setupOpen(navigation.getState())) return;
     navigation.navigate("MainTabs", { screen: "Budget" });
   }, [response, navigation]);
   return null;
 };
+
+/**
+ * Setup is open somewhere in the navigation: links from widgets and
+ * notifications wait until it is finished (opening Today under it would
+ * stack a second Today, which would open setup a second time).
+ */
+const setupOpen = (state: any): boolean =>
+  !!state?.routes?.some((route: any) => route.name === "Setup" || setupOpen(route.state));
 
 const WidgetLinks: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -500,6 +510,7 @@ const WidgetLinks: React.FC = () => {
     const open = (url?: string | null) => {
       const prefix = "budgetgeek://";
       if (!url || !url.startsWith(prefix)) return;
+      if (setupOpen(navigation.getState())) return;
       const [path, query = ""] = url.slice(prefix.length).split("?");
       if (path === "quick-add") {
         navigation.navigate(
@@ -579,6 +590,14 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>
 
+      {/* Getting started, as slides, ending on the first daily number.
+          Closed only by finishing it. */}
+      <Stack.Group
+        screenOptions={{ presentation: "fullScreenModal", headerShown: false, gestureEnabled: false }}
+      >
+        <Stack.Screen name="Setup" component={SetupScreen} />
+      </Stack.Group>
+
       {/* For a guest: creating an account, or signing in to one they
           already have, without leaving the app. */}
       <Stack.Group
@@ -600,7 +619,9 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   : undefined
               }
               onSignUp={() =>
-                (route.params as any)?.reason === "join"
+                // Back where they were (the join carries on; what was being
+                // added after subscribing is still there).
+                (route.params as any)?.reason
                   ? navigation.goBack()
                   : navigation.popToTop()
               }

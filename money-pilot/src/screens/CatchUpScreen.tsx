@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
@@ -8,22 +8,13 @@ import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { planCorrection } from "../services/correction";
-import { useSavingsGoal } from "../hooks/useSavingsGoal";
-import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
+import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
+import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
-import { removeTransaction, saveTransaction } from "../services/userData";
-import { atNoon, isAutoPaid, isLateIncome, isOccurrence } from "../services/recurring";
-import { summarizeMonth } from "../services/monthSummary";
-import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+import { tapFeedback } from "../utils/feedback";
 import { cleanTypedAmount } from "../utils/typedAmount";
-
-// Catch-ups are written to the database one at a time, in the order they
-// were pressed, even if the screen is closed and reopened in between.
-let pending: Promise<void> = Promise.resolve();
-// Ids of corrections saved by catch-ups since the list was last seen.
-const live = new Set<string>();
 
 /**
  * Putting the budget right without entering every small thing: the user
@@ -41,22 +32,17 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { user } = useAuth();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
-  const {
-    transactions,
-    recurringTransactions,
-    updateTransactionsOptimistically,
-    refreshTransactions,
-  } = useData();
-  const { goal } = useSavingsGoal();
-  // What earlier months left over is in the bank balance too.
-  const thisMonth = useMemo(() => new Date(), []);
-  const carried = useCarryInto(thisMonth);
+  const { transactions, recurringTransactions } = useData();
+  // Saving the balance, as setup's bank step does too (see useSaveBalance).
+  const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
   // With leftover not carried into savings, the app knows nothing of money
   // from earlier months: all of the balance is taken as this month's.
   const carryOff = !useCarryOverSetting().carryOver;
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
   const [overdrawn, setOverdrawn] = useState(false);
+  // "How this works": folded away until asked for.
+  const [showHow, setShowHow] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
@@ -70,49 +56,13 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   // shows it, and counting it again (a bill taken off twice, pay counted
   // once in the balance and once as still to come) would be wrong. So each
   // is asked about, and one marked is ticked when this is saved.
-  const overdue = useMemo(() => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const month = summarizeMonth(
-      transactions,
-      recurringTransactions,
-      now.getFullYear(),
-      now.getMonth()
-    );
-    return [
-      ...month.expenses.filter(
-        (tx: any) => isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < today
-      ),
-      ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < today),
-    ].sort((a: any, b: any) => a.date - b.date);
-  }, [transactions, recurringTransactions]);
+  const overdue = useMemo(
+    () => overdueOf(transactions, recurringTransactions),
+    [transactions, recurringTransactions]
+  );
   const [paidIds, setPaidIds] = useState<string[]>([]);
   const payments = useMemo(
-    () =>
-      overdue
-        .filter((bill: any) => paidIds.includes(bill.id))
-        .map((bill: any) => ({
-          description: bill.description,
-          amount: bill.amount,
-          category: bill.category,
-          type: (bill.type === "income" ? "income" : "expense") as
-            | "income"
-            | "expense",
-          // Dated today, when it was confirmed: the real day is not known,
-          // and is not guessed. The day it was scheduled for is kept apart.
-          date: atNoon(Date.now()),
-          scheduledFor: bill.date,
-          userId: user?.uid || "",
-          recurringTransactionId: bill.recurringTransactionId,
-          ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
-          ...(bill.type !== "income" && bill.paymentType
-            ? { paymentType: bill.paymentType }
-            : {}),
-          isManual: true,
-          paidByCheck: true,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        })),
+    () => paymentsFor(overdue.filter((bill: any) => paidIds.includes(bill.id)), user?.uid || ""),
     [overdue, paidIds, user?.uid]
   );
   const withPayments = useMemo(
@@ -146,132 +96,19 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       })
     : "";
 
-  // The ids of saved corrections among `list`; the list on screen is
-  // updated before the database is.
-  const savedIds = (list: any[]) =>
-    list
-      .map((tx: any) => String(tx.id))
-      .filter((id: string) => !id.startsWith("temp-"));
-  // Removing one that is already gone (deleted from the Expenses list in
-  // the meantime) is not a failure: gone is what was wanted.
-  const removeIfThere = (uid: string, id: string) =>
-    removeTransaction(uid, id).catch((error) => {
-      if (!/not found|no transactions/i.test(String(error?.message))) {
-        throw error;
-      }
-    });
-
-  const fail = (error: unknown) => {
-    console.error("Error saving catch-up:", error);
-    warningFeedback();
-    refreshTransactions().catch(() => {});
-    Alert.alert(t("common.error"), t("errors.server_error"));
-  };
-
-  const busy = useRef(false);
-
   const save = () => {
-    if (!canSave || !user?.uid || busy.current) return;
-    busy.current = true;
-    const uid = user.uid;
-    const now = new Date();
-    // One reading of the clock for all of it: which corrections are
-    // replaced and the month the new one belongs to cannot disagree, even
-    // if the screen was left open over midnight at the end of a month.
-    const { entry: changed, pin, replaced: old } = planCorrection({
-      transactions: withPayments,
-      recurringTransactions,
-      goal,
-      now,
-      balance: target,
-      carried,
-      uid,
-      date: atNoon(now.getTime()),
-      labels: {
-        less: t("home.catch_up_expense"),
-        more: t("home.catch_up_income"),
-      },
-    });
-
-    // Nothing to correct still keeps the balance given (see correction.ts).
-    const entry = changed ?? pin;
-    // Show the result at once; the writes follow, one catch-up at a time.
-    const tempId = `temp-catchup-${Date.now()}`;
-    const toRemove = savedIds(old);
-    const paidNow = payments;
-    const paidTemps = paidNow.map((_, index) => `temp-paid-catchup-${tempId}-${index}`);
-    updateTransactionsOptimistically((current) => [
-      ...current.filter((tx) => !old.includes(tx)),
-      ...paidNow.map((payment, index) => ({ ...payment, id: paidTemps[index] })),
-      ...(entry ? [{ ...entry, id: tempId }] : []),
-    ]);
-    successFeedback();
+    if (!canSave) return;
+    if (!saveBalance(target, payments)) return;
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
-
-    pending = pending
-      .then(async () => {
-        // Corrections saved by a catch-up that was still running when this
-        // one was pressed are removed too, so only one is ever left.
-        const ids = [...new Set([...toRemove, ...live])];
-        // Bills marked as already paid are ticked first: the correction
-        // was worked out with them paid.
-        for (let index = 0; index < paidNow.length; index++) {
-          const paidId = await saveTransaction(paidNow[index]);
-          updateTransactionsOptimistically((current) =>
-            current.map((tx) =>
-              tx.id === paidTemps[index] ? { ...paidNow[index], id: paidId } : tx
-            )
-          );
-        }
-        // The new one is saved before the old ones are removed, so a save
-        // that fails leaves the earlier correction in place, not none.
-        const id = entry ? await saveTransaction(entry) : null;
-        live.clear();
-        if (id) live.add(id);
-        await Promise.all(ids.map((old) => removeIfThere(uid, old)));
-        updateTransactionsOptimistically((current) =>
-          current.filter((tx) => !ids.includes(String(tx.id)))
-        );
-        if (!id) return;
-        // Swap the placeholder for the saved entry. If a newer catch-up has
-        // already replaced the placeholder, leave the list alone: that one
-        // removes this entry when its turn comes.
-        updateTransactionsOptimistically((current) =>
-          current.some((tx) => tx.id === tempId)
-            ? current.map((tx) => (tx.id === tempId ? { ...entry, id } : tx))
-            : current
-        );
-      })
-      .catch(fail);
   };
 
   // Takes the correction back out, returning to what the app works out from
   // the entries alone.
   const reset = () => {
-    if (!user?.uid || busy.current) return;
-    busy.current = true;
-    const uid = user.uid;
-    const old = planCorrection({
-      transactions,
-      recurringTransactions,
-      goal,
-      now: new Date(),
-    }).replaced;
-    const toRemove = savedIds(old);
-    updateTransactionsOptimistically((current) =>
-      current.filter((tx) => !old.includes(tx))
-    );
-    successFeedback();
+    if (!resetBalance()) return;
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
-    pending = pending
-      .then(async () => {
-        const ids = [...new Set([...toRemove, ...live])];
-        live.clear();
-        await Promise.all(ids.map((id) => removeIfThere(uid, id)));
-      })
-      .catch(fail);
   };
 
   const saveRef = useRef(save);
@@ -296,17 +133,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
-      {/* What the app has now, to hold up against the bank: the same
-          figure the bank should show if everything has been entered. */}
-      <View style={styles.appHas}>
-        <Text style={styles.appHasLabel}>{t("home.catch_up_app_has")}</Text>
-        <Text style={styles.appHasAmount} numberOfLines={1} adjustsFontSizeToFit>
-          {plan.appBalance < 0
-            ? `−${formatCurrency(-plan.appBalance)}`
-            : formatCurrency(plan.appBalance)}
-        </Text>
-        <Text style={styles.appHasNote}>{t("home.catch_up_app_has_note")}</Text>
-      </View>
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
@@ -487,28 +313,12 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           </View>
         </View>
       )}
-      <Text style={styles.note}>{t("home.catch_up_balance_note")}</Text>
       {carryOff && (
         <Text style={[styles.note, { color: colors.warning }]}>
           {t("home.catch_up_carry_off")}
         </Text>
       )}
-      {/* The correction in force, said once and quietly, with the way to
-          take it back right under it. */}
-      {replaced.length > 0 &&
-        typeof replaced[0].adjustmentTo === "number" &&
-        replaced[0].adjustmentBasis === "balance" && (
-          <Text style={styles.note}>
-            {t("home.correction_balance", {
-              amount: formatCurrency(replaced[0].adjustmentTo),
-            })}
-            {" · "}
-            {new Date(replaced[0].date).toLocaleDateString(i18n.language, {
-              month: "short",
-              day: "numeric",
-            })}
-          </Text>
-        )}
+      {/* A balance was given this month: the way to take it back. */}
       {replaced.length > 0 && (
         <Pressable
           onPress={reset}
@@ -517,12 +327,33 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         >
           <Ionicons name="arrow-undo" size={18} color={colors.primary} />
           <Text style={styles.resetText}>
-            {t("home.catch_up_reset", {
+            {t("home.catch_up_undo", {
               left: formatCurrency(Math.max(plan.calculated, 0)),
             })}
           </Text>
         </Pressable>
       )}
+      {/* How it works, for anyone who wants to know; folded away. */}
+      <Pressable
+        onPress={() => {
+          tapFeedback();
+          setShowHow((open) => !open);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showHow }}
+        hitSlop={8}
+        style={({ pressed }) => [styles.howLink, pressed && { opacity: 0.6 }]}
+      >
+        <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
+        <Text style={styles.howLinkText}>{t("home.catch_up_how")}</Text>
+        <Ionicons name={showHow ? "chevron-up" : "chevron-down"} size={16} color={colors.textSecondary} />
+      </Pressable>
+      {showHow &&
+        (["home.catch_up_how_1", "home.catch_up_how_2", "home.catch_up_how_3"] as const).map((key) => (
+          <Text key={key} style={styles.howText}>
+            {t(key)}
+          </Text>
+        ))}
     </KeyboardAwareScrollView>
   );
 };
@@ -530,28 +361,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 48 },
-    appHas: {
-      alignItems: "center",
-      paddingVertical: 16,
-      marginBottom: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    appHasLabel: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
-    appHasAmount: {
-      fontSize: 36,
-      fontWeight: "800",
-      color: colors.text,
-      marginTop: 2,
-      fontVariant: ["tabular-nums"],
-    },
-    appHasNote: {
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: 6,
-    },
     question: {
       fontSize: 22,
       fontWeight: "700",
@@ -614,6 +423,9 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.primary,
     },
+    howLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", marginTop: 22, paddingVertical: 6 },
+    howLinkText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+    howText: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 8, paddingHorizontal: 6 },
     working: {
       backgroundColor: colors.surface,
       borderRadius: 20,

@@ -11,7 +11,8 @@
     "on": "An",
     "off": "Aus",
     "skip": "Überspringen",
-    "undo": "Rückgängig"
+    "undo": "Rückgängig",
+    "back": "Zurück"
   },
   "auth": {
     "email": "E-Mail",
@@ -123,6 +124,10 @@
     "about": "Über",
     "logout": "Abmelden",
     "see_plans_pricing": "Pläne und Preise Anzeigen",
+    "restore_purchases": "Käufe wiederherstellen",
+    "restore_done": "Dein Abo ist wieder da. Danke, dass du Budget Geek unterstützt!",
+    "restore_none": "Für dieses Store-Konto wurden keine Käufe gefunden.",
+    "restore_failed": "Käufe konnten nicht wiederhergestellt werden. Prüfe deine Verbindung und versuche es erneut.",
     "renews": "Verlängert:",
     "currency": "Währung",
     "select_currency": "Währung Auswählen",
@@ -196,6 +201,18 @@
       "add_transaction": {
         "question": "Wie füge ich meine erste Transaktion hinzu?",
         "answer": "Tippe im Tab „Ausgaben“ auf + und schreib, was du ausgegeben hast, zum Beispiel „Kaffee 4,50“, oder scanne einen Beleg. Prüfe, was verstanden wurde, und tippe auf „Zum Budget hinzufügen“. Du kannst auch „Manuell eingeben“ wählen. Um Einnahmen hinzuzufügen, öffne den Tab „Budget“ und tippe neben „Einnahmen“ auf „Hinzufügen“."
+      },
+      "daily_number": {
+        "question": "Wie wird meine Tageszahl berechnet?",
+        "answer": "Sie zählt das ganze Gehalt dieses Monats, auch das, was noch nicht angekommen ist. Zuerst werden Rechnungen und deine Sparrate abgezogen, der Rest wird gleichmäßig auf die restlichen Tage des Monats verteilt. Wenn du vor dem Zahltag knapp bist, prüft die App auch, was du jetzt hast, abzüglich der Rechnungen bis zum Zahltag, verteilt auf die Tage bis dahin, und nimmt den niedrigeren Betrag. So sagt sie dir nie, Geld auszugeben, das du noch nicht hast. Tippe auf deine Zahl, um deine eigenen Zahlen zu sehen."
+      },
+      "rollover": {
+        "question": "Was passiert, wenn ich weniger oder mehr ausgebe?",
+        "answer": "Was du nicht ausgibst, geht auf morgen über. Gehst du drüber, wird der Unterschied auf die restlichen Tage verteilt, die dann jeweils etwas niedriger sind."
+      },
+      "extra_money": {
+        "question": "Und wenn ich mitten im Monat zusätzliches Geld bekomme?",
+        "answer": "Ungeplantes Geld, etwa ein Geschenk, ein Bonus oder ein Verkauf, zählt ab dem Tag, an dem es ankommt. Es wird auf die restlichen Tage verteilt, die dann jeweils etwas steigen. Gehalt, das du als wiederkehrend eingerichtet hast, ist von Anfang des Monats an eingeplant."
       },
       "setup_budget": {
         "question": "Wie richte ich ein Budget ein?",
@@ -509,6 +526,9 @@
     "pay_arrives_tomorrow": "{{amount}} kommt morgen · noch nicht gezählt",
     "pay_arrives_in": "{{amount}} kommt in {{count}} Tagen · noch nicht gezählt",
     "pay_late": "{{amount}} war am {{date}} fällig · noch nicht gezählt",
+    "pay_coming_tomorrow": "{{amount}} kommt morgen",
+    "pay_coming_in": "{{amount}} kommt in {{count}} Tagen",
+    "pay_overdue": "{{amount}} war am {{date}} fällig",
     "received": "Erhalten",
     "early_income_title": "Ist dieses Geld schon da?",
     "early_income_message": "{{amount}} wird am {{date}} erwartet. Markiere es nur als erhalten, wenn es schon auf deinem Konto ist.",
@@ -604,15 +624,11 @@
     "card_deleted": "Gelöscht",
     "card_saved_as_payment": "Als Kreditkartenzahlung gespeichert",
     "catch_up_title": "Restbetrag aktualisieren",
-    "catch_up_app_has": "Die App geht von diesem Betrag aus",
-    "catch_up_app_has_note": "Vergleiche ihn mit deiner Bank. Wenn er abweicht, gib unten ein, was deine Bank anzeigt.",
-    "left_month_line": "Noch {{amount}} diesen Monat",
     "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
     "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",
     "catch_up_expense": "Nicht erfasste Ausgaben",
     "catch_up_income": "Saldoanpassung",
     "catch_up_done": "Aktualisiert",
-    "catch_up_reset": "Auf berechneten Betrag zurücksetzen ({{left}})",
     "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren",
     "search_placeholder": "Alles durchsuchen",
     "search_found": "Gefunden: {{number}}",
@@ -647,17 +663,17 @@
     "correction_until": "Du hast bis {{date}} auf {{amount}} gesetzt",
     "balance": "Kontostand",
     "catch_up_balance_question": "Wie hoch ist dein Kontostand gerade?",
-    "catch_up_balance_note": "Gib ein, was deine Bank anzeigt. Noch offene Rechnungen werden für dich abgezogen. Beim Speichern wird eine Korrektur hinzugefügt, damit ab jetzt alles stimmt.",
     "correction_balance": "Du hast deinen Kontostand auf {{amount}} gesetzt",
     "each_day": "Jeden Tag",
     "rolled_over": "Übertrag aus den Vortagen",
-    "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag"
+    "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag",
+    "catch_up_undo": "Kontostand-Update zurücknehmen (zurück zu {{left}})",
+    "catch_up_how": "So funktioniert’s",
+    "catch_up_how_1": "Ohne Kontostand rechne ich mit dem, was du eingetragen hast: erhaltenes Gehalt minus deine Ausgaben und bezahlte Rechnungen.",
+    "catch_up_how_2": "Wenn du deinen Kontostand eingibst, speichere ich den Unterschied als eine Anpassung, damit ab jetzt alles zu deiner Bank passt.",
+    "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen."
   },
   "quick": {
-    "ai_consent_title": "Mit KI lesen?",
-    "ai_consent_message": "Um zu verstehen, was du tippst oder fotografierst, sendet die Schnelleingabe es an OpenAI, einen KI-Dienst. Dein Name und deine Kontodaten werden nicht gesendet.",
-    "ai_consent_no": "Nicht jetzt",
-    "ai_consent_yes": "Erlauben",
     "title": "Schnell hinzufügen",
     "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
     "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",
@@ -868,8 +884,7 @@
     "savings": "Ersparnisse",
     "bills_paid": "Rechnungen bezahlt",
     "won": "Gestern: {{amount}} unter dem Budget. Super!",
-    "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats.",
-    "rolled_in": "+{{amount}} von früheren Tagen"
+    "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats."
   },
   "onboarding": {
     "title": "Deine Tageszahl",
@@ -879,18 +894,42 @@
     "bills": "Rechnungen hinzufügen",
     "bills_note": "Miete, Handy, Abos…",
     "bills_done": "Das sind alle meine Rechnungen",
+    "no_bills": "Ich habe keine Rechnungen",
     "balance": "Wie viel ist auf deinem Konto?",
     "balance_note": "Damit die heutige Zahl von Anfang an stimmt",
-    "skip": "Vorerst überspringen",
-    "all_set": "Fertig! Das ist deine Zahl.",
-    "added": "{{count}} hinzugefügt · tippen für weitere",
     "pay_done": "Das ist mein ganzes Einkommen",
-    "paid_with": "Ich zahle meist mit",
-    "summary": "Diesen Monat: {{income}} rein · {{bills}} Rechnungen"
+    "paid_with": "Ich zahle meist mit"
   },
   "spent": {
     "received": "Erhalten",
     "left": "Übrig"
+  },
+  "first": {
+    "start": "Los geht’s",
+    "say_hand": "Du hast {{left}} zum Ausgeben bis zum Zahltag am {{date}}, nach Rechnungen und Sparrate. Das sind {{daily}} pro Tag bis dahin, und am Zahltag kommt mehr rein!",
+    "say_month": "Du hast {{left}} zum Ausgeben diesen Monat, nach Rechnungen und Sparrate. Das sind {{daily}} pro Tag für den Rest des Monats.",
+    "after_payday": "Ab {{date}}: etwa {{amount}} pro Tag",
+    "say_over": "Deine Rechnungen sind diesen Monat {{amount}} höher als dein Gehalt. Schauen wir sie uns im Tab „{{plan}}“ an.",
+    "say_saving": "Nach deinen Rechnungen bleiben diesen Monat {{left}}, nicht genug für deine Sparrate von {{saving}}. Du kannst sie im Tab „{{plan}}“ senken.",
+    "say_none": "Nach deinen Rechnungen bleibt diesen Monat nichts zum Ausgeben. Schauen wir sie uns im Tab „{{plan}}“ an.",
+    "say_short": "Deine Rechnungen bis zum Zahltag am {{date}} übersteigen dein aktuelles Geld um {{amount}}. Am Zahltag wird es besser.",
+    "look_plan": "Meine Rechnungen ansehen"
+  },
+  "setup": {
+    "say_intro": "Hi, ich bin dein Budget Geek! Lass uns ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
+    "say_pay": "Zuerst dein Gehalt. Füge jede Zahlung hinzu und wie oft sie kommt, damit ich weiß, was reinkommt.",
+    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die lege ich zuerst zur Seite, damit deine Tageszahl immer Platz für sie lässt.",
+    "say_paid_with": "Debit- oder Kreditkarte im Alltag? {{feature}} trägt es für dich ein.",
+    "say_balance": "Der letzte! Wie viel ist gerade auf deinem Konto? Damit startet deine Zahl genau richtig. Du kannst das auch überspringen.",
+    "go": "Los geht’s",
+    "continue": "Weiter",
+    "add_pay": "Gehalt hinzufügen",
+    "add_bill": "Rechnung hinzufügen",
+    "pay_month": "Gehalt diesen Monat",
+    "paid_with_note": "Für alltägliche Einkäufe",
+    "debit_note": "Vom Konto",
+    "credit_note": "Später bezahlt",
+    "joining": "Trittst du einem Budget bei?"
   },
   "how": {
     "link": "Wie wird das berechnet?",
@@ -898,8 +937,10 @@
     "none": "Noch nichts anzuzeigen. Füge dein Einkommen hinzu, um zu starten.",
     "have_month": "Übrig diesen Monat",
     "have_until": "Übrig bis zum Zahltag · {{date}}",
-    "money_in": "Einnahmen diesen Monat",
     "received": "Erhaltenes Geld",
+    "to_come": "Gehalt, das noch kommt",
+    "in_bank": "Auf deinem Konto",
+    "bills_left": "Offene Rechnungen",
     "carried": "Aus früheren Monaten",
     "balance": "Kontostand-Korrekturen",
     "bills": "Rechnungen",
@@ -917,6 +958,6 @@
     "rule_bills": "Rechnungen und dein Sparbetrag werden zuerst zurückgelegt.",
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
-    "rule_pay": "Noch nicht erhaltenes Gehalt wird nie mitgezählt."
+    "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast."
   }
 }

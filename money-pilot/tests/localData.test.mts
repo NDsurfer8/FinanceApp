@@ -27,6 +27,8 @@ const PHONE = [
   `quick_add_usage_${ME}_2026-12`,
   `shared_budget_${ME}`,
   `backup_nudge_dismissed_${ME}`,
+  `setupChecklist:${ME}`,
+  `setupChecklist:${OTHER}`,
   `finance_app_keyring_${OWNER}`,
   `budget_plan_${OWNER}`,
   `outbox_${OTHER}`,
@@ -38,6 +40,8 @@ test("a reset removes entries still waiting to be sent, so they cannot come back
   const keys = keysForReset(ME);
   assert.ok(keys.includes(`outbox_${ME}`));
   assert.ok(keys.includes(`budget_plan_${ME}`));
+  // Setup starts again for the empty budget.
+  assert.ok(keys.includes(`setupChecklist:${ME}`));
   // The keys stay: the account is still there and writes again with them.
   assert.ok(!keys.includes(`finance_app_keyring_${ME}`));
 });
