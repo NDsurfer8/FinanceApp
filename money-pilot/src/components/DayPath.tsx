@@ -52,8 +52,6 @@ const MAX_DAYS = 32;
 const AHEAD = 2;
 /** Short pieces each day's stretch of the line is drawn with, so it curves. */
 const PIECES = 8;
-/** Thin strips each day's stretch of shading is drawn with. */
-const STRIPS = 6;
 /** Over how many points above zero the line blends into the warning colour. */
 const BLEND = 40;
 /** How thick the line is. */
@@ -277,22 +275,6 @@ export const DayPath: React.FC<{
             onScrollEndDrag={settle}
             contentContainerStyle={{ width: contentWidth, height: HEIGHT }}
           >
-            {/* Shading under the line: today's colour while it is over. */}
-            {drawn.map((index) =>
-              Array.from({ length: STRIPS }, (_, strip) => (
-                <Strip
-                  key={`strip-${index}-${strip}`}
-                  left={column * index + (column / STRIPS) * strip}
-                  w={column / STRIPS}
-                  column={column}
-                  ys={ys}
-                  edge={edge}
-                  count={count}
-                  color={index === 0 && over ? colors.warning : colors.primary}
-                />
-              ))
-            )}
-
             {/* The line, each day's stretch drawn as short pieces so it can
                 curve; from the left edge to the last day's column. */}
             {drawn.map((index) =>
@@ -456,25 +438,6 @@ const Segment = React.memo<
     />
   );
 });
-
-/** A thin upright strip of the shading, from the line down to the bottom. */
-const Strip = React.memo<LineProps & { left: number; w: number }>(
-  ({ left, w, column, ys, edge, count, color }) => {
-    const style = useAnimatedStyle(() => {
-      const top = lineAt(left + w / 2, column, ys, edge, count);
-      return { top, height: Math.max(HEIGHT - top, 0) };
-    });
-    return (
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          { position: "absolute", left, width: w + 0.5, backgroundColor: color, opacity: 0.1 },
-          style,
-        ]}
-      />
-    );
-  }
-);
 
 /** One day: its name and amount on the line; opened, how it is made up. */
 const BubbleView: React.FC<{
