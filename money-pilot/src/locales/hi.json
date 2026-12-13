@@ -886,5 +886,9 @@
     "pay_done": "बस, यही मेरी आय है",
     "paid_with": "आमतौर पर भुगतान",
     "summary": "इस महीने: {{income}} आय · {{bills}} बिल"
+  },
+  "spent": {
+    "received": "मिला",
+    "left": "बाकी"
   }
 }

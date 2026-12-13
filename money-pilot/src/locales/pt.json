@@ -886,5 +886,9 @@
     "pay_done": "Essa é toda a minha renda",
     "paid_with": "Costumo pagar com",
     "summary": "Este mês: {{income}} de entrada · {{bills}} em contas"
+  },
+  "spent": {
+    "received": "Recebido",
+    "left": "Resta"
   }
 }

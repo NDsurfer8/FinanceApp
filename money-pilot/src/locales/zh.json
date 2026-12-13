@@ -886,5 +886,9 @@
     "pay_done": "收入就这些",
     "paid_with": "常用付款方式",
     "summary": "本月：收入 {{income}} · 账单 {{bills}}"
+  },
+  "spent": {
+    "received": "已收到",
+    "left": "剩余"
   }
 }
