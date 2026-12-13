@@ -674,10 +674,6 @@
     "catch_up_how_3": "你可以随时撤销，回到只按你的记录来算。"
   },
   "quick": {
-    "ai_consent_title": "用 AI 读取？",
-    "ai_consent_message": "为了理解你输入或拍摄的内容，快速添加会把它发送给 AI 服务 OpenAI。不会发送你的姓名和账户信息。",
-    "ai_consent_no": "以后再说",
-    "ai_consent_yes": "允许",
     "title": "快速添加",
     "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
     "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",

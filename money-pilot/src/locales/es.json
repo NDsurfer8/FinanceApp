@@ -674,10 +674,6 @@
     "catch_up_how_3": "Puedes deshacerlo cuando quieras y volver solo a lo que has anotado."
   },
   "quick": {
-    "ai_consent_title": "¿Leer con IA?",
-    "ai_consent_message": "Para entender lo que escribes o fotografías, Añadir rápido lo envía a OpenAI, un servicio de IA. No se envían tu nombre ni los datos de tu cuenta.",
-    "ai_consent_no": "Ahora no",
-    "ai_consent_yes": "Permitir",
     "title": "Añadir rápido",
     "placeholder": "Café 4,50, gasolina 40, alquiler 1200 cada mes",
     "hint": "Escríbelo como lo dirías, o haz una foto del recibo o de lo que compraste.",

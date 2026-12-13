@@ -674,10 +674,6 @@
     "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen."
   },
   "quick": {
-    "ai_consent_title": "Mit KI lesen?",
-    "ai_consent_message": "Um zu verstehen, was du tippst oder fotografierst, sendet die Schnelleingabe es an OpenAI, einen KI-Dienst. Dein Name und deine Kontodaten werden nicht gesendet.",
-    "ai_consent_no": "Nicht jetzt",
-    "ai_consent_yes": "Erlauben",
     "title": "Schnell hinzufügen",
     "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
     "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",

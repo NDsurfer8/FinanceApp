@@ -59,7 +59,6 @@ import {
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 import { quickParse, typedStart } from "../services/quickParse";
 import { readPaidWith, savePaidWith } from "../utils/paidWith";
-import { allowAi } from "../services/aiConsent";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel } from "../utils/categories";
 import {
@@ -351,13 +350,6 @@ const QuickAddForm: React.FC<
         setProblem("limit");
         return;
       }
-    }
-
-    // The first time anything goes to the AI service, it is named and
-    // asked about (see services/aiConsent). Not allowed: nothing is sent.
-    if (!(await allowAi())) {
-      setPhase("compose");
-      return;
     }
 
     setProblem(null);

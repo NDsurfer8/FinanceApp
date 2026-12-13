@@ -674,10 +674,6 @@
     "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies."
   },
   "quick": {
-    "ai_consent_title": "Lire avec l’IA ?",
-    "ai_consent_message": "Pour comprendre ce que vous tapez ou photographiez, l’ajout rapide l’envoie à OpenAI, un service d’IA. Votre nom et les infos de votre compte ne sont pas envoyés.",
-    "ai_consent_no": "Pas maintenant",
-    "ai_consent_yes": "Autoriser",
     "title": "Ajout rapide",
     "placeholder": "Café 4,50, essence 40, loyer 1200 chaque mois",
     "hint": "Écrivez-le comme vous le diriez, ou photographiez un reçu ou ce que vous avez acheté.",

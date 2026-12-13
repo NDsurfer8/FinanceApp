@@ -674,10 +674,6 @@
     "catch_up_how_3": "You can undo it any time and go back to your entries alone."
   },
   "quick": {
-    "ai_consent_title": "Read with AI?",
-    "ai_consent_message": "To understand what you type or photograph, Quick add sends it to OpenAI, an AI service. Your name and account details are not sent.",
-    "ai_consent_no": "Not now",
-    "ai_consent_yes": "Allow",
     "title": "Quick add",
     "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
     "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
