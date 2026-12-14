@@ -145,7 +145,9 @@
     "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
     "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt.",
     "theme_color": "Farbe",
-    "premium_shared": "In {{name}}s Premium enthalten, solange ihr ein Budget teilt."
+    "premium_shared": "In {{name}}s Premium enthalten, solange ihr ein Budget teilt.",
+    "geek_tips": "Tipps vom Geek wieder anzeigen",
+    "geek_tips_done": "Die Tipps vom Geek sind zurück"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."

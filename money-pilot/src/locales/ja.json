@@ -145,7 +145,9 @@
     "logout_note": "この端末からログアウトします。データはアカウントに残ります。",
     "reset_all_note": "入力した内容をすべて消去してやり直します。アカウントは残ります。",
     "theme_color": "カラー",
-    "premium_shared": "予算を共有している間は、{{name}} さんの Premium に含まれます。"
+    "premium_shared": "予算を共有している間は、{{name}} さんの Premium に含まれます。",
+    "geek_tips": "Geekのヒントをもう一度表示",
+    "geek_tips_done": "Geekのヒントが戻りました"
   },
   "errors": {
     "server_error": "サーバーエラー。後でもう一度お試しください。"

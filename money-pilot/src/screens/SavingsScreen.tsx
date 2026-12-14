@@ -133,12 +133,12 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         />
       </View>
 
-      <View style={styles.geek}>
-        <GeekSays
-          text={jar.total > 0 ? t("savings.say_jar", { amount: formatCurrency(jar.total) }) : t("savings.say_empty")}
-          mood={jar.total > 0 ? "rich" : "fine"}
-        />
-      </View>
+      <GeekSays
+        tip="savings"
+        style={styles.geek}
+        text={jar.total > 0 ? t("savings.say_jar", { amount: formatCurrency(jar.total) }) : t("savings.say_empty")}
+        mood={jar.total > 0 ? "rich" : "fine"}
+      />
 
       {/* Add to the jar, or take money out: the same sheet either way. */}
       <View style={styles.actions}>

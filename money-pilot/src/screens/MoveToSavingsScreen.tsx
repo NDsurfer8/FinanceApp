@@ -59,7 +59,11 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <GeekSays text={t(mode === "out" ? "savings.take_say" : "savings.move_say")} mood={mode === "out" ? "fine" : "rich"} />
+      <GeekSays
+        tip={mode === "out" ? "savings_out" : "savings_in"}
+        text={t(mode === "out" ? "savings.take_say" : "savings.move_say")}
+        mood={mode === "out" ? "fine" : "rich"}
+      />
       <View style={styles.field}>
         {!isCurrencySymbolAfter() && <Text style={styles.symbol}>{getCurrencySymbol()}</Text>}
         <TextInput

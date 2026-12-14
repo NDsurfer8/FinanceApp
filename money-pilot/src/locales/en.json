@@ -242,7 +242,9 @@
     "logout_note": "Sign out on this device. Your data stays in your account.",
     "reset_all_note": "Erase everything you've entered and start over. Your account stays.",
     "theme_color": "Color",
-    "premium_shared": "Included with {{name}}'s Premium while you share a budget."
+    "premium_shared": "Included with {{name}}'s Premium while you share a budget.",
+    "geek_tips": "Show the Geek’s tips again",
+    "geek_tips_done": "The Geek’s tips are back"
   },
   "categories": {
     "rent": "Rent",

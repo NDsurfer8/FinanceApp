@@ -1,4 +1,6 @@
 import { joinedBudget } from "../services/sharedBudget";
+import { showToast } from "../components/Toast";
+import { showGeekTipsAgain } from "../hooks/useGeekTips";
 import React, { useMemo, useState, useEffect } from "react";
 import {
   Alert,
@@ -479,7 +481,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             "cash-outline",
             t("settings.currency"),
             () => setShowCurrencySelector(true),
-            { value: selectedCurrency, last: true }
+            { value: selectedCurrency }
+          )}
+          {/* The Geek's tips closed with their ×, all back at once. */}
+          {linkRow(
+            "glasses-outline",
+            t("settings.geek_tips"),
+            () => {
+              showGeekTipsAgain();
+              showToast({ message: t("settings.geek_tips_done") });
+            },
+            { last: true }
           )}
         </Card>
 

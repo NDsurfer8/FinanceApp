@@ -317,12 +317,12 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       {/* Below the working, once it shows: with money owed on a card
           taken off the balance, the Geek says why (only then). */}
       {typed && plan.owed > 0 && (
-        <View style={styles.geekBelow}>
-          <GeekSays
-            text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
-            mood="fine"
-          />
-        </View>
+        <GeekSays
+          tip="balance_card"
+          style={styles.geekBelow}
+          text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
+          mood="fine"
+        />
       )}
       {/* A balance was given this month: the way to take it back. */}
       {replaced.length > 0 && (
