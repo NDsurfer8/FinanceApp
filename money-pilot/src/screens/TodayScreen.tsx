@@ -553,7 +553,8 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 12,
       paddingVertical: 8,
       paddingHorizontal: 14,
-      borderRadius: 16,
+      borderRadius: 999,
+      borderCurve: "continuous",
     },
     lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -569,6 +570,7 @@ const makeStyles = (colors: ThemeColors) =>
       height: 44,
       paddingHorizontal: 10,
       borderRadius: 22,
+      borderCurve: "continuous",
       // A little see-through, like the band (glass, when that is on). The
       // words on it stay solid.
       backgroundColor: seeThrough(colors.surfaceSolid, 0.86),
@@ -603,7 +605,8 @@ const makeStyles = (colors: ThemeColors) =>
     button: {
       marginTop: 16,
       backgroundColor: colors.primary,
-      borderRadius: 16,
+      borderRadius: 999,
+      borderCurve: "continuous",
       paddingVertical: 13,
       paddingHorizontal: 28,
     },

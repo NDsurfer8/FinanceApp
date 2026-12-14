@@ -184,6 +184,7 @@ const styles = StyleSheet.create({
   today: {
     height: 40,
     borderRadius: 20,
+    borderCurve: "continuous",
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",

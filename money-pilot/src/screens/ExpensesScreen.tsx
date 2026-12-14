@@ -396,6 +396,7 @@ const makeStyles = (colors: ThemeColors) =>
       height: 44,
       paddingHorizontal: 14,
       borderRadius: 22,
+      borderCurve: "continuous",
       backgroundColor: colors.surface,
       marginHorizontal: 20,
       marginBottom: 18,

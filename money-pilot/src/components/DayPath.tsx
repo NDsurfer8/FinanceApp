@@ -585,7 +585,10 @@ const makeStyles = (colors: ThemeColors) =>
     place: { position: "absolute" },
     bubble: {
       flex: 1,
-      borderRadius: 22,
+      // Fully round ends on a day's bubble (half its height), with the
+      // smooth curve of the tab bar; opened, the same corners.
+      borderRadius: BUBBLE_H / 2,
+      borderCurve: "continuous",
       borderWidth: 3,
       paddingVertical: 6,
       paddingHorizontal: 8,
