@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -9,7 +10,6 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useSavingsJar } from "../hooks/useSavingsJar";
 import { showToast } from "../components/Toast";
 import { successFeedback } from "../utils/feedback";
-import { cleanTypedAmount } from "../utils/typedAmount";
 
 /**
  * Money in or out of the savings jar (see useSavingsJar), or a different
@@ -63,8 +63,8 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
       <View style={styles.field}>
         {!isCurrencySymbolAfter() && <Text style={styles.symbol}>{getCurrencySymbol()}</Text>}
         <TextInput
-          value={typed}
-          onChangeText={(value) => setTyped(cleanTypedAmount(value))}
+          value={showTyped(typed)}
+          onChangeText={(value) => setTyped(readTyped(value))}
           placeholder="0"
           placeholderTextColor={colors.textTertiary}
           keyboardType="decimal-pad"

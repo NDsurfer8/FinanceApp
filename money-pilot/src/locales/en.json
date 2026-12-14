@@ -424,7 +424,8 @@
     },
     "note": "Note",
     "add_again": "Add again",
-    "repeats_none": "None"
+    "repeats_none": "None",
+    "save_amount": "Save {{amount}}"
   },
   "about": {
     "title": "About",

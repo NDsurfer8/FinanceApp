@@ -307,7 +307,8 @@
     "delete_custom_amount": "Excluir Valor Personalizado",
     "note": "Nota",
     "add_again": "Adicionar de novo",
-    "repeats_none": "Nenhuma"
+    "repeats_none": "Nenhuma",
+    "save_amount": "Salvar {{amount}}"
   },
   "notification_settings": {
     "title": "Configurações de Notificação",

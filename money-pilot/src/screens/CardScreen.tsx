@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -25,7 +26,6 @@ import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { isCreditCardCategory } from "../utils/categoryNames";
 import { toCents } from "../services/monthSummary";
 import { atNoon } from "../services/recurring";
-import { cleanTypedAmount } from "../utils/typedAmount";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 // What the screen is for at the moment: paying the card, putting right what
@@ -280,8 +280,8 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(text) => setAmount(cleanTypedAmount(text))}
+              value={showTyped(amount)}
+              onChangeText={(text) => setAmount(readTyped(text))}
               keyboardType="decimal-pad"
               autoFocus
               selectTextOnFocus

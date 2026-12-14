@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
@@ -146,10 +147,8 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(text) =>
-                setAmount(text.replace(",", ".").replace(/[^0-9.]/g, ""))
-              }
+              value={showTyped(amount)}
+              onChangeText={(text) => setAmount(readTyped(text))}
               keyboardType="decimal-pad"
               accessibilityLabel={t("home.save_question")}
               selectionColor={colors.primary}

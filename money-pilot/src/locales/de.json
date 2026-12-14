@@ -307,7 +307,8 @@
     "delete_custom_amount": "Benutzerdefinierten Betrag Löschen",
     "note": "Notiz",
     "add_again": "Nochmal hinzufügen",
-    "repeats_none": "Keine"
+    "repeats_none": "Keine",
+    "save_amount": "{{amount}} speichern"
   },
   "notification_settings": {
     "title": "Benachrichtigungseinstellungen",

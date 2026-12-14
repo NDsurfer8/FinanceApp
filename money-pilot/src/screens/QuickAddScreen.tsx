@@ -1,4 +1,5 @@
 import { AddTransactionScreen } from "./AddTransactionScreen";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { CATEGORY_NAMES, isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
 import React, {
   useEffect,
@@ -1110,14 +1111,14 @@ const QuickAddForm: React.FC<
                       {getCurrencySymbol()}
                     </Text>
                     <TextInput
-                      value={item.amountText}
+                      value={showTyped(item.amountText)}
                       onChangeText={(value) =>
                         setItems((current) =>
                           current.map((entry, i) =>
                             i === index
                               ? {
                                   ...entry,
-                                  amountText: value.replace(/[^0-9.,]/g, ""),
+                                  amountText: readTyped(value),
                                   estimated: false,
                                 }
                               : entry

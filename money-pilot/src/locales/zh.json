@@ -307,7 +307,8 @@
     "delete_custom_amount": "删除自定义金额",
     "note": "备注",
     "add_again": "再记一笔",
-    "repeats_none": "不重复"
+    "repeats_none": "不重复",
+    "save_amount": "保存 {{amount}}"
   },
   "notification_settings": {
     "title": "通知设置",

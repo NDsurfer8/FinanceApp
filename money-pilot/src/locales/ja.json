@@ -307,7 +307,8 @@
     "delete_custom_amount": "カスタム金額を削除",
     "note": "メモ",
     "add_again": "もう一度追加",
-    "repeats_none": "なし"
+    "repeats_none": "なし",
+    "save_amount": "{{amount}}を保存"
   },
   "notification_settings": {
     "title": "通知設定",

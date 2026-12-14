@@ -307,7 +307,8 @@
     "delete_custom_amount": "Supprimer Montant Personnalisé",
     "note": "Note",
     "add_again": "Ajouter à nouveau",
-    "repeats_none": "Aucune"
+    "repeats_none": "Aucune",
+    "save_amount": "Enregistrer {{amount}}"
   },
   "notification_settings": {
     "title": "Paramètres de Notification",

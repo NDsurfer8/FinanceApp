@@ -307,7 +307,8 @@
     "delete_custom_amount": "कस्टम राशि हटाएं",
     "note": "नोट",
     "add_again": "फिर से जोड़ें",
-    "repeats_none": "कोई नहीं"
+    "repeats_none": "कोई नहीं",
+    "save_amount": "{{amount}} सेव करें"
   },
   "notification_settings": {
     "title": "अधिसूचना सेटिंग्स",

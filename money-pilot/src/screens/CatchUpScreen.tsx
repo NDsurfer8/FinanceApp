@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -14,7 +15,6 @@ import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { tapFeedback } from "../utils/feedback";
-import { cleanTypedAmount } from "../utils/typedAmount";
 
 /**
  * Putting the budget right without entering every small thing: the user
@@ -168,8 +168,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(value) => setAmount(cleanTypedAmount(value))}
+              value={showTyped(amount)}
+              onChangeText={(value) => setAmount(readTyped(value))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.catch_up_balance_question")}

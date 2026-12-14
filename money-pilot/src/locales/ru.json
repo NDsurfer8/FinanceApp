@@ -307,7 +307,8 @@
     "delete_custom_amount": "Удалить Пользовательскую Сумму",
     "note": "Заметка",
     "add_again": "Добавить ещё раз",
-    "repeats_none": "Нет"
+    "repeats_none": "Нет",
+    "save_amount": "Сохранить {{amount}}"
   },
   "notification_settings": {
     "title": "Настройки Уведомлений",
