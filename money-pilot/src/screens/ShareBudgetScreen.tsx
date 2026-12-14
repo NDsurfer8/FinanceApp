@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { useAuth } from "../hooks/useAuth";
+import { finishSetupFor } from "../components/SetupChecklist";
 import { useIsGuest } from "../hooks/useIsGuest";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { Card } from "../components/ui/Card";
@@ -119,6 +120,9 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
           setProblem("");
           try {
             setJoined(await joinBudget(typed, myName));
+            // Joined: their partner's budget is set up already, so their
+            // own setup is over (it ends here, not when they came to join).
+            if (user?.uid) finishSetupFor(user.uid);
             setTyped("");
             successFeedback();
           } catch (error: any) {

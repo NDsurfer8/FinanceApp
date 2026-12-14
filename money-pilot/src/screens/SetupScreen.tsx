@@ -335,11 +335,12 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         "rich",
         <>
           <SetupChecklist done={done} next={next} onOpen={(step) => go(slideOf(step))} />
-          {/* Joining a partner's budget: nothing of one's own to set up. */}
+          {/* Joining a partner's budget: nothing of one's own to set up.
+              Setup only ends once they have joined (see ShareBudget), so
+              backing out of it without joining comes back here. */}
           {button(
             t("setup.joining"),
             () => {
-              setup.finish();
               navigation.goBack();
               navigation.navigate("ShareBudget");
             },
