@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { StandardHeader } from "../components/StandardHeader";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Text } from "../components/ui/Text";
+import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../hooks/useAuth";
 import { auth } from "../services/firebase";
@@ -65,6 +65,10 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
   const [settings, setSettings] = useState<SecuritySetting[]>([]);
 
   const [loading, setLoading] = useState(false);
+  // Deleting an email account: the password is asked for here, on the
+  // screen (the system's password prompt exists on iPhone only).
+  const [askingPassword, setAskingPassword] = useState(false);
+  const [password, setPassword] = useState("");
 
   // Initialize settings with translations
   const initializeSettings = () => {
@@ -110,7 +114,14 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         action: () => handleDeleteAccount(),
       },
     ];
-    setSettings(defaultSettings);
+    // A guest has no account to sign back in to: a lock whose way out is
+    // signing out would lose their budget for good. Face ID and auto-lock
+    // come with an account.
+    setSettings(
+      user?.isAnonymous
+        ? defaultSettings.filter((setting) => setting.id !== "biometric-auth" && setting.id !== "auto-lock")
+        : defaultSettings
+    );
   };
 
   // Load settings on component mount
@@ -446,10 +457,14 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       try {
         setLoading(true);
 
+        // Nothing is erased unless the account was confirmed again first:
+        // cancelled or failed, deletion stops here.
+        let confirmed = false;
         if (isGoogleUser) {
           try {
             const { googleCredential } = await import("../services/googleAuth");
             await reauthenticateWithCredential(user, await googleCredential());
+            confirmed = true;
           } catch (reauthError) {
             console.error("Re-authentication failed:", reauthError);
           }
@@ -484,13 +499,18 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
               });
 
               await reauthenticateWithCredential(user, firebaseCredential);
+              confirmed = true;
             }
           } else {
-            console.log("Apple Authentication not available, skipping re-auth");
+            console.log("Apple Authentication not available");
           }
-        } catch (reauthError) {
+        } catch (reauthError: any) {
           console.error("Re-authentication failed:", reauthError);
-          // Continue with deletion attempt even if re-auth fails
+        }
+        if (!confirmed) {
+          // Cancelled on purpose: nothing to say. Otherwise, say why.
+          setLoading(false);
+          return;
         }
 
         // Delete all user data from Firebase Realtime Database
@@ -526,64 +546,46 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         setLoading(false);
       }
     } else {
-      // For email/password users, require password verification
-      Alert.prompt(
-        t("privacy_security.verify_password"),
-        t("privacy_security.verify_password_message"),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          {
-            text: t("privacy_security.delete_account"),
-            style: "destructive",
-            onPress: async (password) => {
-              if (password && user.email) {
-                try {
-                  setLoading(true);
+      // For email/password users, require password verification (asked
+      // for on this screen: see deleteWithPassword).
+      setPassword("");
+      setAskingPassword(true);
+    }
+  };
 
-                  // First, re-authenticate the user
-                  const credential = EmailAuthProvider.credential(
-                    user.email,
-                    password
-                  );
-                  await reauthenticateWithCredential(user, credential);
+  const deleteWithPassword = async () => {
+    if (!user?.email || !password) return;
+    try {
+      setLoading(true);
+      // First, re-authenticate the user: a wrong password erases nothing.
+      const credential = EmailAuthProvider.credential(user.email, password);
+      await reauthenticateWithCredential(user, credential);
 
-                  // Delete all user data from Firebase Realtime Database
-                  await deleteUserAccount(user.uid);
-                  forgetOnPhone();
+      // Delete all user data from Firebase Realtime Database
+      await deleteUserAccount(user.uid);
+      forgetOnPhone();
 
-                  // Finally, delete the Firebase Auth account
-                  await deleteUser(user);
+      // Finally, delete the Firebase Auth account
+      await deleteUser(user);
+      setAskingPassword(false);
 
-                  Alert.alert(
-                    t("privacy_security.account_deleted"),
-                    t("privacy_security.account_deleted_message"),
-                    [
-                      {
-                        text: t("common.ok"),
-                        onPress: () => {
-                          // The user will be automatically logged out when the auth state changes
-                          // due to the account being deleted
-                        },
-                      },
-                    ]
-                  );
-                } catch (error: any) {
-                  console.error("Error deleting account:", error);
-                  Alert.alert(
-                    t("common.error"),
-                    error.code === "wrong-password"
-                      ? t("privacy_security.password_incorrect")
-                      : t("privacy_security.failed_to_delete_account")
-                  );
-                } finally {
-                  setLoading(false);
-                }
-              }
-            },
-          },
-        ],
-        "secure-text"
+      Alert.alert(
+        t("privacy_security.account_deleted"),
+        t("privacy_security.account_deleted_message"),
+        [{ text: t("common.ok") }]
       );
+    } catch (error: any) {
+      console.error("Error deleting account:", error);
+      Alert.alert(
+        t("common.error"),
+        error?.code === "auth/wrong-password" ||
+          error?.code === "auth/invalid-credential" ||
+          error?.code === "wrong-password"
+          ? t("privacy_security.password_incorrect")
+          : t("privacy_security.failed_to_delete_account")
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -605,6 +607,51 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
           title={t("privacy_security.title")}
           subtitle={t("privacy_security.subtitle")}
         />
+
+        {/* Deleting an email account: confirm with the password, here. */}
+        {askingPassword && (
+          <View style={[styles.passwordCard, { backgroundColor: colors.surface, borderColor: colors.error }]}>
+            <Text style={[styles.passwordTitle, { color: colors.text }]}>
+              {t("privacy_security.verify_password")}
+            </Text>
+            <Text style={[styles.passwordMessage, { color: colors.textSecondary }]}>
+              {t("privacy_security.verify_password_message")}
+            </Text>
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="password"
+              placeholder={t("auth.password")}
+              placeholderTextColor={colors.textTertiary}
+              style={[styles.passwordInput, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
+            />
+            <View style={styles.passwordButtons}>
+              <TouchableOpacity
+                onPress={() => {
+                  setAskingPassword(false);
+                  setPassword("");
+                }}
+                disabled={loading}
+                style={[styles.passwordButton, { backgroundColor: colors.surfaceSecondary }]}
+              >
+                <Text style={[styles.passwordButtonText, { color: colors.text }]}>{t("common.cancel")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={deleteWithPassword}
+                disabled={loading || !password}
+                style={[styles.passwordButton, { backgroundColor: colors.error, opacity: loading || !password ? 0.5 : 1 }]}
+              >
+                <Text style={[styles.passwordButtonText, { color: "#ffffff" }]}>
+                  {loading ? t("common.loading") : t("privacy_security.delete_account")}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {/* Security Status */}
         <View
@@ -963,6 +1010,13 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
+  passwordCard: { borderRadius: 22, borderWidth: 1.5, padding: 18, marginBottom: 20 },
+  passwordTitle: { fontSize: 17, fontWeight: "700" },
+  passwordMessage: { fontSize: 15, marginTop: 4, marginBottom: 12 },
+  passwordInput: { fontSize: 17, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  passwordButtons: { flexDirection: "row", gap: 10, marginTop: 14 },
+  passwordButton: { flex: 1, alignItems: "center", paddingVertical: 13, borderRadius: 999 },
+  passwordButtonText: { fontSize: 16, fontWeight: "700" },
   container: {
     flex: 1,
   },

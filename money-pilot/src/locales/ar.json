@@ -314,8 +314,6 @@
     "title": "إعدادات الإشعارات",
     "subtitle": "إدارة تذكيراتك المالية",
     "notification_types": "أنواع الإشعارات",
-    "badge_indicators": "مؤشرات الشارة",
-    "badge_indicators_description": "إظهار عدد الإشعارات على أيقونة التطبيق",
     "budget_reminders": "تذكيرات الميزانية",
     "budget_reminders_description": "احصل على تذكيرات لتتبع نفقاتك",
     "bill_due_reminders": "تذكيرات استحقاق الفواتير",

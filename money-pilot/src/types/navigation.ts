@@ -28,7 +28,7 @@ export type RootStackParamList = {
   ManageAccount: undefined;
   ShareBudget: undefined;
   /** "join": from Join on sharing; "subscribed": just bought as a guest. Both return there after. */
-  CreateAccount: { reason?: "join" | "subscribed" } | undefined;
+  CreateAccount: { reason?: "join" | "subscribed" | "share" } | undefined;
   SignIn: undefined;
   ResetPassword: undefined;
   About: undefined;

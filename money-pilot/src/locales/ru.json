@@ -314,8 +314,6 @@
     "title": "Настройки Уведомлений",
     "subtitle": "Управляйте финансовыми напоминаниями",
     "notification_types": "Типы Уведомлений",
-    "badge_indicators": "Индикаторы Значков",
-    "badge_indicators_description": "Показывать количество уведомлений на иконке приложения",
     "budget_reminders": "Напоминания о Бюджете",
     "budget_reminders_description": "Получайте напоминания отслеживать ваши расходы",
     "bill_due_reminders": "Напоминания о Сроке Оплаты",

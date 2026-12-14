@@ -240,7 +240,8 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
         {hero("people", t("share.intro_title"), t("share.guest_text"))}
         <PressableScale
           haptic
-          onPress={() => navigation.navigate("CreateAccount")}
+          // Back here once the account exists, to invite or join.
+          onPress={() => navigation.navigate("CreateAccount", { reason: "share" })}
           style={styles.primary}
         >
           <Text style={styles.primaryText}>{t("guest.create_account")}</Text>

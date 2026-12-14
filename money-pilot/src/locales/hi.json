@@ -314,8 +314,6 @@
     "title": "अधिसूचना सेटिंग्स",
     "subtitle": "अपने वित्तीय अनुस्मारक प्रबंधित करें",
     "notification_types": "अधिसूचना प्रकार",
-    "badge_indicators": "बैज संकेतक",
-    "badge_indicators_description": "ऐप आइकन पर अधिसूचना गिनती दिखाएं",
     "budget_reminders": "बजट अनुस्मारक",
     "budget_reminders_description": "अपने खर्चों को ट्रैक करने के लिए अनुस्मारक प्राप्त करें",
     "bill_due_reminders": "बिल देय अनुस्मारक",

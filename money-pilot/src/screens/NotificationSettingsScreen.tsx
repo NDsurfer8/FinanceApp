@@ -114,14 +114,8 @@ export const NotificationSettingsScreen: React.FC<
           enabled: true,
           type: "global",
         },
-        {
-          id: "badge-indicators",
-          title: t("notification_settings.badge_indicators"),
-          description: t("notification_settings.badge_indicators_description"),
-          icon: "notifications",
-          enabled: false,
-          type: "badge",
-        },
+        // (No badge switch: no notification sets a badge number, so it
+        // would do nothing.)
         {
           id: "budget-reminders",
           title: t("notification_settings.budget_reminders"),
@@ -171,7 +165,13 @@ export const NotificationSettingsScreen: React.FC<
           const savedValue = await AsyncStorage.getItem(
             `notification_${setting.id}`
           );
-          const isEnabled = savedValue === "true";
+          // The switch for all notifications is on unless switched off
+          // (as the app reads it when scheduling); every other kind is off
+          // until switched on.
+          const isEnabled =
+            setting.id === "notifications_enabled"
+              ? savedValue !== "false"
+              : savedValue === "true";
           // Loaded from AsyncStorage
           return {
             ...setting,
@@ -342,6 +342,19 @@ export const NotificationSettingsScreen: React.FC<
         console.log(
           "All notifications cancelled due to global toggle being disabled"
         );
+      } else if (user) {
+        // Back on: every kind still switched on is written again now (the
+        // mornings were, just above), not at the next refresh.
+        const [bills, budget] = await Promise.all([
+          AsyncStorage.getItem("notification_bill-reminders"),
+          AsyncStorage.getItem("notification_budget-reminders"),
+        ]);
+        if (bills === "true") {
+          billReminderService.scheduleAllBillReminders(user.uid).catch(() => {});
+        }
+        if (budget === "true") {
+          budgetReminderService.scheduleAllBudgetReminders(user.uid).catch(() => {});
+        }
       }
       return; // Don't schedule/cancel individual notifications for global toggle
     }

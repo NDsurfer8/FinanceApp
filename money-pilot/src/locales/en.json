@@ -268,8 +268,6 @@
     "title": "Notification Settings",
     "subtitle": "Manage your financial reminders",
     "notification_types": "Notification Types",
-    "badge_indicators": "Badge Indicators",
-    "badge_indicators_description": "Show notification count on app icon",
     "budget_reminders": "Budget Reminders",
     "budget_reminders_description": "Get reminded to track your expenses",
     "bill_due_reminders": "Bill Due Reminders",

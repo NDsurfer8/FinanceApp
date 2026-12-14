@@ -314,8 +314,6 @@
     "title": "Configuración de Notificaciones",
     "subtitle": "Gestiona tus recordatorios financieros",
     "notification_types": "Tipos de Notificaciones",
-    "badge_indicators": "Indicadores de Insignia",
-    "badge_indicators_description": "Mostrar conteo de notificaciones en el ícono de la app",
     "budget_reminders": "Recordatorios de Presupuesto",
     "budget_reminders_description": "Recibe recordatorios para rastrear tus gastos",
     "bill_due_reminders": "Recordatorios de Facturas Vencidas",

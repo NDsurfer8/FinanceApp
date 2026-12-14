@@ -314,8 +314,6 @@
     "title": "Configurações de Notificação",
     "subtitle": "Gerencie seus lembretes financeiros",
     "notification_types": "Tipos de Notificação",
-    "badge_indicators": "Indicadores de Badge",
-    "badge_indicators_description": "Mostrar contagem de notificações no ícone do app",
     "budget_reminders": "Lembretes de Orçamento",
     "budget_reminders_description": "Receba lembretes para rastrear suas despesas",
     "bill_due_reminders": "Lembretes de Contas Vencidas",

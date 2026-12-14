@@ -94,8 +94,11 @@ export class BudgetReminderService {
       // Schedule different types of budget reminders using dynamic calculation
       await this.scheduleDynamicBudgetReminders(userId);
 
-      // Schedule category-specific over-budget notifications (matches smart insights logic)
-      await this.scheduleCategoryOverBudgetNotifications(userId);
+      // Category limits can no longer be set or seen in the app, so no
+      // alert is sent about one (a limit saved by an older version would
+      // otherwise warn about a number nobody can see). Any already on the
+      // phone are taken off.
+      await notificationService.cancelNotificationsByType("category-over-budget");
 
       // Schedule weekly budget check notification
       await this.scheduleWeeklyBudgetCheck();
@@ -338,6 +341,9 @@ export class BudgetReminderService {
         budgetStatus;
 
       if (daysLeft <= 0) return; // End of month
+      // Nothing entered this month (a new or reset budget): nothing to say,
+      // rather than "$0.00 left" (as the morning check-ins do).
+      if (totalIncome <= 0 && totalExpenses <= 0) return;
 
       // A month that has gone over is said the next morning; near the end
       // of the month there is a check the next day; otherwise in a week.

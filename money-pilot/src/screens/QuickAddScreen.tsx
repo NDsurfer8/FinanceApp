@@ -369,7 +369,9 @@ const QuickAddForm: React.FC<
         setPhase("compose");
         return;
       }
-      await recordQuickAddUse(user.uid);
+      // Only free reads count toward the free monthly limit (as the server
+      // counts them): someone whose Premium ends keeps their free ones.
+      if (!hasPremiumAccess()) await recordQuickAddUse(user.uid);
       setFreeLeft((left) => (left === null ? left : Math.max(0, left - 1)));
       tapFeedback();
       // A standing item the budget already has is left out: describing a

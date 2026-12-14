@@ -132,6 +132,10 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
   const [hasLoadedData, setHasLoadedData] = useState<boolean>(false);
+  // The account the loaded budget belongs to. "Loaded" is only said for
+  // the account signed in now, so nothing reads an earlier account's
+  // budget (a guest's empty one) as this account's.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   // Refs for tracking staleness
   const lastDataRefresh = useRef<Date | null>(null);
@@ -203,6 +207,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       if (dataOwner.current === user.uid) {
         setIsLoading(false);
         setHasLoadedOnce(true);
+        setLoadedFor(user.uid);
       }
     }
   }, [user?.uid, withOutbox]);
@@ -424,8 +429,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     savingsPlan: budgetPlan.saving,
     updateBudgetPlan,
     isLoading,
-    hasLoadedOnce,
-    hasLoadedData,
+    hasLoadedOnce: hasLoadedOnce && !!user?.uid && loadedFor === user.uid,
+    hasLoadedData: hasLoadedData && !!user?.uid && loadedFor === user.uid,
     lastUpdated,
     refreshData,
     refreshTransactions,

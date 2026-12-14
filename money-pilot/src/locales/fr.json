@@ -314,8 +314,6 @@
     "title": "Paramètres de Notification",
     "subtitle": "Gérez vos rappels financiers",
     "notification_types": "Types de Notifications",
-    "badge_indicators": "Indicateurs de Badge",
-    "badge_indicators_description": "Afficher le nombre de notifications sur l'icône de l'app",
     "budget_reminders": "Rappels de Budget",
     "budget_reminders_description": "Recevez des rappels pour suivre vos dépenses",
     "bill_due_reminders": "Rappels d'Échéance de Factures",

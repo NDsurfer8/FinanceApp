@@ -314,8 +314,6 @@
     "title": "通知設定",
     "subtitle": "財務リマインダーを管理",
     "notification_types": "通知タイプ",
-    "badge_indicators": "バッジインジケーター",
-    "badge_indicators_description": "アプリアイコンに通知数を表示",
     "budget_reminders": "予算リマインダー",
     "budget_reminders_description": "支出を追跡するリマインダーを受け取る",
     "bill_due_reminders": "請求書期日リマインダー",

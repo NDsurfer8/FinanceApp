@@ -314,8 +314,6 @@
     "title": "Benachrichtigungseinstellungen",
     "subtitle": "Verwalten Sie Ihre finanziellen Erinnerungen",
     "notification_types": "Benachrichtigungstypen",
-    "badge_indicators": "Badge-Indikatoren",
-    "badge_indicators_description": "Benachrichtigungsanzahl im App-Symbol anzeigen",
     "budget_reminders": "Budget-Erinnerungen",
     "budget_reminders_description": "Erhalten Sie Erinnerungen, Ihre Ausgaben zu verfolgen",
     "bill_due_reminders": "Rechnungsfälligkeits-Erinnerungen",

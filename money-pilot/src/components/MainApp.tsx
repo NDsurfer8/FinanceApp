@@ -262,8 +262,10 @@ export const MainApp: React.FC = () => {
   // as it comes back.
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      // Never for a guest (see Privacy & Security): its way out is signing
+      // out, which would lose a guest's budget.
       const lockEnabled =
-        isBiometricEnabled && isAutoLockEnabled && isAuthenticated;
+        isBiometricEnabled && isAutoLockEnabled && isAuthenticated && !user?.isAnonymous;
 
       if (nextAppState === "background") {
         if (lockEnabled && !justLoggedIn.current) {
@@ -286,6 +288,7 @@ export const MainApp: React.FC = () => {
     isBiometricEnabled,
     isAutoLockEnabled,
     isAuthenticated,
+    user?.isAnonymous,
     setBiometricAuthenticated,
   ]);
 
