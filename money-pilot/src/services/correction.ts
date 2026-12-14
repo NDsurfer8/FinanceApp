@@ -310,7 +310,7 @@ export const overdueOf = (
 };
 
 /** Ticks for those of `overdue` marked as paid (or received). */
-export const paymentsFor = (overdue: any[], uid: string) =>
+export const paymentsFor = (overdue: any[], uid: string, now: number = Date.now()) =>
   overdue.map((bill: any) => ({
     description: bill.description,
     amount: bill.amount,
@@ -318,7 +318,7 @@ export const paymentsFor = (overdue: any[], uid: string) =>
     type: (bill.type === "income" ? "income" : "expense") as "income" | "expense",
     // Dated today, when it was confirmed: the real day is not known, and is
     // not guessed. The day it was scheduled for is kept apart.
-    date: atNoon(Date.now()),
+    date: atNoon(now),
     scheduledFor: bill.date,
     userId: uid,
     recurringTransactionId: bill.recurringTransactionId,
@@ -326,6 +326,6 @@ export const paymentsFor = (overdue: any[], uid: string) =>
     ...(bill.type !== "income" && bill.paymentType ? { paymentType: bill.paymentType } : {}),
     isManual: true,
     paidByCheck: true,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
+    createdAt: now,
+    updatedAt: now,
   }));

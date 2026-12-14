@@ -151,10 +151,10 @@ export class BudgetReminderService {
       const notificationId = await notificationService.scheduleNotification(
         {
           id: `weekly-budget-check-${Date.now()}`,
-          title: say("weekly_title", "📊 Weekly Budget Check"),
+          title: say("weekly_title", "Weekly check 📊"),
           body: say(
             "weekly",
-            "Time to review your budget progress! See how you're doing this month."
+            "Take a minute to see how this month is going."
           ),
           data: {
             type: "weekly-budget-check",
@@ -209,10 +209,10 @@ export class BudgetReminderService {
       return await notificationService.scheduleNotification(
         {
           id: `weekly-budget-check-${Date.now()}`,
-          title: say("weekly_title", "📊 Weekly Budget Check"),
+          title: say("weekly_title", "Weekly check 📊"),
           body: say(
             "weekly",
-            "Time to review your budget progress! See how you're doing this month."
+            "Take a minute to see how this month is going."
           ),
           data: {
             type: "weekly-budget-check",
@@ -260,7 +260,7 @@ export class BudgetReminderService {
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(9, 0, 0, 0); // 9 AM
 
-      let title = say("alert_title", "⚠️ Budget Alert");
+      let title = say("alert_title", "Budget alert ⚠️");
       let body = "";
 
       if (overBudgetCategories.length === 1) {
@@ -283,7 +283,7 @@ export class BudgetReminderService {
             ? say("category_over_private", "{{name}} is over budget.", {
                 name: overBudgetCategories[0].categoryName,
               })
-            : say("categories_over_private", "You're over budget in {{count}} categories.", {
+            : say("categories_over_private", "{{count}} categories are over budget.", {
                 count: overBudgetCategories.length,
               });
       }

@@ -446,45 +446,6 @@ export class NotificationService {
     }
   }
 
-  async scheduleBillReminder(
-    billName: string,
-    dueDate: Date,
-    amount: number,
-    reminderDays: number = 3
-  ): Promise<string> {
-    const reminderDate = new Date(dueDate);
-    reminderDate.setDate(reminderDate.getDate() - reminderDays);
-
-    // Don't schedule if the reminder date is in the past
-    if (reminderDate <= new Date()) {
-      return "";
-    }
-
-    return this.scheduleNotification({
-      id: `bill-reminder-${billName}-${dueDate.getTime()}`,
-      title: "📅 Bill Due Soon",
-      body: `${billName} is due in ${reminderDays} day${
-        reminderDays > 1 ? "s" : ""
-      }. Amount: $${amount.toFixed(2)}`,
-      data: {
-        type: "bill-reminder",
-        billName,
-        amount,
-        dueDate: dueDate.toISOString(),
-        reminderDays,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: Math.max(
-          300, // Minimum 5 minute delay
-          Math.floor((reminderDate.getTime() - Date.now()) / 1000)
-        ),
-      },
-    });
-  }
-
-
-
   // Setup notification listeners
   setupNotificationListeners(
     onNotificationReceived?: (notification: Notifications.Notification) => void,

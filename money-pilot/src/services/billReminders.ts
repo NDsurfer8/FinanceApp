@@ -158,7 +158,7 @@ export class BillReminderService {
           id: `bill-reminder-${billName}-${dueDate.getTime()}-${stamp}`,
           type: "bill-reminder",
           when: at(reminderDays),
-          title: say("bill_soon_title", "📅 Bill Due Soon"),
+          title: say("bill_soon_title", "Bill due soon 📅"),
           body: `${
             reminderDays === 1
               ? say("bill_tomorrow", "{{name}} is due tomorrow.", { name: billName })
@@ -172,8 +172,8 @@ export class BillReminderService {
           id: `bill-due-today-${billName}-${dueDate.getTime()}-${stamp}`,
           type: "bill-due-today",
           when: at(0),
-          title: say("bill_today_title", "🚨 Bill Due Today"),
-          body: `${say("bill_today", "{{name}} is due today!", { name: billName })}${amountText}`,
+          title: say("bill_today_title", "Bill due today 📅"),
+          body: `${say("bill_today", "{{name}} is due today.", { name: billName })}${amountText}`,
         },
       ];
       for (const reminder of plan) {

@@ -75,14 +75,14 @@ export const budgetMessage = (
   if (hideAmounts) {
     return status.shortfall
       ? {
-          title: say("alert_title", "⚠️ Budget Alert"),
+          title: say("alert_title", "Budget alert ⚠️"),
           body: say(
             "tight_private",
             "Your spending cushion is getting tight. Check your budget before your next purchase."
           ),
         }
       : {
-          title: say("update_title", "💰 Budget Update"),
+          title: say("update_title", "Budget update 💰"),
           body: say("update_private", "Your budget update is ready. Open Budget Geek to see it."),
         };
   }
@@ -90,14 +90,14 @@ export const budgetMessage = (
   if (status.shortfall) {
     return status.shortfall.intoSavings
       ? {
-          title: say("update_title", "💰 Budget Update"),
-          body: say("into_savings", "This month is {{amount}} into your savings.", {
+          title: say("update_title", "Budget update 💰"),
+          body: say("into_savings", "You’ve used {{amount}} of this month’s saving.", {
             amount: money(status.shortfall.amount),
           }),
         }
       : {
-          title: say("alert_title", "⚠️ Budget Alert"),
-          body: say("over", "You're {{amount}} over this month.", {
+          title: say("alert_title", "Budget alert ⚠️"),
+          body: say("over", "You’re {{amount}} over this month.", {
             amount: money(status.shortfall.amount),
           }),
         };
@@ -107,12 +107,12 @@ export const budgetMessage = (
   });
   const title =
     reminderType === "weekly"
-      ? say("month_end_title", "📊 End of Month Budget Check")
-      : say("monthly_title", "💰 Monthly Budget Update");
+      ? say("month_end_title", "End-of-month check 📊")
+      : say("monthly_title", "Monthly update 💰");
   if (status.untilPayday) {
     return {
       title,
-      body: `${say("until", "You have {{amount}} until {{date}}.", {
+      body: `${say("until", "You have {{amount}} to last until {{date}}.", {
         amount: money(status.untilPayday.amount),
         date: shortDay(status.untilPayday.date),
       })} ${today}`,

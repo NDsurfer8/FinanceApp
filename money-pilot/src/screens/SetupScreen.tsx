@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIsGuest } from "../hooks/useIsGuest";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
@@ -52,6 +53,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [typed, setTyped] = useState("");
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const isGuest = useIsGuest();
   const setup = useSetupChecklist(false);
   const b = useBudgetMonth();
   const { transactions, recurringTransactions } = useData();
@@ -343,6 +345,19 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             },
             "plain"
           )}
+          {/* A guest who already has an account (set up on another phone,
+              or before): sign in to it instead. Setup stays waiting here
+              in case they come back without signing in; an account that
+              already has a budget never sees it. */}
+          {isGuest &&
+            button(
+              t("guest.have_account"),
+              () => {
+                navigation.goBack();
+                navigation.navigate("SignIn");
+              },
+              "plain"
+            )}
         </>,
         button(t(next === "pay" && !pays.length ? "setup.go" : "setup.continue"), () => go(slideOf(next)))
       ),

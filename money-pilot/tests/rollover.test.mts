@@ -601,7 +601,7 @@ test("reminders say the same numbers as the Budget card", () => {
   const words = budgetMessage("monthly", status);
   // Pay is still to come here, so the reminder speaks of what is in hand.
   assert.equal(status.untilPayday!.amount, card.today!.waiting!.inHand);
-  assert.ok(words.body.includes(`$${card.today!.waiting!.inHand.toFixed(2)} until Dec 16`));
+  assert.ok(words.body.includes(`$${card.today!.waiting!.inHand.toFixed(2)} to last until Dec 16`));
   assert.ok(!words.body.includes("left this month"));
   assert.ok(words.body.includes(`$${status.todayAmount.toFixed(2)}`));
   // Over today's amount: the reminder says 0, never a negative allowance.
@@ -634,7 +634,7 @@ test("a month that is over is said the same way everywhere", () => {
     assert.ok(!said.includes("left"), said);
   }
   const into = budgetStatusOf([entry("income", 2000, noon(1)), spend(1750, 5)], [], 300, now);
-  assert.ok(budgetMessage("monthly", into).body.includes("$50.00 into your savings"));
+  assert.ok(budgetMessage("monthly", into).body.includes("used $50.00 of this month’s saving"));
   // The balance screen's preview: the same figure and wording as the card.
   const bill = repeating("expense", 1500, noon(20, 10));
   const plan = planCorrection({

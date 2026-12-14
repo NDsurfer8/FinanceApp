@@ -610,7 +610,7 @@ test("setup's bank step: bills and pay dated before today count as paid, so the 
   const now = clock(13, 9);
   const overdue = overdueOf([], [pay, rent, phone], now);
   assert.deepEqual(overdue.map((tx: any) => tx.amount).sort(), [1200], "only the rent is past and unticked");
-  const ticks = paymentsFor(overdue, "u").map((tx, i) => ({ ...tx, id: `p${i}` }));
+  const ticks = paymentsFor(overdue, "u", now.getTime()).map((tx, i) => ({ ...tx, id: `p${i}` }));
   const plan = planCorrection({ transactions: ticks, recurringTransactions: [pay, rent, phone], goal: 0, now, balance: 1800, uid: "u" });
   // The rent ticked as paid: the bank matches the entries, nothing to correct.
   assert.equal(plan.entry, null);
@@ -628,7 +628,7 @@ test("setup's bank step: pay due today counts as already in the bank", async () 
   const pay = repeating("income", 2000, at(10, 13), { createdAt: clock(13, 8).getTime() });
   const rent = repeating("expense", 800, at(10, 25), { createdAt: clock(13, 8).getTime() });
   const now = clock(13, 9);
-  const ticks = paymentsFor(overdueOf([], [pay, rent], now, true), "u").map((tx, i) => ({ ...tx, id: `p${i}` }));
+  const ticks = paymentsFor(overdueOf([], [pay, rent], now, true), "u", now.getTime()).map((tx, i) => ({ ...tx, id: `p${i}` }));
   assert.equal(ticks.length, 1, "today's pay is ticked as received");
   const plan = planCorrection({ transactions: ticks, recurringTransactions: [pay, rent], goal: 0, now, balance: 2000, uid: "u" });
   assert.equal(plan.entry, null, "nothing to correct: the pay is not counted twice");

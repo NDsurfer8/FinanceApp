@@ -135,6 +135,11 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   // Refs for tracking staleness
   const lastDataRefresh = useRef<Date | null>(null);
+  // Whose budget is on screen. Signing in from a guest goes straight from
+  // one account to another, with no signed-out moment in between: the
+  // guest's (empty) budget must not stand for the new account's while that
+  // one loads, or it would look like a new, empty budget and start setup.
+  const dataOwner = useRef<string | null>(null);
 
   // Entries kept on the phone because their save was not confirmed (the
   // app was closed, or there was no signal) are added to what the database
@@ -180,7 +185,10 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         loadBudgetPlan(user.uid),
       ]);
 
-      setTransactions(await withOutbox(user.uid, userTransactions));
+      const merged = await withOutbox(user.uid, userTransactions);
+      // Another account signed in meanwhile: this one is not on screen.
+      if (dataOwner.current !== user.uid) return;
+      setTransactions(merged);
       setRecurringTransactions(userRecurringTransactions);
       setBudgetPlan(plan.plan);
       tellIfPlanConflict(plan);
@@ -190,8 +198,12 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     } catch (error) {
       console.error("Error loading user data:", error);
     } finally {
-      setIsLoading(false);
-      setHasLoadedOnce(true);
+      // Only for the account on screen (a load for an earlier one says
+      // nothing about this one).
+      if (dataOwner.current === user.uid) {
+        setIsLoading(false);
+        setHasLoadedOnce(true);
+      }
     }
   }, [user?.uid, withOutbox]);
 
@@ -352,6 +364,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   // Load data when user changes (optimized for app refresh)
   useEffect(() => {
     if (user) {
+      if (dataOwner.current !== user.uid) {
+        if (dataOwner.current !== null) {
+          setTransactions([]);
+          setRecurringTransactions([]);
+          setBudgetPlan(EMPTY_PLAN);
+          setHasLoadedData(false);
+          setHasLoadedOnce(false);
+        }
+        dataOwner.current = user.uid;
+      }
       // Load user data - this is fast from Firebase
       loadAllData();
 
@@ -375,6 +397,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       setBudgetPlan(EMPTY_PLAN);
       setLastUpdated(null);
       setHasLoadedOnce(false);
+      setHasLoadedData(false);
+      dataOwner.current = null;
     }
   }, [user, loadAllData]);
 
