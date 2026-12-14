@@ -52,7 +52,7 @@ export const useSavingsJar = () => {
         )
         .catch(() => {
           // Not lost: it stays on the phone and is sent again later.
-          showToast({ message: t("quick.kept_on_phone") });
+          showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
         });
       return true;
     },
@@ -70,7 +70,7 @@ export const useSavingsJar = () => {
       updateTransaction(after).catch(() => {
         // Put back what is really saved.
         updateTransactionsOptimistically((current) => current.map((tx) => (tx.id === id ? before : tx)));
-        showToast({ message: t("errors.server_error") });
+        showToast({ message: t("errors.server_error"), kind: "problem" });
       });
       return true;
     },
@@ -85,7 +85,7 @@ export const useSavingsJar = () => {
       updateTransactionsOptimistically((current) => current.filter((tx) => tx.id !== id));
       removeTransaction(user.uid, id).catch(() => {
         updateTransactionsOptimistically((current) => [...current, before]);
-        showToast({ message: t("errors.server_error") });
+        showToast({ message: t("errors.server_error"), kind: "problem" });
       });
       return true;
     },

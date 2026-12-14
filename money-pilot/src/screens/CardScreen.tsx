@@ -117,7 +117,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             : current.filter((item) => item.id !== waitingId)
         )
       )
-      .catch(() => showToast({ message: t("quick.kept_on_phone") }));
+      .catch(() => showToast({ message: t("quick.kept_on_phone"), kind: "offline" }));
     return waitingId;
   };
 
@@ -188,6 +188,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         mode === "pay"
           ? t("home.card_paid_toast", { amount: formatCurrency(value) })
           : t("home.catch_up_done"),
+      kind: "done",
       actionLabel: t("common.undo"),
       onAction: () => {
         // Reaches the saved entry even if it was sent meanwhile.

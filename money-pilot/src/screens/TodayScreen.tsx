@@ -153,6 +153,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           message: t(result.won ? "today.won" : "today.lost", {
             amount: formatCurrency(result.by),
           }),
+          // A kept day gets the tick; an over day, the amber mark.
+          kind: result.won ? "done" : "problem",
         });
       })
       .catch(() => {});

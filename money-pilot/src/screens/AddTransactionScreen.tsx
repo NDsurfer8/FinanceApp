@@ -953,7 +953,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           .catch(() => {
             // Not lost: it stays in the list and in the outbox, and is sent
             // again when the app is next opened or returned to.
-            showToast({ message: t("quick.kept_on_phone") });
+            showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
           });
         if (cardPayment) {
           showToast({ message: t("home.card_saved_as_payment") });

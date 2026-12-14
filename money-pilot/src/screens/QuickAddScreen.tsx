@@ -601,6 +601,7 @@ const QuickAddForm: React.FC<
         entry.type === "expense" && pay === "credit"
           ? `${said} · ${t("home.credit")}`
           : said,
+      kind: "done",
       actionLabel: t("common.undo"),
       onAction: async () => {
         try {
@@ -790,7 +791,7 @@ const QuickAddForm: React.FC<
                 // Not lost: it stays in the list and in the outbox, and is
                 // sent again when the app is next opened or returned to.
                 console.error("Quick add not sent yet:", error);
-                showToast({ message: t("quick.kept_on_phone") });
+                showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
               });
             successFeedback();
             navigation.goBack();

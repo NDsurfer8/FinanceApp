@@ -1,8 +1,11 @@
 import React, { useEffect, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../contexts/ThemeContext";
+import { shadow } from "../theme/tokens";
+import { seeThrough } from "../utils/color";
 import { Text } from "./ui/Text";
 import { tapFeedback } from "../utils/feedback";
 
@@ -10,6 +13,11 @@ interface ToastOptions {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  /**
+   * What happened, for its icon: done (a tick; the default), removed (a
+   * bin), problem (an alert) or offline (kept on the phone for now).
+   */
+  kind?: "done" | "removed" | "problem" | "offline";
 }
 
 type ToastState = (ToastOptions & { id: number }) | null;
@@ -56,35 +64,53 @@ export const ToastHost: React.FC = () => {
 
   if (!toast) return null;
 
+  const look = {
+    done: { icon: "checkmark-circle" as const, tint: colors.success },
+    removed: { icon: "trash" as const, tint: colors.textSecondary },
+    problem: { icon: "alert-circle" as const, tint: colors.warning },
+    offline: { icon: "cloud-offline" as const, tint: colors.info },
+  }[toast.kind ?? (toast.actionLabel ? "removed" : "done")];
+
   return (
     <Animated.View
       key={toast.id}
       // Drops in from the top, under the status bar, and goes back up.
-      entering={FadeInUp.duration(200)}
+      entering={FadeInUp.duration(220)}
       exiting={FadeOutUp.duration(180)}
       accessibilityLiveRegion="polite"
       style={[
         styles.toast,
-        { top: insets.top + 8, backgroundColor: colors.text },
+        {
+          top: insets.top + 8,
+          backgroundColor: colors.surfaceSolid,
+          borderColor: colors.border,
+          ...shadow(colors.shadow).float,
+        },
       ]}
     >
-      <Text
-        style={[styles.message, { color: colors.backdrop }]}
-        numberOfLines={2}
-      >
+      {/* What happened, at a glance. */}
+      <View style={[styles.badge, { backgroundColor: seeThrough(look.tint, 0.16) }]}>
+        <Ionicons name={look.icon} size={18} color={look.tint} />
+      </View>
+      <Text style={[styles.message, { color: colors.text }]} numberOfLines={2}>
         {toast.message}
       </Text>
       {!!toast.actionLabel && (
         <Pressable
-          hitSlop={12}
+          hitSlop={10}
           accessibilityRole="button"
           onPress={() => {
             tapFeedback();
             setCurrent(null);
             toast.onAction?.();
           }}
+          style={({ pressed }) => [
+            styles.action,
+            { backgroundColor: seeThrough(colors.primary, 0.14) },
+            pressed && { opacity: 0.6 },
+          ]}
         >
-          <Text style={[styles.action, { color: colors.backdrop }]}>
+          <Text style={[styles.actionText, { color: colors.primary }]}>
             {toast.actionLabel}
           </Text>
         </Pressable>
@@ -96,22 +122,34 @@ export const ToastHost: React.FC = () => {
 const styles = StyleSheet.create({
   toast: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    left: 12,
+    right: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    // A capsule, like the app's other controls.
+    gap: 12,
+    // A rounded card, like the phone's own banners.
+    borderRadius: 22,
+    borderCurve: "continuous",
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    paddingLeft: 10,
+    paddingRight: 12,
+    minHeight: 56,
+  },
+  badge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  message: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  // Undo: a small capsule button.
+  action: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
     borderRadius: 999,
     borderCurve: "continuous",
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
   },
-  message: { flex: 1, fontSize: 15, fontWeight: "500" },
-  action: { fontSize: 15, fontWeight: "700", textDecorationLine: "underline" },
+  actionText: { fontSize: 15, fontWeight: "700" },
 });
