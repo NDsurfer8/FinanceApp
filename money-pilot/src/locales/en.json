@@ -423,7 +423,7 @@
     "note": "Note",
     "add_again": "Add again",
     "repeats_none": "None",
-    "save_amount": "Save {{amount}}"
+    "save_changes": "Save changes"
   },
   "about": {
     "title": "About",

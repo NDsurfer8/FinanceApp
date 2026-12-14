@@ -306,7 +306,7 @@
     "note": "备注",
     "add_again": "再记一笔",
     "repeats_none": "不重复",
-    "save_amount": "保存 {{amount}}"
+    "save_changes": "保存更改"
   },
   "notification_settings": {
     "title": "通知设置",

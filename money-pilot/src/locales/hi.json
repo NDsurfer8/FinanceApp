@@ -306,7 +306,7 @@
     "note": "नोट",
     "add_again": "फिर से जोड़ें",
     "repeats_none": "कोई नहीं",
-    "save_amount": "{{amount}} सेव करें"
+    "save_changes": "बदलाव सेव करें"
   },
   "notification_settings": {
     "title": "अधिसूचना सेटिंग्स",

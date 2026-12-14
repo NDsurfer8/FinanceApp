@@ -306,7 +306,7 @@
     "note": "メモ",
     "add_again": "もう一度追加",
     "repeats_none": "なし",
-    "save_amount": "{{amount}}を保存"
+    "save_changes": "変更を保存"
   },
   "notification_settings": {
     "title": "通知設定",

@@ -306,7 +306,7 @@
     "note": "Nota",
     "add_again": "Añadir otra vez",
     "repeats_none": "Ninguna",
-    "save_amount": "Guardar {{amount}}"
+    "save_changes": "Guardar cambios"
   },
   "notification_settings": {
     "title": "Configuración de Notificaciones",

@@ -1038,21 +1038,35 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const switchOn = isIncome ? colors.success : colors.error;
   const canSave = parseFloat(removeCommas(formData.amount)) > 0 && !loading;
 
-  // Save also sits in the navigation bar, so it is reachable while the
-  // keyboard covers the bottom of the sheet.
+  // One way to save at a time: the big button at the bottom, or, while the
+  // keyboard is up and covers it, "Add" (or "Save", for a change) in the
+  // navigation bar.
+  const [keyboardUp, setKeyboardUp] = useState(Keyboard.isVisible());
+  useEffect(() => {
+    const showing = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hiding = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const shown = Keyboard.addListener(showing, () => setKeyboardUp(true));
+    const hidden = Keyboard.addListener(hiding, () => setKeyboardUp(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
   const saveRef = useRef(handleSave);
   saveRef.current = handleSave;
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton
-          label={t("common.save")}
-          disabled={!canSave}
-          onPress={() => saveRef.current()}
-        />
-      ),
+      headerRight: keyboardUp
+        ? () => (
+            <HeaderButton
+              label={t(editMode ? "common.save" : "common.add")}
+              disabled={!canSave}
+              onPress={() => saveRef.current()}
+            />
+          )
+        : () => null,
     });
-  }, [navigation, canSave, t]);
+  }, [navigation, canSave, editMode, keyboardUp, t]);
 
   // A repeating item's day is chosen within the month being looked at.
   const dayLimits = {
@@ -1091,7 +1105,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     (isIncome ? t("add_transaction.income_categories.other_income") : t("categories.other_expenses"));
   const lookOf = (name: string) =>
     isIncome ? { icon: "cash-outline" as const, color: colors.success } : categoryVisual(name, t);
-  const savedAmount = Number(formData.amount);
 
   const title = editMode
     ? isIncome
@@ -1588,9 +1601,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         ]}
       >
         <Text style={styles.saveText} numberOfLines={1}>
-          {savedAmount > 0
-            ? t("add_transaction.save_amount", { amount: formatCurrency(savedAmount) })
-            : t("common.save")}
+          {/* What the button does, not an amount ("Save $12" would read
+              as money being saved). */}
+          {editMode
+            ? t("add_transaction.save_changes")
+            : t(isIncome ? "home.add_income" : "home.add_expense")}
         </Text>
       </PressableScale>
 

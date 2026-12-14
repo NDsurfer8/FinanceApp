@@ -306,7 +306,7 @@
     "note": "ملاحظة",
     "add_again": "أضف مرة أخرى",
     "repeats_none": "بدون تكرار",
-    "save_amount": "حفظ {{amount}}"
+    "save_changes": "حفظ التغييرات"
   },
   "notification_settings": {
     "title": "إعدادات الإشعارات",

@@ -306,7 +306,7 @@
     "note": "Заметка",
     "add_again": "Добавить ещё раз",
     "repeats_none": "Нет",
-    "save_amount": "Сохранить {{amount}}"
+    "save_changes": "Сохранить изменения"
   },
   "notification_settings": {
     "title": "Настройки Уведомлений",

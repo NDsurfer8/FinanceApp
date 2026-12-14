@@ -306,7 +306,7 @@
     "note": "Notiz",
     "add_again": "Nochmal hinzufügen",
     "repeats_none": "Keine",
-    "save_amount": "{{amount}} speichern"
+    "save_changes": "Änderungen speichern"
   },
   "notification_settings": {
     "title": "Benachrichtigungseinstellungen",
