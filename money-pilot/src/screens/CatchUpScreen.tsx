@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { readTyped, showTyped } from "../utils/amountTyping";
+import { moneyDigits } from "../utils/money";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -156,10 +157,18 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
           <View style={styles.amountField}>
+            {/* Before anything is typed: the balance as the app has it now,
+                in grey, so it is plain whether it is off. Typing replaces
+                it; if it is right, there is nothing to do. */}
             {!amount && (
               <View style={styles.amountPlaceholder} pointerEvents="none">
-                <Text style={[styles.amount, { color: colors.textTertiary }]}>
-                  0
+                <Text
+                  style={[styles.amount, { color: colors.textTertiary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {plan.appBalance < 0 ? "−" : ""}
+                  {showTyped(Math.abs(plan.appBalance).toFixed(moneyDigits()))}
                 </Text>
               </View>
             )}
@@ -389,6 +398,7 @@ const makeStyles = (colors: ThemeColors) =>
       top: 0,
       bottom: 0,
       left: 0,
+      right: 0,
       justifyContent: "center",
     },
     amountInput: { height: 60, paddingVertical: 0 },
