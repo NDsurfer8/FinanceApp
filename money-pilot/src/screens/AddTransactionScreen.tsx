@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -1062,8 +1062,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const setDate = (date?: Date) => {
     if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
   };
-  // iPhone: the calendar opens on a tap and closes as soon as a day is
-  // picked (the system's own pop-up waits for a second tap outside it).
+  // iPhone: the calendar opens inside the form, under the date, on a tap,
+  // and closes as soon as a day is picked (nothing pops up over the sheet).
   const [pickingDate, setPickingDate] = useState(false);
 
   // Each row of the form starts with a small icon, as in Settings, so the
@@ -1262,7 +1262,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 onPress={() => {
                   tapFeedback();
                   Keyboard.dismiss();
-                  setPickingDate(true);
+                  setPickingDate((now) => !now);
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t("add_transaction.date")}
@@ -1287,6 +1287,22 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 </View>
               </Pressable>
             )}
+          </View>
+        )}
+        {Platform.OS === "ios" && pickingDate && (!template || seriesPeriod === 0) && (
+          <View style={styles.divider}>
+            <DateTimePicker
+              value={new Date(formData.date)}
+              mode="date"
+              display="inline"
+              accentColor={accent}
+              themeVariant={isDark ? "dark" : "light"}
+              {...(template ? dayLimits : {})}
+              onChange={(_, date) => {
+                setDate(date);
+                setPickingDate(false);
+              }}
+            />
           </View>
         )}
 
@@ -1647,32 +1663,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </Pressable>
         </View>
       )}
-      {/* The calendar: one tap on a day picks it and closes it. */}
-      {Platform.OS === "ios" && (
-        <Modal
-          visible={pickingDate}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setPickingDate(false)}
-        >
-          <Pressable style={styles.dateBackdrop} onPress={() => setPickingDate(false)}>
-            <Pressable style={styles.dateSheet} onPress={() => {}}>
-              <DateTimePicker
-                value={new Date(formData.date)}
-                mode="date"
-                display="inline"
-                accentColor={colors.primary}
-                themeVariant={isDark ? "dark" : "light"}
-                {...(template ? dayLimits : {})}
-                onChange={(_, date) => {
-                  setDate(date);
-                  setPickingDate(false);
-                }}
-              />
-            </Pressable>
-          </Pressable>
-        </Modal>
-      )}
     </KeyboardAwareScrollView>
   );
 };
@@ -1715,21 +1705,6 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       backgroundColor: colors.surfaceSecondary,
     },
     datePillText: { fontSize: 16, fontWeight: "600", color: colors.text },
-    dateBackdrop: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 20,
-      backgroundColor: colors.modalOverlay,
-    },
-    dateSheet: {
-      width: "100%",
-      maxWidth: 380,
-      borderRadius: 28,
-      borderCurve: "continuous",
-      padding: 8,
-      backgroundColor: colors.surfaceSolid,
-    },
     frequencyValue: { fontSize: 16, fontWeight: "600", color: colors.text, marginRight: 6 },
     dayInput: {
       width: 52,

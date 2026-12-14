@@ -1,13 +1,6 @@
-import { SheetHeader } from "./ui/SheetHeader";
 import React, { useMemo } from "react";
-import {
-  View,
-  StyleSheet,
-  Modal,
-  ScrollView,
-} from "react-native";
+import { View, StyleSheet } from "react-native";
 import { Text } from "./ui/Text";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../contexts/ThemeContext";
 import {
   PRIVACY_POLICY,
@@ -131,49 +124,3 @@ export const PrivacyPolicyContent: React.FC = () => (
 export const TermsOfServiceContent: React.FC = () => (
   <LegalText blocks={TERMS_OF_SERVICE} />
 );
-
-interface LegalModalProps {
-  visible: boolean;
-  type: "privacy" | "terms";
-  onClose: () => void;
-}
-
-// Page-sheet presentation of the legal text, used before sign-in.
-export const LegalModal: React.FC<LegalModalProps> = ({
-  visible,
-  type,
-  onClose,
-}) => {
-  const { colors } = useTheme();
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      {/* A page sheet starts below the status bar by itself, so only the
-          bottom edge needs keeping clear. */}
-      <SafeAreaView
-        edges={["bottom"]}
-        style={{ flex: 1, backgroundColor: colors.backdrop }}
-      >
-        <SheetHeader
-          title={type === "privacy" ? "Privacy Policy" : "Terms of Service"}
-          onClose={onClose}
-          closeLabel="Close"
-        />
-        <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-          showsVerticalScrollIndicator={false}
-        >
-          {type === "privacy" ? (
-            <PrivacyPolicyContent />
-          ) : (
-            <TermsOfServiceContent />
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
-  );
-};
