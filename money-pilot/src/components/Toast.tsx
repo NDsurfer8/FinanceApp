@@ -1,6 +1,6 @@
 import React, { useEffect, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../contexts/ThemeContext";
 import { Text } from "./ui/Text";
@@ -25,7 +25,11 @@ const setCurrent = (state: ToastState) => {
   listeners.forEach((listener) => listener());
 };
 
-/** Shows a short message above the tab bar, optionally with one action. */
+/**
+ * Shows a short message at the top of the screen, optionally with one
+ * action (Undo). Every message and Undo in the app is this one banner, so
+ * they all look the same.
+ */
 export const showToast = (options: ToastOptions) =>
   setCurrent({ ...options, id: nextId++ });
 
@@ -55,12 +59,13 @@ export const ToastHost: React.FC = () => {
   return (
     <Animated.View
       key={toast.id}
-      entering={FadeInDown.duration(180)}
-      exiting={FadeOutDown.duration(180)}
+      // Drops in from the top, under the status bar, and goes back up.
+      entering={FadeInUp.duration(200)}
+      exiting={FadeOutUp.duration(180)}
       accessibilityLiveRegion="polite"
       style={[
         styles.toast,
-        { bottom: insets.bottom + 132, backgroundColor: colors.text },
+        { top: insets.top + 8, backgroundColor: colors.text },
       ]}
     >
       <Text
@@ -96,9 +101,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
-    borderRadius: 16,
+    // A capsule, like the app's other controls.
+    borderRadius: 999,
+    borderCurve: "continuous",
     paddingVertical: 14,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     shadowColor: "#000",
     shadowOpacity: 0.18,
     shadowRadius: 12,
