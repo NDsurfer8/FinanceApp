@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,7 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { transactions, recurringTransactions } = useData();
   const { plan, goal } = useSavingsGoal();
-  const { carryOver, carryStart, toggleCarryOver } = useCarryOverSetting();
+  const { carryStart } = useCarryOverSetting();
   const todayKey = useToday();
   const { remove } = useSavingsJar();
   const carriedNow = useCarryInto(new Date());
@@ -173,24 +173,6 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
       </PressableScale>
 
-      {/* Leftover only counts with "Put leftover into savings" on. */}
-      {!carryOver && (
-        <View style={styles.offRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.offTitle}>{t("settings.carry_over_title")}</Text>
-            <Text style={styles.offNote}>{t("savings.off_note")}</Text>
-          </View>
-          <Switch
-            value={carryOver}
-            onValueChange={() => {
-              tapFeedback();
-              toggleCarryOver();
-            }}
-            trackColor={{ false: colors.border, true: colors.primary }}
-          />
-        </View>
-      )}
-
       {/* What went in (and came out), newest first. */}
       {jar.entries.map((entry, index) => {
         const { icon, tint, title, note } = line(entry);
@@ -308,17 +290,6 @@ const makeStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     monthlyText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
-    offRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      paddingVertical: 12,
-      marginBottom: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    offTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
-    offNote: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
     row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
     icon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },

@@ -10,7 +10,6 @@ import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { planCorrection } from "../services/correction";
 import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
-import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -37,7 +36,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
   // With leftover not carried into savings, the app knows nothing of money
   // from earlier months: all of the balance is taken as this month's.
-  const carryOff = !useCarryOverSetting().carryOver;
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
   const [overdrawn, setOverdrawn] = useState(false);
@@ -312,11 +310,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             </Text>
           </View>
         </View>
-      )}
-      {carryOff && (
-        <Text style={[styles.note, { color: colors.warning }]}>
-          {t("home.catch_up_carry_off")}
-        </Text>
       )}
       {/* A balance was given this month: the way to take it back. */}
       {replaced.length > 0 && (

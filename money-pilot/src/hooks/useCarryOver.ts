@@ -3,12 +3,11 @@ import { useData } from "../contexts/DataContext";
 import { carryStartOf } from "../services/savingsPlan";
 import { usePlanEdit } from "./useSavingsGoal";
 
-// Carry-over ("Put leftover into savings") is on unless switched off in
-// Settings. When on, the value is the first month whose leftover counts, as
-// year * 12 + month: the month before it was switched on, or for someone
-// who never touched the switch, the month before the budget first had it.
-// Earlier history is left out on purpose, so old months that were never
-// fully tracked cannot distort today's numbers.
+// Leftover always goes into savings when a month ends (there is no switch).
+// The value is the first month whose leftover counts, as year * 12 +
+// month: the month before the budget first had it, or the month savings
+// was last reset to. Earlier history is left out on purpose, so old months
+// that were never fully tracked cannot distort today's numbers.
 //
 // It is part of the budget (see services/savingsPlan), so a partner on a
 // shared budget has the same setting and the same savings figure.
@@ -18,7 +17,7 @@ const lastMonth = () => {
   return now.getFullYear() * 12 + now.getMonth() - 1;
 };
 
-/** The Settings switch for carrying leftover money into the next month. */
+/** From which month leftover money goes into savings, and resetting it. */
 export const useCarryOverSetting = () => {
   const { budgetPlan } = useData();
   const edit = usePlanEdit();
@@ -30,10 +29,6 @@ export const useCarryOverSetting = () => {
     [budgetPlan, thisMonth]
   );
 
-  const toggleCarryOver = useCallback(() => {
-    edit({ kind: "carry", value: start === null ? lastMonth() : "off" });
-  }, [edit, start]);
-
   /** Moves the month carry-over counts from, dropping everything before. */
   const setCarryStart = useCallback(
     (value: number) => {
@@ -43,9 +38,7 @@ export const useCarryOverSetting = () => {
   );
 
   return {
-    carryOver: start !== null,
     carryStart: start,
-    toggleCarryOver,
     setCarryStart,
   };
 };
