@@ -1372,10 +1372,10 @@ const makeStyles = (colors: ThemeColors) =>
     payment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 10,
+      borderRadius: 999, borderCurve: "continuous",
       padding: 3,
     },
-    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 10 },
+    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderCurve: "continuous" },
     paymentText: {
       fontSize: 15,
       fontWeight: "600",
@@ -1410,7 +1410,7 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 16,
+      borderRadius: 999, borderCurve: "continuous",
       paddingHorizontal: 10,
     },
     amountInput: { minWidth: 52, paddingVertical: 8, textAlign: "right" },
@@ -1428,7 +1428,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 6,
       paddingVertical: 3,
       paddingHorizontal: 8,
-      borderRadius: 10,
+      borderRadius: 999, borderCurve: "continuous",
       backgroundColor: colors.surfaceSecondary,
     },
     repeatChipText: {

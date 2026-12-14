@@ -38,6 +38,7 @@ import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { showTyped, unshowTyped } from "../utils/amountTyping";
 import { categoryVisual } from "../utils/categories";
+import { radius } from "../theme/tokens";
 import {
   continuesPast,
   editedFrom,
@@ -1683,29 +1684,34 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: "row",
       alignSelf: "center",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 16,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       padding: 3,
     },
     segmentItem: {
       paddingVertical: 8,
       paddingHorizontal: 22,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
     },
     payment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       padding: 3,
     },
     paymentItem: {
       paddingVertical: 6,
       paddingHorizontal: 14,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
     },
     datePill: {
       paddingHorizontal: 12,
       paddingVertical: 7,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       backgroundColor: colors.surfaceSecondary,
     },
     datePillText: { fontSize: 16, fontWeight: "600", color: colors.text },
@@ -1719,7 +1725,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     dateSheet: {
       width: "100%",
       maxWidth: 380,
-      borderRadius: 22,
+      borderRadius: 28,
+      borderCurve: "continuous",
       padding: 8,
       backgroundColor: colors.surfaceSolid,
     },
@@ -1728,7 +1735,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       width: 52,
       height: 40,
       marginLeft: 8,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       textAlign: "center",
       fontSize: 17,
       fontWeight: "700",
@@ -1747,7 +1755,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 26,
+      borderCurve: "continuous",
       paddingHorizontal: 18,
       paddingTop: 14,
       paddingBottom: 10,
@@ -1783,7 +1792,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 26,
+      borderCurve: "continuous",
       paddingHorizontal: 18,
     },
     row: {
@@ -1814,7 +1824,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     sumKey: {
       width: 40,
       height: 32,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       backgroundColor: colors.surfaceSecondary,
       alignItems: "center",
       justifyContent: "center",
@@ -1859,7 +1870,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       alignItems: "center",
       gap: 6,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       paddingHorizontal: 14,
       paddingVertical: 9,
     },
@@ -1873,7 +1885,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
     save: {
       marginTop: 26,
-      borderRadius: 16,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       minHeight: 54,
       alignItems: "center",
       justifyContent: "center",
@@ -1887,7 +1900,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     actions: {
       marginTop: 28,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 26,
+      borderCurve: "continuous",
       paddingHorizontal: 18,
     },
     action: {

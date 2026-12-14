@@ -447,11 +447,11 @@ const makeStyles = (colors: ThemeColors) =>
     choice: {
       flexDirection: "row",
       backgroundColor: colors.border,
-      borderRadius: 10,
+      borderRadius: 999, borderCurve: "continuous",
       padding: 2,
       marginBottom: 12,
     },
-    choiceItem: { flex: 1, minHeight: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+    choiceItem: { flex: 1, minHeight: 36, borderRadius: 999, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
     choiceText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     link: { paddingVertical: 12 },
     linkText: { fontSize: 15, fontWeight: "600", color: colors.primary },
