@@ -283,9 +283,11 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
       letterSpacing: -1.5,
     },
-    geek: { marginTop: 20, marginBottom: 18 },
+    // The Geek's tip: room above it only. The buttons below keep their own
+    // room, so closing the tip leaves the page spaced as it was.
+    geek: { marginTop: 20 },
     // Add and Take out: two matching buttons side by side.
-    actions: { flexDirection: "row", gap: 10, marginBottom: 12 },
+    actions: { flexDirection: "row", gap: 10, marginTop: 20, marginBottom: 12 },
     action: {
       flex: 1,
       flexDirection: "row",
