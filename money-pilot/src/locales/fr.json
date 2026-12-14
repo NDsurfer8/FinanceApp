@@ -699,7 +699,12 @@
     "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui",
     "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion.",
     "check_photo": "Vérifiez avec votre photo",
-    "already_have": "Déjà dans votre budget : {{name}}"
+    "already_have": "Déjà dans votre budget : {{name}}",
+    "voice": "Dites-le",
+    "voice_stop": "Arrêter et envoyer",
+    "listening": "J’écoute… touchez le micro à nouveau quand vous avez fini",
+    "voice_denied": "Pour dire ce que vous avez dépensé, autorisez Budget Geek à utiliser le micro et la reconnaissance vocale dans les Réglages.",
+    "voice_unavailable": "La saisie vocale n’est pas disponible sur ce téléphone pour l’instant. Vous pouvez l’écrire."
   },
   "guest": {
     "continue_without": "Continuer sans compte",

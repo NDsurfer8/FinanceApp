@@ -699,7 +699,12 @@
     "saved_over": "{{name}} {{amount}} · hoje passou em {{over}}",
     "kept_on_phone": "Salvo neste telefone. Será sincronizado quando você voltar a ficar online.",
     "check_photo": "Confira com a sua foto",
-    "already_have": "Já está no seu orçamento: {{name}}"
+    "already_have": "Já está no seu orçamento: {{name}}",
+    "voice": "Fale",
+    "voice_stop": "Parar e enviar",
+    "listening": "Ouvindo… toque no microfone de novo quando terminar",
+    "voice_denied": "Para dizer o que você gastou, permita que o Budget Geek use o microfone e o reconhecimento de fala nos Ajustes.",
+    "voice_unavailable": "Falar não está disponível neste telefone agora. Você pode digitar."
   },
   "guest": {
     "continue_without": "Continuar sem conta",

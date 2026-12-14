@@ -699,7 +699,12 @@
     "saved_over": "{{name}} {{amount}} · over today by {{over}}",
     "kept_on_phone": "Saved on this phone. It will sync when you're back online.",
     "check_photo": "Check this against your photo",
-    "already_have": "Already in your budget: {{name}}"
+    "already_have": "Already in your budget: {{name}}",
+    "voice": "Say it",
+    "voice_stop": "Stop and send",
+    "listening": "Listening… tap the mic again when you’re done",
+    "voice_denied": "To say what you spent, allow Budget Geek to use the microphone and speech recognition in Settings.",
+    "voice_unavailable": "Speaking isn’t available on this phone right now. You can type it instead."
   },
   "guest": {
     "continue_without": "Continue without an account",

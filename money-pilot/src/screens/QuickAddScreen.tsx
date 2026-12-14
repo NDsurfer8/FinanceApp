@@ -8,7 +8,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { getLocales } from "expo-localization";
 import { Image } from "expo-image";
 import Animated, {
   Easing,
@@ -101,7 +102,26 @@ const INCOME_CATEGORY_KEYS = [
 type ReviewItem = ParsedEntry & { amountText: string };
 
 type Phase = "compose" | "reading" | "review";
-type Problem = "nothing_found" | "failed" | "limit" | "camera_denied" | null;
+type Problem =
+  | "nothing_found"
+  | "failed"
+  | "limit"
+  | "camera_denied"
+  | "voice_denied"
+  | "voice_unavailable"
+  | null;
+
+// Speaking instead of typing (the phone's own speech recognition). Loaded
+// only where the build has it: an older build simply shows no microphone,
+// rather than failing to open Quick add.
+const speech: typeof import("expo-speech-recognition") | null = (() => {
+  try {
+    const module = require("expo-speech-recognition");
+    return module?.ExpoSpeechRecognitionModule ? module : null;
+  } catch {
+    return null;
+  }
+})();
 
 /**
  * "Analyzing…" with a magnifying glass that moves in a small circle, the
@@ -225,6 +245,88 @@ const QuickAddForm: React.FC<
   const [photoOpen, setPhotoOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
+
+  // Speaking: tap the microphone, say it ("coffee 4.50 and gas 40"), tap
+  // again, and it is sent, as if typed and sent. The words show in the box
+  // as they are heard. If the phone stops listening by itself (a pause),
+  // what was heard is sent the same way.
+  const [listening, setListening] = useState(false);
+  const voice = useRef({ before: "", finals: [] as string[], interim: "", send: false });
+  const heard = () =>
+    [voice.current.before, ...voice.current.finals, voice.current.interim]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(" ");
+  const readRef = useRef<(input: { text?: string }) => void>(() => {});
+  useEffect(() => {
+    if (!speech) return;
+    const module = speech.ExpoSpeechRecognitionModule;
+    const subscriptions = [
+      module.addListener("result", (event: any) => {
+        const said = String(event?.results?.[0]?.transcript ?? "");
+        if (event?.isFinal) {
+          voice.current.finals.push(said);
+          voice.current.interim = "";
+        } else {
+          voice.current.interim = said;
+        }
+        setText(heard());
+      }),
+      module.addListener("error", (event: any) => {
+        voice.current.send = false;
+        setListening(false);
+        if (event?.error === "not-allowed") setProblem("voice_denied");
+        else if (event?.error === "language-not-supported" || event?.error === "service-not-allowed") {
+          setProblem("voice_unavailable");
+        }
+      }),
+      module.addListener("end", () => {
+        setListening(false);
+        const said = heard();
+        const send = voice.current.send;
+        voice.current.send = false;
+        if (send && said) readRef.current({ text: said });
+      }),
+    ];
+    return () => {
+      subscriptions.forEach((subscription: any) => subscription?.remove?.());
+      // Leaving Quick add while listening: stop, and send nothing.
+      voice.current.send = false;
+      module.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggleVoice = async () => {
+    if (!speech) return;
+    const module = speech.ExpoSpeechRecognitionModule;
+    if (listening) {
+      // Done talking: what was heard is sent when the phone has finished.
+      voice.current.send = true;
+      module.stop();
+      return;
+    }
+    const permission = await module.requestPermissionsAsync().catch(() => null);
+    if (!permission?.granted) {
+      setProblem("voice_denied");
+      return;
+    }
+    if (!module.isRecognitionAvailable()) {
+      setProblem("voice_unavailable");
+      return;
+    }
+    Keyboard.dismiss();
+    voice.current = { before: text.trim(), finals: [], interim: "", send: true };
+    setProblem(null);
+    setListening(true);
+    module.start({
+      lang: getLocales()[0]?.languageTag || "en-US",
+      interimResults: true,
+      continuous: true,
+      // The budget's own categories help names like "Netflix" come out right.
+      contextualStrings: expenseCategories.slice(0, 50),
+    });
+  };
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [problem, setProblem] = useState<Problem>(null);
   const [saving, setSaving] = useState(false);
@@ -431,6 +533,11 @@ const QuickAddForm: React.FC<
       }
       setPhase("compose");
     }
+  };
+
+  // What was said is read the same way as what is typed.
+  readRef.current = (input) => {
+    read(input);
   };
 
   const scan = async (source: "camera" | "library") => {
@@ -916,7 +1023,7 @@ const QuickAddForm: React.FC<
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={t("quick.placeholder")}
+              placeholder={t(listening ? "quick.listening" : "quick.placeholder")}
               placeholderTextColor={colors.textTertiary}
               multiline
               maxLength={500}
@@ -948,6 +1055,20 @@ const QuickAddForm: React.FC<
                   <Ionicons name={icon} size={22} color={colors.primary} />
                 </PressableScale>
               ))}
+              {/* Say it instead: tap, talk, tap again and it is sent. Red
+                  while listening. */}
+              {!!speech && (
+                <PressableScale
+                  haptic
+                  onPress={toggleVoice}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(listening ? "quick.voice_stop" : "quick.voice")}
+                  accessibilityState={{ selected: listening }}
+                  style={listening ? [styles.composerButton, { backgroundColor: colors.error }] : styles.composerButton}
+                >
+                  <Ionicons name={listening ? "mic" : "mic-outline"} size={22} color={listening ? "#ffffff" : colors.primary} />
+                </PressableScale>
+              )}
               <View style={{ flex: 1 }} />
               <PressableScale
                 haptic

@@ -699,7 +699,12 @@
     "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
     "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
     "check_photo": "请对照照片核对",
-    "already_have": "预算中已有：{{name}}"
+    "already_have": "预算中已有：{{name}}",
+    "voice": "说出来",
+    "voice_stop": "停止并发送",
+    "listening": "正在听…说完后再点一下麦克风",
+    "voice_denied": "要说出你花了什么，请在设置中允许 Budget Geek 使用麦克风和语音识别。",
+    "voice_unavailable": "这台手机目前无法使用语音。你可以直接输入。"
   },
   "guest": {
     "continue_without": "不注册，直接使用",

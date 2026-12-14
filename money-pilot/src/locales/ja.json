@@ -699,7 +699,12 @@
     "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
     "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。",
     "check_photo": "写真と照らして確認",
-    "already_have": "すでに予算にあります：{{name}}"
+    "already_have": "すでに予算にあります：{{name}}",
+    "voice": "話す",
+    "voice_stop": "止めて送信",
+    "listening": "聞いています… 終わったらもう一度マイクをタップ",
+    "voice_denied": "使ったものを話して入力するには、設定でBudget Geekにマイクと音声認識を許可してください。",
+    "voice_unavailable": "このスマホでは今は音声入力が使えません。入力してください。"
   },
   "guest": {
     "continue_without": "アカウントなしで続ける",

@@ -15,7 +15,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSFaceIDUsageDescription": "Budget Geek uses Face ID to securely log you into your account and protect your financial information.",
-        "UIDeviceFamily": [1]
+        "UIDeviceFamily": [
+          1
+        ]
       }
     },
     "android": {
@@ -51,7 +53,7 @@
         {
           "photosPermission": "Budget Geek uses your photos so you can add a receipt or choose a profile picture.",
           "cameraPermission": "Budget Geek uses your camera so you can scan a receipt or take a profile picture.",
-          "microphonePermission": false
+          "microphonePermission": "Budget Geek uses the microphone so you can say what you spent in Quick add."
         }
       ],
       [
@@ -94,6 +96,14 @@
               }
             }
           ]
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Budget Geek uses the microphone so you can say what you spent in Quick add.",
+          "speechRecognitionPermission": "Budget Geek turns what you say in Quick add into entries.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
         }
       ]
     ],
