@@ -94,8 +94,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     accent,
     setAccent,
     glass,
-    setGlass,
-    glassAvailable,
   } = useTheme();
   const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
@@ -497,16 +495,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               })}
             </View>
           </View>
-          {/* Glass goes with any colour. Part of Premium; switching it off
-              is always allowed. */}
-          {glassAvailable &&
-            switchRow("layers-outline", t("settings.theme_glass"), glass, () => {
-              if (!glass && !isPremium) {
-                presentPaywall();
-                return;
-              }
-              setGlass(!glass);
-            })}
           {switchRow(
             "arrow-redo-outline",
             t("settings.carry_over_title"),

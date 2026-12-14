@@ -21,11 +21,11 @@ interface ThemeContextType {
   setAccent: (accent: ThemeAccent) => void;
   /** A gradient for the canvas behind each screen, in themes that have one. */
   backdropImage?: string;
-  /** True while Glass is on: cards are real Liquid Glass. */
+  /**
+   * Cards are real Liquid Glass: always, wherever the phone can draw it
+   * (iOS 26 and a build with the glass module). Not a setting.
+   */
   glass: boolean;
-  setGlass: (on: boolean) => void;
-  /** Whether this phone and build can draw glass at all. */
-  glassAvailable: boolean;
   colors: ThemeColors;
 }
 
@@ -348,33 +348,16 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
   // Graphite until another theme is chosen (see ALL_ACCENTS).
   const [accentName, setAccentState] = useState<ThemeAccent>("graphite");
-  const [glassOn, setGlassState] = useState(false);
-  // Glass needs iOS 26 and a build with the glass module.
-  const glass = glassOn && GLASS_AVAILABLE;
+  // Glass is the app's look on every phone that can draw it (iOS 26 and a
+  // build with the glass module); elsewhere the solid look stands in.
+  const glass = GLASS_AVAILABLE;
 
   useEffect(() => {
     AsyncStorage.getItem("themeAccent")
       .then((saved) => {
         if (saved && saved in ACCENTS) setAccentState(saved as ThemeAccent);
-        // Glass was once a colour of its own: now it is a switch.
-        if (saved === "glass") setGlassState(true);
       })
       .catch((error) => console.error("Failed to load theme colour:", error));
-  }, []);
-
-  useEffect(() => {
-    AsyncStorage.getItem("themeGlass")
-      .then((saved) => {
-        if (saved === "1") setGlassState(true);
-      })
-      .catch((error) => console.error("Failed to load glass setting:", error));
-  }, []);
-
-  const setGlass = useCallback((next: boolean) => {
-    setGlassState(next);
-    AsyncStorage.setItem("themeGlass", next ? "1" : "0").catch((error) =>
-      console.error("Failed to save glass setting:", error)
-    );
   }, []);
 
   const setAccent = useCallback((next: ThemeAccent) => {
@@ -422,12 +405,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       accent: accentName,
       setAccent,
       glass,
-      setGlass,
-      glassAvailable: GLASS_AVAILABLE,
       backdropImage: glass ? glassWash(base, isDark) : undefined,
       colors: glass ? { ...base, ...glassOver(base, isDark) } : base,
     };
-  }, [theme, isDark, toggleTheme, setTheme, accentName, setAccent, glass, setGlass]);
+  }, [theme, isDark, toggleTheme, setTheme, accentName, setAccent, glass]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
