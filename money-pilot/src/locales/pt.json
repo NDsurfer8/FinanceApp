@@ -666,7 +666,8 @@
     "catch_up_how": "Como funciona",
     "catch_up_how_1": "Sem um saldo, calculo o que sobra com o que você anotou: o pagamento recebido, menos o que você gastou e as contas pagas.",
     "catch_up_how_2": "Quando você digita seu saldo, salvo a diferença como um único ajuste, para tudo bater com o seu banco daqui em diante.",
-    "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou."
+    "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou.",
+    "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então eu desconto."
   },
   "quick": {
     "title": "Adição rápida",

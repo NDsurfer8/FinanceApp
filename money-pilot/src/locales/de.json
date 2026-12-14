@@ -666,7 +666,8 @@
     "catch_up_how": "So funktioniert’s",
     "catch_up_how_1": "Ohne Kontostand rechne ich mit dem, was du eingetragen hast: erhaltenes Gehalt minus deine Ausgaben und bezahlte Rechnungen.",
     "catch_up_how_2": "Wenn du deinen Kontostand eingibst, speichere ich den Unterschied als eine Anpassung, damit ab jetzt alles zu deiner Bank passt.",
-    "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen."
+    "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen.",
+    "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehe ich sie ab."
   },
   "quick": {
     "title": "Schnell hinzufügen",

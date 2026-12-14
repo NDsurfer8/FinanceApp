@@ -666,7 +666,8 @@
     "catch_up_how": "Comment ça marche",
     "catch_up_how_1": "Si vous n’indiquez pas de solde, je calcule ce qui reste à partir de ce que vous avez saisi : la paie reçue, moins vos dépenses et les factures payées.",
     "catch_up_how_2": "Quand vous saisissez votre solde, j’enregistre la différence en un seul ajustement, pour que tout corresponde à votre banque désormais.",
-    "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies."
+    "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies.",
+    "catch_up_geek_card": "Les {{amount}} sur votre carte sont encore à la banque, mais déjà dépensés : je les retire."
   },
   "quick": {
     "title": "Ajout rapide",
