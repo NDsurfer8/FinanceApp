@@ -238,7 +238,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     const total = isSum(text) ? evaluateSum(text) : null;
     setFormData((prev) => ({
       ...prev,
-      // Always whole cents: a typed 9.995 is saved as 10.00, as it is shown.
+      // Always whole cents (the typed text is already held to the
+      // currency's decimals: see unshowTyped).
       amount: isSum(text)
         ? total !== null && total > 0
           ? String(total)

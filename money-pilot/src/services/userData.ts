@@ -1041,30 +1041,78 @@ export interface BudgetCategory {
   color: string;
 }
 
-// Save budget categories to AsyncStorage
+// Categories belong to the budget: kept in the database (the list
+// encrypted with the budget's keys), so a new phone and a partner on a
+// shared budget see the same ones, and on this phone as well, for when the
+// database cannot be reached. A phone that kept them only on itself (older
+// versions) puts its list in the budget the first time it finds none there.
+const categoriesKeyOf = (owner: string) => `budgetCategories_${owner}`;
+const within = <T,>(promise: Promise<T>, ms: number) =>
+  Promise.race([promise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+
+const sendCategories = async (owner: string, categories: BudgetCategory[]) => {
+  const { encryptValue } = await import("./encryption");
+  await sendSet(ref(db, `users/${owner}/categories`), {
+    list: await encryptValue(categories),
+    updatedAt: Date.now(),
+  });
+};
+
+// Save budget categories (the budget's copy, and this phone's)
 export const saveBudgetCategories = async (
   categories: BudgetCategory[],
   userId: string
 ): Promise<void> => {
   try {
-    const key = `budgetCategories_${userId}`;
-    await AsyncStorage.setItem(key, JSON.stringify(categories));
+    const owner = budgetUid(userId);
+    await AsyncStorage.setItem(categoriesKeyOf(owner), JSON.stringify(categories));
+    if (SAMPLE_BUDGET) return;
+    // Not reachable now: this phone's copy stands, and goes up next time.
+    await sendCategories(owner, categories).catch((error) =>
+      console.warn("Categories kept on this phone for now:", error?.message)
+    );
   } catch (error) {
     console.error("Error saving budget categories:", error);
     throw error;
   }
 };
 
-// Get user budget categories from AsyncStorage
+// Get the budget's categories: the database's copy, else this phone's
 export const getUserBudgetCategories = async (
   userId: string
 ): Promise<BudgetCategory[]> => {
   try {
-    const key = `budgetCategories_${userId}`;
-    const stored = await AsyncStorage.getItem(key);
+    const owner = budgetUid(userId);
+    let budgetHasNone = false;
+    if (!SAMPLE_BUDGET) {
+      try {
+        const snapshot = await within(get(ref(db, `users/${owner}/categories`)), 4000);
+        const sealed = snapshot.val()?.list;
+        if (typeof sealed === "string") {
+          const { decryptValue } = await import("./encryption");
+          const list = await decryptValue(sealed);
+          if (Array.isArray(list) && list.length > 0) {
+            AsyncStorage.setItem(categoriesKeyOf(owner), JSON.stringify(list)).catch(() => {});
+            return list;
+          }
+        }
+        budgetHasNone = !snapshot.exists();
+      } catch {
+        // Offline or slow: this phone's copy below.
+      }
+    }
 
+    // This phone's copy: the budget's, or the person's own from before
+    // categories were kept with the budget.
+    const stored =
+      (await AsyncStorage.getItem(categoriesKeyOf(owner))) ??
+      (await AsyncStorage.getItem(categoriesKeyOf(userId)));
     if (stored) {
-      return JSON.parse(stored);
+      const list = JSON.parse(stored);
+      if (budgetHasNone && Array.isArray(list) && list.length > 0) {
+        sendCategories(owner, list).catch(() => {});
+      }
+      return list;
     }
 
     // Return default categories if none exist

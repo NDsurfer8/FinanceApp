@@ -121,6 +121,17 @@
           "$other": { ".validate": false }
         },
 
+        // The budget's categories: the list, encrypted with the budget's
+        // keys. The owner and a partner may read and change it.
+        "categories": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
+          ".validate": "newData.hasChildren(['list'])",
+          "list": { ".validate": "newData.isString() && newData.val().length <= 60000" },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+
         // Who the owner shares the budget with. A partner adds themselves
         // with an unused invitation of this owner made in the last day, and
         // may take themselves off again; the owner may remove anyone.

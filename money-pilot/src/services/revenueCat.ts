@@ -164,7 +164,16 @@ class RevenueCatService {
     }
 
     try {
+      // A guest who subscribed and then signs in to another account (one
+      // they already had): their purchase belongs to the guest's id. It is
+      // carried over to the account they are signing in to, without asking
+      // them to tap Restore (RevenueCat's transfer setting decides how).
+      const previousId = await Purchases.getAppUserID().catch(() => null);
+      const before =
+        previousId && previousId !== userId ? await Purchases.getCustomerInfo().catch(() => null) : null;
+      const carried = !!before && this.hasPremium(before);
       await Purchases.logIn(userId);
+      if (carried) await Purchases.syncPurchasesForResult().catch(() => {});
     } catch (error: any) {
       console.error("Failed to set RevenueCat user:", {
         error: error.message,

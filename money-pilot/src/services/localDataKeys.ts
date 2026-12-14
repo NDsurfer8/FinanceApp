@@ -22,6 +22,8 @@ export const keysOfSharedBudget = (owner: string): string[] => [
   `finance_app_keyring_${owner}`,
   `budget_plan_${owner}`,
   `savings_plan_${owner}`,
+  // The shared budget's categories (see userData).
+  `budgetCategories_${owner}`,
 ];
 
 /**
