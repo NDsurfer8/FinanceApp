@@ -92,6 +92,10 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       (total, tx) => total + (isRefund(tx) ? -1 : 1) * (Number(tx.amount) || 0),
       0
     );
+  // What is left: money in, less money out, with the balance as last given
+  // (Update balance saves the difference as a correction, which is neither
+  // money in nor money out, but does change what is left).
+  const left = toCents(received - totalExpenses + month.adjustment);
 
   // Search looks through everything that has happened, in every month:
   // names, categories, notes and amounts.
@@ -224,9 +228,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               <View style={[styles.flow, styles.flowDivider]}>
                 <Text style={styles.flowLabel}>{t("spent.left")}</Text>
                 <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
-                  {toCents(received - totalExpenses) < 0
-                    ? `−${formatCurrency(-(received - totalExpenses))}`
-                    : formatCurrency(received - totalExpenses)}
+                  {left < 0 ? `−${formatCurrency(-left)}` : formatCurrency(left)}
                 </Text>
               </View>
             </View>
