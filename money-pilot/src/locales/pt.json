@@ -664,10 +664,10 @@
     "rolled_note": "{{spent}} de {{perDay}} gasto hoje · {{rolled}} de sobra",
     "catch_up_undo": "Desfazer minha atualização de saldo (voltar para {{left}})",
     "catch_up_how": "Como funciona",
-    "catch_up_how_1": "Sem um saldo, calculo o que sobra com o que você anotou: o pagamento recebido, menos o que você gastou e as contas pagas.",
-    "catch_up_how_2": "Quando você digita seu saldo, salvo a diferença como um único ajuste, para tudo bater com o seu banco daqui em diante.",
+    "catch_up_how_1": "Se você não informou um saldo, calculamos o que sobra a partir do que você registrou: o recebido, menos o gasto e as contas pagas.",
+    "catch_up_how_2": "Quando você digita seu saldo, salvamos a diferença como um único ajuste, para que tudo bata com seu banco daqui em diante.",
     "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou.",
-    "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então eu desconto."
+    "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então nós descontamos."
   },
   "quick": {
     "title": "Adição rápida",
@@ -676,7 +676,7 @@
     "scan_receipt": "Tirar foto",
     "choose_photo": "Escolher foto",
     "reading": "Analisando…",
-    "nothing_found": "Não encontrei nenhum valor. Tente de novo ou insira manualmente.",
+    "nothing_found": "Não encontramos nenhum valor aí. Tente de novo ou digite manualmente.",
     "failed": "Não foi possível ler agora. Verifique sua conexão ou insira manualmente.",
     "camera_denied": "Permita o acesso à câmera nos Ajustes para escanear um recibo.",
     "enter_manually": "Inserir manualmente",
@@ -908,11 +908,11 @@
     "look_plan": "Ver minhas contas"
   },
   "setup": {
-    "say_intro": "Oi, eu sou o seu Budget Geek! Vamos descobrir quanto você pode gastar por dia. São quatro passos rápidos, cerca de um minuto.",
-    "say_pay": "Primeiro, seu pagamento. Adicione cada salário e com que frequência ele chega, para eu saber o que entra.",
-    "say_bills": "Agora suas contas, como aluguel, celular e assinaturas. Eu separo essas primeiro, para seu número do dia sempre deixar espaço para elas.",
-    "say_paid_with": "Você usa débito ou crédito nas compras do dia a dia, como mercado ou gasolina? Vou escolher isso por você sempre que adicionar uma compra, e você pode mudar quando quiser.",
-    "say_balance": "Último passo! Quanto tem no seu banco agora? Isso me ajuda a começar seu número do jeito certo. Pode pular, se quiser.",
+    "say_intro": "Oi, eu sou o seu Budget Geek! Vamos descobrir juntos quanto você pode gastar por dia. Quatro passos rápidos, cerca de um minuto.",
+    "say_pay": "Primeiro, sua renda. Adicione cada pagamento e com que frequência ele vem, para sabermos o que entra.",
+    "say_bills": "Agora suas contas, como aluguel, celular e assinaturas. Nós separamos elas primeiro, para que seu número do dia sempre deixe espaço para elas.",
+    "say_paid_with": "Você usa débito ou crédito nas compras do dia a dia, como mercado ou gasolina? Vamos preencher isso sempre que você adicionar uma compra, e você pode mudar quando quiser.",
+    "say_balance": "Última etapa! Quanto você tem no banco agora? Isso nos ajuda a começar seu número certinho. Você pode pular.",
     "go": "Vamos lá",
     "continue": "Continuar",
     "add_pay": "Adicionar pagamento",
@@ -920,7 +920,7 @@
     "pay_month": "Pagamento deste mês",
     "paid_with_note": "Como você paga no dia a dia",
     "debit_note": "Direto da sua conta bancária",
-    "credit_note": "Com um cartão que você paga depois. Vou acompanhar o que você deve.",
+    "credit_note": "Com um cartão que você paga depois. Vamos acompanhar o que você deve.",
     "joining": "Vai entrar no orçamento de alguém?"
   },
   "how": {

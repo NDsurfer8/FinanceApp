@@ -664,10 +664,10 @@
     "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté",
     "catch_up_undo": "Annuler ma mise à jour du solde (revenir à {{left}})",
     "catch_up_how": "Comment ça marche",
-    "catch_up_how_1": "Si vous n’indiquez pas de solde, je calcule ce qui reste à partir de ce que vous avez saisi : la paie reçue, moins vos dépenses et les factures payées.",
-    "catch_up_how_2": "Quand vous saisissez votre solde, j’enregistre la différence en un seul ajustement, pour que tout corresponde à votre banque désormais.",
+    "catch_up_how_1": "Sans solde indiqué, on calcule ce qui reste à partir de vos saisies : l’argent reçu, moins vos dépenses et les factures payées.",
+    "catch_up_how_2": "Quand vous tapez votre solde, on enregistre l’écart comme un seul ajustement, pour que tout corresponde à votre banque désormais.",
     "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies.",
-    "catch_up_geek_card": "Les {{amount}} sur votre carte sont encore à la banque, mais déjà dépensés : je les retire."
+    "catch_up_geek_card": "Les {{amount}} sur votre carte sont encore à la banque, mais déjà dépensés : on les retire."
   },
   "quick": {
     "title": "Ajout rapide",
@@ -676,7 +676,7 @@
     "scan_receipt": "Prendre une photo",
     "choose_photo": "Choisir une photo",
     "reading": "Analyse en cours…",
-    "nothing_found": "Je n’ai trouvé aucun montant. Réessayez ou saisissez-le manuellement.",
+    "nothing_found": "On n’a trouvé aucun montant. Réessayez ou saisissez-le à la main.",
     "failed": "Lecture impossible pour le moment. Vérifiez votre connexion ou saisissez-le manuellement.",
     "camera_denied": "Autorisez l’accès à l’appareil photo dans Réglages pour scanner un reçu.",
     "enter_manually": "Saisir manuellement",
@@ -908,11 +908,11 @@
     "look_plan": "Voir mes factures"
   },
   "setup": {
-    "say_intro": "Salut, je suis votre Budget Geek ! Calculons combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
-    "say_pay": "D’abord, votre paie. Ajoutez chaque salaire et sa fréquence, pour que je sache ce qui rentre.",
-    "say_bills": "Maintenant vos factures : loyer, téléphone, abonnements. Je les mets de côté en premier, pour que votre montant du jour leur laisse toujours la place.",
-    "say_paid_with": "Utilisez-vous une carte de débit ou de crédit pour vos achats du quotidien, comme les courses ou l’essence ? Je le choisirai pour vous à chaque achat ajouté, et vous pourrez le changer à tout moment.",
-    "say_balance": "Dernière étape ! Combien avez-vous sur votre compte en ce moment ? Ça m’aide à calculer votre montant juste dès le départ. Vous pouvez passer cette étape.",
+    "say_intro": "Salut, je suis votre Budget Geek ! Calculons ensemble combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
+    "say_pay": "D’abord, votre paie. Ajoutez chaque salaire et sa fréquence, pour qu’on sache ce qui rentre.",
+    "say_bills": "Maintenant vos factures : loyer, téléphone, abonnements. On les met de côté d’abord, pour que votre montant du jour leur laisse toujours de la place.",
+    "say_paid_with": "Utilisez-vous une carte de débit ou de crédit pour vos achats du quotidien, comme les courses ou l’essence ? On le remplira à chaque achat ajouté, et vous pourrez le changer à tout moment.",
+    "say_balance": "Dernière étape ! Combien avez-vous à la banque en ce moment ? Ça nous aide à bien démarrer votre montant. Vous pouvez passer.",
     "go": "C’est parti",
     "continue": "Continuer",
     "add_pay": "Ajouter une paie",
@@ -920,7 +920,7 @@
     "pay_month": "Paie ce mois-ci",
     "paid_with_note": "Comment vous payez au quotidien",
     "debit_note": "Directement depuis votre compte bancaire",
-    "credit_note": "Avec une carte que vous remboursez plus tard. Je suivrai ce que vous devez.",
+    "credit_note": "Avec une carte que vous remboursez plus tard. On suivra ce que vous devez.",
     "joining": "Vous rejoignez le budget de quelqu’un ?"
   },
   "how": {

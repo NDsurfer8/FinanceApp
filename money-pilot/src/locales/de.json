@@ -664,10 +664,10 @@
     "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag",
     "catch_up_undo": "Kontostand-Update zurücknehmen (zurück zu {{left}})",
     "catch_up_how": "So funktioniert’s",
-    "catch_up_how_1": "Ohne Kontostand rechne ich mit dem, was du eingetragen hast: erhaltenes Gehalt minus deine Ausgaben und bezahlte Rechnungen.",
-    "catch_up_how_2": "Wenn du deinen Kontostand eingibst, speichere ich den Unterschied als eine Anpassung, damit ab jetzt alles zu deiner Bank passt.",
+    "catch_up_how_1": "Ohne angegebenen Kontostand rechnen wir aus deinen Einträgen aus, was übrig ist: Erhaltenes minus Ausgaben und bezahlte Rechnungen.",
+    "catch_up_how_2": "Wenn du deinen Kontostand eintippst, speichern wir den Unterschied als eine Korrektur, damit ab jetzt alles zu deiner Bank passt.",
     "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen.",
-    "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehe ich sie ab."
+    "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehen wir sie ab."
   },
   "quick": {
     "title": "Schnell hinzufügen",
@@ -676,7 +676,7 @@
     "scan_receipt": "Foto aufnehmen",
     "choose_photo": "Foto auswählen",
     "reading": "Wird analysiert…",
-    "nothing_found": "Ich habe keinen Betrag gefunden. Versuch es noch einmal oder gib es manuell ein.",
+    "nothing_found": "Wir konnten keinen Betrag finden. Versuch es noch mal oder gib ihn von Hand ein.",
     "failed": "Das konnte gerade nicht gelesen werden. Prüfe deine Verbindung oder gib es manuell ein.",
     "camera_denied": "Erlaube den Kamerazugriff in den Einstellungen, um einen Beleg zu scannen.",
     "enter_manually": "Manuell eingeben",
@@ -908,11 +908,11 @@
     "look_plan": "Meine Rechnungen ansehen"
   },
   "setup": {
-    "say_intro": "Hi, ich bin dein Budget Geek! Lass uns ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
-    "say_pay": "Zuerst dein Gehalt. Füge jede Zahlung hinzu und wie oft sie kommt, damit ich weiß, was reinkommt.",
-    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die lege ich zuerst zur Seite, damit deine Tageszahl immer Platz für sie lässt.",
-    "say_paid_with": "Nutzt du Debit oder Kredit für Alltagseinkäufe wie Lebensmittel oder Tanken? Ich wähle es für dich aus, wenn du einen Einkauf hinzufügst, und du kannst es jederzeit ändern.",
-    "say_balance": "Der letzte! Wie viel ist gerade auf deinem Konto? Damit startet deine Zahl genau richtig. Du kannst das auch überspringen.",
+    "say_intro": "Hi, ich bin dein Budget Geek! Lass uns zusammen ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
+    "say_pay": "Zuerst dein Einkommen. Füge jede Gehaltszahlung hinzu und wie oft sie kommt, damit wir wissen, was reinkommt.",
+    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die legen wir zuerst zur Seite, damit deine Tageszahl immer Platz für sie lässt.",
+    "say_paid_with": "Nutzt du Debit oder Kredit für Alltagseinkäufe wie Lebensmittel oder Tanken? Wir tragen es bei jedem Einkauf für dich ein, und du kannst es jederzeit ändern.",
+    "say_balance": "Letzter Schritt! Wie viel ist gerade auf deinem Konto? Damit starten wir deine Zahl richtig. Du kannst das überspringen.",
     "go": "Los geht’s",
     "continue": "Weiter",
     "add_pay": "Gehalt hinzufügen",
@@ -920,7 +920,7 @@
     "pay_month": "Gehalt diesen Monat",
     "paid_with_note": "Wie du im Alltag bezahlst",
     "debit_note": "Direkt von deinem Bankkonto",
-    "credit_note": "Mit einer Karte, die du später abbezahlst. Ich behalte im Blick, was du schuldest.",
+    "credit_note": "Mit einer Karte, die du später abbezahlst. Wir behalten im Blick, was du schuldest.",
     "joining": "Trittst du einem Budget bei?"
   },
   "how": {

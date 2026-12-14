@@ -190,16 +190,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           {t("home.overdrawn")}
         </Text>
       </Pressable>
-      {/* Money owed on a card comes off the balance: the Geek says why,
-          only then (the question and the grey figure say the rest). */}
-      {plan.owed > 0 && (
-        <View style={styles.geek}>
-          <GeekSays
-            text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
-            mood="fine"
-          />
-        </View>
-      )}
       {/* Bills past their day and not ticked: paid already, or not? */}
       {overdue.length > 0 && (
         <View style={styles.working}>
@@ -245,6 +235,16 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Pressable>
             );
           })}
+        </View>
+      )}
+      {/* Once a balance is typed and the working shows: with money owed on
+          a card taken off it, the Geek says why (only then). */}
+      {typed && plan.owed > 0 && (
+        <View style={styles.geek}>
+          <GeekSays
+            text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
+            mood="fine"
+          />
         </View>
       )}
       {/* The working, so the number on the Budget card is no surprise:

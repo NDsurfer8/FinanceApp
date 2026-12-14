@@ -664,10 +664,10 @@
     "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days",
     "catch_up_undo": "Undo my balance update (back to {{left}} left)",
     "catch_up_how": "How this works",
-    "catch_up_how_1": "If you haven’t given a balance, I work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
-    "catch_up_how_2": "When you type your balance, I save the difference as one adjustment, so everything matches your bank from now on.",
+    "catch_up_how_1": "If you haven’t given a balance, we work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
+    "catch_up_how_2": "When you type your balance, we save the difference as one adjustment, so everything matches your bank from now on.",
     "catch_up_how_3": "You can undo it any time and go back to your entries alone.",
-    "catch_up_geek_card": "The {{amount}} on your card is still in your bank, but already spent, so I take it off."
+    "catch_up_geek_card": "The {{amount}} on your card is still in the bank, but it’s already spent, so we take it off."
   },
   "quick": {
     "title": "Quick add",
@@ -676,7 +676,7 @@
     "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",
     "reading": "Analyzing…",
-    "nothing_found": "I couldn’t find an amount in that. Try again or enter it manually.",
+    "nothing_found": "We couldn’t find an amount in that. Try again or enter it manually.",
     "failed": "Couldn’t read that right now. Check your connection or enter it manually.",
     "camera_denied": "Allow camera access in Settings to scan a receipt.",
     "enter_manually": "Enter manually",
@@ -908,11 +908,11 @@
     "look_plan": "Look at my bills"
   },
   "setup": {
-    "say_intro": "Hi, I’m your Budget Geek! Let’s work out how much you can spend each day. Four quick steps, about a minute.",
-    "say_pay": "First, your pay. Add each paycheck and how often it comes, so I know what’s coming in.",
-    "say_bills": "Now your bills, like rent, phone and subscriptions. I set these aside first, so your daily number always leaves room for them.",
-    "say_paid_with": "Do you use debit or credit for everyday purchases, like groceries or gas? I’ll pick it for you each time you add a purchase, and you can switch it anytime.",
-    "say_balance": "Last one! What’s in your bank right now? It helps me start your number off right. You can skip this.",
+    "say_intro": "Hi, I’m your Budget Geek! Let’s work out together how much you can spend each day. Four quick steps, about a minute.",
+    "say_pay": "First, your pay. Add each paycheck and how often it comes, so we know what’s coming in.",
+    "say_bills": "Now your bills, like rent, phone and subscriptions. We’ll set these aside first, so your daily number always leaves room for them.",
+    "say_paid_with": "Do you use debit or credit for everyday purchases, like groceries or gas? We’ll fill it in each time you add a purchase, and you can switch it anytime.",
+    "say_balance": "Last one! What’s in your bank right now? It helps us start your number off right. You can skip this.",
     "go": "Let’s go",
     "continue": "Continue",
     "add_pay": "Add pay",
@@ -920,7 +920,7 @@
     "pay_month": "Pay this month",
     "paid_with_note": "How you pay day to day",
     "debit_note": "Straight from your bank account",
-    "credit_note": "On a card you pay off later. I’ll keep track of what you owe.",
+    "credit_note": "On a card you pay off later. We’ll keep track of what you owe.",
     "joining": "Joining someone’s budget?"
   },
   "how": {
