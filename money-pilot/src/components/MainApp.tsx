@@ -461,9 +461,9 @@ const useHeaderOptions = (): NativeStackNavigationOptions => {
 };
 
 /**
- * A sheet with its own steps: the next screen slides in inside the same
- * sheet, with a back arrow, rather than a second sheet sliding up over the
- * first (a sheet over a sheet is not how iPhone apps work). The first screen
+ * A sheet with its own steps: the next screen takes the sheet's content
+ * in place, with a back arrow, rather than a second sheet sliding up over
+ * the first (a sheet over a sheet is not how iPhone apps work). The first screen
  * gets the sheet's parameters and a close button; the others are reached
  * with navigate() from inside it, which looks in this sheet first. The same
  * screens opened from elsewhere are still sheets of their own.
@@ -478,8 +478,10 @@ const sheetWithSteps = (
     const headerOptions = useHeaderOptions();
     return (
       <SheetStack.Navigator
-        // A sheet's screens keep their titles in the bar.
-        screenOptions={{ ...headerOptions, headerTitle: undefined }}
+        // A sheet's screens keep their titles in the bar. A step changes
+        // the sheet's content in place (a quick cross-fade), rather than
+        // sliding sideways; the back arrow returns the same way.
+        screenOptions={{ ...headerOptions, headerTitle: undefined, animation: "fade", animationDuration: 200 }}
       >
         <SheetStack.Screen
           name={name}
