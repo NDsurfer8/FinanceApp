@@ -64,7 +64,7 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
         {!isCurrencySymbolAfter() && <Text style={styles.symbol}>{getCurrencySymbol()}</Text>}
         <TextInput
           value={showTyped(typed)}
-          onChangeText={(value) => setTyped(readTyped(value))}
+          onChangeText={(value) => setTyped(readTyped(value, typed))}
           placeholder="0"
           placeholderTextColor={colors.textTertiary}
           keyboardType="decimal-pad"

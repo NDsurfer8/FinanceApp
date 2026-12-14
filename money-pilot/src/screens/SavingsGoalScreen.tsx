@@ -141,7 +141,7 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
             )}
             <TextInput
               value={showTyped(amount)}
-              onChangeText={(text) => setAmount(readTyped(text))}
+              onChangeText={(text) => setAmount(readTyped(text, amount))}
               keyboardType="decimal-pad"
               accessibilityLabel={t("home.save_question")}
               selectionColor={colors.primary}

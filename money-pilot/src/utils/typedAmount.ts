@@ -53,7 +53,8 @@ export type TypingMarks = { group: string; decimal: string };
 
 // Thin and non-breaking spaces group thousands in French and others; a
 // plain space typed or pasted counts the same.
-const SPACES = /[\s  ]/g;
+const SPACES = /[\s\u00a0\u202f]/g;
+const isSpace = (mark: string) => mark.trim() === "" || /^[\u00a0\u202f]$/.test(mark);
 
 /**
  * An amount field's plain text ("1234.5", or a sum such as "1200+30.5")
@@ -74,19 +75,58 @@ export const groupTyped = (raw: string, marks: TypingMarks): string =>
  */
 export const ungroupTyped = (shown: string, marks: TypingMarks): string => {
   let text = String(shown ?? "");
-  text = SPACES.test(marks.group) || marks.group.trim() === ""
-    ? text.replace(SPACES, "")
-    : text.split(marks.group).join("");
+  text = isSpace(marks.group) ? text.replace(SPACES, "") : text.split(marks.group).join("");
   if (marks.decimal !== ".") text = text.split(marks.decimal).join(".");
   return text;
 };
 
+// Holds the place of a decimal point typed by hand while the grouping
+// marks are taken out.
+const HELD = "\u0001";
+
+/**
+ * A field's new text, after a change, as plain text (points for decimals,
+ * no grouping). Typing or deleting one character is read against what the
+ * field showed: a "." or "," typed by hand is always the decimal point (a
+ * person never types a thousands mark; some Android keypads offer only
+ * "." whatever the phone's language), and the field's own grouping marks
+ * are dropped. Anything bigger is a paste, and is read as written, either
+ * way round ("1,234.56", "12,50"): `pasted` says so.
+ */
+export const plainFromField = (
+  next: string,
+  shownBefore: string,
+  marks: TypingMarks
+): { text: string; pasted: boolean } => {
+  const grew = next.length - shownBefore.length;
+  if (Math.abs(grew) > 1) return { text: next, pasted: true };
+  let text = next;
+  if (grew === 1) {
+    let at = 0;
+    while (at < shownBefore.length && shownBefore[at] === next[at]) at++;
+    const typed = next[at];
+    if (typed === "." || typed === "," || typed === marks.decimal) {
+      text = next.slice(0, at) + HELD + next.slice(at + 1);
+    }
+  }
+  return { text: ungroupTyped(text, marks).split(HELD).join("."), pasted: false };
+};
+
 /**
  * One amount typed into a grouped field, as a plain number string: digits
- * and at most one point, with no more decimals than the currency has.
+ * and at most one point, with no more decimals than the currency has, and
+ * no leading zeros ("0001" is 1). See plainFromField.
  */
-export const readTypedAmount = (shown: string, marks: TypingMarks, digits: number): string => {
-  const text = ungroupTyped(shown, marks).replace(/[^0-9.]/g, "");
+export const readTypedAmount = (
+  next: string,
+  shownBefore: string,
+  marks: TypingMarks,
+  digits: number
+): string => {
+  const { text: plain, pasted } = plainFromField(next, shownBefore, marks);
+  const text = (pasted ? normalizeNumber(plain) : plain)
+    .replace(/[^0-9.]/g, "")
+    .replace(/^0+(?=\d)/, "");
   const point = text.indexOf(".");
   if (point === -1) return text;
   if (digits === 0) return text.slice(0, point);

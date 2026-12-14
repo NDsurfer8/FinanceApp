@@ -281,7 +281,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             )}
             <TextInput
               value={showTyped(amount)}
-              onChangeText={(text) => setAmount(readTyped(text))}
+              onChangeText={(text) => setAmount(readTyped(text, amount))}
               keyboardType="decimal-pad"
               autoFocus
               selectTextOnFocus

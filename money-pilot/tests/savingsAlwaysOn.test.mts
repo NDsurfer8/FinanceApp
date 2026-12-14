@@ -11,18 +11,21 @@ const entry = (type: string, amount: number, date: number, extra: any = {}) => (
 });
 const OCT = 2026 * 12 + 9, NOV = OCT + 1, DEC = OCT + 2;
 
-test("a budget that had the switch off: counts from last month, fixed for good, then adds up month after month", () => {
+test("a budget that had the switch off: counts from this month, fixed for good, then adds up month after month", () => {
   const nov20 = new Date(2026, 10, 20, 15);
   const old = { ...EMPTY_PLAN, carry: "off" as const };
-  // Before the owner's phone fixes it: last month (October).
-  assert.equal(carryStartOf(old, nov20), OCT);
-  // The owner's phone fixes it once, from last month.
+  // Before the owner's phone fixes it: this month (November), as nothing
+  // earlier was kept apart (a balance given in November already counts it).
+  assert.equal(carryStartOf(old, nov20), NOV);
+  // The owner's phone fixes it once, from this month.
   const fixed = migrate(old, { goal: null, carry: null }, { ownBudget: true, now: nov20, by: "u" })!;
-  assert.equal(fixed.carry, OCT);
+  assert.equal(fixed.carry, NOV);
   assert.equal(fixed.rev, old.rev + 1);
-  // A month later it has not moved: October and November both count.
+  // A month later it has not moved: November and December both count.
   const jan5 = new Date(2027, 0, 5, 9);
-  assert.equal(carryStartOf(fixed, jan5), OCT);
+  assert.equal(carryStartOf(fixed, jan5), NOV);
+  // Never chosen: from last month, as before.
+  assert.equal(migrate(EMPTY_PLAN, { goal: null, carry: null }, { ownBudget: true, now: nov20 })!.carry, OCT);
   // Nothing more to fix next time.
   assert.equal(migrate(fixed, { goal: null, carry: null }, { ownBudget: true, now: jan5 }), null);
   // A partner never changes it.

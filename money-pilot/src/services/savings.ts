@@ -7,8 +7,8 @@ const MAX_MONTHS = 600;
 
 /**
  * What earlier months left over (or overspent, as a negative amount) by the
- * time the month numbered `target` (year * 12 + month) begins. Zero when
- * carry-over is off.
+ * time the month numbered `target` (year * 12 + month) begins, counting
+ * from the month `carryStart` (see carryStartOf). Zero with no start.
  *
  * Only months that have ended count. The month in progress is a plan, not a
  * result: pay that has not arrived and bills not yet paid are not savings,
@@ -75,9 +75,8 @@ export type JarEntry =
  * leftovers add up without counting anything twice. Money taken back out
  * comes off the jar and into the month (shared over its days left, like
  * any money that comes in); whatever of it is not spent comes back with
- * the month's leftover. With "Put leftover
- * into savings" off, only the moves and this month's saving count. Newest
- * first.
+ * the month's leftover. Months before `carryStart` (a reset of the
+ * jar) count for nothing. Newest first.
  */
 export const savingsJar = (
   transactions: any[],

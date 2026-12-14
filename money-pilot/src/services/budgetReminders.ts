@@ -11,7 +11,7 @@ import { isRefund } from "./monthSummary";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
-import { carryStartOf } from "./savingsPlan";
+import { EMPTY_PLAN, carryStartOf } from "./savingsPlan";
 import { carryInto } from "./savings";
 import { setIncomeConfirmedFrom } from "./recurring";
 import { formatMoney } from "../utils/money";
@@ -590,7 +590,9 @@ export class BudgetReminderService {
     at: Date = new Date()
   ): Promise<BudgetStatus> {
     try {
-      let carryStart: number | null = null;
+      // Leftover always goes into savings; until the plan is read, from
+      // last month, as the app counts it (see carryStartOf).
+      let carryStart: number = carryStartOf(EMPTY_PLAN, at);
       const [transactions, recurringTransactions, savingsPlan] =
         await Promise.all([
           getUserTransactions(userId),

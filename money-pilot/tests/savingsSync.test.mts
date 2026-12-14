@@ -259,15 +259,15 @@ test("moving old settings waits until the budget can be reached", async () => {
   const offline = await a.store.load("ann", "ann", NOW);
   assert.equal(offline.online, false);
   assert.equal(goalOf(offline.plan), 200);
-  // An old "off" (there is no switch now) counts from last month.
-  assert.equal(carryStartOf(offline.plan, NOW), DEC - 1);
+  // An old "off" (there is no switch now) counts from this month.
+  assert.equal(carryStartOf(offline.plan, NOW), DEC);
   assert.equal(goalOf(await a.store.read("ann", "ann", NOW)), 200);
   assert.equal(a.old.get("ann")!.goal, 200); // not thrown away yet
   assert.equal(database.plans.has("ann"), false);
   a.online = true;
   assert.equal(goalOf((await a.store.load("ann", "ann", NOW)).plan), 200);
   assert.equal(goalOf(database.get("ann")), 200);
-  assert.equal(database.get("ann").carry, DEC - 1); // fixed in the budget for good
+  assert.equal(database.get("ann").carry, DEC); // fixed in the budget for good
   assert.equal(a.old.has("ann"), false);
 });
 
@@ -292,7 +292,7 @@ test("on a partner's budget, a person's own old settings stay theirs", async () 
   // Back on his own budget, they move there.
   const own = (await bob.store.load("bob", "bob", NOW)).plan;
   assert.equal(goalOf(own), 75);
-  assert.equal(carryStartOf(own, NOW), DEC - 1); // his old "off": from last month
+  assert.equal(carryStartOf(own, NOW), DEC); // his old "off": from this month
 });
 
 test("income confirmation starts once per budget, at the server's time", async () => {

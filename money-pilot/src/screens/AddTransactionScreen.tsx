@@ -1184,7 +1184,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             <TextInput
               // Thousands grouped as they are typed ("1,234.50").
               value={showTyped(amountText)}
-              onChangeText={(value) => changeAmount(unshowTyped(value))}
+              onChangeText={(value) => changeAmount(unshowTyped(value, amountText))}
               keyboardType="decimal-pad"
               autoFocus={!editMode}
               accessibilityLabel={t("add_transaction.amount")}
@@ -1624,7 +1624,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             !isOccurrence(transaction) && (
               <Pressable
                 onPress={() =>
+                  // Inside the sheet, replace keeps the parameters the
+                  // sheet was opened with (the entry being edited): each is
+                  // cleared, so this is a new entry, not the old one again.
                   navigation.replace("AddTransaction", {
+                    editMode: undefined,
+                    transaction: undefined,
+                    repeats: undefined,
+                    selectedMonth: undefined,
                     type: transaction.type,
                     description: transaction.description || "",
                     amount: String(transaction.amount ?? ""),

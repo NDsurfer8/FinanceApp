@@ -1118,7 +1118,7 @@ const QuickAddForm: React.FC<
                             i === index
                               ? {
                                   ...entry,
-                                  amountText: readTyped(value),
+                                  amountText: readTyped(value, entry.amountText),
                                   estimated: false,
                                 }
                               : entry

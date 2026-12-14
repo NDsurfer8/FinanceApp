@@ -128,8 +128,9 @@ test("every change raises the revision and is numbered by it, not by a clock", (
 test("leftover into savings: always, from last month until a month is fixed", () => {
   const now = clock(10);
   assert.equal(carryStartOf(EMPTY_PLAN, now), DEC_2026 - 1);
-  // "off", stored by older versions: there is no switch now, so the same.
-  assert.equal(carryStartOf({ ...EMPTY_PLAN, carry: "off" }, now), DEC_2026 - 1);
+  // "off", stored by older versions: no earlier month was kept apart, so
+  // from this month (a balance given this month must not count twice).
+  assert.equal(carryStartOf({ ...EMPTY_PLAN, carry: "off" }, now), DEC_2026);
   assert.equal(carryStartOf({ ...EMPTY_PLAN, carry: DEC_2026 - 7 }, now), DEC_2026 - 7);
 });
 
@@ -149,7 +150,7 @@ test("moving settings kept only on the phone: only by the owner, only where the 
   const own = { ownBudget: true, now, by: "u" };
   const moved = migrate(EMPTY_PLAN, { goal: 200, carry: "off" }, own)!;
   assert.deepEqual(moved.saving, { [String(DEC_2026 - 1)]: { amount: 200, seq: 0, by: "u" } }); // from last month on
-  assert.equal(moved.carry, DEC_2026 - 1); // an old "off": fixed from last month
+  assert.equal(moved.carry, DEC_2026); // an old "off": fixed from this month
   assert.equal(moved.rev, 1);
   // A saving already there (another phone, a partner) is newer: kept.
   const existing = planOf([DEC_2026, 50]);

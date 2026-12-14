@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -81,6 +81,17 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [legal, setLegal] = useState<"privacy" | "terms" | null>(null);
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  // Android's back button, while the terms or privacy policy are showing:
+  // back to the form, not out of it.
+  useEffect(() => {
+    if (!legal) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setLegal(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [legal]);
 
   useEffect(() => {
     AppleAuthentication.isAvailableAsync()

@@ -380,7 +380,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       ),
     3: () =>
       page(
-        t("setup.say_paid_with", { feature: t("quick.title") }),
+        t("setup.say_paid_with"),
         "fine",
         <View style={styles.choices}>
           {choice("debit", "card-outline")}
@@ -397,7 +397,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             {!isCurrencySymbolAfter() && <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>}
             <TextInput
               value={showTyped(typed)}
-              onChangeText={(value) => setTyped(readTyped(value))}
+              onChangeText={(value) => setTyped(readTyped(value, typed))}
               placeholder="0"
               placeholderTextColor={colors.textTertiary}
               keyboardType="decimal-pad"

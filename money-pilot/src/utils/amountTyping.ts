@@ -3,7 +3,7 @@
 // state keeps the plain number ("1234.50"); these turn one into the other.
 import { getLocales } from "expo-localization";
 import { moneyDigits } from "./money";
-import { TypingMarks, groupTyped, readTypedAmount, ungroupTyped } from "./typedAmount";
+import { TypingMarks, groupTyped, plainFromField, readTypedAmount } from "./typedAmount";
 
 let marks: TypingMarks | null = null;
 
@@ -24,8 +24,14 @@ export const typingMarks = (): TypingMarks => {
 /** A plain amount or sum as the field shows it: "1234.5" → "1,234.5". */
 export const showTyped = (raw: string) => groupTyped(raw, typingMarks());
 
-/** A sum field's text back to plain text, operators kept. */
-export const unshowTyped = (shown: string) => ungroupTyped(shown, typingMarks());
+/**
+ * A sum field's new text back to plain text, operators kept. `before` is
+ * the field's plain text before the change (a paste comes back as written,
+ * for the sum's own reading to sort out).
+ */
+export const unshowTyped = (next: string, before: string) =>
+  plainFromField(next, showTyped(before), typingMarks()).text;
 
-/** One amount field's text back to a plain number string. */
-export const readTyped = (shown: string) => readTypedAmount(shown, typingMarks(), moneyDigits());
+/** One amount field's new text as a plain number string; `before` is its plain text before. */
+export const readTyped = (next: string, before: string) =>
+  readTypedAmount(next, showTyped(before), typingMarks(), moneyDigits());

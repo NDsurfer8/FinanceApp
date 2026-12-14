@@ -34,8 +34,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { transactions, recurringTransactions } = useData();
   // Saving the balance, as setup's bank step does too (see useSaveBalance).
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
-  // With leftover not carried into savings, the app knows nothing of money
-  // from earlier months: all of the balance is taken as this month's.
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
   const [overdrawn, setOverdrawn] = useState(false);
@@ -167,7 +165,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             )}
             <TextInput
               value={showTyped(amount)}
-              onChangeText={(value) => setAmount(readTyped(value))}
+              onChangeText={(value) => setAmount(readTyped(value, amount))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.catch_up_balance_question")}

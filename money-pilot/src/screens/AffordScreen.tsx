@@ -83,7 +83,7 @@ export const AffordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             )}
             <TextInput
               value={showTyped(amount)}
-              onChangeText={(value) => setAmount(readTyped(value))}
+              onChangeText={(value) => setAmount(readTyped(value, amount))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.afford_question")}
