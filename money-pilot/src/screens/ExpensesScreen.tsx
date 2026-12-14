@@ -10,7 +10,7 @@ import { AddButton } from "../components/AddButton";
 import { bandPane } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
-import { isCorrection, isRefund, toCents } from "../services/monthSummary";
+import { isCorrection, isFromSavings, isRefund, isSavingsMove, toCents } from "../services/monthSummary";
 import { useData } from "../contexts/DataContext";
 import { entriesToExport } from "../services/exportData";
 import { tapFeedback } from "../utils/feedback";
@@ -55,12 +55,14 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   //
   // A correction ("I really have this much", from Update balance) is not
   // spending and is not listed here: it is seen and changed where it was
-  // made. It still counts in every figure.
+  // made. It still counts in every figure. Money moved into the savings
+  // jar is not spending either (it is listed in the jar, on Plan), but it
+  // does come off what is left.
   const expenses = useMemo(
     () =>
       [
         ...month.expenses.filter(
-          (tx) => !tx.isAdjustment && (!isOccurrence(tx) || isAutoPaid(tx))
+          (tx) => !tx.isAdjustment && !isSavingsMove(tx) && (!isOccurrence(tx) || isAutoPaid(tx))
         ),
         // Refunds: money back for something bought, listed with the
         // spending they reverse and taken off it.
@@ -75,13 +77,16 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   );
   // Income that has arrived this month (pay still on its way is not
   // counted until it comes; refunds are spending taken back, already in
-  // Spent; a correction is neither), and what of it is left after what was
-  // spent: plain money in, less money out.
+  // Spent; a correction is neither, and neither is money taken out of the
+  // savings jar), and what of it is left after what was spent: plain money
+  // in, less money out.
   const received = useMemo(() => {
     const now = new Date();
     return toCents(
       month.income
-        .filter((tx) => !isCorrection(tx) && !isRefund(tx) && !isExpectedIncome(tx, now))
+        .filter(
+          (tx) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx) && !isExpectedIncome(tx, now)
+        )
         .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,6 +97,15 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       (total, tx) => total + (isRefund(tx) ? -1 : 1) * (Number(tx.amount) || 0),
       0
     );
+  // What is left: money in, less money out, with the balance as last given
+  // (Update balance saves the difference as a correction, which is neither
+  // money in nor money out, but does change what is left), less what was
+  // moved into the savings jar and plus what was taken back out of it.
+  const jarNet = month.income
+    .filter(isFromSavings)
+    .reduce((total, tx) => total + (Number(tx.amount) || 0), 0) -
+    month.expenses.filter(isSavingsMove).reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
+  const left = toCents(received - totalExpenses + month.adjustment + jarNet);
 
   // Search looks through everything that has happened, in every month:
   // names, categories, notes and amounts.
@@ -224,9 +238,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               <View style={[styles.flow, styles.flowDivider]}>
                 <Text style={styles.flowLabel}>{t("spent.left")}</Text>
                 <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
-                  {toCents(received - totalExpenses) < 0
-                    ? `−${formatCurrency(-(received - totalExpenses))}`
-                    : formatCurrency(received - totalExpenses)}
+                  {left < 0 ? `−${formatCurrency(-left)}` : formatCurrency(left)}
                 </Text>
               </View>
             </View>
@@ -396,6 +408,7 @@ const makeStyles = (colors: ThemeColors) =>
       height: 44,
       paddingHorizontal: 14,
       borderRadius: 22,
+      borderCurve: "continuous",
       backgroundColor: colors.surface,
       marginHorizontal: 20,
       marginBottom: 18,

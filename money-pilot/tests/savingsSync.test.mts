@@ -108,11 +108,11 @@ test("a new phone or a reinstall: the plan comes back with the budget", async ()
   const database = makeDatabase();
   const first = makePhone(database);
   await first.store.save("ann", "ann", saving(DEC - 3, 150), NOW);
-  await first.store.save("ann", "ann", { kind: "carry", value: "off" }, NOW);
+  await first.store.save("ann", "ann", { kind: "carry", value: DEC - 2 }, NOW);
   const { plan } = await makePhone(database).store.load("ann", "ann", NOW);
   assert.equal(goalOf(plan), 150);
   assert.equal(goalOf(plan, DEC - 4), 0);
-  assert.equal(carryStartOf(plan, NOW), null);
+  assert.equal(carryStartOf(plan, NOW), DEC - 2);
 });
 
 test("partners on a shared budget see and change the same plan", async () => {
@@ -127,11 +127,11 @@ test("partners on a shared budget see and change the same plan", async () => {
   assert.equal(carryStartOf(seen, NOW), DEC - 5);
   // The partner changes them; Ann sees it next time her app looks.
   await partner.store.save("bob", "ann", saving(DEC, 350), NOW);
-  await partner.store.save("bob", "ann", { kind: "carry", value: "off" }, NOW);
+  await partner.store.save("bob", "ann", { kind: "carry", value: DEC - 2 }, NOW);
   const { plan } = await owner.store.load("ann", "ann", NOW);
   assert.equal(goalOf(plan), 350);
   assert.equal(plan.saving[String(DEC)].by, "bob");
-  assert.equal(carryStartOf(plan, NOW), null);
+  assert.equal(carryStartOf(plan, NOW), DEC - 2);
   // Both phones hold the identical plan; Bob's own budget is untouched.
   assert.deepEqual((await partner.store.load("bob", "ann", NOW)).plan, plan);
   assert.equal(database.plans.has("bob"), false);
@@ -220,7 +220,7 @@ test("two phones writing at the same moment: both changes land, one after the ot
     const before = database.get("ann");
     database.write(
       "ann",
-      { ...before, rev: before.rev + 1, carry: "off" },
+      { ...before, rev: before.rev + 1, carry: DEC - 2 },
       before.rev
     );
   };
@@ -228,7 +228,7 @@ test("two phones writing at the same moment: both changes land, one after the ot
   await raced;
   const plan = database.get("ann");
   // Ann's first try was refused; her change was applied on top of Bob's.
-  assert.equal(plan.carry, "off");
+  assert.equal(plan.carry, DEC - 2);
   assert.equal(goalOf(plan), 80);
   assert.deepEqual((await bob.store.load("bob", "ann", NOW)).plan, (await ann.store.load("ann", "ann", NOW)).plan);
 });
@@ -259,14 +259,15 @@ test("moving old settings waits until the budget can be reached", async () => {
   const offline = await a.store.load("ann", "ann", NOW);
   assert.equal(offline.online, false);
   assert.equal(goalOf(offline.plan), 200);
-  assert.equal(carryStartOf(offline.plan, NOW), null);
+  // An old "off" (there is no switch now) counts from this month.
+  assert.equal(carryStartOf(offline.plan, NOW), DEC);
   assert.equal(goalOf(await a.store.read("ann", "ann", NOW)), 200);
   assert.equal(a.old.get("ann")!.goal, 200); // not thrown away yet
   assert.equal(database.plans.has("ann"), false);
   a.online = true;
   assert.equal(goalOf((await a.store.load("ann", "ann", NOW)).plan), 200);
   assert.equal(goalOf(database.get("ann")), 200);
-  assert.equal(database.get("ann").carry, "off");
+  assert.equal(database.get("ann").carry, DEC); // fixed in the budget for good
   assert.equal(a.old.has("ann"), false);
 });
 
@@ -291,7 +292,7 @@ test("on a partner's budget, a person's own old settings stay theirs", async () 
   // Back on his own budget, they move there.
   const own = (await bob.store.load("bob", "bob", NOW)).plan;
   assert.equal(goalOf(own), 75);
-  assert.equal(carryStartOf(own, NOW), null);
+  assert.equal(carryStartOf(own, NOW), DEC); // his old "off": from this month
 });
 
 test("income confirmation starts once per budget, at the server's time", async () => {
@@ -345,11 +346,11 @@ test("several offline changes are sent together, in the order they were made", a
   a.online = false;
   await a.store.save("ann", "ann", saving(DEC + 2, 300), NOW);
   await a.store.save("ann", "ann", saving(DEC, 180), NOW); // "from now on": over the one above
-  await a.store.save("ann", "ann", { kind: "carry", value: "off" }, NOW);
+  await a.store.save("ann", "ann", { kind: "carry", value: DEC - 2 }, NOW);
   a.online = true;
   const { plan, conflict } = await a.store.load("ann", "ann", NOW);
   assert.equal(conflict, false);
   assert.equal(goalOf(plan, DEC + 3), 180);
-  assert.equal(plan.carry, "off");
+  assert.equal(plan.carry, DEC - 2);
   assert.deepEqual(database.get("ann"), plan);
 });

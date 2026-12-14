@@ -49,6 +49,8 @@ interface SheetHeaderProps {
   title: string;
   onClose: () => void;
   closeLabel?: string;
+  /** A back arrow instead of the cross, for a step inside a sheet. */
+  icon?: "close" | "chevron-back";
 }
 
 /**
@@ -59,11 +61,12 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
   title,
   onClose,
   closeLabel,
+  icon,
 }) => {
   const { colors } = useTheme();
   return (
     <View style={styles.header}>
-      <CloseButton onPress={onClose} accessibilityLabel={closeLabel} />
+      <CloseButton onPress={onClose} accessibilityLabel={closeLabel} icon={icon} />
       <Text
         numberOfLines={1}
         style={[styles.title, { color: colors.text }]}

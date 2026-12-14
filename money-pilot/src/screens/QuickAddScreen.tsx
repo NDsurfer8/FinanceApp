@@ -1,4 +1,5 @@
 import { AddTransactionScreen } from "./AddTransactionScreen";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { CATEGORY_NAMES, isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
 import React, {
   useEffect,
@@ -600,6 +601,7 @@ const QuickAddForm: React.FC<
         entry.type === "expense" && pay === "credit"
           ? `${said} · ${t("home.credit")}`
           : said,
+      kind: "done",
       actionLabel: t("common.undo"),
       onAction: async () => {
         try {
@@ -789,7 +791,7 @@ const QuickAddForm: React.FC<
                 // Not lost: it stays in the list and in the outbox, and is
                 // sent again when the app is next opened or returned to.
                 console.error("Quick add not sent yet:", error);
-                showToast({ message: t("quick.kept_on_phone") });
+                showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
               });
             successFeedback();
             navigation.goBack();
@@ -1077,7 +1079,7 @@ const QuickAddForm: React.FC<
                       accessibilityState={{ selected: !!repeats }}
                       accessibilityLabel={
                         `${t("home.repeats")}: ${
-                          repeats || t("quick.repeats_none")
+                          repeats || t("add_transaction.repeats_none")
                         }`
                       }
                       style={({ pressed }) => [
@@ -1095,7 +1097,7 @@ const QuickAddForm: React.FC<
                           !!repeats && { color: colors.primary },
                         ]}
                       >
-                        {repeats || t("quick.repeats_none")}
+                        {repeats || t("add_transaction.repeats_none")}
                       </Text>
                     </Pressable>
                   </View>
@@ -1110,14 +1112,14 @@ const QuickAddForm: React.FC<
                       {getCurrencySymbol()}
                     </Text>
                     <TextInput
-                      value={item.amountText}
+                      value={showTyped(item.amountText)}
                       onChangeText={(value) =>
                         setItems((current) =>
                           current.map((entry, i) =>
                             i === index
                               ? {
                                   ...entry,
-                                  amountText: value.replace(/[^0-9.,]/g, ""),
+                                  amountText: readTyped(value, entry.amountText),
                                   estimated: false,
                                 }
                               : entry
@@ -1371,10 +1373,10 @@ const makeStyles = (colors: ThemeColors) =>
     payment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 10,
+      borderRadius: 999, borderCurve: "continuous",
       padding: 3,
     },
-    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 10 },
+    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderCurve: "continuous" },
     paymentText: {
       fontSize: 15,
       fontWeight: "600",
@@ -1409,7 +1411,7 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 16,
+      borderRadius: 999, borderCurve: "continuous",
       paddingHorizontal: 10,
     },
     amountInput: { minWidth: 52, paddingVertical: 8, textAlign: "right" },
@@ -1427,7 +1429,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 6,
       paddingVertical: 3,
       paddingHorizontal: 8,
-      borderRadius: 10,
+      borderRadius: 999, borderCurve: "continuous",
       backgroundColor: colors.surfaceSecondary,
     },
     repeatChipText: {

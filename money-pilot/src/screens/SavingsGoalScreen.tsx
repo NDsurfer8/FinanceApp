@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
@@ -6,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { SavingsJar } from "../components/ui/SavingsJar";
-import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
+import { useCarryInto } from "../hooks/useCarryOver";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { summarizeMonth } from "../hooks/useMonthData";
 import { monthFigures, toCents } from "../services/monthSummary";
@@ -43,7 +44,6 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
   );
   const isThisMonth = month === thisMonth;
   const goal = goalIn(monthDate);
-  const { carryStart, setCarryStart } = useCarryOverSetting();
   const [amount, setAmount] = useState(goal > 0 ? String(goal) : "");
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // Money from earlier months, as the Budget card counts it.
@@ -90,12 +90,6 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
     setGoal(next, monthDate).catch((error) =>
       console.error("Error saving the monthly saving:", error)
     );
-    // Saving towards something means keeping count of it: leftover starts
-    // adding up in Savings from this month if it was not already.
-    if (next > 0 && carryStart === null) {
-      const now = new Date();
-      setCarryStart(now.getFullYear() * 12 + now.getMonth());
-    }
     successFeedback();
     navigation.goBack();
   };
@@ -146,10 +140,8 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(text) =>
-                setAmount(text.replace(",", ".").replace(/[^0-9.]/g, ""))
-              }
+              value={showTyped(amount)}
+              onChangeText={(text) => setAmount(readTyped(text, amount))}
               keyboardType="decimal-pad"
               accessibilityLabel={t("home.save_question")}
               selectionColor={colors.primary}

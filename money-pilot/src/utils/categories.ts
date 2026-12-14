@@ -24,11 +24,17 @@ const DEFAULT_CATEGORY_KEYS: Record<string, string> = {
 export const isDefaultCategory = (name: string): boolean =>
   name in DEFAULT_CATEGORY_KEYS;
 
+// Categories the app gives entries itself, never offered to pick: money
+// moved into or out of the savings jar (see useSavingsJar).
+const APP_CATEGORY_KEYS: Record<string, string> = {
+  Savings: "savings.title",
+};
+
 export const categoryLabel = (
   name: string,
   t: (key: string) => string
 ): string => {
-  const key = DEFAULT_CATEGORY_KEYS[name];
+  const key = DEFAULT_CATEGORY_KEYS[name] ?? APP_CATEGORY_KEYS[name];
   return key ? t(key) : name;
 };
 
@@ -51,6 +57,7 @@ const VISUALS: Record<string, { icon: IconName; color: string }> = {
   Shopping: { icon: "bag-handle", color: "#d946ef" },
   Business: { icon: "briefcase", color: "#0d9488" },
   "Other Expenses": { icon: "ellipsis-horizontal", color: "#94a3b8" },
+  Savings: { icon: "leaf", color: "#12a172" },
 };
 
 const CUSTOM_VISUAL = { icon: "pricetag" as IconName, color: "#64748b" };

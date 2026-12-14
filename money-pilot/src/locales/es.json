@@ -135,7 +135,6 @@
     "no_currencies_found": "No se encontraron monedas",
     "currency_change_failed": "Error al cambiar la moneda. Inténtalo de nuevo.",
     "premium_active_description": "Premium: añadidos rápidos ilimitados, compartir con tu pareja y más colores.",
-    "carry_over_title": "Pasar el sobrante a ahorros",
     "reset_all": "Restablecer todos los datos",
     "reset_all_message": "Esto borra todos los ingresos, gastos, facturas y elementos periódicos, y tus ajustes de ahorro. Tu cuenta y tus categorías se mantienen.",
     "reset_all_confirm": "Borrar todo",
@@ -146,8 +145,9 @@
     "logout_note": "Cierra sesión en este dispositivo. Tus datos se quedan en tu cuenta.",
     "reset_all_note": "Borra todo lo que has introducido y empieza de nuevo. Tu cuenta se mantiene.",
     "theme_color": "Color",
-    "theme_glass": "Cristal",
-    "premium_shared": "Incluido con el Premium de {{name}} mientras compartan presupuesto."
+    "premium_shared": "Incluido con el Premium de {{name}} mientras compartan presupuesto.",
+    "geek_tips": "Volver a mostrar los consejos del Geek",
+    "geek_tips_done": "Los consejos del Geek han vuelto"
   },
   "errors": {
     "server_error": "Error del servidor. Por favor intenta de nuevo más tarde."
@@ -247,7 +247,6 @@
     "contact_support_now": "Contactar Soporte Ahora"
   },
   "add_transaction": {
-    "frequency": "Frecuencia",
     "on_days": "Los días",
     "add_income": "Agregar Ingreso",
     "add_expense": "Agregar Gasto",
@@ -307,7 +306,9 @@
     "delete": "Eliminar",
     "delete_custom_amount": "Eliminar Monto Personalizado",
     "note": "Nota",
-    "add_again": "Añadir otra vez"
+    "add_again": "Añadir otra vez",
+    "repeats_none": "Ninguna",
+    "save_changes": "Guardar cambios"
   },
   "notification_settings": {
     "title": "Configuración de Notificaciones",
@@ -508,9 +509,6 @@
     "bills_covered": "Las facturas ya están cubiertas",
     "bills_savings_covered": "Las facturas y el ahorro ya están cubiertos",
     "repeats": "Se repite",
-    "repeats_every_week": "Se repite cada semana",
-    "repeats_every_2_weeks": "Se repite cada 2 semanas",
-    "repeats_twice_monthly": "Se repite dos veces al mes",
     "delete_this_one": "Solo este",
     "delete_later": "Este y todos los siguientes",
     "delete_repeating_weekly": "Se repite cada semana. Los anteriores se conservan.",
@@ -608,7 +606,6 @@
     "card_nothing_owed": "No debes nada",
     "catch_up_overdue": "¿Ya pagaste o recibiste alguno de estos?",
     "spent_everyday": "Gastos del día a día",
-    "catch_up_carry_off": "Los ahorros de meses anteriores no se apartan (Pasar lo sobrante a ahorros está desactivado), así que todo este saldo cuenta como dinero de este mes. Resta lo que hayas ahorrado antes de escribirlo.",
     "balance_hint": "¿Tienes dinero de antes de este mes? Toca Actualizar saldo.",
     "card_credit": "Saldo a favor en la tarjeta",
     "card_fee": "Interés o comisión",
@@ -669,9 +666,10 @@
     "rolled_note": "{{spent}} de {{perDay}} gastado hoy · {{rolled}} de sobrante",
     "catch_up_undo": "Deshacer mi actualización de saldo (volver a {{left}})",
     "catch_up_how": "Cómo funciona",
-    "catch_up_how_1": "Sin un saldo, calculo lo que queda con lo que has anotado: el sueldo recibido, menos lo que has gastado y las facturas pagadas.",
-    "catch_up_how_2": "Cuando escribes tu saldo, guardo la diferencia como un solo ajuste, para que todo coincida con tu banco desde ahora.",
-    "catch_up_how_3": "Puedes deshacerlo cuando quieras y volver solo a lo que has anotado."
+    "catch_up_how_1": "Si no has indicado un saldo, calculamos lo que queda con lo que has anotado: lo cobrado, menos lo gastado y las facturas pagadas.",
+    "catch_up_how_2": "Cuando escribes tu saldo, guardamos la diferencia como un solo ajuste, para que todo cuadre con tu banco desde ahora.",
+    "catch_up_how_3": "Puedes deshacerlo cuando quieras y volver solo a lo que has anotado.",
+    "catch_up_geek_card": "Los {{amount}} de tu tarjeta siguen en el banco, pero ya están gastados, así que los restamos."
   },
   "quick": {
     "title": "Añadir rápido",
@@ -680,7 +678,7 @@
     "scan_receipt": "Hacer foto",
     "choose_photo": "Elegir foto",
     "reading": "Analizando…",
-    "nothing_found": "No encontré ningún importe. Inténtalo de nuevo o introdúcelo manualmente.",
+    "nothing_found": "No encontramos ningún importe ahí. Inténtalo de nuevo o escríbelo a mano.",
     "failed": "No se pudo leer ahora. Revisa tu conexión o introdúcelo manualmente.",
     "camera_denied": "Permite el acceso a la cámara en Ajustes para escanear un recibo.",
     "enter_manually": "Introducir manualmente",
@@ -879,10 +877,6 @@
   "today": {
     "ask": "¿Qué gastaste?",
     "example": "Prueba «café 5»",
-    "streak": "días seguidos",
-    "saved": "ahorrado este mes",
-    "savings": "ahorros",
-    "bills_paid": "facturas pagadas",
     "won": "Ayer: {{amount}} por debajo del presupuesto. ¡Bien!",
     "lost": "Ayer: {{amount}} de más. Se reparte en el resto del mes."
   },
@@ -916,19 +910,19 @@
     "look_plan": "Ver mis facturas"
   },
   "setup": {
-    "say_intro": "¡Hola, soy tu Budget Geek! Vamos a calcular cuánto puedes gastar cada día. Son cuatro pasos rápidos, como un minuto.",
-    "say_pay": "Primero, tu sueldo. Añade cada pago y cada cuánto llega, para que yo sepa lo que entra.",
-    "say_bills": "Ahora tus facturas, como el alquiler, el teléfono y las suscripciones. Las aparto primero, para que tu número diario siempre les deje espacio.",
-    "say_paid_with": "¿Débito o crédito para el día a día? {{feature}} lo pondrá por ti.",
-    "say_balance": "¡El último! ¿Cuánto tienes ahora en el banco? Me ayuda a que tu número empiece bien. Puedes saltarlo.",
+    "say_intro": "¡Hola, soy tu Budget Geek! Vamos a calcular juntos cuánto puedes gastar cada día. Cuatro pasos rápidos, como un minuto.",
+    "say_pay": "Primero, tu sueldo. Añade cada pago y cada cuánto llega, para que sepamos lo que entra.",
+    "say_bills": "Ahora tus facturas, como el alquiler, el teléfono y las suscripciones. Las apartamos primero, para que tu número diario siempre deje sitio para ellas.",
+    "say_paid_with": "¿Usas débito o crédito para las compras del día a día, como el súper o la gasolina? Lo pondremos cada vez que añadas una compra, y puedes cambiarlo cuando quieras.",
+    "say_balance": "¡Último paso! ¿Cuánto tienes en el banco ahora mismo? Nos ayuda a empezar bien tu número. Puedes saltártelo.",
     "go": "¡Vamos!",
     "continue": "Continuar",
     "add_pay": "Añadir pago",
     "add_bill": "Añadir factura",
     "pay_month": "Ingresos de este mes",
-    "paid_with_note": "Para compras del día a día",
-    "debit_note": "De tu banco",
-    "credit_note": "Se paga después",
+    "paid_with_note": "Cómo pagas en el día a día",
+    "debit_note": "Directo de tu cuenta bancaria",
+    "credit_note": "Con una tarjeta que pagas después. Llevaremos la cuenta de lo que debes.",
     "joining": "¿Te unes al presupuesto de alguien?"
   },
   "how": {
@@ -959,5 +953,36 @@
     "rule_roll": "Lo que no gastas pasa a mañana.",
     "rule_over": "Si te pasas, se reparte entre los días que quedan.",
     "rule_pay": "El pago por llegar cuenta para el mes, pero tu número de hoy nunca supera lo que tienes ahora."
+  },
+  "savings": {
+    "title": "Ahorros",
+    "in_jar": "En tus ahorros",
+    "say_jar": "Tu frasco tiene {{amount}}. ¡Cada poquito que metes suma!",
+    "say_empty": "Tu frasco está vacío por ahora. Mete lo que te sobre de un día o pon un ahorro mensual, ¡y míralo llenarse!",
+    "monthly": "Ahorras {{amount}} al mes · entra al terminar cada mes",
+    "set_monthly": "Poner un ahorro mensual",
+    "moved": "Añadido",
+    "left_over": "Sobró",
+    "overspent": "Gasto de más",
+    "this_month": "Ahorro de este mes hasta ahora",
+    "move_title": "Añadir a ahorros",
+    "move_say": "¿Cuánto añades a tu frasco? Sale de lo que puedes gastar.",
+    "move_button": "Añadir a ahorros",
+    "moved_toast": "{{amount}} añadido a tu frasco",
+    "moved_desc": "Añadido a ahorros",
+    "taken": "Sacado",
+    "taken_desc": "Sacado de ahorros",
+    "take_title": "Sacar dinero",
+    "take_say": "¿Sacar dinero de tu frasco? Vuelve a lo que puedes gastar, repartido entre los días que quedan del mes.",
+    "take_button": "Sacarlo",
+    "taken_toast": "{{amount}} sacado de tu frasco",
+    "change_amount": "Actualizado",
+    "changed_toast": "Quitar",
+    "too_much": "Tu frasco tiene {{amount}}. No puedes sacar más que eso.",
+    "add": "Añadir",
+    "take": "Sacar",
+    "leftover_chip": "Lo que sobra hoy {{amount}}",
+    "all_chip": "Todo {{amount}}",
+    "history": "Historial"
   }
 }

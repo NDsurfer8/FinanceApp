@@ -21,11 +21,11 @@ interface ThemeContextType {
   setAccent: (accent: ThemeAccent) => void;
   /** A gradient for the canvas behind each screen, in themes that have one. */
   backdropImage?: string;
-  /** True while Glass is on: cards are real Liquid Glass. */
+  /**
+   * Cards are real Liquid Glass: always, wherever the phone can draw it
+   * (iOS 26 and a build with the glass module). Not a setting.
+   */
   glass: boolean;
-  setGlass: (on: boolean) => void;
-  /** Whether this phone and build can draw glass at all. */
-  glassAvailable: boolean;
   colors: ThemeColors;
 }
 
@@ -297,19 +297,21 @@ const ACCENTS: Record<
     dark: accent("#e05aa8", "#eea0cf", "#bd4689", "#cf4c9a"),
   },
   // Quiet: a dark grey band that blends in rather than stands out, on a
-  // neutral grey page. Every grey here carries white text at 4.5:1 or more.
+  // near-white page. The greys lean toward the app icon's ink (#28223e, a
+  // deep navy), so the app, its icon and its splash are one colour. Every
+  // grey here carries white text at 4.5:1 or more.
   graphite: {
     light: {
-      ...accent("#4b5160", "#a3a8b4", "#383d49", "#3b3f4a"),
-      ...canvas("#f3f3f5", "#e7e7eb", "#dadadf"),
+      ...accent("#4d4764", "#a5a0b7", "#3a354c", "#3d384d"),
+      ...canvas("#f3f2f6", "#e7e5ed", "#dad8e1"),
     },
-    dark: accent("#6b7280", "#a3a8b4", "#575d69", "#2e2f36"),
+    dark: accent("#6d6784", "#a5a0b7", "#59546c", "#2f2c38"),
   },
 };
 
 /**
  * The themes in the order they are offered, each with its swatch colour.
- * Graphite, the app's own (its icon is graphite on white), is the default;
+ * Graphite, the app's own (its icon is dark ink on white), is the default;
  * it and two others come with the app, the rest are part of Premium.
  */
 const ALL_ACCENTS: {
@@ -317,7 +319,7 @@ const ALL_ACCENTS: {
   swatch: string;
   premium: boolean;
 }[] = [
-  { id: "graphite", swatch: "#3b3f4a", premium: false },
+  { id: "graphite", swatch: "#3d384d", premium: false },
   { id: "mint", swatch: "#0e8d6b", premium: false },
   { id: "ocean", swatch: "#2478dc", premium: false },
   { id: "sunset", swatch: "#d24e62", premium: true },
@@ -348,33 +350,16 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
   // Graphite until another theme is chosen (see ALL_ACCENTS).
   const [accentName, setAccentState] = useState<ThemeAccent>("graphite");
-  const [glassOn, setGlassState] = useState(false);
-  // Glass needs iOS 26 and a build with the glass module.
-  const glass = glassOn && GLASS_AVAILABLE;
+  // Glass is the app's look on every phone that can draw it (iOS 26 and a
+  // build with the glass module); elsewhere the solid look stands in.
+  const glass = GLASS_AVAILABLE;
 
   useEffect(() => {
     AsyncStorage.getItem("themeAccent")
       .then((saved) => {
         if (saved && saved in ACCENTS) setAccentState(saved as ThemeAccent);
-        // Glass was once a colour of its own: now it is a switch.
-        if (saved === "glass") setGlassState(true);
       })
       .catch((error) => console.error("Failed to load theme colour:", error));
-  }, []);
-
-  useEffect(() => {
-    AsyncStorage.getItem("themeGlass")
-      .then((saved) => {
-        if (saved === "1") setGlassState(true);
-      })
-      .catch((error) => console.error("Failed to load glass setting:", error));
-  }, []);
-
-  const setGlass = useCallback((next: boolean) => {
-    setGlassState(next);
-    AsyncStorage.setItem("themeGlass", next ? "1" : "0").catch((error) =>
-      console.error("Failed to save glass setting:", error)
-    );
   }, []);
 
   const setAccent = useCallback((next: ThemeAccent) => {
@@ -422,12 +407,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       accent: accentName,
       setAccent,
       glass,
-      setGlass,
-      glassAvailable: GLASS_AVAILABLE,
       backdropImage: glass ? glassWash(base, isDark) : undefined,
       colors: glass ? { ...base, ...glassOver(base, isDark) } : base,
     };
-  }, [theme, isDark, toggleTheme, setTheme, accentName, setAccent, glass, setGlass]);
+  }, [theme, isDark, toggleTheme, setTheme, accentName, setAccent, glass]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

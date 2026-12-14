@@ -135,7 +135,6 @@
     "no_currencies_found": "未找到货币",
     "currency_change_failed": "货币更改失败。请重试。",
     "premium_active_description": "高级版：无限快速添加、与伴侣共享和更多颜色。",
-    "carry_over_title": "将结余存入储蓄",
     "reset_all": "重置所有数据",
     "reset_all_message": "这将删除所有收入、支出、账单和重复项目，以及你的储蓄设置。你的账户和分类会保留。",
     "reset_all_confirm": "全部删除",
@@ -146,8 +145,9 @@
     "logout_note": "在此设备上退出登录。数据仍保留在你的账户中。",
     "reset_all_note": "删除你输入的所有内容并重新开始。账户会保留。",
     "theme_color": "颜色",
-    "theme_glass": "玻璃",
-    "premium_shared": "共享预算期间，包含在 {{name}} 的 Premium 中。"
+    "premium_shared": "共享预算期间，包含在 {{name}} 的 Premium 中。",
+    "geek_tips": "重新显示 Geek 的提示",
+    "geek_tips_done": "Geek 的提示回来了"
   },
   "errors": {
     "server_error": "服务器错误。请稍后重试。"
@@ -247,7 +247,6 @@
     "contact_support_now": "立即联系支持"
   },
   "add_transaction": {
-    "frequency": "频率",
     "on_days": "日期",
     "add_income": "添加收入",
     "add_expense": "添加支出",
@@ -307,7 +306,9 @@
     "delete": "删除",
     "delete_custom_amount": "删除自定义金额",
     "note": "备注",
-    "add_again": "再记一笔"
+    "add_again": "再记一笔",
+    "repeats_none": "不重复",
+    "save_changes": "保存更改"
   },
   "notification_settings": {
     "title": "通知设置",
@@ -508,9 +509,6 @@
     "bills_covered": "账单已预留",
     "bills_savings_covered": "账单和储蓄已预留",
     "repeats": "重复",
-    "repeats_every_week": "每周重复",
-    "repeats_every_2_weeks": "每两周重复",
-    "repeats_twice_monthly": "每月重复两次",
     "delete_this_one": "仅这一笔",
     "delete_later": "这一笔及之后所有",
     "delete_repeating_weekly": "此项每周重复。之前的会保留。",
@@ -608,7 +606,6 @@
     "card_nothing_owed": "没有欠款",
     "catch_up_overdue": "这些中有已经付过或收到的吗？",
     "spent_everyday": "日常支出",
-    "catch_up_carry_off": "之前月份的储蓄没有单独留出（“结余转入储蓄”已关闭），所以这笔余额全部算作本月的钱。输入前请减去已存下的钱。",
     "balance_hint": "有本月之前的钱吗？点“更新余额”。",
     "card_credit": "卡上余额（贷方）",
     "card_fee": "利息或费用",
@@ -669,9 +666,10 @@
     "rolled_note": "今天已花 {{spent}} / {{perDay}} · 结余 {{rolled}}",
     "catch_up_undo": "撤销我的余额更新（恢复为剩余 {{left}}）",
     "catch_up_how": "这是怎么算的",
-    "catch_up_how_1": "没有输入余额时，我根据你记录的内容来算剩下多少：已收到的收入，减去你的花费和已付的账单。",
-    "catch_up_how_2": "当你输入余额时，我会把差额保存为一笔调整，这样从现在起一切都和你的银行一致。",
-    "catch_up_how_3": "你可以随时撤销，回到只按你的记录来算。"
+    "catch_up_how_1": "如果你还没填余额，我们会根据你的记录算出剩下多少：已收到的钱，减去花掉的和已付的账单。",
+    "catch_up_how_2": "你输入余额后，我们会把差额存为一次调整，从此一切都和银行对得上。",
+    "catch_up_how_3": "你可以随时撤销，回到只按你的记录来算。",
+    "catch_up_geek_card": "卡上的 {{amount}} 还在银行里，但已经花掉了，所以我们把它扣掉。"
   },
   "quick": {
     "title": "快速添加",
@@ -680,7 +678,7 @@
     "scan_receipt": "拍照",
     "choose_photo": "选择照片",
     "reading": "正在分析…",
-    "nothing_found": "没有找到金额。请重试或手动输入。",
+    "nothing_found": "我们没找到金额。再试一次，或手动输入。",
     "failed": "暂时无法识别。请检查网络连接或手动输入。",
     "camera_denied": "请在“设置”中允许使用相机以扫描小票。",
     "enter_manually": "手动输入",
@@ -879,10 +877,6 @@
   "today": {
     "ask": "你花了什么？",
     "example": "试试“咖啡 5”",
-    "streak": "连续天数",
-    "saved": "本月已存",
-    "savings": "储蓄",
-    "bills_paid": "已付账单",
     "won": "昨天：比预算少花 {{amount}}。真棒！",
     "lost": "昨天：超支 {{amount}}，会分摊到本月剩下的日子。"
   },
@@ -916,19 +910,19 @@
     "look_plan": "查看我的账单"
   },
   "setup": {
-    "say_intro": "嗨，我是你的 Budget Geek！我们来算算你每天能花多少钱。只要四个简单步骤，大约一分钟。",
-    "say_pay": "首先是你的收入。添加每一笔工资和发放频率，这样我就知道会有多少钱进账。",
-    "say_bills": "接下来是账单，比如房租、话费和订阅。我会先把它们留出来，让你的每日数字始终为它们留好空间。",
-    "say_paid_with": "日常消费用借记卡还是信用卡？{{feature}}会自动帮你填好。",
-    "say_balance": "最后一步！你的银行账户里现在有多少钱？这能让你的数字一开始就准确。也可以先跳过。",
+    "say_intro": "嗨，我是你的 Budget Geek！我们一起算算你每天能花多少吧。四个简单步骤，大约一分钟。",
+    "say_pay": "首先是你的收入。添加每笔工资和发放频率，这样我们就知道有多少钱进账。",
+    "say_bills": "接下来是你的账单，比如房租、话费和订阅。我们会先把这些留出来，让你的每日额度总是给它们留有余地。",
+    "say_paid_with": "日常消费（比如买菜、加油）你用借记卡还是信用卡？每次记一笔消费时我们都会帮你填好，随时可以改。",
+    "say_balance": "最后一步！你的银行里现在有多少钱？这能帮我们把你的额度算准。可以跳过。",
     "go": "开始吧",
     "continue": "继续",
     "add_pay": "添加收入",
     "add_bill": "添加账单",
     "pay_month": "本月收入",
-    "paid_with_note": "用于日常消费",
-    "debit_note": "从银行扣款",
-    "credit_note": "之后再还",
+    "paid_with_note": "你日常怎么付款",
+    "debit_note": "直接从银行账户扣款",
+    "credit_note": "用之后再还的信用卡。我们会记着你欠多少。",
     "joining": "要加入别人的预算吗？"
   },
   "how": {
@@ -959,5 +953,36 @@
     "rule_roll": "没花完的钱会转到明天。",
     "rule_over": "如果超支，会分摊到剩下的日子里。",
     "rule_pay": "待到账的收入计入本月，但今天可花的钱不会超过你现在手头的钱。"
+  },
+  "savings": {
+    "title": "储蓄",
+    "in_jar": "你的储蓄",
+    "say_jar": "你的储蓄罐里有 {{amount}}。每一笔都会积少成多！",
+    "say_empty": "储蓄罐暂时是空的。把当天剩下的钱存进来，或设置每月储蓄，看着它慢慢装满！",
+    "monthly": "每月储蓄 {{amount}} · 每月结束时自动存入",
+    "set_monthly": "设置每月储蓄",
+    "moved": "存入",
+    "left_over": "结余",
+    "overspent": "超支",
+    "this_month": "本月储蓄（到目前为止）",
+    "move_title": "存入储蓄",
+    "move_say": "要往储蓄罐里存多少？这笔钱会从可花的钱里扣除。",
+    "move_button": "存入储蓄",
+    "moved_toast": "已存入 {{amount}}",
+    "moved_desc": "存入储蓄",
+    "taken": "已取出",
+    "taken_desc": "从储蓄中取出",
+    "take_title": "取出钱",
+    "take_say": "要从储蓄罐里取钱吗？这笔钱会回到可花的钱里，分摊到本月剩下的日子。",
+    "take_button": "取出",
+    "taken_toast": "已从储蓄罐取出 {{amount}}",
+    "change_amount": "已更新",
+    "changed_toast": "删除",
+    "too_much": "你的储蓄罐里有 {{amount}}，取出的钱不能超过这个数。",
+    "add": "存入",
+    "take": "取出",
+    "leftover_chip": "今天剩下的 {{amount}}",
+    "all_chip": "全部 {{amount}}",
+    "history": "记录"
   }
 }

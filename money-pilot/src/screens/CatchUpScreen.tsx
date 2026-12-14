@@ -1,4 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
+import { moneyDigits } from "../utils/money";
+import { GeekSays } from "../components/GeekSays";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -9,12 +12,10 @@ import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { planCorrection } from "../services/correction";
 import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
-import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { tapFeedback } from "../utils/feedback";
-import { cleanTypedAmount } from "../utils/typedAmount";
 
 /**
  * Putting the budget right without entering every small thing: the user
@@ -35,9 +36,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { transactions, recurringTransactions } = useData();
   // Saving the balance, as setup's bank step does too (see useSaveBalance).
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
-  // With leftover not carried into savings, the app knows nothing of money
-  // from earlier months: all of the balance is taken as this month's.
-  const carryOff = !useCarryOverSetting().carryOver;
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
   const [overdrawn, setOverdrawn] = useState(false);
@@ -136,6 +134,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
+          {/* An overdrawn account: the keypad has no minus key, so the minus
+              is a button. Tapped, it turns red and the balance is below zero. */}
           <Pressable
             onPress={() => {
               tapFeedback();
@@ -145,31 +145,32 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             accessibilityRole="switch"
             accessibilityState={{ checked: overdrawn }}
             accessibilityLabel={t("home.overdrawn")}
-            style={[
-              styles.sign,
-              overdrawn && { backgroundColor: colors.warning },
-            ]}
+            style={[styles.sign, overdrawn && { backgroundColor: colors.warning }]}
           >
-            <Text
-              style={[styles.signText, overdrawn && { color: "#ffffff" }]}
-            >
-              −
-            </Text>
+            <Text style={[styles.signText, overdrawn && { color: "#ffffff" }]}>−</Text>
           </Pressable>
           {!symbolAfter && (
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
           <View style={styles.amountField}>
+            {/* Before anything is typed: the balance as the app has it now,
+                in grey, so it is plain whether it is off. Typing replaces
+                it; if it is right, there is nothing to do. */}
             {!amount && (
               <View style={styles.amountPlaceholder} pointerEvents="none">
-                <Text style={[styles.amount, { color: colors.textTertiary }]}>
-                  0
+                <Text
+                  style={[styles.amount, { color: colors.textTertiary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {plan.appBalance < 0 && !overdrawn ? "−" : ""}
+                  {showTyped(Math.abs(plan.appBalance).toFixed(moneyDigits()))}
                 </Text>
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(value) => setAmount(cleanTypedAmount(value))}
+              value={showTyped(amount)}
+              onChangeText={(value) => setAmount(readTyped(value, amount))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.catch_up_balance_question")}
@@ -313,10 +314,15 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           </View>
         </View>
       )}
-      {carryOff && (
-        <Text style={[styles.note, { color: colors.warning }]}>
-          {t("home.catch_up_carry_off")}
-        </Text>
+      {/* Below the working, once it shows: with money owed on a card
+          taken off the balance, the Geek says why (only then). */}
+      {typed && plan.owed > 0 && (
+        <GeekSays
+          tip="balance_card"
+          style={styles.geekBelow}
+          text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
+          mood="fine"
+        />
       )}
       {/* A balance was given this month: the way to take it back. */}
       {replaced.length > 0 && (
@@ -376,7 +382,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 14,
     },
     amountRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    // Turns the balance negative, for an overdrawn account.
+    // The minus: a round button, red while the balance is below zero.
     sign: {
       width: 36,
       height: 36,
@@ -387,6 +393,7 @@ const makeStyles = (colors: ThemeColors) =>
       marginRight: 4,
     },
     signText: { fontSize: 22, fontWeight: "700", color: colors.textSecondary },
+    geekBelow: { marginTop: 4, marginBottom: 12 },
     amountSymbol: {
       fontSize: 40,
       fontWeight: "700",
@@ -398,6 +405,7 @@ const makeStyles = (colors: ThemeColors) =>
       top: 0,
       bottom: 0,
       left: 0,
+      right: 0,
       justifyContent: "center",
     },
     amountInput: { height: 60, paddingVertical: 0 },

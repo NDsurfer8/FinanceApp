@@ -1,11 +1,12 @@
 import { joinedBudget } from "../services/sharedBudget";
+import { showToast } from "../components/Toast";
+import { showGeekTipsAgain } from "../hooks/useGeekTips";
 import React, { useMemo, useState, useEffect } from "react";
 import {
   Alert,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
 } from "react-native";
 import { useIsGuest } from "../hooks/useIsGuest";
@@ -17,7 +18,6 @@ import { useAuth } from "../hooks/useAuth";
 import { useFocusEffect } from "@react-navigation/native";
 import { useUser } from "../context/UserContext";
 import { sendEmailVerificationLink } from "../services/auth";
-import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { usePaywall } from "../hooks/usePaywall";
 import revenueCatService from "../services/revenueCat";
 import { useSubscription } from "../contexts/SubscriptionContext";
@@ -94,10 +94,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     accent,
     setAccent,
     glass,
-    setGlass,
-    glassAvailable,
   } = useTheme();
-  const { carryOver, toggleCarryOver } = useCarryOverSetting();
   const [loading, setLoading] = useState(false);
   const [emailVerificationLoading, setEmailVerificationLoading] =
     useState(false);
@@ -227,29 +224,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       )}
       <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
     </Pressable>
-  );
-
-  const switchRow = (
-    icon: keyof typeof Ionicons.glyphMap,
-    label: string,
-    value: boolean,
-    onChange: () => void
-  ) => (
-    <View style={[styles.row, styles.divider]}>
-      <Ionicons name={icon} size={20} color={colors.textSecondary} />
-      <Text style={styles.rowLabel} numberOfLines={2}>
-        {label}
-      </Text>
-      {/* A box of its own keeps the switch in the middle of the row
-          however tall the label makes it. */}
-      <View style={styles.switchBox}>
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          trackColor={{ false: colors.border, true: colors.primary }}
-        />
-      </View>
-    </View>
   );
 
   return (
@@ -497,22 +471,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               })}
             </View>
           </View>
-          {/* Glass goes with any colour. Part of Premium; switching it off
-              is always allowed. */}
-          {glassAvailable &&
-            switchRow("layers-outline", t("settings.theme_glass"), glass, () => {
-              if (!glass && !isPremium) {
-                presentPaywall();
-                return;
-              }
-              setGlass(!glass);
-            })}
-          {switchRow(
-            "arrow-redo-outline",
-            t("settings.carry_over_title"),
-            carryOver,
-            toggleCarryOver
-          )}
           {linkRow(
             "language-outline",
             t("settings.language"),
@@ -523,7 +481,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             "cash-outline",
             t("settings.currency"),
             () => setShowCurrencySelector(true),
-            { value: selectedCurrency, last: true }
+            { value: selectedCurrency }
+          )}
+          {/* The Geek's tips closed with their ×, all back at once. */}
+          {linkRow(
+            "glasses-outline",
+            t("settings.geek_tips"),
+            () => {
+              showGeekTipsAgain();
+              showToast({ message: t("settings.geek_tips_done") });
+            },
+            { last: true }
           )}
         </Card>
 
@@ -659,7 +627,6 @@ const makeStyles = (colors: ThemeColors) =>
       minHeight: 54,
       paddingVertical: 8,
     },
-    switchBox: { alignSelf: "center", justifyContent: "center" },
     divider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,

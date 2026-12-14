@@ -135,7 +135,6 @@
     "no_currencies_found": "Keine Währungen gefunden",
     "currency_change_failed": "Währungswechsel fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "premium_active_description": "Premium: unbegrenzte Schnelleinträge, Teilen mit Partner und zusätzliche Farben.",
-    "carry_over_title": "Rest zum Ersparten legen",
     "reset_all": "Alle Daten zurücksetzen",
     "reset_all_message": "Dadurch werden alle Einnahmen, Ausgaben, Rechnungen und wiederkehrenden Einträge sowie deine Spareinstellungen gelöscht. Dein Konto und deine Kategorien bleiben erhalten.",
     "reset_all_confirm": "Alles löschen",
@@ -146,8 +145,9 @@
     "logout_note": "Auf diesem Gerät abmelden. Deine Daten bleiben in deinem Konto.",
     "reset_all_note": "Lösche alles, was du eingegeben hast, und fang neu an. Dein Konto bleibt.",
     "theme_color": "Farbe",
-    "theme_glass": "Glas",
-    "premium_shared": "In {{name}}s Premium enthalten, solange ihr ein Budget teilt."
+    "premium_shared": "In {{name}}s Premium enthalten, solange ihr ein Budget teilt.",
+    "geek_tips": "Tipps vom Geek wieder anzeigen",
+    "geek_tips_done": "Die Tipps vom Geek sind zurück"
   },
   "errors": {
     "server_error": "Serverfehler. Bitte versuchen Sie es später erneut."
@@ -247,7 +247,6 @@
     "contact_support_now": "Support Jetzt Kontaktieren"
   },
   "add_transaction": {
-    "frequency": "Häufigkeit",
     "on_days": "Am",
     "add_income": "Einkommen Hinzufügen",
     "add_expense": "Ausgabe Hinzufügen",
@@ -307,7 +306,9 @@
     "delete": "Löschen",
     "delete_custom_amount": "Benutzerdefinierten Betrag Löschen",
     "note": "Notiz",
-    "add_again": "Nochmal hinzufügen"
+    "add_again": "Nochmal hinzufügen",
+    "repeats_none": "Keine",
+    "save_changes": "Änderungen speichern"
   },
   "notification_settings": {
     "title": "Benachrichtigungseinstellungen",
@@ -508,9 +509,6 @@
     "bills_covered": "Rechnungen sind bereits gedeckt",
     "bills_savings_covered": "Rechnungen und Sparen sind bereits gedeckt",
     "repeats": "Wiederholt sich",
-    "repeats_every_week": "Wiederholt sich jede Woche",
-    "repeats_every_2_weeks": "Wiederholt sich alle 2 Wochen",
-    "repeats_twice_monthly": "Wiederholt sich zweimal im Monat",
     "delete_this_one": "Nur diesen",
     "delete_later": "Diesen und alle späteren",
     "delete_repeating_weekly": "Wiederholt sich jede Woche. Frühere bleiben erhalten.",
@@ -608,7 +606,6 @@
     "card_nothing_owed": "Nichts offen",
     "catch_up_overdue": "Schon etwas davon bezahlt oder erhalten?",
     "spent_everyday": "Alltagsausgaben",
-    "catch_up_carry_off": "Ersparnisse aus früheren Monaten werden nicht getrennt (Rest ins Sparen übernehmen ist aus), daher zählt dieser ganze Kontostand als Geld dieses Monats. Zieh Erspartes ab, bevor du ihn eingibst.",
     "balance_hint": "Geld von vor diesem Monat? Tippe auf Kontostand aktualisieren.",
     "card_credit": "Guthaben auf der Karte",
     "card_fee": "Zinsen oder Gebühr",
@@ -669,9 +666,10 @@
     "rolled_note": "{{spent}} von {{perDay}} heute ausgegeben · {{rolled}} Übertrag",
     "catch_up_undo": "Kontostand-Update zurücknehmen (zurück zu {{left}})",
     "catch_up_how": "So funktioniert’s",
-    "catch_up_how_1": "Ohne Kontostand rechne ich mit dem, was du eingetragen hast: erhaltenes Gehalt minus deine Ausgaben und bezahlte Rechnungen.",
-    "catch_up_how_2": "Wenn du deinen Kontostand eingibst, speichere ich den Unterschied als eine Anpassung, damit ab jetzt alles zu deiner Bank passt.",
-    "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen."
+    "catch_up_how_1": "Ohne angegebenen Kontostand rechnen wir aus deinen Einträgen aus, was übrig ist: Erhaltenes minus Ausgaben und bezahlte Rechnungen.",
+    "catch_up_how_2": "Wenn du deinen Kontostand eintippst, speichern wir den Unterschied als eine Korrektur, damit ab jetzt alles zu deiner Bank passt.",
+    "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen.",
+    "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehen wir sie ab."
   },
   "quick": {
     "title": "Schnell hinzufügen",
@@ -680,7 +678,7 @@
     "scan_receipt": "Foto aufnehmen",
     "choose_photo": "Foto auswählen",
     "reading": "Wird analysiert…",
-    "nothing_found": "Ich habe keinen Betrag gefunden. Versuch es noch einmal oder gib es manuell ein.",
+    "nothing_found": "Wir konnten keinen Betrag finden. Versuch es noch mal oder gib ihn von Hand ein.",
     "failed": "Das konnte gerade nicht gelesen werden. Prüfe deine Verbindung oder gib es manuell ein.",
     "camera_denied": "Erlaube den Kamerazugriff in den Einstellungen, um einen Beleg zu scannen.",
     "enter_manually": "Manuell eingeben",
@@ -879,10 +877,6 @@
   "today": {
     "ask": "Was hast du ausgegeben?",
     "example": "Probier „Kaffee 5“",
-    "streak": "Tage in Folge",
-    "saved": "diesen Monat gespart",
-    "savings": "Ersparnisse",
-    "bills_paid": "Rechnungen bezahlt",
     "won": "Gestern: {{amount}} unter dem Budget. Super!",
     "lost": "Gestern: {{amount}} drüber. Das verteilt sich auf den Rest des Monats."
   },
@@ -916,19 +910,19 @@
     "look_plan": "Meine Rechnungen ansehen"
   },
   "setup": {
-    "say_intro": "Hi, ich bin dein Budget Geek! Lass uns ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
-    "say_pay": "Zuerst dein Gehalt. Füge jede Zahlung hinzu und wie oft sie kommt, damit ich weiß, was reinkommt.",
-    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die lege ich zuerst zur Seite, damit deine Tageszahl immer Platz für sie lässt.",
-    "say_paid_with": "Debit- oder Kreditkarte im Alltag? {{feature}} trägt es für dich ein.",
-    "say_balance": "Der letzte! Wie viel ist gerade auf deinem Konto? Damit startet deine Zahl genau richtig. Du kannst das auch überspringen.",
+    "say_intro": "Hi, ich bin dein Budget Geek! Lass uns zusammen ausrechnen, wie viel du jeden Tag ausgeben kannst. Vier kurze Schritte, etwa eine Minute.",
+    "say_pay": "Zuerst dein Einkommen. Füge jede Gehaltszahlung hinzu und wie oft sie kommt, damit wir wissen, was reinkommt.",
+    "say_bills": "Jetzt deine Rechnungen, wie Miete, Handy und Abos. Die legen wir zuerst zur Seite, damit deine Tageszahl immer Platz für sie lässt.",
+    "say_paid_with": "Nutzt du Debit oder Kredit für Alltagseinkäufe wie Lebensmittel oder Tanken? Wir tragen es bei jedem Einkauf für dich ein, und du kannst es jederzeit ändern.",
+    "say_balance": "Letzter Schritt! Wie viel ist gerade auf deinem Konto? Damit starten wir deine Zahl richtig. Du kannst das überspringen.",
     "go": "Los geht’s",
     "continue": "Weiter",
     "add_pay": "Gehalt hinzufügen",
     "add_bill": "Rechnung hinzufügen",
     "pay_month": "Gehalt diesen Monat",
-    "paid_with_note": "Für alltägliche Einkäufe",
-    "debit_note": "Vom Konto",
-    "credit_note": "Später bezahlt",
+    "paid_with_note": "Wie du im Alltag bezahlst",
+    "debit_note": "Direkt von deinem Bankkonto",
+    "credit_note": "Mit einer Karte, die du später abbezahlst. Wir behalten im Blick, was du schuldest.",
     "joining": "Trittst du einem Budget bei?"
   },
   "how": {
@@ -959,5 +953,36 @@
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
     "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast."
+  },
+  "savings": {
+    "title": "Ersparnisse",
+    "in_jar": "In deinen Ersparnissen",
+    "say_jar": "In deinem Glas sind {{amount}}. Jeder kleine Betrag zählt!",
+    "say_empty": "Dein Glas ist noch leer. Leg den Rest eines Tages hinein oder stell eine monatliche Sparrate ein, und sieh zu, wie es sich füllt!",
+    "monthly": "Du sparst {{amount}} im Monat · das kommt am Monatsende hinein",
+    "set_monthly": "Monatliche Sparrate einstellen",
+    "moved": "Hinzugefügt",
+    "left_over": "Übrig",
+    "overspent": "Überzogen",
+    "this_month": "Sparrate dieses Monats bisher",
+    "move_title": "Zu den Ersparnissen",
+    "move_say": "Wie viel legst du in dein Glas? Das geht von dem ab, was du ausgeben kannst.",
+    "move_button": "Hinzufügen",
+    "moved_toast": "{{amount}} in dein Glas gelegt",
+    "moved_desc": "Zu den Ersparnissen hinzugefügt",
+    "taken": "Entnommen",
+    "taken_desc": "Aus den Ersparnissen entnommen",
+    "take_title": "Geld entnehmen",
+    "take_say": "Geld aus deinem Glas nehmen? Es kommt zurück zu dem, was du ausgeben kannst, verteilt auf die restlichen Tage des Monats.",
+    "take_button": "Entnehmen",
+    "taken_toast": "{{amount}} aus deinem Glas entnommen",
+    "change_amount": "Aktualisiert",
+    "changed_toast": "Entfernen",
+    "too_much": "In deinem Glas sind {{amount}}. Mehr kannst du nicht entnehmen.",
+    "add": "Hinzufügen",
+    "take": "Entnehmen",
+    "leftover_chip": "Rest von heute {{amount}}",
+    "all_chip": "Alles {{amount}}",
+    "history": "Verlauf"
   }
 }

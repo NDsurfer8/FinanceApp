@@ -53,6 +53,8 @@ import { CatchUpScreen } from "../screens/CatchUpScreen";
 import { AffordScreen } from "../screens/AffordScreen";
 import { HowTodayScreen } from "../screens/HowTodayScreen";
 import { SetupScreen } from "../screens/SetupScreen";
+import { SavingsScreen } from "../screens/SavingsScreen";
+import { MoveToSavingsScreen } from "../screens/MoveToSavingsScreen";
 import { CardScreen } from "../screens/CardScreen";
 import { ManageAccountScreen } from "../screens/ManageAccountScreen";
 import { ShareBudgetScreen } from "../screens/ShareBudgetScreen";
@@ -90,6 +92,7 @@ NativeSplash.preventAutoHideAsync().catch(() => {});
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const TabStack = createNativeStackNavigator();
+const SheetStack = createNativeStackNavigator();
 // iOS gets the system tab bar (floating glass on iOS 26). Android keeps the
 // JS tab bar, which can draw its icons from the icon font.
 const NativeTab = createNativeBottomTabNavigator<BottomTabParamList>();
@@ -457,6 +460,65 @@ const useHeaderOptions = (): NativeStackNavigationOptions => {
   );
 };
 
+/**
+ * A sheet with its own steps: the next screen takes the sheet's content
+ * in place, with a back arrow, rather than a second sheet sliding up over
+ * the first (a sheet over a sheet is not how iPhone apps work). The first screen
+ * gets the sheet's parameters and a close button; the others are reached
+ * with navigate() from inside it, which looks in this sheet first. The same
+ * screens opened from elsewhere are still sheets of their own.
+ */
+const sheetWithSteps = (
+  name: string,
+  First: React.ComponentType<any>,
+  steps: [string, React.ComponentType<any>][]
+) => {
+  const Sheet: React.FC<{ route: any }> = ({ route }) => {
+    const { t } = useTranslation();
+    const headerOptions = useHeaderOptions();
+    return (
+      <SheetStack.Navigator
+        // A sheet's screens keep their titles in the bar. A step changes
+        // the sheet's content in place (a quick cross-fade), rather than
+        // sliding sideways; the back arrow returns the same way.
+        screenOptions={{ ...headerOptions, headerTitle: undefined, animation: "fade", animationDuration: 200 }}
+      >
+        <SheetStack.Screen
+          name={name}
+          component={First}
+          initialParams={route.params}
+          // Closes the whole sheet: a cross on iPhone; on Android the usual
+          // back arrow (first in its own steps, it would have none).
+          options={({ navigation }) => ({
+            headerLeft: () => (
+              <HeaderButton
+                icon={IS_IOS ? "close" : "arrow-back"}
+                accessibilityLabel={t("common.close")}
+                onPress={() => navigation.getParent()?.goBack()}
+              />
+            ),
+          })}
+        />
+        {steps.map(([stepName, Step]) => (
+          <SheetStack.Screen key={stepName} name={stepName} component={Step} />
+        ))}
+      </SheetStack.Navigator>
+    );
+  };
+  return Sheet;
+};
+
+// Quick add and the Add form: a new category, or a category's limit, is a
+// step in the sheet. Savings: adding, taking out and the monthly goal.
+const QuickAddSheet = sheetWithSteps("QuickAdd", QuickAddScreen, [["CategoryLimit", CategoryLimitScreen]]);
+const AddTransactionSheet = sheetWithSteps("AddTransaction", AddTransactionScreen, [
+  ["CategoryLimit", CategoryLimitScreen],
+]);
+const SavingsSheet = sheetWithSteps("Savings", SavingsScreen, [
+  ["MoveToSavings", MoveToSavingsScreen],
+  ["SavingsGoal", SavingsGoalScreen],
+]);
+
 // The link the app was opened with is followed once, not again each time
 // the navigator is rebuilt (after signing out and in, say).
 let openedWithLinkHandled = false;
@@ -580,12 +642,16 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             : undefined,
         })}
       >
-        <Stack.Screen name="QuickAdd" component={QuickAddScreen} />
-        <Stack.Screen name="AddTransaction" component={AddTransactionScreen} />
+        {/* These three have steps inside (see sheetWithSteps): the bar is
+            the inner one's. */}
+        <Stack.Screen name="QuickAdd" component={QuickAddSheet} options={{ headerShown: false }} />
+        <Stack.Screen name="AddTransaction" component={AddTransactionSheet} options={{ headerShown: false }} />
         <Stack.Screen name="CategoryLimit" component={CategoryLimitScreen} />
         <Stack.Screen name="CatchUp" component={CatchUpScreen} />
         <Stack.Screen name="Afford" component={AffordScreen} />
         <Stack.Screen name="HowToday" component={HowTodayScreen} />
+        <Stack.Screen name="Savings" component={SavingsSheet} options={{ headerShown: false }} />
+        <Stack.Screen name="MoveToSavings" component={MoveToSavingsScreen} />
         <Stack.Screen name="Card" component={CardScreen} />
         <Stack.Screen name="SavingsGoal" component={SavingsGoalScreen} />
       </Stack.Group>

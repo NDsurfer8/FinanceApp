@@ -34,6 +34,8 @@ export const explainToday = (
     carried?: number;
     /** What is owed on credit cards (below zero: a credit). */
     owed?: number;
+    /** Money in the savings jar, still in the bank (see jarHeld). */
+    held?: number;
   }
 ) => {
   if (!today) return null;
@@ -61,17 +63,19 @@ export const explainToday = (
     // is inside the bank, not still to go), and the saving's share.
     const earlier = carriedOf(month.income, month.expenses, month.carried ?? 0);
     const owed = toCents(month.owed ?? 0);
+    const held = toCents(month.held ?? 0);
     const before = Number(today.waiting?.until) || Infinity;
-    const bank = toCents(balanceByEntries(month.income, month.expenses, now) + earlier + owed);
+    const bank = toCents(balanceByEntries(month.income, month.expenses, now) + earlier + owed + held);
     const billsBefore = billsStillDue(month.expenses, now, before);
     add("how.in_bank", bank, true);
+    add("savings.title", -held);
     add(owed >= 0 ? "home.card_owed" : "home.card_credit", -owed);
     add("how.bills_before", -billsBefore);
     add("how.saving", -basis.saving);
     // Anything else the money in hand takes into account, so the lines
     // always add up to it (nothing, as the sums stand).
     const inHand = toCents(basis.received + basis.carried + basis.correction - (basis.paidBefore + spentToday) - basis.dueFirst - basis.saving);
-    add("how.spent", inHand - toCents(bank - owed - billsBefore - basis.saving));
+    add("how.spent", inHand - toCents(bank - held - owed - billsBefore - basis.saving));
   } else if (basis?.kind === "hand") {
     kind = "hand";
     add("how.received", basis.received, true);
@@ -90,8 +94,10 @@ export const explainToday = (
     // The same total as the lines below would give.
     const earlier = carriedOf(month.income, month.expenses, month.carried ?? 0);
     const owed = toCents(month.owed ?? 0);
-    add("how.in_bank", balanceByEntries(month.income, month.expenses, now) + earlier + owed, true);
+    const held = toCents(month.held ?? 0);
+    add("how.in_bank", balanceByEntries(month.income, month.expenses, now) + earlier + owed + held, true);
     if (earlier > 0) add("home.savings_note", -earlier);
+    add("savings.title", -held);
     add("how.to_come", sum(month.income.filter((tx) => !isCorrection(tx) && isExpectedIncome(tx, now))));
     add(owed >= 0 ? "home.card_owed" : "home.card_credit", -owed);
     add("how.bills_left", -billsStillDue(month.expenses, now));

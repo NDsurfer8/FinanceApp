@@ -8,7 +8,7 @@ import { useCarryInto } from "./useCarryOver";
 import { toCents, useMonthData } from "./useMonthData";
 import { useSavingsGoal } from "./useSavingsGoal";
 import { useToday } from "./useToday";
-import { behindOf, isRefund, keptBack, spendableToday } from "../services/monthSummary";
+import { behindOf, isFromSavings, isRefund, jarHeld, keptBack, spendableToday } from "../services/monthSummary";
 import { cardOwed } from "../services/creditCard";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
 
@@ -158,7 +158,7 @@ export const useBudgetMonth = () => {
   }, [selectedMonth, income, todayKey]);
   // Refunds are spending taken back: they are listed with spending, not
   // as income.
-  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx));
+  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx) && !isFromSavings(tx));
   // Repeating income is ticked when it arrives, like a bill when it is
   // paid; until then it is expected, not received.
   const isTickable = (tx: any) =>
@@ -181,9 +181,17 @@ export const useBudgetMonth = () => {
     expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
 
+  // Money in the savings jar, still in the bank (see jarHeld).
+  const held = useMemo(
+    () => jarHeld(transactions, new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, todayKey]
+  );
+
   return {
     selectedMonth,
     month,
+    held,
     income,
     expenses,
     totalIncome,

@@ -22,6 +22,7 @@ import {
   billsStillDue,
   cashInHand,
   isCorrection,
+  jarHeld,
   keptBack,
   shortfallOf,
   spendableToday,
@@ -125,13 +126,18 @@ export const planCorrection = (options: {
   // is taken off the balance before comparing; otherwise it would come
   // back as money to spend.
   const owed = cardOwed(transactions, recurringTransactions, now).owed;
+  // Money in the savings jar is still in the bank too (the jar is a label),
+  // though each move was counted as leaving what can be spent: added back
+  // before comparing, or typing the true balance would turn it into money
+  // to spend. Read afresh each time, so a later move changes nothing here.
+  const held = jarHeld(transactions, now);
   // What the bank should show now, by the app's own record: this month's
   // entries with the balance given (if any), earlier months' leftover, and
   // card purchases not yet paid off (still in the bank). Right after a
   // balance is given it is exactly that balance.
   const current = figures(transactions, recurringTransactions, goal, now, carried);
   const appBalance = toCents(
-    current.balance + carriedOf(current.month.income, current.month.expenses, carried) + owed
+    current.balance + carriedOf(current.month.income, current.month.expenses, carried) + owed + held
   );
 
   // The balances this one replaces, as the steps they were given in: kept
@@ -150,7 +156,7 @@ export const planCorrection = (options: {
   let pin: any = null;
   if (options.balance !== undefined) {
     const difference = toCents(
-      clean.balance + carried - (options.balance - owed)
+      clean.balance + carried + held - (options.balance - owed)
     );
     {
       const at = now.getTime();
@@ -169,7 +175,7 @@ export const planCorrection = (options: {
         // What was answered, so the entry can explain itself later.
         adjustmentBasis: "balance" as const,
         adjustmentTo: toCents(options.balance),
-        adjustmentFrom: toCents(clean.balance + carried + owed),
+        adjustmentFrom: toCents(clean.balance + carried + owed + held),
         // The savings figure it was worked out against: kept with it, so a
         // later change to savings cannot move what this balance says.
         carriedAt: carried,

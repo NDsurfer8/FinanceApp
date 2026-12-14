@@ -135,7 +135,6 @@
     "no_currencies_found": "Aucune devise trouvée",
     "currency_change_failed": "Échec du changement de devise. Veuillez réessayer.",
     "premium_active_description": "Premium : ajouts rapides illimités, partage avec votre partenaire et couleurs supplémentaires.",
-    "carry_over_title": "Mettre le reste en épargne",
     "reset_all": "Réinitialiser toutes les données",
     "reset_all_message": "Cela efface tous les revenus, dépenses, factures et éléments récurrents, ainsi que vos réglages d'épargne. Votre compte et vos catégories sont conservés.",
     "reset_all_confirm": "Tout effacer",
@@ -146,8 +145,9 @@
     "logout_note": "Déconnectez-vous sur cet appareil. Vos données restent dans votre compte.",
     "reset_all_note": "Effacez tout ce que vous avez saisi et recommencez. Votre compte est conservé.",
     "theme_color": "Couleur",
-    "theme_glass": "Verre",
-    "premium_shared": "Inclus avec le Premium de {{name}} tant que vous partagez un budget."
+    "premium_shared": "Inclus avec le Premium de {{name}} tant que vous partagez un budget.",
+    "geek_tips": "Réafficher les conseils du Geek",
+    "geek_tips_done": "Les conseils du Geek sont de retour"
   },
   "errors": {
     "server_error": "Erreur serveur. Veuillez réessayer plus tard."
@@ -247,7 +247,6 @@
     "contact_support_now": "Contacter le Support Maintenant"
   },
   "add_transaction": {
-    "frequency": "Fréquence",
     "on_days": "Les",
     "add_income": "Ajouter Revenu",
     "add_expense": "Ajouter Dépense",
@@ -307,7 +306,9 @@
     "delete": "Supprimer",
     "delete_custom_amount": "Supprimer Montant Personnalisé",
     "note": "Note",
-    "add_again": "Ajouter à nouveau"
+    "add_again": "Ajouter à nouveau",
+    "repeats_none": "Aucune",
+    "save_changes": "Enregistrer"
   },
   "notification_settings": {
     "title": "Paramètres de Notification",
@@ -508,9 +509,6 @@
     "bills_covered": "Les factures sont déjà couvertes",
     "bills_savings_covered": "Les factures et l'épargne sont déjà couvertes",
     "repeats": "Se répète",
-    "repeats_every_week": "Se répète chaque semaine",
-    "repeats_every_2_weeks": "Se répète toutes les 2 semaines",
-    "repeats_twice_monthly": "Se répète deux fois par mois",
     "delete_this_one": "Seulement celui-ci",
     "delete_later": "Celui-ci et tous les suivants",
     "delete_repeating_weekly": "Se répète chaque semaine. Les précédents sont conservés.",
@@ -608,7 +606,6 @@
     "card_nothing_owed": "Rien à payer",
     "catch_up_overdue": "Déjà payé ou reçu l’un d’eux ?",
     "spent_everyday": "Dépenses courantes",
-    "catch_up_carry_off": "L’épargne des mois précédents n’est pas mise à part (Mettre le reste en épargne est désactivé) : tout ce solde compte comme l’argent de ce mois. Retirez ce que vous avez épargné avant de le saisir.",
     "balance_hint": "De l’argent d’avant ce mois-ci ? Touchez Mettre à jour le solde.",
     "card_credit": "Crédit sur la carte",
     "card_fee": "Intérêts ou frais",
@@ -669,9 +666,10 @@
     "rolled_note": "{{spent}} sur {{perDay}} dépensé aujourd'hui · {{rolled}} reporté",
     "catch_up_undo": "Annuler ma mise à jour du solde (revenir à {{left}})",
     "catch_up_how": "Comment ça marche",
-    "catch_up_how_1": "Si vous n’indiquez pas de solde, je calcule ce qui reste à partir de ce que vous avez saisi : la paie reçue, moins vos dépenses et les factures payées.",
-    "catch_up_how_2": "Quand vous saisissez votre solde, j’enregistre la différence en un seul ajustement, pour que tout corresponde à votre banque désormais.",
-    "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies."
+    "catch_up_how_1": "Sans solde indiqué, on calcule ce qui reste à partir de vos saisies : l’argent reçu, moins vos dépenses et les factures payées.",
+    "catch_up_how_2": "Quand vous tapez votre solde, on enregistre l’écart comme un seul ajustement, pour que tout corresponde à votre banque désormais.",
+    "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies.",
+    "catch_up_geek_card": "Les {{amount}} sur votre carte sont encore à la banque, mais déjà dépensés : on les retire."
   },
   "quick": {
     "title": "Ajout rapide",
@@ -680,7 +678,7 @@
     "scan_receipt": "Prendre une photo",
     "choose_photo": "Choisir une photo",
     "reading": "Analyse en cours…",
-    "nothing_found": "Je n’ai trouvé aucun montant. Réessayez ou saisissez-le manuellement.",
+    "nothing_found": "On n’a trouvé aucun montant. Réessayez ou saisissez-le à la main.",
     "failed": "Lecture impossible pour le moment. Vérifiez votre connexion ou saisissez-le manuellement.",
     "camera_denied": "Autorisez l’accès à l’appareil photo dans Réglages pour scanner un reçu.",
     "enter_manually": "Saisir manuellement",
@@ -879,10 +877,6 @@
   "today": {
     "ask": "Qu’avez-vous dépensé ?",
     "example": "Essayez « café 5 »",
-    "streak": "jours d’affilée",
-    "saved": "épargné ce mois-ci",
-    "savings": "épargne",
-    "bills_paid": "factures payées",
     "won": "Hier : {{amount}} sous le budget. Bravo !",
     "lost": "Hier : {{amount}} de dépassement, réparti sur le reste du mois."
   },
@@ -916,19 +910,19 @@
     "look_plan": "Voir mes factures"
   },
   "setup": {
-    "say_intro": "Salut, je suis votre Budget Geek ! Calculons combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
-    "say_pay": "D’abord, votre paie. Ajoutez chaque salaire et sa fréquence, pour que je sache ce qui rentre.",
-    "say_bills": "Maintenant vos factures : loyer, téléphone, abonnements. Je les mets de côté en premier, pour que votre montant du jour leur laisse toujours la place.",
-    "say_paid_with": "Débit ou crédit au quotidien ? {{feature}} le remplira pour vous.",
-    "say_balance": "Dernière étape ! Combien avez-vous sur votre compte en ce moment ? Ça m’aide à calculer votre montant juste dès le départ. Vous pouvez passer cette étape.",
+    "say_intro": "Salut, je suis votre Budget Geek ! Calculons ensemble combien vous pouvez dépenser chaque jour. Quatre étapes rapides, environ une minute.",
+    "say_pay": "D’abord, votre paie. Ajoutez chaque salaire et sa fréquence, pour qu’on sache ce qui rentre.",
+    "say_bills": "Maintenant vos factures : loyer, téléphone, abonnements. On les met de côté d’abord, pour que votre montant du jour leur laisse toujours de la place.",
+    "say_paid_with": "Utilisez-vous une carte de débit ou de crédit pour vos achats du quotidien, comme les courses ou l’essence ? On le remplira à chaque achat ajouté, et vous pourrez le changer à tout moment.",
+    "say_balance": "Dernière étape ! Combien avez-vous à la banque en ce moment ? Ça nous aide à bien démarrer votre montant. Vous pouvez passer.",
     "go": "C’est parti",
     "continue": "Continuer",
     "add_pay": "Ajouter une paie",
     "add_bill": "Ajouter une facture",
     "pay_month": "Paie ce mois-ci",
-    "paid_with_note": "Pour les achats du quotidien",
-    "debit_note": "Depuis votre compte",
-    "credit_note": "Payé plus tard",
+    "paid_with_note": "Comment vous payez au quotidien",
+    "debit_note": "Directement depuis votre compte bancaire",
+    "credit_note": "Avec une carte que vous remboursez plus tard. On suivra ce que vous devez.",
     "joining": "Vous rejoignez le budget de quelqu’un ?"
   },
   "how": {
@@ -959,5 +953,36 @@
     "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
     "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant."
+  },
+  "savings": {
+    "title": "Épargne",
+    "in_jar": "Dans votre épargne",
+    "say_jar": "Votre bocal contient {{amount}}. Chaque petit montant compte !",
+    "say_empty": "Votre bocal est vide pour l’instant. Mettez-y ce qui reste d’une journée ou fixez une épargne mensuelle, et regardez-le se remplir !",
+    "monthly": "Épargne de {{amount}} par mois · elle y entre à la fin de chaque mois",
+    "set_monthly": "Fixer une épargne mensuelle",
+    "moved": "Ajouté",
+    "left_over": "Reste",
+    "overspent": "Dépassement",
+    "this_month": "Épargne de ce mois pour l’instant",
+    "move_title": "Ajouter à l’épargne",
+    "move_say": "Combien ajoutez-vous à votre bocal ? Ça sort de ce que vous pouvez dépenser.",
+    "move_button": "Ajouter à l’épargne",
+    "moved_toast": "{{amount}} ajouté à votre bocal",
+    "moved_desc": "Ajouté à l’épargne",
+    "taken": "Retiré",
+    "taken_desc": "Retiré de l’épargne",
+    "take_title": "Retirer de l’argent",
+    "take_say": "Retirer de l’argent de votre bocal ? Il revient dans ce que vous pouvez dépenser, réparti sur les jours restants du mois.",
+    "take_button": "Le retirer",
+    "taken_toast": "{{amount}} retiré de votre bocal",
+    "change_amount": "Mis à jour",
+    "changed_toast": "Supprimer",
+    "too_much": "Votre bocal contient {{amount}}. Vous ne pouvez pas retirer davantage.",
+    "add": "Ajouter",
+    "take": "Retirer",
+    "leftover_chip": "Reste du jour {{amount}}",
+    "all_chip": "Tout {{amount}}",
+    "history": "Historique"
   }
 }

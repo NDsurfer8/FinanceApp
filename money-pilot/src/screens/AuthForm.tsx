@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -7,8 +7,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
-import { LegalModal } from "../components/LegalContent";
-import { CloseButton } from "../components/ui/SheetHeader";
+import { PrivacyPolicyContent, TermsOfServiceContent } from "../components/LegalContent";
+import { CloseButton, SheetHeader } from "../components/ui/SheetHeader";
 import {
   signIn,
   signInWithApple,
@@ -81,6 +81,17 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [legal, setLegal] = useState<"privacy" | "terms" | null>(null);
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  // Android's back button, while the terms or privacy policy are showing:
+  // back to the form, not out of it.
+  useEffect(() => {
+    if (!legal) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setLegal(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [legal]);
 
   useEffect(() => {
     AppleAuthentication.isAvailableAsync()
@@ -182,6 +193,27 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   };
 
   const canSubmit = !!email.trim() && !!password && !busy;
+
+  // The terms or the privacy policy take the form's place, with a back
+  // arrow, rather than another sheet over this one; what was typed stays.
+  if (legal) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <SheetHeader
+          title={legal === "privacy" ? "Privacy Policy" : "Terms of Service"}
+          onClose={() => setLegal(null)}
+          closeLabel={t("common.back")}
+          icon="chevron-back"
+        />
+        <ScrollView
+          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {legal === "privacy" ? <PrivacyPolicyContent /> : <TermsOfServiceContent />}
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -434,12 +466,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      <LegalModal
-        visible={!!legal}
-        type={legal || "privacy"}
-        onClose={() => setLegal(null)}
-      />
     </SafeAreaView>
   );
 };

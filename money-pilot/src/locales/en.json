@@ -232,7 +232,6 @@
     "restore_failed": "Couldn’t restore purchases. Check your connection and try again.",
     "renews": "Renews:",
     "premium_active_description": "Premium: unlimited quick adds, sharing with a partner and extra colors.",
-    "carry_over_title": "Put leftover into savings",
     "reset_all": "Reset all data",
     "reset_all_message": "This erases every income, expense, bill and repeating item, and your savings settings. Your account and categories stay.",
     "reset_all_confirm": "Erase everything",
@@ -243,8 +242,9 @@
     "logout_note": "Sign out on this device. Your data stays in your account.",
     "reset_all_note": "Erase everything you've entered and start over. Your account stays.",
     "theme_color": "Color",
-    "theme_glass": "Glass",
-    "premium_shared": "Included with {{name}}'s Premium while you share a budget."
+    "premium_shared": "Included with {{name}}'s Premium while you share a budget.",
+    "geek_tips": "Show the Geek’s tips again",
+    "geek_tips_done": "The Geek’s tips are back"
   },
   "categories": {
     "rent": "Rent",
@@ -364,7 +364,6 @@
     "password_incorrect": "Password is incorrect."
   },
   "add_transaction": {
-    "frequency": "Frequency",
     "on_days": "On the",
     "add_income": "Add Income",
     "add_expense": "Add Expense",
@@ -424,7 +423,9 @@
       "other_income": "Other Income"
     },
     "note": "Note",
-    "add_again": "Add again"
+    "add_again": "Add again",
+    "repeats_none": "None",
+    "save_changes": "Save changes"
   },
   "about": {
     "title": "About",
@@ -508,9 +509,6 @@
     "bills_covered": "Bills are already covered",
     "bills_savings_covered": "Bills and savings are already covered",
     "repeats": "Repeats",
-    "repeats_every_week": "Repeats every week",
-    "repeats_every_2_weeks": "Repeats biweekly",
-    "repeats_twice_monthly": "Repeats twice a month",
     "delete_this_one": "Just this one",
     "delete_later": "This and all later ones",
     "delete_repeating_weekly": "This repeats every week. Earlier ones are kept.",
@@ -608,7 +606,6 @@
     "card_nothing_owed": "Nothing owed",
     "catch_up_overdue": "Already paid or received any of these?",
     "spent_everyday": "Everyday spending",
-    "catch_up_carry_off": "Savings from earlier months aren't kept apart (Put leftover into savings is off), so all of this balance counts as this month's money. Subtract anything you've saved before typing it.",
     "balance_hint": "Have money from before this month? Tap Update balance.",
     "card_credit": "Credit on card",
     "card_fee": "Interest or fee",
@@ -669,9 +666,10 @@
     "rolled_note": "{{spent}} of {{perDay}} spent today · {{rolled}} carried over from previous days",
     "catch_up_undo": "Undo my balance update (back to {{left}} left)",
     "catch_up_how": "How this works",
-    "catch_up_how_1": "If you haven’t given a balance, I work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
-    "catch_up_how_2": "When you type your balance, I save the difference as one adjustment, so everything matches your bank from now on.",
-    "catch_up_how_3": "You can undo it any time and go back to your entries alone."
+    "catch_up_how_1": "If you haven’t given a balance, we work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
+    "catch_up_how_2": "When you type your balance, we save the difference as one adjustment, so everything matches your bank from now on.",
+    "catch_up_how_3": "You can undo it any time and go back to your entries alone.",
+    "catch_up_geek_card": "The {{amount}} on your card is still in the bank, but it’s already spent, so we take it off."
   },
   "quick": {
     "title": "Quick add",
@@ -680,7 +678,7 @@
     "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",
     "reading": "Analyzing…",
-    "nothing_found": "I couldn’t find an amount in that. Try again or enter it manually.",
+    "nothing_found": "We couldn’t find an amount in that. Try again or enter it manually.",
     "failed": "Couldn’t read that right now. Check your connection or enter it manually.",
     "camera_denied": "Allow camera access in Settings to scan a receipt.",
     "enter_manually": "Enter manually",
@@ -879,10 +877,6 @@
   "today": {
     "ask": "What did you spend?",
     "example": "Try “coffee 5”",
-    "streak": "days in a row",
-    "saved": "saved this month",
-    "savings": "savings",
-    "bills_paid": "bills paid",
     "won": "Yesterday: under budget by {{amount}}. Nice!",
     "lost": "Yesterday: over by {{amount}}. It’s spread over the rest of the month."
   },
@@ -916,19 +910,19 @@
     "look_plan": "Look at my bills"
   },
   "setup": {
-    "say_intro": "Hi, I’m your Budget Geek! Let’s work out how much you can spend each day. Four quick steps, about a minute.",
-    "say_pay": "First, your pay. Add each paycheck and how often it comes, so I know what’s coming in.",
-    "say_bills": "Now your bills, like rent, phone and subscriptions. I set these aside first, so your daily number always leaves room for them.",
-    "say_paid_with": "Debit or credit for everyday buys? {{feature}} fills it in for you.",
-    "say_balance": "Last one! What’s in your bank right now? It helps me start your number off right. You can skip this.",
+    "say_intro": "Hi, I’m your Budget Geek! Let’s work out together how much you can spend each day. Four quick steps, about a minute.",
+    "say_pay": "First, your pay. Add each paycheck and how often it comes, so we know what’s coming in.",
+    "say_bills": "Now your bills, like rent, phone and subscriptions. We’ll set these aside first, so your daily number always leaves room for them.",
+    "say_paid_with": "Do you use debit or credit for everyday purchases, like groceries or gas? We’ll fill it in each time you add a purchase, and you can switch it anytime.",
+    "say_balance": "Last one! What’s in your bank right now? It helps us start your number off right. You can skip this.",
     "go": "Let’s go",
     "continue": "Continue",
     "add_pay": "Add pay",
     "add_bill": "Add a bill",
     "pay_month": "Pay this month",
-    "paid_with_note": "For everyday purchases",
-    "debit_note": "From your bank",
-    "credit_note": "Paid off later",
+    "paid_with_note": "How you pay day to day",
+    "debit_note": "Straight from your bank account",
+    "credit_note": "On a card you pay off later. We’ll keep track of what you owe.",
     "joining": "Joining someone’s budget?"
   },
   "how": {
@@ -959,5 +953,36 @@
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
     "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now."
+  },
+  "savings": {
+    "title": "Savings",
+    "in_jar": "In your savings",
+    "say_jar": "Your jar has {{amount}} in it. Every bit you move in adds up!",
+    "say_empty": "Your jar is empty for now. Move what's left of a day in, or set a monthly saving, and watch it fill up!",
+    "monthly": "Saving {{amount}} a month · it goes in when each month ends",
+    "set_monthly": "Set a monthly saving",
+    "moved": "Added",
+    "left_over": "Left over",
+    "overspent": "Overspent",
+    "this_month": "This month's saving so far",
+    "move_title": "Add to savings",
+    "move_say": "How much are you adding to your jar? It comes out of what you can spend.",
+    "move_button": "Add to savings",
+    "moved_toast": "{{amount}} added to your jar",
+    "moved_desc": "Added to savings",
+    "taken": "Taken out",
+    "taken_desc": "Taken from savings",
+    "take_title": "Take money out",
+    "take_say": "Take money out of your jar? It's added back to what you can spend, shared over the days left this month.",
+    "take_button": "Take it out",
+    "taken_toast": "{{amount}} taken out of your jar",
+    "change_amount": "Updated",
+    "changed_toast": "Remove",
+    "too_much": "Your jar has {{amount}}. You can't take out more than that.",
+    "add": "Add",
+    "take": "Take out",
+    "leftover_chip": "Today's leftover {{amount}}",
+    "all_chip": "All of it {{amount}}",
+    "history": "History"
   }
 }

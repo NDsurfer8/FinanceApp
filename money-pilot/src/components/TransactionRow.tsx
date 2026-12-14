@@ -210,7 +210,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
 };
 
 /** Keeps what lies under a clear row invisible until the row is swiped. */
-const Reveal: React.FC<{
+export const Reveal: React.FC<{
   progress: SharedValue<number>;
   on: boolean;
   children: React.ReactNode;

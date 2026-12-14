@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   SlideInLeft,
@@ -25,7 +26,6 @@ import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
 import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
 import { useAuth } from "../hooks/useAuth";
-import { cleanTypedAmount } from "../utils/typedAmount";
 import { isCorrection, summarizeMonth, toCents } from "../services/monthSummary";
 import { isOccurrence, periodDays, semiDaysOf } from "../services/recurring";
 import { seeThrough } from "../utils/color";
@@ -380,7 +380,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       ),
     3: () =>
       page(
-        t("setup.say_paid_with", { feature: t("quick.title") }),
+        t("setup.say_paid_with"),
         "fine",
         <View style={styles.choices}>
           {choice("debit", "card-outline")}
@@ -396,14 +396,12 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           <View style={styles.amountField}>
             {!isCurrencySymbolAfter() && <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>}
             <TextInput
-              value={typed}
-              onChangeText={(value) => setTyped(cleanTypedAmount(value))}
+              value={showTyped(typed)}
+              onChangeText={(value) => setTyped(readTyped(value, typed))}
               placeholder="0"
               placeholderTextColor={colors.textTertiary}
               keyboardType="decimal-pad"
               autoFocus
-              returnKeyType="done"
-              onSubmitEditing={saveTyped}
               accessibilityLabel={t("onboarding.balance")}
               selectionColor={colors.primary}
               style={styles.amountInput}

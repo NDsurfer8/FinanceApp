@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -11,7 +12,6 @@ import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarryInto } from "../hooks/useCarryOver";
 import { affordCheck } from "../services/afford";
 import { tapFeedback } from "../utils/feedback";
-import { cleanTypedAmount } from "../utils/typedAmount";
 
 /**
  * "Can I afford it?": type a price and see, as it is typed, what it would
@@ -82,8 +82,8 @@ export const AffordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(value) => setAmount(cleanTypedAmount(value))}
+              value={showTyped(amount)}
+              onChangeText={(value) => setAmount(readTyped(value, amount))}
               keyboardType="decimal-pad"
               autoFocus
               accessibilityLabel={t("home.afford_question")}

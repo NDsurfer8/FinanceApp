@@ -98,6 +98,8 @@ export const bandPane = (colors: ThemeColors) => ({
   borderWidth: 2,
   borderColor: colors.primary,
   backgroundColor: seeThrough(colors.primary, 0.12),
-  borderRadius: 28,
+  // Large, smooth corners (Apple's continuous curve), like the tab bar's.
+  borderRadius: 36,
+  borderCurve: "continuous" as const,
   marginHorizontal: 16,
 });

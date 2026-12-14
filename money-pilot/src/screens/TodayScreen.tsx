@@ -21,7 +21,7 @@ import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
-// Streak off for now (see the stats row below).
+// Days in a row kept within their amount: a crown on the glasses (see extra).
 import { streakOf, yesterdayOf } from "../services/monthDays";
 import { isOccurrence } from "../services/recurring";
 import { showToast } from "../components/Toast";
@@ -135,8 +135,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [transactions, recurringTransactions, savingsPlan, carryStart, b.todayKey]
   );
-  // Off for now, with its place in the stats row below.
-  // const streak = useMemo(() => streakOf(source), [source]);
 
   // The first time the app is opened each day: how yesterday went. A won
   // day is celebrated; an over day is said gently, with no penalty.
@@ -155,6 +153,8 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           message: t(result.won ? "today.won" : "today.lost", {
             amount: formatCurrency(result.by),
           }),
+          // A kept day gets the tick; an over day, the amber mark.
+          kind: result.won ? "done" : "problem",
         });
       })
       .catch(() => {});
@@ -425,6 +425,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 </Text>
               </Pressable>
             )}
+
           </View>
         ) : (
           // Another month: how it stands as a whole.
@@ -478,49 +479,6 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         )}
 
 
-        {/* Numbers that move every day. Only what is saved for now; the
-            streak and bills paid are switched off (kept below to bring
-            back). */}
-        {today && !checklist.active && (b.goal > 0 || b.savings !== 0) && (
-          <View style={styles.stats}>
-            {/* Off for now: the streak.
-            <View style={styles.stat}>
-              <View style={styles.statTop}>
-                <Ionicons name="flame" size={18} color={streak > 0 ? colors.warning : colors.textTertiary} />
-                <Text style={styles.statValue}>{streak}</Text>
-              </View>
-              <Text style={styles.statLabel}>{t("today.streak")}</Text>
-            </View>
-            */}
-            {(b.goal > 0 || b.savings !== 0) && (
-              <View style={styles.stat}>
-                <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatCurrency(b.goal > 0 ? b.setAside - b.savingsUsed : b.savings)}
-                </Text>
-                <Text style={styles.statLabel}>
-                  {b.goal > 0 ? t("today.saved") : t("today.savings")}
-                </Text>
-              </View>
-            )}
-            {/* Off for now: bills paid.
-            {b.bills.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  navigation.navigate("Plan");
-                }}
-                accessibilityRole="button"
-                style={[styles.stat, styles.statDivider]}
-              >
-                <Text style={styles.statValue}>
-                  {b.paidCount}/{b.bills.length}
-                </Text>
-                <Text style={styles.statLabel}>{t("today.bills_paid")}</Text>
-              </Pressable>
-            )}
-            */}
-          </View>
-        )}
 
 
 
@@ -597,22 +555,12 @@ const makeStyles = (colors: ThemeColors) =>
       marginTop: 12,
       paddingVertical: 8,
       paddingHorizontal: 14,
-      borderRadius: 16,
+      borderRadius: 999,
+      borderCurve: "continuous",
     },
     lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     numberTap: { alignSelf: "stretch", alignItems: "center" },
-    stats: { flexDirection: "row", marginHorizontal: 20, marginBottom: 18 },
-    stat: { flex: 1, alignItems: "center", paddingVertical: 4 },
-    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
-    statTop: { flexDirection: "row", alignItems: "center", gap: 4 },
-    statValue: {
-      fontSize: 22,
-      fontWeight: "800",
-      color: colors.text,
-      fontVariant: ["tabular-nums"],
-    },
-    statLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary, marginTop: 2 },
     // Left of the + (20 from the edge, 62 wide, a gap of 12).
     dock: { position: "absolute", left: 16, right: 20 + 62 + 12, flexDirection: "row", gap: 8 },
     dockItem: {
@@ -624,6 +572,7 @@ const makeStyles = (colors: ThemeColors) =>
       height: 44,
       paddingHorizontal: 10,
       borderRadius: 22,
+      borderCurve: "continuous",
       // A little see-through, like the band (glass, when that is on). The
       // words on it stay solid.
       backgroundColor: seeThrough(colors.surfaceSolid, 0.86),
@@ -658,7 +607,8 @@ const makeStyles = (colors: ThemeColors) =>
     button: {
       marginTop: 16,
       backgroundColor: colors.primary,
-      borderRadius: 16,
+      borderRadius: 999,
+      borderCurve: "continuous",
       paddingVertical: 13,
       paddingHorizontal: 28,
     },

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -36,6 +36,9 @@ import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
 import { toCents } from "../services/monthSummary";
 import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
+import { showTyped, unshowTyped } from "../utils/amountTyping";
+import { categoryVisual } from "../utils/categories";
+import { radius } from "../theme/tokens";
 import {
   continuesPast,
   editedFrom,
@@ -950,7 +953,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           .catch(() => {
             // Not lost: it stays in the list and in the outbox, and is sent
             // again when the app is next opened or returned to.
-            showToast({ message: t("quick.kept_on_phone") });
+            showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
           });
         if (cardPayment) {
           showToast({ message: t("home.card_saved_as_payment") });
@@ -1035,21 +1038,35 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const switchOn = isIncome ? colors.success : colors.error;
   const canSave = parseFloat(removeCommas(formData.amount)) > 0 && !loading;
 
-  // Save also sits in the navigation bar, so it is reachable while the
-  // keyboard covers the bottom of the sheet.
+  // One way to save at a time: the big button at the bottom, or, while the
+  // keyboard is up and covers it, "Add" (or "Save", for a change) in the
+  // navigation bar.
+  const [keyboardUp, setKeyboardUp] = useState(Keyboard.isVisible());
+  useEffect(() => {
+    const showing = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hiding = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const shown = Keyboard.addListener(showing, () => setKeyboardUp(true));
+    const hidden = Keyboard.addListener(hiding, () => setKeyboardUp(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
   const saveRef = useRef(handleSave);
   saveRef.current = handleSave;
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton
-          label={t("common.save")}
-          disabled={!canSave}
-          onPress={() => saveRef.current()}
-        />
-      ),
+      headerRight: keyboardUp
+        ? () => (
+            <HeaderButton
+              label={t(editMode ? "common.save" : "common.add")}
+              disabled={!canSave}
+              onPress={() => saveRef.current()}
+            />
+          )
+        : () => null,
     });
-  }, [navigation, canSave, t]);
+  }, [navigation, canSave, editMode, keyboardUp, t]);
 
   // A repeating item's day is chosen within the month being looked at.
   const dayLimits = {
@@ -1059,9 +1076,35 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   const setDate = (date?: Date) => {
     if (date) setFormData((prev) => ({ ...prev, date: date.getTime() }));
   };
-  // iPhone: the calendar opens on a tap and closes as soon as a day is
-  // picked (the system's own pop-up waits for a second tap outside it).
+  // iPhone: the calendar opens inside the form, under the date, on a tap,
+  // and closes as soon as a day is picked (nothing pops up over the sheet).
   const [pickingDate, setPickingDate] = useState(false);
+
+  // Each row of the form starts with a small icon, as in Settings, so the
+  // form can be read at a glance.
+  const rowIcon = (name: keyof typeof Ionicons.glyphMap, color: string = colors.textSecondary) => (
+    <Ionicons name={name} size={20} color={color} style={styles.rowIcon} />
+  );
+  // The day in words when it is close: "Today", "Yesterday", else "Mar 4"
+  // (with the year when it is another year).
+  const dayText = (() => {
+    const day = new Date(formData.date);
+    const now = new Date();
+    const sameDay = (a: Date, b: Date) =>
+      a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    if (sameDay(day, now)) return t("home.today");
+    if (sameDay(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return t("home.yesterday");
+    return day.toLocaleDateString(i18n.language, {
+      month: "short",
+      day: "numeric",
+      ...(day.getFullYear() !== now.getFullYear() ? { year: "numeric" as const } : {}),
+    });
+  })();
+  const shownCategory =
+    formData.category ||
+    (isIncome ? t("add_transaction.income_categories.other_income") : t("categories.other_expenses"));
+  const lookOf = (name: string) =>
+    isIncome ? { icon: "cash-outline" as const, color: colors.success } : categoryVisual(name, t);
 
   const title = editMode
     ? isIncome
@@ -1152,8 +1195,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               </View>
             )}
             <TextInput
-              value={amountText}
-              onChangeText={changeAmount}
+              // Thousands grouped as they are typed ("1,234.50").
+              value={showTyped(amountText)}
+              onChangeText={(value) => changeAmount(unshowTyped(value, amountText))}
               keyboardType="decimal-pad"
               autoFocus={!editMode}
               accessibilityLabel={t("add_transaction.amount")}
@@ -1161,7 +1205,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               style={[
                 styles.amount,
                 styles.amountInput,
-                amountText.length > 9 && { fontSize: 28 },
+                showTyped(amountText).length > 10 && { fontSize: 30 },
               ]}
             />
           </View>
@@ -1201,6 +1245,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       </View>
 
       <View style={styles.card}>
+        <View style={[styles.row, styles.divider]}>
+        {rowIcon("create-outline")}
         <TextInput
           value={formData.description}
           onChangeText={(value) =>
@@ -1212,8 +1258,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // database rules); longer would never save.
           maxLength={100}
           returnKeyType="done"
-          style={[styles.row, styles.rowInput, styles.divider]}
+          style={[styles.rowInput, styles.rowField]}
         />
+        </View>
 
         {/* For an item that comes once a month, the day picked becomes its
             day every month, so the choice is kept inside this month. One
@@ -1221,25 +1268,20 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             when it started. */}
         {(!template || seriesPeriod === 0) && (
           <View style={[styles.row, styles.divider]}>
-            <Text style={styles.rowLabel}>{t("add_transaction.date")}</Text>
+            {rowIcon("calendar-outline")}
+            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.date")}</Text>
             {Platform.OS === "ios" ? (
               <Pressable
                 onPress={() => {
                   tapFeedback();
                   Keyboard.dismiss();
-                  setPickingDate(true);
+                  setPickingDate((now) => !now);
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t("add_transaction.date")}
                 style={({ pressed }) => [styles.datePill, pressed && { opacity: 0.6 }]}
               >
-                <Text style={styles.datePillText}>
-                  {new Date(formData.date).toLocaleDateString(i18n.language, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </Text>
+                <Text style={styles.datePillText}>{dayText}</Text>
               </Pressable>
             ) : (
               <Pressable
@@ -1253,88 +1295,99 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   })
                 }
               >
-                <Text style={styles.rowValue}>
-                  {new Date(formData.date).toLocaleDateString()}
-                </Text>
+                <View style={styles.datePill}>
+                  <Text style={styles.datePillText}>{dayText}</Text>
+                </View>
               </Pressable>
             )}
           </View>
         )}
-
-        <View
-          style={[
-            styles.row,
-            styles.divider,
-            isPayment && { display: "none" },
-          ]}
-        >
-          <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
-            {template && formData.isRecurring && !canChangeRhythm
-              ? seriesPeriod === 7
-                ? t("home.repeats_every_week")
-                : seriesPeriod === 14
-                ? t("home.repeats_every_2_weeks")
-                : seriesSemi
-                ? t("home.repeats_twice_monthly")
-                : t("home.repeats_monthly")
-              : t("home.repeats")}
-          </Text>
-          <Switch
-            style={styles.switch}
-            value={!!formData.isRecurring}
-            onValueChange={(value) => {
-              tapFeedback();
-              setFormData((prev) => ({ ...prev, isRecurring: value }));
-            }}
-            trackColor={{ false: colors.border, true: switchOn }}
-          />
-        </View>
-
-        {/* How often, chosen from a menu. Changing it on an existing bill
-            starts the new rhythm from this one on; what has passed stays as
-            it was. */}
-        {canChangeRhythm && !isPayment && formData.isRecurring && (
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              const choices = ["weekly", "biweekly", "semimonthly", "monthly"] as const;
-              const labels = choices.map((choice) => t(`quick.repeats_${choice}`));
-              const pick = (index: number) => {
-                const frequency = choices[index];
-                if (frequency) setFormData((prev) => ({ ...prev, frequency }));
-              };
-              if (Platform.OS === "ios") {
-                ActionSheetIOS.showActionSheetWithOptions(
-                  {
-                    title: t("add_transaction.frequency"),
-                    options: [...labels, t("common.cancel")],
-                    cancelButtonIndex: labels.length,
-                  },
-                  (index) => {
-                    if (index < labels.length) pick(index);
-                  }
-                );
-              } else {
-                Alert.alert(t("add_transaction.frequency"), undefined, [
-                  ...labels.map((label, index) => ({ text: label, onPress: () => pick(index) })),
-                  { text: t("common.cancel"), style: "cancel" as const },
-                ]);
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`${t("add_transaction.frequency")}: ${t(`quick.repeats_${formData.frequency}`)}`}
-            style={({ pressed }) => [styles.row, styles.divider, pressed && { opacity: 0.6 }]}
-          >
-            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.frequency")}</Text>
-            <Text style={styles.frequencyValue}>{t(`quick.repeats_${formData.frequency}`)}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.textTertiary} />
-          </Pressable>
+        {Platform.OS === "ios" && pickingDate && (!template || seriesPeriod === 0) && (
+          <View style={styles.divider}>
+            <DateTimePicker
+              value={new Date(formData.date)}
+              mode="date"
+              display="inline"
+              accentColor={accent}
+              themeVariant={isDark ? "dark" : "light"}
+              {...(template ? dayLimits : {})}
+              onChange={(_, date) => {
+                setDate(date);
+                setPickingDate(false);
+              }}
+            />
+          </View>
         )}
+
+        {/* Repeats: one row and one menu, None first (not repeating), then
+            how often. An existing series whose rhythm can't change here offers
+            None or its own rhythm. Changing the rhythm of an existing bill
+            starts the new one from this one on; what has passed stays as it
+            was. */}
+        {!isPayment && (() => {
+          type Rhythm = "weekly" | "biweekly" | "semimonthly" | "monthly";
+          const ownRhythm: Rhythm = seriesFrequency;
+          const rhythms: Rhythm[] = canChangeRhythm
+            ? ["weekly", "biweekly", "semimonthly", "monthly"]
+            : [ownRhythm];
+          const current: Rhythm = canChangeRhythm ? formData.frequency : ownRhythm;
+          const label = formData.isRecurring
+            ? t(`quick.repeats_${current}`)
+            : t("add_transaction.repeats_none");
+          const labels = [t("add_transaction.repeats_none"), ...rhythms.map((rhythm) => t(`quick.repeats_${rhythm}`))];
+          const pick = (index: number) => {
+            if (index === 0) {
+              setFormData((prev) => ({ ...prev, isRecurring: false }));
+              return;
+            }
+            const frequency = rhythms[index - 1];
+            if (!frequency) return;
+            setFormData((prev) => ({
+              ...prev,
+              isRecurring: true,
+              ...(canChangeRhythm ? { frequency } : {}),
+            }));
+          };
+          return (
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                Keyboard.dismiss();
+                if (Platform.OS === "ios") {
+                  ActionSheetIOS.showActionSheetWithOptions(
+                    {
+                      title: t("home.repeats"),
+                      options: [...labels, t("common.cancel")],
+                      cancelButtonIndex: labels.length,
+                    },
+                    (index) => {
+                      if (index < labels.length) pick(index);
+                    }
+                  );
+                } else {
+                  Alert.alert(t("home.repeats"), undefined, [
+                    ...labels.map((text, index) => ({ text, onPress: () => pick(index) })),
+                    { text: t("common.cancel"), style: "cancel" as const },
+                  ]);
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("home.repeats")}: ${label}`}
+              style={({ pressed }) => [styles.row, styles.divider, pressed && { opacity: 0.6 }]}
+            >
+              {rowIcon("repeat")}
+              <Text style={[styles.rowLabel, { flex: 1 }]}>{t("home.repeats")}</Text>
+              <Text style={styles.frequencyValue}>{label}</Text>
+              <Ionicons name="chevron-expand" size={16} color={colors.textTertiary} />
+            </Pressable>
+          );
+        })()}
 
         {/* Twice a month: the two days it comes (the 15th and the last
             day to start with; 31 means the last day of a shorter month). */}
         {canChangeRhythm && !isPayment && formData.isRecurring && formData.frequency === "semimonthly" && (
           <View style={[styles.row, styles.divider]}>
+            {rowIcon("calendar-number-outline")}
             <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.on_days")}</Text>
             {[0, 1].map((index) => (
               <TextInput
@@ -1356,6 +1409,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             income. Both mean it happens on its day by itself. */}
         {!isPayment && formData.isRecurring && (
           <View style={[styles.row, styles.divider]}>
+            {rowIcon(isIncome ? "arrow-down-circle-outline" : "flash-outline")}
             <Text
               style={[styles.rowLabel, styles.switchLabel]}
               numberOfLines={2}
@@ -1378,6 +1432,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             which). */}
         {(!isIncome || isRefundShown(formData.category)) && (
           <View style={[styles.row, styles.divider]}>
+            {rowIcon("card-outline")}
             <Text style={[styles.rowLabel, { flex: 1 }]}>
               {t("home.paid_with")}
             </Text>
@@ -1393,15 +1448,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                       setPaymentChosen(true);
                       setFormData((prev) => ({ ...prev, paymentType }));
                     }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    // Picked: a soft tint of the entry's colour, readable on
+                    // every theme.
                     style={[
                       styles.paymentItem,
-                      active && styles.segmentItemActive,
+                      active && { backgroundColor: accent + "26" },
                     ]}
                   >
                     <Text
                       style={[
                         styles.frequencyText,
-                        active && { color: colors.text },
+                        active && { color: accent, fontWeight: "700" },
                       ]}
                       numberOfLines={1}
                     >
@@ -1422,15 +1481,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             if (!showCategories) Keyboard.dismiss();
             setShowCategories((value) => !value);
           }}
-          style={styles.row}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showCategories }}
+          style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
         >
-          <Text style={styles.rowLabel}>{t("transactions.category")}</Text>
+          {rowIcon(lookOf(shownCategory).icon, lookOf(shownCategory).color)}
+          <Text style={[styles.rowLabel, { flex: 1 }]}>{t("transactions.category")}</Text>
           <View style={styles.categoryValue}>
             <Text style={styles.rowValue} numberOfLines={1}>
-              {formData.category ||
-                (isIncome
-                  ? t("add_transaction.income_categories.other_income")
-                  : t("categories.other_expenses"))}
+              {shownCategory}
             </Text>
             <Ionicons
               name={showCategories ? "chevron-up" : "chevron-down"}
@@ -1441,15 +1500,18 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         </Pressable>
 
         {canNote && (
-          <TextInput
-            value={note}
-            onChangeText={setNote}
-            placeholder={t("add_transaction.note")}
-            placeholderTextColor={colors.textTertiary}
-            multiline
-            maxLength={500}
-            style={[styles.rowInput, styles.note]}
-          />
+          <View style={styles.noteRow}>
+            {rowIcon("document-text-outline")}
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder={t("add_transaction.note")}
+              placeholderTextColor={colors.textTertiary}
+              multiline
+              maxLength={500}
+              style={[styles.rowInput, styles.note]}
+            />
+          </View>
         )}
       </View>
 
@@ -1490,8 +1552,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                       });
                     }
               }
-              style={[styles.chip, active && { backgroundColor: accent }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={({ pressed }) => [
+                styles.chip,
+                active && { backgroundColor: accent },
+                pressed && { opacity: 0.7 },
+              ]}
             >
+              <Ionicons
+                name={lookOf(category).icon}
+                size={16}
+                color={active ? colors.buttonText : lookOf(category).color}
+              />
               <Text
                 style={[styles.chipText, active && { color: colors.buttonText }]}
               >
@@ -1527,7 +1600,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           { backgroundColor: accent, opacity: canSave ? 1 : 0.4 },
         ]}
       >
-        <Text style={styles.saveText}>{t("common.save")}</Text>
+        <Text style={styles.saveText} numberOfLines={1}>
+          {/* What the button does, not an amount ("Save $12" would read
+              as money being saved). */}
+          {editMode
+            ? t("add_transaction.save_changes")
+            : t(isIncome ? "home.add_income" : "home.add_expense")}
+        </Text>
       </PressableScale>
 
       {/* The less common actions, grouped like a settings list and kept
@@ -1560,7 +1639,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             !isOccurrence(transaction) && (
               <Pressable
                 onPress={() =>
+                  // Inside the sheet, replace keeps the parameters the
+                  // sheet was opened with (the entry being edited): each is
+                  // cleared, so this is a new entry, not the old one again.
                   navigation.replace("AddTransaction", {
+                    editMode: undefined,
+                    transaction: undefined,
+                    repeats: undefined,
+                    selectedMonth: undefined,
                     type: transaction.type,
                     description: transaction.description || "",
                     amount: String(transaction.amount ?? ""),
@@ -1599,32 +1685,6 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </Pressable>
         </View>
       )}
-      {/* The calendar: one tap on a day picks it and closes it. */}
-      {Platform.OS === "ios" && (
-        <Modal
-          visible={pickingDate}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setPickingDate(false)}
-        >
-          <Pressable style={styles.dateBackdrop} onPress={() => setPickingDate(false)}>
-            <Pressable style={styles.dateSheet} onPress={() => {}}>
-              <DateTimePicker
-                value={new Date(formData.date)}
-                mode="date"
-                display="inline"
-                accentColor={colors.primary}
-                themeVariant={isDark ? "dark" : "light"}
-                {...(template ? dayLimits : {})}
-                onChange={(_, date) => {
-                  setDate(date);
-                  setPickingDate(false);
-                }}
-              />
-            </Pressable>
-          </Pressable>
-        </Modal>
-      )}
     </KeyboardAwareScrollView>
   );
 };
@@ -1636,56 +1696,44 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: "row",
       alignSelf: "center",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 16,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       padding: 3,
     },
     segmentItem: {
       paddingVertical: 8,
       paddingHorizontal: 22,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
     },
-    // The chosen option is a grey clearly darker than the track (lighter,
-    // in the dark theme). A white pill on the pale track was close to
-    // invisible in light mode. Colour is kept for Expense and Income.
-    segmentItemActive: { backgroundColor: isDark ? "#4b4563" : "#cfc8de" },
     payment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       padding: 3,
     },
     paymentItem: {
       paddingVertical: 6,
       paddingHorizontal: 14,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
     },
     datePill: {
       paddingHorizontal: 12,
       paddingVertical: 7,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       backgroundColor: colors.surfaceSecondary,
     },
     datePillText: { fontSize: 16, fontWeight: "600", color: colors.text },
-    dateBackdrop: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 20,
-      backgroundColor: colors.modalOverlay,
-    },
-    dateSheet: {
-      width: "100%",
-      maxWidth: 380,
-      borderRadius: 22,
-      padding: 8,
-      backgroundColor: colors.surfaceSolid,
-    },
     frequencyValue: { fontSize: 16, fontWeight: "600", color: colors.text, marginRight: 6 },
     dayInput: {
       width: 52,
       height: 40,
       marginLeft: 8,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       textAlign: "center",
       fontSize: 17,
       fontWeight: "700",
@@ -1704,7 +1752,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     amountCard: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 26,
+      borderCurve: "continuous",
       paddingHorizontal: 18,
       paddingTop: 14,
       paddingBottom: 10,
@@ -1740,7 +1789,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 26,
+      borderCurve: "continuous",
       paddingHorizontal: 18,
     },
     row: {
@@ -1750,13 +1800,16 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       minHeight: 56,
     },
     rowInput: { fontSize: 17, color: colors.text, paddingVertical: 0 },
+    // A text field filling the rest of its row, tall enough to tap anywhere.
+    rowField: { flex: 1, alignSelf: "stretch", minHeight: 56 },
+    rowIcon: { width: 30 },
+    noteRow: { flexDirection: "row", alignItems: "flex-start" },
     note: {
+      flex: 1,
       minHeight: 56,
-      paddingTop: 16,
+      paddingTop: 17,
       paddingBottom: 16,
       textAlignVertical: "top",
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
     },
     sumRow: {
       flexDirection: "row",
@@ -1768,7 +1821,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     sumKey: {
       width: 40,
       height: 32,
-      borderRadius: 10,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       backgroundColor: colors.surfaceSecondary,
       alignItems: "center",
       justifyContent: "center",
@@ -1795,7 +1849,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       alignItems: "center",
       gap: 6,
       flexShrink: 1,
-      marginLeft: 16,
+      maxWidth: "60%",
+      marginLeft: 12,
     },
     rowValue: { fontSize: 17, fontWeight: "600", color: colors.primary },
     rowValueInput: {
@@ -1808,8 +1863,12 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
     chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       paddingHorizontal: 14,
       paddingVertical: 9,
     },
@@ -1823,7 +1882,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
     save: {
       marginTop: 26,
-      borderRadius: 16,
+      borderRadius: radius.pill,
+      borderCurve: "continuous",
       minHeight: 54,
       alignItems: "center",
       justifyContent: "center",
@@ -1837,7 +1897,8 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
     actions: {
       marginTop: 28,
       backgroundColor: colors.surface,
-      borderRadius: 16,
+      borderRadius: 26,
+      borderCurve: "continuous",
       paddingHorizontal: 18,
     },
     action: {

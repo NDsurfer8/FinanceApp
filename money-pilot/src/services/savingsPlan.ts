@@ -6,8 +6,9 @@
 //               are put in order by the server, never by a phone's clock.
 //   saving      the monthly saving, as changes "from this month on, save
 //               this much", keyed by month (year * 12 + month)
-//   carry       "Put leftover into savings": the first month whose leftover
-//               counts, or "off"; null until it has been chosen
+//   carry       the first month whose leftover goes into savings (always:
+//               there is no switch). null until fixed; "off" may still be
+//               stored by older versions (see carryStartOf)
 //   incomeFrom  when this budget began asking for repeating income to be
 //               confirmed as received (server time); null before that
 //
@@ -159,16 +160,18 @@ export const applyEdits = (plan: BudgetPlan, edits: PlanEdit[], by?: string) =>
   edits.reduce((current, edit) => applyEdit(current, edit, by), plan);
 
 /**
- * "Put leftover into savings" as the app uses it: the first month whose
- * leftover counts, or null when it is off. Until it has been chosen it is
- * on, counting from the month before `now`.
+ * The first month whose leftover goes into savings. Until it is fixed in
+ * the budget (see migrate): the month before `now`; or, where an older
+ * version had it switched off, this month, since no earlier month was
+ * kept apart (a balance given this month already counts that money, and
+ * would otherwise count twice).
  */
-export const carryStartOf = (plan: BudgetPlan, now: Date): number | null =>
-  plan.carry === "off"
-    ? null
-    : plan.carry === null
-    ? monthIndexOf(now) - 1
-    : plan.carry;
+export const carryStartOf = (plan: BudgetPlan, now: Date): number =>
+  typeof plan.carry === "number"
+    ? plan.carry
+    : plan.carry === "off"
+    ? monthIndexOf(now)
+    : monthIndexOf(now) - 1;
 
 /**
  * Moving settings kept only on this phone (older versions) into the budget.
@@ -203,9 +206,19 @@ export const migrate = (
       },
     };
   }
-  if (plan.carry === null) {
-    // Chosen before, or never: on, counting from last month, as it was.
-    next = { ...next, carry: legacy.carry ?? monthIndexOf(options.now) - 1 };
+  if (typeof plan.carry !== "number") {
+    // Never fixed, or switched off by an older version (there is no switch
+    // now): fixed for good where carryStartOf would put it, so old months
+    // that were not kept count for nothing. A month kept on this phone is
+    // used if there is one; "off" kept on it counts as off.
+    const off = plan.carry === "off" || legacy.carry === "off";
+    next = {
+      ...next,
+      carry:
+        typeof legacy.carry === "number"
+          ? legacy.carry
+          : carryStartOf({ ...plan, carry: off ? "off" : null }, options.now),
+    };
   }
   return next === plan ? null : { ...next, rev: plan.rev + 1 };
 };

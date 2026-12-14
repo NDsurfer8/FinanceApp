@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
+import { hideGeekTip, useGeekTip } from "../hooks/useGeekTips";
+import { tapFeedback } from "../utils/feedback";
 import { Text } from "./ui/Text";
 import { DayMood, GEEK_HEIGHT, HAT_ROOM, Mood } from "./DayMood";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -15,8 +19,30 @@ const CHAR_MS = 28;
  * bubble under him. The words come out a few at a time, as if he were
  * thinking them up; tapping the bubble shows the rest at once. Screen
  * readers and reduced motion get the whole line straight away.
+ *
+ * A tip (given a `tip` name) has a small × that closes it for good, until
+ * "Show the Geek's tips again" in Settings; closed, nothing is drawn, not
+ * even its `style`'s space. Without one (the steps of getting started,
+ * where he gives the instructions) he cannot be closed.
  */
-export const GeekSays: React.FC<{ text: string; mood?: Mood }> = ({ text, mood = "rich" }) => {
+export const GeekSays: React.FC<{
+  text: string;
+  mood?: Mood;
+  tip?: string;
+  style?: StyleProp<ViewStyle>;
+}> = ({ text, mood = "rich", tip, style }) => {
+  const shownTip = useGeekTip(tip);
+  if (!shownTip) return null;
+  return <Speech text={text} mood={mood} tip={tip} style={style} />;
+};
+
+const Speech: React.FC<{
+  text: string;
+  mood: Mood;
+  tip?: string;
+  style?: StyleProp<ViewStyle>;
+}> = ({ text, mood, tip, style }) => {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const reduceMotion = useReducedMotion();
@@ -50,13 +76,13 @@ export const GeekSays: React.FC<{ text: string; mood?: Mood }> = ({ text, mood =
   const typing = shown < pieces.length;
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, style]}>
       <DayMood mood={mood} />
       <Pressable
         onPress={() => setShown(pieces.length)}
         accessible
         accessibilityLabel={text}
-        style={styles.bubble}
+        style={[styles.bubble, tip ? styles.closable : null]}
       >
         <Text style={styles.text}>
           {pieces.slice(0, shown).join("")}
@@ -67,6 +93,21 @@ export const GeekSays: React.FC<{ text: string; mood?: Mood }> = ({ text, mood =
       </Pressable>
       {/* The bubble's point, up toward the Geek. */}
       <View style={styles.tail} />
+      {/* A tip's ×: closes it (Settings brings it back). */}
+      {!!tip && (
+        <Pressable
+          onPress={() => {
+            tapFeedback();
+            hideGeekTip(tip);
+          }}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.close")}
+          style={({ pressed }) => [styles.close, pressed && { opacity: 0.5 }]}
+        >
+          <Ionicons name="close" size={16} color={colors.textSecondary} />
+        </Pressable>
+      )}
     </View>
   );
 };
@@ -101,5 +142,21 @@ const makeStyles = (colors: ThemeColors) =>
     },
     text: { fontSize: 17, lineHeight: 24, fontWeight: "600", color: colors.text },
     caret: { color: colors.primary },
+    // Room on the right of a tip's words for its ×.
+    closable: { paddingRight: 40 },
+    // The ×, in the bubble's top right corner.
+    close: {
+      position: "absolute",
+      // The bubble's top (the hat's room, the face, its margin, the
+      // bubble's margin), then 8 in.
+      top: HAT_ROOM + GEEK_HEIGHT + 8 + 10 + 8,
+      right: 10,
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+    },
     hidden: { color: "transparent" },
   });

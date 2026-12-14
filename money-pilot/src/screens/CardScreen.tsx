@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -25,7 +26,6 @@ import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { isCreditCardCategory } from "../utils/categoryNames";
 import { toCents } from "../services/monthSummary";
 import { atNoon } from "../services/recurring";
-import { cleanTypedAmount } from "../utils/typedAmount";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 // What the screen is for at the moment: paying the card, putting right what
@@ -117,7 +117,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             : current.filter((item) => item.id !== waitingId)
         )
       )
-      .catch(() => showToast({ message: t("quick.kept_on_phone") }));
+      .catch(() => showToast({ message: t("quick.kept_on_phone"), kind: "offline" }));
     return waitingId;
   };
 
@@ -188,6 +188,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         mode === "pay"
           ? t("home.card_paid_toast", { amount: formatCurrency(value) })
           : t("home.catch_up_done"),
+      kind: "done",
       actionLabel: t("common.undo"),
       onAction: () => {
         // Reaches the saved entry even if it was sent meanwhile.
@@ -280,8 +281,8 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </View>
             )}
             <TextInput
-              value={amount}
-              onChangeText={(text) => setAmount(cleanTypedAmount(text))}
+              value={showTyped(amount)}
+              onChangeText={(text) => setAmount(readTyped(text, amount))}
               keyboardType="decimal-pad"
               autoFocus
               selectTextOnFocus
@@ -447,11 +448,11 @@ const makeStyles = (colors: ThemeColors) =>
     choice: {
       flexDirection: "row",
       backgroundColor: colors.border,
-      borderRadius: 10,
+      borderRadius: 999, borderCurve: "continuous",
       padding: 2,
       marginBottom: 12,
     },
-    choiceItem: { flex: 1, minHeight: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+    choiceItem: { flex: 1, minHeight: 36, borderRadius: 999, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
     choiceText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     link: { paddingVertical: 12 },
     linkText: { fontSize: 15, fontWeight: "600", color: colors.primary },
