@@ -32,6 +32,7 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     behind: b.behind,
     carried: b.carriedNow,
     owed: b.card.owed,
+    held: b.held,
   });
   const money = (value: number, signed = false) =>
     value < 0

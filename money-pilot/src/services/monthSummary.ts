@@ -136,6 +136,25 @@ export const isSavingsMove = (tx: any) => tx?.type === "expense" && tx?.toSaving
 export const isFromSavings = (tx: any) => tx?.type === "income" && tx?.fromSavings === true;
 
 /**
+ * Money in the savings jar that is still in the bank: what was moved in,
+ * less what was taken back out, up to `now`, in every month. The jar is a
+ * label, not an account, so this money never left the bank; but each move
+ * was counted as leaving what can be spent. A bank balance is compared
+ * with the app's figures only once this is added back (see correction.ts),
+ * or the jar's money would come back as money to spend.
+ */
+export const jarHeld = (transactions: any[], now: Date) => {
+  const until = now.getTime();
+  let held = 0;
+  for (const tx of transactions) {
+    if (!(Number(tx?.date) <= until)) continue;
+    if (isSavingsMove(tx)) held += Number(tx.amount) || 0;
+    else if (isFromSavings(tx)) held -= Number(tx.amount) || 0;
+  }
+  return toCents(held);
+};
+
+/**
  * A balance given, as the steps it was made in, each with when it was
  * given (`at`) and what it changed (more +, less −). There is one balance
  * entry a month: a new one replaces the last, and keeps the earlier steps
