@@ -980,6 +980,7 @@
     "add": "存入",
     "take": "取出",
     "leftover_chip": "今天剩下的 {{amount}}",
-    "all_chip": "全部 {{amount}}"
+    "all_chip": "全部 {{amount}}",
+    "history": "记录"
   }
 }

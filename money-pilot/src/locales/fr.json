@@ -980,6 +980,7 @@
     "add": "Ajouter",
     "take": "Retirer",
     "leftover_chip": "Reste du jour {{amount}}",
-    "all_chip": "Tout {{amount}}"
+    "all_chip": "Tout {{amount}}",
+    "history": "Historique"
   }
 }

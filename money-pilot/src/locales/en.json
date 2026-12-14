@@ -980,6 +980,7 @@
     "add": "Add",
     "take": "Take out",
     "leftover_chip": "Today's leftover {{amount}}",
-    "all_chip": "All of it {{amount}}"
+    "all_chip": "All of it {{amount}}",
+    "history": "History"
   }
 }

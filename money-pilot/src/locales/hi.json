@@ -980,6 +980,7 @@
     "add": "जोड़ें",
     "take": "निकालें",
     "leftover_chip": "आज का बचा {{amount}}",
-    "all_chip": "सारा {{amount}}"
+    "all_chip": "सारा {{amount}}",
+    "history": "इतिहास"
   }
 }

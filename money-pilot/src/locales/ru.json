@@ -980,6 +980,7 @@
     "add": "Добавить",
     "take": "Взять",
     "leftover_chip": "Остаток дня {{amount}}",
-    "all_chip": "Всё {{amount}}"
+    "all_chip": "Всё {{amount}}",
+    "history": "История"
   }
 }

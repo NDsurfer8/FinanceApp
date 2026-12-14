@@ -980,6 +980,7 @@
     "add": "追加",
     "take": "引き出す",
     "leftover_chip": "今日の残り {{amount}}",
-    "all_chip": "全部 {{amount}}"
+    "all_chip": "全部 {{amount}}",
+    "history": "履歴"
   }
 }

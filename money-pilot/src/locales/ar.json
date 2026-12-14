@@ -980,6 +980,7 @@
     "add": "إضافة",
     "take": "سحب",
     "leftover_chip": "المتبقي اليوم {{amount}}",
-    "all_chip": "الكل {{amount}}"
+    "all_chip": "الكل {{amount}}",
+    "history": "السجل"
   }
 }

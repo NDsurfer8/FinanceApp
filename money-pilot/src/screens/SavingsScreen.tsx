@@ -8,6 +8,7 @@ import { AnimatedAmount } from "../components/ui/AnimatedAmount";
 import { SavingsJar } from "../components/ui/SavingsJar";
 import { PressableScale } from "../components/ui/PressableScale";
 import { GeekSays } from "../components/GeekSays";
+import { Reveal } from "../components/TransactionRow";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
@@ -28,7 +29,7 @@ import { useSavingsJar } from "../hooks/useSavingsJar";
  * sums are in services/savings (savingsJar).
  */
 export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -73,17 +74,18 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
 
   const line = (entry: JarEntry) => {
     switch (entry.kind) {
+      // In: green, an arrow into the jar. Out: amber, an arrow out of it.
       case "move":
       case "take":
         return {
-          icon: entry.kind === "move" ? ("arrow-down-circle" as const) : ("arrow-up-circle" as const),
-          tint: entry.kind === "move" ? colors.primary : colors.info,
+          icon: entry.kind === "move" ? ("arrow-down" as const) : ("arrow-up" as const),
+          tint: entry.kind === "move" ? colors.success : colors.warning,
           title: t(entry.kind === "move" ? "savings.moved" : "savings.taken"),
           note: new Date(entry.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
         };
       case "month":
         return {
-          icon: entry.amount < 0 ? ("alert-circle" as const) : ("calendar" as const),
+          icon: entry.amount < 0 ? ("alert" as const) : ("leaf" as const),
           tint: entry.amount < 0 ? colors.warning : colors.success,
           title: monthName(entry.month),
           note: t(entry.amount < 0 ? "savings.overspent" : "savings.left_over"),
@@ -173,7 +175,8 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
       </PressableScale>
 
-      {/* What went in (and came out), newest first. */}
+      {/* What went in (and came out), newest first, under its heading. */}
+      {jar.entries.length > 0 && <Text style={styles.heading}>{t("savings.history")}</Text>}
       {jar.entries.map((entry, index) => {
         const { icon, tint, title, note } = line(entry);
         const movable = entry.kind === "move" || entry.kind === "take";
@@ -184,8 +187,11 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
             accessibilityRole={movable ? "button" : undefined}
             style={({ pressed }) => [
               styles.row,
-              index > 0 && styles.divider,
-              { backgroundColor: colors.backdrop },
+              index < jar.entries.length - 1 && styles.divider,
+              // Solid in the page's own colour, so Delete lying underneath
+              // never shows through; on glass clear, and Delete fades in
+              // as the row slides (as on Spent).
+              !glass && { backgroundColor: colors.background },
               pressed && movable && { opacity: 0.6 },
             ]}
           >
@@ -196,13 +202,21 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
               <Text style={styles.rowTitle}>{title}</Text>
               <Text style={styles.rowNote}>{note}</Text>
             </View>
-            <Text style={[styles.amount, entry.kind === "month" && entry.amount < 0 ? { color: colors.warning } : {}]}>
+            {/* Money in, in green; out, in the text colour; an overspent
+                month, in amber. */}
+            <Text
+              style={[
+                styles.amount,
+                entry.amount > 0 && { color: colors.success },
+                entry.kind === "month" && entry.amount < 0 && { color: colors.warning },
+              ]}
+            >
               {money(entry.amount, true)}
             </Text>
           </Pressable>
         );
         return movable ? (
-          <SwipeToDelete key={entry.id} onDelete={() => remove(entry.id)} label={t("common.delete")} color={colors.error}>
+          <SwipeToDelete key={entry.id} onDelete={() => remove(entry.id)} label={t("common.delete")} color={colors.error} glass={glass}>
             {row}
           </SwipeToDelete>
         ) : (
@@ -218,8 +232,9 @@ const SwipeToDelete: React.FC<{
   onDelete: () => void;
   label: string;
   color: string;
+  glass: boolean;
   children: React.ReactNode;
-}> = ({ onDelete, label, color, children }) => {
+}> = ({ onDelete, label, color, glass, children }) => {
   const ref = useRef<SwipeableMethods>(null);
   return (
     <Swipeable
@@ -227,7 +242,8 @@ const SwipeToDelete: React.FC<{
       friction={1.5}
       rightThreshold={36}
       overshootRight={false}
-      renderRightActions={() => (
+      renderRightActions={(progress) => (
+        <Reveal progress={progress} on={glass}>
         <Pressable
           onPress={() => {
             ref.current?.close();
@@ -240,6 +256,7 @@ const SwipeToDelete: React.FC<{
           <Ionicons name="trash" size={20} color="#ffffff" />
           <Text style={swipeStyles.deleteText}>{label}</Text>
         </Pressable>
+        </Reveal>
       )}
     >
       {children}
@@ -285,14 +302,22 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       gap: 12,
       paddingVertical: 12,
-      marginBottom: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+    },
+    // "History", over the list, as Spent heads its days.
+    heading: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+      marginTop: 18,
+      marginBottom: 2,
     },
     monthlyText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
-    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-    icon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, minHeight: 64 },
+    divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    // Round, as on Spent.
+    icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
     rowTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
     rowNote: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
     amount: { fontSize: 16, fontWeight: "800", color: colors.text, fontVariant: ["tabular-nums"] },
