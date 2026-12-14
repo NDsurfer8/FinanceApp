@@ -247,7 +247,6 @@
     "contact_support_now": "Contacter le Support Maintenant"
   },
   "add_transaction": {
-    "frequency": "Fréquence",
     "on_days": "Les",
     "add_income": "Ajouter Revenu",
     "add_expense": "Ajouter Dépense",
@@ -307,7 +306,8 @@
     "delete": "Supprimer",
     "delete_custom_amount": "Supprimer Montant Personnalisé",
     "note": "Note",
-    "add_again": "Ajouter à nouveau"
+    "add_again": "Ajouter à nouveau",
+    "repeats_none": "Aucune"
   },
   "notification_settings": {
     "title": "Paramètres de Notification",
@@ -508,9 +508,6 @@
     "bills_covered": "Les factures sont déjà couvertes",
     "bills_savings_covered": "Les factures et l'épargne sont déjà couvertes",
     "repeats": "Se répète",
-    "repeats_every_week": "Se répète chaque semaine",
-    "repeats_every_2_weeks": "Se répète toutes les 2 semaines",
-    "repeats_twice_monthly": "Se répète deux fois par mois",
     "delete_this_one": "Seulement celui-ci",
     "delete_later": "Celui-ci et tous les suivants",
     "delete_repeating_weekly": "Se répète chaque semaine. Les précédents sont conservés.",

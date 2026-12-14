@@ -1261,75 +1261,68 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           </View>
         )}
 
-        <View
-          style={[
-            styles.row,
-            styles.divider,
-            isPayment && { display: "none" },
-          ]}
-        >
-          <Text style={[styles.rowLabel, styles.switchLabel]} numberOfLines={2}>
-            {template && formData.isRecurring && !canChangeRhythm
-              ? seriesPeriod === 7
-                ? t("home.repeats_every_week")
-                : seriesPeriod === 14
-                ? t("home.repeats_every_2_weeks")
-                : seriesSemi
-                ? t("home.repeats_twice_monthly")
-                : t("home.repeats_monthly")
-              : t("home.repeats")}
-          </Text>
-          <Switch
-            style={styles.switch}
-            value={!!formData.isRecurring}
-            onValueChange={(value) => {
-              tapFeedback();
-              setFormData((prev) => ({ ...prev, isRecurring: value }));
-            }}
-            trackColor={{ false: colors.border, true: switchOn }}
-          />
-        </View>
-
-        {/* How often, chosen from a menu. Changing it on an existing bill
-            starts the new rhythm from this one on; what has passed stays as
-            it was. */}
-        {canChangeRhythm && !isPayment && formData.isRecurring && (
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              const choices = ["weekly", "biweekly", "semimonthly", "monthly"] as const;
-              const labels = choices.map((choice) => t(`quick.repeats_${choice}`));
-              const pick = (index: number) => {
-                const frequency = choices[index];
-                if (frequency) setFormData((prev) => ({ ...prev, frequency }));
-              };
-              if (Platform.OS === "ios") {
-                ActionSheetIOS.showActionSheetWithOptions(
-                  {
-                    title: t("add_transaction.frequency"),
-                    options: [...labels, t("common.cancel")],
-                    cancelButtonIndex: labels.length,
-                  },
-                  (index) => {
-                    if (index < labels.length) pick(index);
-                  }
-                );
-              } else {
-                Alert.alert(t("add_transaction.frequency"), undefined, [
-                  ...labels.map((label, index) => ({ text: label, onPress: () => pick(index) })),
-                  { text: t("common.cancel"), style: "cancel" as const },
-                ]);
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`${t("add_transaction.frequency")}: ${t(`quick.repeats_${formData.frequency}`)}`}
-            style={({ pressed }) => [styles.row, styles.divider, pressed && { opacity: 0.6 }]}
-          >
-            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.frequency")}</Text>
-            <Text style={styles.frequencyValue}>{t(`quick.repeats_${formData.frequency}`)}</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.textTertiary} />
-          </Pressable>
-        )}
+        {/* Repeats: one row and one menu, None first (not repeating), then
+            how often. An existing series whose rhythm can't change here offers
+            None or its own rhythm. Changing the rhythm of an existing bill
+            starts the new one from this one on; what has passed stays as it
+            was. */}
+        {!isPayment && (() => {
+          type Rhythm = "weekly" | "biweekly" | "semimonthly" | "monthly";
+          const ownRhythm: Rhythm = seriesFrequency;
+          const rhythms: Rhythm[] = canChangeRhythm
+            ? ["weekly", "biweekly", "semimonthly", "monthly"]
+            : [ownRhythm];
+          const current: Rhythm = canChangeRhythm ? formData.frequency : ownRhythm;
+          const label = formData.isRecurring
+            ? t(`quick.repeats_${current}`)
+            : t("add_transaction.repeats_none");
+          const labels = [t("add_transaction.repeats_none"), ...rhythms.map((rhythm) => t(`quick.repeats_${rhythm}`))];
+          const pick = (index: number) => {
+            if (index === 0) {
+              setFormData((prev) => ({ ...prev, isRecurring: false }));
+              return;
+            }
+            const frequency = rhythms[index - 1];
+            if (!frequency) return;
+            setFormData((prev) => ({
+              ...prev,
+              isRecurring: true,
+              ...(canChangeRhythm ? { frequency } : {}),
+            }));
+          };
+          return (
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                Keyboard.dismiss();
+                if (Platform.OS === "ios") {
+                  ActionSheetIOS.showActionSheetWithOptions(
+                    {
+                      title: t("home.repeats"),
+                      options: [...labels, t("common.cancel")],
+                      cancelButtonIndex: labels.length,
+                    },
+                    (index) => {
+                      if (index < labels.length) pick(index);
+                    }
+                  );
+                } else {
+                  Alert.alert(t("home.repeats"), undefined, [
+                    ...labels.map((text, index) => ({ text, onPress: () => pick(index) })),
+                    { text: t("common.cancel"), style: "cancel" as const },
+                  ]);
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("home.repeats")}: ${label}`}
+              style={({ pressed }) => [styles.row, styles.divider, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={[styles.rowLabel, { flex: 1 }]}>{t("home.repeats")}</Text>
+              <Text style={styles.frequencyValue}>{label}</Text>
+              <Ionicons name="chevron-expand" size={16} color={colors.textTertiary} />
+            </Pressable>
+          );
+        })()}
 
         {/* Twice a month: the two days it comes (the 15th and the last
             day to start with; 31 means the last day of a shorter month). */}

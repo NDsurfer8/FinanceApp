@@ -247,7 +247,6 @@
     "contact_support_now": "立即联系支持"
   },
   "add_transaction": {
-    "frequency": "频率",
     "on_days": "日期",
     "add_income": "添加收入",
     "add_expense": "添加支出",
@@ -307,7 +306,8 @@
     "delete": "删除",
     "delete_custom_amount": "删除自定义金额",
     "note": "备注",
-    "add_again": "再记一笔"
+    "add_again": "再记一笔",
+    "repeats_none": "不重复"
   },
   "notification_settings": {
     "title": "通知设置",
@@ -508,9 +508,6 @@
     "bills_covered": "账单已预留",
     "bills_savings_covered": "账单和储蓄已预留",
     "repeats": "重复",
-    "repeats_every_week": "每周重复",
-    "repeats_every_2_weeks": "每两周重复",
-    "repeats_twice_monthly": "每月重复两次",
     "delete_this_one": "仅这一笔",
     "delete_later": "这一笔及之后所有",
     "delete_repeating_weekly": "此项每周重复。之前的会保留。",

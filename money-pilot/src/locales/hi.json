@@ -247,7 +247,6 @@
     "contact_support_now": "अभी सहायता से संपर्क करें"
   },
   "add_transaction": {
-    "frequency": "आवृत्ति",
     "on_days": "तारीखें",
     "add_income": "आय जोड़ें",
     "add_expense": "व्यय जोड़ें",
@@ -307,7 +306,8 @@
     "delete": "हटाएं",
     "delete_custom_amount": "कस्टम राशि हटाएं",
     "note": "नोट",
-    "add_again": "फिर से जोड़ें"
+    "add_again": "फिर से जोड़ें",
+    "repeats_none": "कोई नहीं"
   },
   "notification_settings": {
     "title": "अधिसूचना सेटिंग्स",
@@ -508,9 +508,6 @@
     "bills_covered": "बिल पहले से शामिल हैं",
     "bills_savings_covered": "बिल और बचत पहले से शामिल हैं",
     "repeats": "दोहराएँ",
-    "repeats_every_week": "हर हफ़्ते दोहराता है",
-    "repeats_every_2_weeks": "हर 2 हफ़्ते में दोहराता है",
-    "repeats_twice_monthly": "महीने में दो बार दोहराता है",
     "delete_this_one": "सिर्फ़ यह",
     "delete_later": "यह और बाद के सभी",
     "delete_repeating_weekly": "यह हर हफ़्ते दोहराता है। पहले वाले बने रहेंगे।",

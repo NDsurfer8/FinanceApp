@@ -247,7 +247,6 @@
     "contact_support_now": "Связаться со Службой Поддержки Сейчас"
   },
   "add_transaction": {
-    "frequency": "Частота",
     "on_days": "Числа",
     "add_income": "Добавить Доход",
     "add_expense": "Добавить Расход",
@@ -307,7 +306,8 @@
     "delete": "Удалить",
     "delete_custom_amount": "Удалить Пользовательскую Сумму",
     "note": "Заметка",
-    "add_again": "Добавить ещё раз"
+    "add_again": "Добавить ещё раз",
+    "repeats_none": "Нет"
   },
   "notification_settings": {
     "title": "Настройки Уведомлений",
@@ -508,9 +508,6 @@
     "bills_covered": "Счета уже учтены",
     "bills_savings_covered": "Счета и сбережения уже учтены",
     "repeats": "Повторяется",
-    "repeats_every_week": "Повторяется каждую неделю",
-    "repeats_every_2_weeks": "Повторяется каждые 2 недели",
-    "repeats_twice_monthly": "Повторяется дважды в месяц",
     "delete_this_one": "Только этот",
     "delete_later": "Этот и все последующие",
     "delete_repeating_weekly": "Повторяется каждую неделю. Предыдущие сохраняются.",

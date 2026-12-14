@@ -247,7 +247,6 @@
     "contact_support_now": "اتصل بالدعم الآن"
   },
   "add_transaction": {
-    "frequency": "التكرار",
     "on_days": "في يومي",
     "add_income": "إضافة دخل",
     "add_expense": "إضافة مصروف",
@@ -307,7 +306,8 @@
     "delete": "حذف",
     "delete_custom_amount": "حذف المبلغ المخصص",
     "note": "ملاحظة",
-    "add_again": "أضف مرة أخرى"
+    "add_again": "أضف مرة أخرى",
+    "repeats_none": "بدون تكرار"
   },
   "notification_settings": {
     "title": "إعدادات الإشعارات",
@@ -508,9 +508,6 @@
     "bills_covered": "الفواتير مغطّاة بالفعل",
     "bills_savings_covered": "الفواتير والادخار مغطّاة بالفعل",
     "repeats": "يتكرر",
-    "repeats_every_week": "يتكرر كل أسبوع",
-    "repeats_every_2_weeks": "يتكرر كل أسبوعين",
-    "repeats_twice_monthly": "يتكرر مرتين في الشهر",
     "delete_this_one": "هذا فقط",
     "delete_later": "هذا وكل ما بعده",
     "delete_repeating_weekly": "يتكرر كل أسبوع. السابقة تبقى كما هي.",

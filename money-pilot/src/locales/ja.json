@@ -247,7 +247,6 @@
     "contact_support_now": "今すぐサポートに連絡"
   },
   "add_transaction": {
-    "frequency": "頻度",
     "on_days": "日付",
     "add_income": "収入を追加",
     "add_expense": "支出を追加",
@@ -307,7 +306,8 @@
     "delete": "削除",
     "delete_custom_amount": "カスタム金額を削除",
     "note": "メモ",
-    "add_again": "もう一度追加"
+    "add_again": "もう一度追加",
+    "repeats_none": "なし"
   },
   "notification_settings": {
     "title": "通知設定",
@@ -508,9 +508,6 @@
     "bills_covered": "請求分は確保済み",
     "bills_savings_covered": "請求と貯金は確保済み",
     "repeats": "繰り返す",
-    "repeats_every_week": "毎週繰り返す",
-    "repeats_every_2_weeks": "2週間ごとに繰り返す",
-    "repeats_twice_monthly": "月2回くり返し",
     "delete_this_one": "これだけ",
     "delete_later": "これ以降すべて",
     "delete_repeating_weekly": "毎週繰り返されます。以前の分は残ります。",

@@ -247,7 +247,6 @@
     "contact_support_now": "Entrar em Contato com Suporte Agora"
   },
   "add_transaction": {
-    "frequency": "Frequência",
     "on_days": "Nos dias",
     "add_income": "Adicionar Receita",
     "add_expense": "Adicionar Despesa",
@@ -307,7 +306,8 @@
     "delete": "Excluir",
     "delete_custom_amount": "Excluir Valor Personalizado",
     "note": "Nota",
-    "add_again": "Adicionar de novo"
+    "add_again": "Adicionar de novo",
+    "repeats_none": "Nenhuma"
   },
   "notification_settings": {
     "title": "Configurações de Notificação",
@@ -508,9 +508,6 @@
     "bills_covered": "As contas já estão cobertas",
     "bills_savings_covered": "As contas e a poupança já estão cobertas",
     "repeats": "Repete",
-    "repeats_every_week": "Repete toda semana",
-    "repeats_every_2_weeks": "Repete a cada 2 semanas",
-    "repeats_twice_monthly": "Repete duas vezes por mês",
     "delete_this_one": "Só este",
     "delete_later": "Este e todos os seguintes",
     "delete_repeating_weekly": "Repete toda semana. Os anteriores são mantidos.",

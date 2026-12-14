@@ -364,7 +364,6 @@
     "password_incorrect": "Password is incorrect."
   },
   "add_transaction": {
-    "frequency": "Frequency",
     "on_days": "On the",
     "add_income": "Add Income",
     "add_expense": "Add Expense",
@@ -424,7 +423,8 @@
       "other_income": "Other Income"
     },
     "note": "Note",
-    "add_again": "Add again"
+    "add_again": "Add again",
+    "repeats_none": "None"
   },
   "about": {
     "title": "About",
@@ -508,9 +508,6 @@
     "bills_covered": "Bills are already covered",
     "bills_savings_covered": "Bills and savings are already covered",
     "repeats": "Repeats",
-    "repeats_every_week": "Repeats every week",
-    "repeats_every_2_weeks": "Repeats biweekly",
-    "repeats_twice_monthly": "Repeats twice a month",
     "delete_this_one": "Just this one",
     "delete_later": "This and all later ones",
     "delete_repeating_weekly": "This repeats every week. Earlier ones are kept.",
