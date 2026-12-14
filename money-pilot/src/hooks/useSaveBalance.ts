@@ -3,7 +3,8 @@ import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
 import { useSavingsGoal } from "./useSavingsGoal";
-import { useCarryInto } from "./useCarryOver";
+import { carryInto, useCarryOverSetting } from "./useCarryOver";
+import { useToday } from "./useToday";
 import { useData } from "../contexts/DataContext";
 import { planCorrection } from "../services/correction";
 export { overdueOf, paymentsFor } from "../services/correction";
@@ -29,9 +30,19 @@ export const useSaveBalance = () => {
   const { transactions, recurringTransactions, updateTransactionsOptimistically, refreshTransactions } =
     useData();
   const { goal } = useSavingsGoal();
-  // What earlier months left over is in the bank balance too.
-  const thisMonth = useMemo(() => new Date(), []);
-  const carried = useCarryInto(thisMonth);
+  // What earlier months left over is in the bank balance too: for the
+  // month it is now (worked out again when the day changes, and again when
+  // a balance is saved, so a screen left open into a new month cannot take
+  // the month just ended for a difference to correct).
+  const { carryStart } = useCarryOverSetting();
+  const today = useToday();
+  const carriedAt = (now: Date) =>
+    carryInto(transactions, recurringTransactions, carryStart, now.getFullYear() * 12 + now.getMonth(), now);
+  const carried = useMemo(
+    () => carriedAt(new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, carryStart, today]
+  );
   const busy = useRef(false);
 
   // The ids of saved corrections among `list`; the list on screen is
@@ -69,7 +80,7 @@ export const useSaveBalance = () => {
       goal,
       now,
       balance,
-      carried,
+      carried: carriedAt(now),
       uid,
       date: atNoon(now.getTime()),
       labels: {

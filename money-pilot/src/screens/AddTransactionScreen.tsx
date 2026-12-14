@@ -443,6 +443,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     }
     if (savingRef.current) return;
     savingRef.current = true;
+    // Saved and closing: the guard stays on, so a second tap while the
+    // sheet slides away cannot save the same entry again.
+    let closing = false;
+    const closeForm = () => {
+      closing = true;
+      navigation.goBack();
+    };
     let tempId: string | null = null;
 
     try {
@@ -561,7 +568,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ]);
           remindAgain();
           successFeedback();
-          navigation.goBack();
+          closeForm();
         } else if (template) {
           // Part of a repeating series.
           const values = {
@@ -628,7 +635,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           remindAgain();
 
           successFeedback();
-          navigation.goBack();
+          closeForm();
         } else if (formData.isRecurring) {
           // A one-off entry that should now repeat.
           const template = TransactionActionsService.createRecurringTemplate(
@@ -695,7 +702,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ]);
             remindAgain();
             successFeedback();
-            navigation.goBack();
+            closeForm();
           } else {
             Alert.alert("Error", result.message);
           }
@@ -780,7 +787,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   text: byDays
                     ? t("home.delete_this_one")
                     : t("home.delete_this_month"),
-                  onPress: () => navigation.goBack(),
+                  onPress: () => closeForm(),
                 },
                 {
                   text: byDays
@@ -793,14 +800,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                       console.error("Error updating series:", error);
                       Alert.alert(t("common.error"), t("errors.server_error"));
                     });
-                    navigation.goBack();
+                    closeForm();
                   },
                 },
               ],
               { cancelable: false }
             );
           } else {
-            navigation.goBack();
+            closeForm();
           }
         }
       } else if (formData.isRecurring) {
@@ -858,7 +865,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           }
 
           successFeedback();
-          navigation.goBack();
+          closeForm();
         } else {
           Alert.alert("Error", result.message);
         }
@@ -990,7 +997,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
         remindAgain();
         successFeedback();
-        navigation.goBack();
+        closeForm();
       }
     } catch (error) {
       console.error("Error saving transaction:", error);
@@ -1005,7 +1012,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         });
       }
     } finally {
-      savingRef.current = false;
+      if (!closing) savingRef.current = false;
       setLoading(false);
     }
   };

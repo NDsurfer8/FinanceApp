@@ -23,6 +23,8 @@ import {
   cashInHand,
   isCorrection,
   jarHeld,
+  jarHeldBefore,
+  jarHeldNow,
   keptBack,
   shortfallOf,
   spendableToday,
@@ -131,13 +133,18 @@ export const planCorrection = (options: {
   // before comparing, or typing the true balance would turn it into money
   // to spend. Read afresh each time, so a later move changes nothing here.
   const held = jarHeld(transactions, now);
+  // The earlier months' part of it, kept with a new balance (see heldPastOf).
+  const heldPast = jarHeldBefore(transactions, new Date(now.getFullYear(), now.getMonth(), 1).getTime());
   // What the bank should show now, by the app's own record: this month's
   // entries with the balance given (if any), earlier months' leftover, and
   // card purchases not yet paid off (still in the bank). Right after a
   // balance is given it is exactly that balance.
   const current = figures(transactions, recurringTransactions, goal, now, carried);
   const appBalance = toCents(
-    current.balance + carriedOf(current.month.income, current.month.expenses, carried) + owed + held
+    current.balance +
+      carriedOf(current.month.income, current.month.expenses, carried) +
+      owed +
+      jarHeldNow(transactions, current.month.income, current.month.expenses, now)
   );
 
   // The balances this one replaces, as the steps they were given in: kept
@@ -179,6 +186,7 @@ export const planCorrection = (options: {
         // The savings figure it was worked out against: kept with it, so a
         // later change to savings cannot move what this balance says.
         carriedAt: carried,
+        heldPastAt: heldPast,
         ...(earlierSteps ? { balanceSteps: earlierSteps } : {}),
         createdAt: at,
         updatedAt: at,

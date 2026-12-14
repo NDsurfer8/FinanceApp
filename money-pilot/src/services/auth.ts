@@ -131,8 +131,11 @@ const requestApple = async () => {
 
 /**
  * `existing` says the person means to open an account they already have
- * (the Sign in screen), not to make one. It only matters for a guest.
+ * (the Sign in screen), not to make one. A guest's Apple ID is attached
+ * first either way (see below), so a new one keeps the guest's budget;
+ * it is kept for the callers that pass it.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const signInWithApple = async (existing = false): Promise<UserData> => {
   try {
     // Check if Apple Authentication is available first
@@ -153,14 +156,13 @@ export const signInWithApple = async (existing = false): Promise<UserData> => {
     //    sign in;
     //  - otherwise attach, and only if the Apple ID turns out to have an
     //    account already, ask and show Apple's sheet a second time.
+    // Also on the Sign in screen: the Apple ID is attached first, so one
+    // that turns out to be new keeps the guest's budget as its own (signing
+    // in straight away would make an empty account and lose it). One that
+    // already has an account is opened after asking, as below.
     const left = await guestToLeave();
     let attach = !!left;
-    if (left && existing) {
-      if (!(await agreeToLeaveGuest(left))) {
-        throw { code: GUEST_KEPT, message: "" };
-      }
-      attach = false;
-    } else if (left && !(await guestHasBudget(left))) {
+    if (left && !(await guestHasBudget(left))) {
       attach = false;
     }
 

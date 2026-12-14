@@ -101,6 +101,16 @@ export const plainFromField = (
   const grew = next.length - shownBefore.length;
   if (Math.abs(grew) > 1) return { text: next, pasted: true };
   let text = next;
+  if (grew === -1) {
+    // Backspace over a thousands mark: the mark comes straight back once
+    // the field is grouped again, so it would seem to do nothing. The
+    // digit in front of it goes instead, as a person means.
+    let at = 0;
+    while (at < next.length && shownBefore[at] === next[at]) at++;
+    const gone = shownBefore[at];
+    const isGroup = gone === marks.group || (isSpace(marks.group) && /[\s\u00a0\u202f]/.test(gone ?? ""));
+    if (isGroup && at > 0) text = next.slice(0, at - 1) + next.slice(at);
+  }
   if (grew === 1) {
     let at = 0;
     while (at < shownBefore.length && shownBefore[at] === next[at]) at++;

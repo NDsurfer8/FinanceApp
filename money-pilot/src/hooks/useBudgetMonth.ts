@@ -8,7 +8,7 @@ import { useCarryInto } from "./useCarryOver";
 import { toCents, useMonthData } from "./useMonthData";
 import { useSavingsGoal } from "./useSavingsGoal";
 import { useToday } from "./useToday";
-import { behindOf, isFromSavings, isRefund, jarHeld, keptBack, spendableToday } from "../services/monthSummary";
+import { behindOf, isFromSavings, isRefund, jarHeldNow, keptBack, spendableToday } from "../services/monthSummary";
 import { cardOwed } from "../services/creditCard";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
 
@@ -183,9 +183,9 @@ export const useBudgetMonth = () => {
 
   // Money in the savings jar, still in the bank (see jarHeld).
   const held = useMemo(
-    () => jarHeld(transactions, new Date()),
+    () => jarHeldNow(transactions, income, expenses, new Date()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transactions, todayKey]
+    [transactions, income, expenses, todayKey]
   );
 
   return {

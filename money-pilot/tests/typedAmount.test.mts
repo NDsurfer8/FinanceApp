@@ -102,3 +102,14 @@ test("typed sums keep each number to the currency's decimals (a third decimal is
   assert.equal(capDecimals("1500.5", 0), "1500");
   assert.equal(capDecimals("1200+30", 2), "1200+30");
 });
+
+test("backspace over a thousands mark takes the digit before it", () => {
+  const us = { group: ",", decimal: "." };
+  // "1,234" with the cursor after the comma: backspace leaves "1234".
+  assert.equal(readTypedAmount("1234", "1,234", us, 2), "234");
+  assert.equal(readTypedAmount("12,345", "12,345", us, 2), "12345");
+  // An ordinary digit deleted is just that.
+  assert.equal(readTypedAmount("1,23", "1,234", us, 2), "123");
+  const fr = { group: "\u202f", decimal: "," };
+  assert.equal(readTypedAmount("1234", "1\u202f234", fr, 2), "234");
+});

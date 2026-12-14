@@ -160,6 +160,41 @@ export const jarHeld = (transactions: any[], now: Date) => {
   return toCents(held);
 };
 
+/** The part of jarHeld from months before `monthStart` (ms). */
+export const jarHeldBefore = (transactions: any[], monthStart: number) => {
+  let held = 0;
+  for (const tx of transactions) {
+    if (!(Number(tx?.date) < monthStart)) continue;
+    if (isSavingsMove(tx)) held += Number(tx.amount) || 0;
+    else if (isFromSavings(tx)) held -= Number(tx.amount) || 0;
+  }
+  return toCents(held);
+};
+
+/**
+ * The jar money from earlier months a balance was checked against, kept
+ * with the balance as the leftover from earlier months is (see carriedOf):
+ * a move from an earlier month changed afterwards moves both that month's
+ * leftover and the jar, and with both kept as they were, the balance still
+ * says what it said. `live` is taken while no balance has kept one.
+ */
+export const heldPastOf = (income: any[], expenses: any[], live: number) => {
+  const pinned = [...income, ...expenses]
+    .filter((tx) => isCorrection(tx) && Number.isFinite(Number(tx.heldPastAt)) && tx.heldPastAt !== null && tx.heldPastAt !== undefined)
+    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
+  return toCents(pinned ? Number(pinned.heldPastAt) : live);
+};
+
+/**
+ * The jar money in the bank, as a balance given this month sees it: the
+ * earlier months' part as kept with that balance, this month's moves live.
+ */
+export const jarHeldNow = (transactions: any[], income: any[], expenses: any[], now: Date) => {
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const past = jarHeldBefore(transactions, monthStart);
+  return toCents(heldPastOf(income, expenses, past) + jarHeld(transactions, now) - past);
+};
+
 /**
  * A balance given, as the steps it was made in, each with when it was
  * given (`at`) and what it changed (more +, less −). There is one balance
