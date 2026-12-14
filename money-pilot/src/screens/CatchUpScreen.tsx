@@ -37,7 +37,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   // Saving the balance, as setup's bank step does too (see useSaveBalance).
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
   const [amount, setAmount] = useState("");
-  // An overdrawn account: the keypad has no minus key, so a switch says it.
+  // An overdrawn account: the keypad has no minus key, so a button says it.
   const [overdrawn, setOverdrawn] = useState(false);
   // "How this works": folded away until asked for.
   const [showHow, setShowHow] = useState(false);
@@ -134,9 +134,21 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
-          {/* Below zero (see "Overdrawn" under the field): the minus is
-              part of the number shown, not something to tap. */}
-          {overdrawn && <Text style={[styles.amountSymbol, { color: colors.warning }]}>−</Text>}
+          {/* An overdrawn account: the keypad has no minus key, so the minus
+              is a button. Tapped, it turns red and the balance is below zero. */}
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              setOverdrawn((value) => !value);
+            }}
+            hitSlop={8}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: overdrawn }}
+            accessibilityLabel={t("home.overdrawn")}
+            style={[styles.sign, overdrawn && { backgroundColor: colors.warning }]}
+          >
+            <Text style={[styles.signText, overdrawn && { color: "#ffffff" }]}>−</Text>
+          </Pressable>
           {!symbolAfter && (
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
@@ -171,25 +183,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           )}
         </View>
       </View>
-      {/* An overdrawn account: the keypad has no minus key, so a labelled
-          switch below the field makes the balance negative. */}
-      <Pressable
-        onPress={() => {
-          tapFeedback();
-          setOverdrawn((value) => !value);
-        }}
-        hitSlop={8}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: overdrawn }}
-        style={[
-          styles.overdrawn,
-          overdrawn && { backgroundColor: colors.warning, borderColor: colors.warning },
-        ]}
-      >
-        <Text style={[styles.overdrawnText, overdrawn && { color: "#ffffff" }]}>
-          {t("home.overdrawn")}
-        </Text>
-      </Pressable>
       {/* Bills past their day and not ticked: paid already, or not? */}
       {overdue.length > 0 && (
         <View style={styles.working}>
@@ -235,16 +228,6 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Pressable>
             );
           })}
-        </View>
-      )}
-      {/* Once a balance is typed and the working shows: with money owed on
-          a card taken off it, the Geek says why (only then). */}
-      {typed && plan.owed > 0 && (
-        <View style={styles.geek}>
-          <GeekSays
-            text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
-            mood="fine"
-          />
         </View>
       )}
       {/* The working, so the number on the Budget card is no surprise:
@@ -331,6 +314,16 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           </View>
         </View>
       )}
+      {/* Below the working, once it shows: with money owed on a card
+          taken off the balance, the Geek says why (only then). */}
+      {typed && plan.owed > 0 && (
+        <View style={styles.geekBelow}>
+          <GeekSays
+            text={t("home.catch_up_geek_card", { amount: formatCurrency(plan.owed) })}
+            mood="fine"
+          />
+        </View>
+      )}
       {/* A balance was given this month: the way to take it back. */}
       {replaced.length > 0 && (
         <Pressable
@@ -389,18 +382,18 @@ const makeStyles = (colors: ThemeColors) =>
       marginBottom: 14,
     },
     amountRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    overdrawn: {
-      alignSelf: "center",
-      marginBottom: 16,
-      paddingVertical: 7,
-      paddingHorizontal: 16,
-      borderRadius: 999,
-      borderCurve: "continuous",
-      borderWidth: 1.5,
-      borderColor: colors.border,
+    // The minus: a round button, red while the balance is below zero.
+    sign: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+      marginRight: 4,
     },
-    overdrawnText: { fontSize: 15, fontWeight: "700", color: colors.textSecondary },
-    geek: { marginBottom: 12 },
+    signText: { fontSize: 22, fontWeight: "700", color: colors.textSecondary },
+    geekBelow: { marginTop: 4, marginBottom: 12 },
     amountSymbol: {
       fontSize: 40,
       fontWeight: "700",
