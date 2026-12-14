@@ -44,8 +44,6 @@ const OPEN_W = 136;
 const OPEN_H = 168;
 /** Opened, a payday has one more line: the pay. */
 const PAY_H = 36;
-// An open bubble stays this far inside the edges of what is on screen.
-const INSET = 8;
 /** Days on screen at once; the rest are a swipe away. */
 const VISIBLE = 3;
 /** At most this many days (today and the rest of the longest month). */
@@ -95,9 +93,6 @@ export const DayPath: React.FC<{
   const [open, setOpen] = useState<number | null>(null);
   // The first day on screen, as the chart is swiped.
   const [first, setFirst] = useState(0);
-  // Where what is on screen starts in the swiped strip, so an open bubble
-  // can be kept on screen.
-  const viewLeft = useSharedValue(0);
   // A day is being dragged: the chart holds still sideways too.
   const [holding, setHolding] = useState(false);
 
@@ -233,7 +228,6 @@ export const DayPath: React.FC<{
   const toggle = useCallback((index: number) => setOpen((now) => (now === index ? null : index)), []);
   const settle = (event: { nativeEvent: { contentOffset: { x: number } } }) => {
     if (!column) return;
-    viewLeft.value = event.nativeEvent.contentOffset.x;
     const at = Math.min(
       Math.max(Math.round(event.nativeEvent.contentOffset.x / column), 0),
       Math.max(count - 1, 0)
@@ -307,8 +301,6 @@ export const DayPath: React.FC<{
                 x={column * (index + 0.5)}
                 y={ys[index]}
                 width={contentWidth}
-                viewWidth={width}
-                viewLeft={viewLeft}
                 closedW={Math.min(BUBBLE_W, column - 8)}
                 open={open === index}
                 onToggle={toggle}
@@ -454,9 +446,6 @@ const BubbleView: React.FC<{
   x: number;
   y: SharedValue<number>;
   width: number;
-  /** How much of the strip is on screen, and where that starts. */
-  viewWidth: number;
-  viewLeft: SharedValue<number>;
   closedW: number;
   open: boolean;
   onToggle: (index: number) => void;
@@ -472,7 +461,7 @@ const BubbleView: React.FC<{
   index: number;
   styles: ReturnType<typeof makeStyles>;
   colors: ThemeColors;
-}> = ({ day, x, y, width, viewWidth, viewLeft, closedW, open, onToggle, tried, dragRef, canDrag, index, styles, colors }) => {
+}> = ({ day, x, y, width, closedW, open, onToggle, tried, dragRef, canDrag, index, styles, colors }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   // Dragged up or down (not sideways, and not a tap); run on the JS side,
@@ -505,47 +494,22 @@ const BubbleView: React.FC<{
   const money = (value: number) =>
     value < 0 ? `−${formatCurrency(-value)}` : formatCurrency(value);
 
-  // Opened, wide enough for its longest figure (a big amount need not
-  // shrink to fit), but never wider than the screen allows. Anything longer
-  // still shrinks to fit (adjustsFontSizeToFit below).
-  const figures = [
-    money(day.amount),
-    `+${formatCurrency(Math.abs(day.fromEarlier))}`,
-    formatCurrency(day.share),
-    ...(day.pay ? [`+${formatCurrency(day.pay)}`] : []),
-    ...(day.spent ? [`−${formatCurrency(day.spent)}`] : []),
-  ];
-  const needed = Math.max(...figures.map((text) => text.length)) * 12.5 + 30;
-  const openW = Math.min(Math.max(closedW, OPEN_W, needed), Math.max(viewWidth - INSET * 2, closedW));
-
   // Its size springs open and shut.
   const w = useSharedValue(closedW);
   const h = useSharedValue(BUBBLE_H);
   useEffect(() => {
-    w.value = withSpring(open ? openW : closedW, SPRING);
+    w.value = withSpring(open ? Math.max(closedW, OPEN_W) : closedW, SPRING);
     h.value = withSpring(open ? OPEN_H + (day.pay ? PAY_H : 0) : BUBBLE_H, SPRING);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, closedW, openW, !!day.pay]);
+  }, [open, closedW, !!day.pay]);
 
-  // Centred on the line; kept inside the box, and inside what is on screen
-  // (so a day at the screen's edge opens inward, never past it).
-  const style = useAnimatedStyle(() => {
-    const inStrip = Math.min(Math.max(x - w.value / 2, 0), Math.max(width - w.value, 0));
-    // Closed, a bubble sits 4 in from its column's edges; the margin grows
-    // to INSET as it opens, so a closed one never moves off its point.
-    const opened = openW > closedW ? Math.min(Math.max((w.value - closedW) / (openW - closedW), 0), 1) : 0;
-    const margin = 4 + (INSET - 4) * opened;
-    const lowest = viewLeft.value + margin;
-    const highest = viewLeft.value + viewWidth - w.value - margin;
-    // Only a day on screen: the others stay where they are on the strip.
-    const onScreen = x >= viewLeft.value && x <= viewLeft.value + viewWidth;
-    return {
-      width: w.value,
-      height: h.value,
-      left: onScreen && highest >= lowest ? Math.min(Math.max(inStrip, lowest), highest) : inStrip,
-      top: Math.min(Math.max(y.value - h.value / 2, 0), HEIGHT - h.value),
-    };
-  });
+  // Centred on the line; kept inside the box.
+  const style = useAnimatedStyle(() => ({
+    width: w.value,
+    height: h.value,
+    left: Math.min(Math.max(x - w.value / 2, 0), Math.max(width - w.value, 0)),
+    top: Math.min(Math.max(y.value - h.value / 2, 0), HEIGHT - h.value),
+  }));
 
   return (
     <GestureDetector gesture={pan}>
