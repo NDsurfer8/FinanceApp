@@ -402,8 +402,6 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               placeholderTextColor={colors.textTertiary}
               keyboardType="decimal-pad"
               autoFocus
-              returnKeyType="done"
-              onSubmitEditing={saveTyped}
               accessibilityLabel={t("onboarding.balance")}
               selectionColor={colors.primary}
               style={styles.amountInput}

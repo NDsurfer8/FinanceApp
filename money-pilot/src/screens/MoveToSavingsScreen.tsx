@@ -69,8 +69,6 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
           placeholderTextColor={colors.textTertiary}
           keyboardType="decimal-pad"
           autoFocus
-          returnKeyType="done"
-          onSubmitEditing={save}
           accessibilityLabel={t("savings.move_title")}
           selectionColor={colors.primary}
           style={styles.input}
