@@ -106,7 +106,7 @@ export const useBudgetMonth = () => {
   // The monthly saving is kept back first, like a bill, for this month and
   // the ones ahead. Months already gone are shown as they were.
   const monthLeft = toCents(totalIncome - totalExpenses);
-  const setAside = isPastMonth ? 0 : keptBack(goal, totalIncome);
+  const setAside = isPastMonth ? 0 : keptBack(goal, month.savingBase);
   // Earlier months overspent: this month makes it up (see behindOf).
   const behind = isThisMonth ? behindOf(income, expenses, carriedNow) : 0;
   const left = toCents(monthLeft - setAside + behind);

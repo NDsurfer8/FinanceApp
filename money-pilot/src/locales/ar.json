@@ -332,7 +332,8 @@
     "checkin_time": "الوقت",
     "checkin_time_description": "حسب ساعة هاتفك أينما كنت",
     "hide_amounts": "إخفاء المبالغ",
-    "hide_amounts_description": "عدم إظهار المبالغ المالية في إشعارات شاشة القفل"
+    "hide_amounts_description": "عدم إظهار المبالغ المالية في إشعارات شاشة القفل",
+    "open_settings": "فتح الإعدادات"
   },
   "privacy_security": {
     "title": "الخصوصية والأمان",
@@ -974,13 +975,15 @@
     "take_say": "هل تسحب مالًا من برطمانك؟ سيعود إلى ما يمكنك إنفاقه، موزعًا على الأيام المتبقية من الشهر.",
     "take_button": "اسحبه",
     "taken_toast": "تم سحب {{amount}} من برطمانك",
-    "change_amount": "تم التحديث",
-    "changed_toast": "إزالة",
+    "change_amount": "تغيير المبلغ",
+    "changed_toast": "تم التحديث",
     "too_much": "في برطمانك {{amount}}. لا يمكنك سحب أكثر من ذلك.",
     "add": "إضافة",
     "take": "سحب",
     "leftover_chip": "المتبقي اليوم {{amount}}",
     "all_chip": "الكل {{amount}}",
-    "history": "السجل"
+    "history": "السجل",
+    "too_little": "لا يمكن أن يكون أقل من {{amount}}: تم سحب هذا المبلغ من حصالتك بالفعل.",
+    "cant_delete": "لا يمكن الحذف"
   }
 }

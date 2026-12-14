@@ -16,6 +16,11 @@ export interface BillReminder {
   isRecurring: boolean;
 }
 
+// How far ahead bill reminders are put on the phone, and for how many
+// bills at most (see scheduleAllNow).
+const BILL_DAYS_AHEAD = 35;
+const MAX_BILLS = 20;
+
 export class BillReminderService {
   private static instance: BillReminderService;
 
@@ -59,6 +64,12 @@ export class BillReminderService {
       // Cancel existing bill reminders first
       await this.cancelAllBillReminders();
 
+      // Every bill due soon, gathered first, then only the nearest are put
+      // on the phone: iPhone keeps 64 notifications at most (and drops the
+      // rest without a word), and these are written again whenever the app
+      // is opened, so the near future is all that needs to be there.
+      const upcoming: { name: string; due: Date; amount: number; repeating: boolean }[] = [];
+
       // Schedule reminders for regular transactions with due dates
       for (const transaction of transactions) {
         // Only one-off expenses entered for a later day. Something logged
@@ -79,12 +90,12 @@ export class BillReminderService {
           );
 
           if (dueDate >= tomorrow) {
-            await this.scheduleBillReminder(
-              transaction.description,
-              dueDate,
-              transaction.amount,
-              false
-            );
+            upcoming.push({
+              name: transaction.description,
+              due: dueDate,
+              amount: transaction.amount,
+              repeating: false,
+            });
           }
         }
       }
@@ -112,13 +123,24 @@ export class BillReminderService {
         for (const bill of due) {
           const dueDate = new Date(bill.date);
           if (dueDate <= today) continue;
-          await this.scheduleBillReminder(
-            bill.description,
-            dueDate,
-            Number(bill.amount) || 0,
-            true
-          );
+          upcoming.push({
+            name: bill.description,
+            due: dueDate,
+            amount: Number(bill.amount) || 0,
+            repeating: true,
+          });
         }
+      }
+
+      // The next 35 days, soonest first, 20 bills at most (two reminders
+      // each): with the mornings and budget reminders, well inside 64.
+      const horizon = Date.now() + BILL_DAYS_AHEAD * 86400000;
+      const nearest = upcoming
+        .filter((bill) => bill.due.getTime() <= horizon)
+        .sort((a, b) => a.due.getTime() - b.due.getTime())
+        .slice(0, MAX_BILLS);
+      for (const bill of nearest) {
+        await this.scheduleBillReminder(bill.name, bill.due, bill.amount, bill.repeating);
       }
     } catch (error) {
       console.error("Error scheduling bill reminders:", error);

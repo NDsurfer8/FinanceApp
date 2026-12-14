@@ -238,16 +238,23 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             <Text style={styles.workingLabel}>{t("home.balance")}</Text>
             <Text style={styles.workingValue}>{formatCurrency(target)}</Text>
           </View>
-          {/* Savings from earlier months are in the bank too; they are
-              kept apart, not handed back as money to spend. */}
-          {plan.carried !== 0 && (
+          {/* What earlier months left over is in the bank too, kept apart
+              from the month's money (until payday it counts as money in
+              hand, so it is not taken off then). */}
+          {!until && plan.carried > 0 && (
             <View style={styles.workingRow}>
-              <Text style={styles.workingLabel}>
-                {t(plan.carried < 0 ? "home.savings_behind" : "home.savings_note")}
-              </Text>
+              <Text style={styles.workingLabel}>{t("home.savings_note")}</Text>
+              <Text style={styles.workingValue}>−{formatCurrency(plan.carried)}</Text>
+            </View>
+          )}
+          {/* Money moved into the savings jar: in the bank, not to spend.
+              Taken back out (more than moved in): money to spend again. */}
+          {plan.held !== 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>{t(plan.held > 0 ? "savings.title" : "savings.taken")}</Text>
               <Text style={styles.workingValue}>
-                {plan.carried < 0 ? "+" : "−"}
-                {formatCurrency(Math.abs(plan.carried))}
+                {plan.held > 0 ? "−" : "+"}
+                {formatCurrency(Math.abs(plan.held))}
               </Text>
             </View>
           )}

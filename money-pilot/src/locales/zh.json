@@ -332,7 +332,8 @@
     "checkin_time": "时间",
     "checkin_time_description": "以手机上的时间为准，无论你在哪里",
     "hide_amounts": "隐藏金额",
-    "hide_amounts_description": "锁屏通知中不显示金额"
+    "hide_amounts_description": "锁屏通知中不显示金额",
+    "open_settings": "打开设置"
   },
   "privacy_security": {
     "title": "隐私和安全",
@@ -974,13 +975,15 @@
     "take_say": "要从储蓄罐里取钱吗？这笔钱会回到可花的钱里，分摊到本月剩下的日子。",
     "take_button": "取出",
     "taken_toast": "已从储蓄罐取出 {{amount}}",
-    "change_amount": "已更新",
-    "changed_toast": "删除",
+    "change_amount": "修改金额",
+    "changed_toast": "已更新",
     "too_much": "你的储蓄罐里有 {{amount}}，取出的钱不能超过这个数。",
     "add": "存入",
     "take": "取出",
     "leftover_chip": "今天剩下的 {{amount}}",
     "all_chip": "全部 {{amount}}",
-    "history": "记录"
+    "history": "记录",
+    "too_little": "不能低于 {{amount}}：这笔钱已经从储蓄罐里取出了。",
+    "cant_delete": "无法删除"
   }
 }

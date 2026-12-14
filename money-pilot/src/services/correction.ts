@@ -65,7 +65,7 @@ const figures = (
   );
   // The monthly saving is not spending money, as on the Budget screen.
   const amount = goalIn(goal, now);
-  const saving = keptBack(amount, month.totalIncome);
+  const saving = keptBack(amount, month.savingBase);
   const cash = cashInHand(month.income, month.expenses, now, carried);
   const tomorrow = new Date(
     now.getFullYear(),
@@ -239,6 +239,8 @@ export const planCorrection = (options: {
     carried,
     /** Owed on credit cards, taken off the balance (see `owed`). */
     owed,
+    /** Money in the savings jar, in the bank but taken off (see `held`). */
+    held,
     /** The payday the figure runs to, or null when it is for the month. */
     until,
     /** Bills still to come out: before that payday, or in the month. */

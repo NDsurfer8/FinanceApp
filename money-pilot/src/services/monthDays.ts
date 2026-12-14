@@ -74,7 +74,7 @@ export const dayReader = (source: DaysSource) => {
     const key = year * 12 + monthIndex;
     const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex);
     // The saving was kept back on those days too, at that month's amount.
-    const kept = keptBack(goalFor(plan, key), summary.totalIncome);
+    const kept = keptBack(goalFor(plan, key), summary.savingBase);
     // Money from earlier months, as that month's card counted it.
     const carried = carryInto(transactions, recurringTransactions, carryStart, key, now);
     return {

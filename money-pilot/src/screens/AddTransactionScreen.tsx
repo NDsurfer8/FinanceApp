@@ -38,6 +38,7 @@ import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { showTyped, unshowTyped } from "../utils/amountTyping";
 import { categoryVisual } from "../utils/categories";
+import { categoryAfterMove } from "../utils/categoryMoves";
 import { radius } from "../theme/tokens";
 import {
   continuesPast,
@@ -80,6 +81,8 @@ interface RouteParams {
   description?: string;
   amount?: string;
   category?: string;
+  /** The day to start on (a new entry), as a timestamp. */
+  date?: number;
   isRecurring?: boolean;
   frequency?: "weekly" | "biweekly" | "monthly";
 }
@@ -121,6 +124,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     description: startDescription,
     amount: startAmount,
     category: startCategory,
+    date: startDate,
   } = (route.params as RouteParams) || {};
   const [showCategories, setShowCategories] = useState(false);
   const scrollRef = useRef<any>(null);
@@ -166,6 +170,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // a shorter month).
   const getInitialDate = () => {
     const now = new Date();
+    // A day already known (read by Quick add): kept.
+    if (Number.isFinite(startDate) && startDate! > 0) return startDate!;
     if (!selectedMonth) return now.getTime();
     const month = new Date(selectedMonth);
     if (
@@ -313,7 +319,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     };
 
     loadBudgetCategories();
-    return navigation.addListener("focus", loadBudgetCategories);
+    return navigation.addListener("focus", () => {
+      loadBudgetCategories();
+      // Back from the category screen, where the chosen category may have
+      // been renamed or deleted: the form shows where its entries went.
+      setFormData((prev) => {
+        const moved = categoryAfterMove(prev.category);
+        return moved === null ? prev : { ...prev, category: moved };
+      });
+    });
   }, [navigation, user?.uid]);
 
   // Function to translate category names
@@ -1079,6 +1093,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // iPhone: the calendar opens inside the form, under the date, on a tap,
   // and closes as soon as a day is picked (nothing pops up over the sheet).
   const [pickingDate, setPickingDate] = useState(false);
+  // Android: the Repeats choices, open in the form (see the Repeats row).
+  const [choosingRepeat, setChoosingRepeat] = useState(false);
 
   // Each row of the form starts with a small icon, as in Settings, so the
   // form can be read at a glance.
@@ -1331,10 +1347,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ? ["weekly", "biweekly", "semimonthly", "monthly"]
             : [ownRhythm];
           const current: Rhythm = canChangeRhythm ? formData.frequency : ownRhythm;
-          const label = formData.isRecurring
-            ? t(`quick.repeats_${current}`)
-            : t("add_transaction.repeats_none");
-          const labels = [t("add_transaction.repeats_none"), ...rhythms.map((rhythm) => t(`quick.repeats_${rhythm}`))];
+          // A yearly or quarterly item keeps that rhythm (it can't be
+          // changed here): it is named for what it is, not "Monthly".
+          const longRhythm =
+            template?.frequency === "yearly" || template?.frequency === "quarterly"
+              ? t(`export.${template.frequency}`)
+              : null;
+          const nameOf = (rhythm: Rhythm) =>
+            !canChangeRhythm && longRhythm ? longRhythm : t(`quick.repeats_${rhythm}`);
+          const label = formData.isRecurring ? nameOf(current) : t("add_transaction.repeats_none");
+          const labels = [t("add_transaction.repeats_none"), ...rhythms.map(nameOf)];
           const pick = (index: number) => {
             if (index === 0) {
               setFormData((prev) => ({ ...prev, isRecurring: false }));
@@ -1349,6 +1371,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             }));
           };
           return (
+            <>
             <Pressable
               onPress={() => {
                 tapFeedback();
@@ -1365,10 +1388,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                     }
                   );
                 } else {
-                  Alert.alert(t("home.repeats"), undefined, [
-                    ...labels.map((text, index) => ({ text, onPress: () => pick(index) })),
-                    { text: t("common.cancel"), style: "cancel" as const },
-                  ]);
+                  // Android: an alert shows three buttons at most, so the
+                  // choices open in the form instead.
+                  setChoosingRepeat((open) => !open);
                 }
               }}
               accessibilityRole="button"
@@ -1380,6 +1402,29 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               <Text style={styles.frequencyValue}>{label}</Text>
               <Ionicons name="chevron-expand" size={16} color={colors.textTertiary} />
             </Pressable>
+            {Platform.OS !== "ios" && choosingRepeat && (
+              <View style={[styles.repeatChoices, styles.divider]}>
+                {labels.map((text, index) => {
+                  const on = index === 0 ? !formData.isRecurring : formData.isRecurring && rhythms[index - 1] === current;
+                  return (
+                    <Pressable
+                      key={text}
+                      onPress={() => {
+                        tapFeedback();
+                        pick(index);
+                        setChoosingRepeat(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.repeatChoice, on && { backgroundColor: accent + "26", borderColor: accent }]}
+                    >
+                      <Text style={[styles.repeatChoiceText, { color: on ? accent : colors.textSecondary }]}>{text}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+            </>
           );
         })()}
 
@@ -1691,6 +1736,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
 const makeStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
+    repeatChoices: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 12 },
+    repeatChoice: {
+      paddingVertical: 7,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    repeatChoiceText: { fontSize: 15, fontWeight: "700" },
     content: { padding: 20, paddingBottom: 48 },
     segment: {
       flexDirection: "row",

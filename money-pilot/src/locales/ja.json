@@ -332,7 +332,8 @@
     "checkin_time": "時刻",
     "checkin_time_description": "どこにいても、スマートフォンの時計に合わせます",
     "hide_amounts": "金額を隠す",
-    "hide_amounts_description": "ロック画面の通知に金額を表示しません"
+    "hide_amounts_description": "ロック画面の通知に金額を表示しません",
+    "open_settings": "設定を開く"
   },
   "privacy_security": {
     "title": "プライバシーとセキュリティ",
@@ -974,13 +975,15 @@
     "take_say": "貯金びんからお金を引き出しますか？使えるお金に戻り、今月の残りの日に分けられます。",
     "take_button": "引き出す",
     "taken_toast": "貯金びんから {{amount}} を引き出しました",
-    "change_amount": "更新しました",
-    "changed_toast": "削除",
+    "change_amount": "金額を変更",
+    "changed_toast": "更新しました",
     "too_much": "貯金びんには {{amount}} あります。それ以上は引き出せません。",
     "add": "追加",
     "take": "引き出す",
     "leftover_chip": "今日の残り {{amount}}",
     "all_chip": "全部 {{amount}}",
-    "history": "履歴"
+    "history": "履歴",
+    "too_little": "{{amount}}より少なくはできません。その分はすでに貯金箱から取り出しています。",
+    "cant_delete": "削除できません"
   }
 }

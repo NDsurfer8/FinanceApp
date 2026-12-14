@@ -191,6 +191,8 @@ export const QuickAddScreen: React.FC<QuickAddScreenProps> = ({
 
 type ManualStart = {
   type?: "income" | "expense";
+  /** The day it was read as (a receipt from last week stays last week). */
+  date?: number;
   description?: string;
   amount?: string;
   category?: string;
@@ -275,6 +277,7 @@ const QuickAddForm: React.FC<
       const [item] = items;
       onManual({
         type: item.type === "income" ? "income" : "expense",
+        ...(item.date ? { date: isoDateToTimestamp(item.date) } : {}),
         description: item.description || "",
         amount: item.amountText || "",
         category: item.category || "",
@@ -570,7 +573,7 @@ const QuickAddForm: React.FC<
       when.getFullYear() === now.getFullYear() &&
       when.getMonth() === now.getMonth() &&
       when.getDate() === now.getDate();
-    const setAside = keptBack(goal, monthNow.totalIncome);
+    const setAside = keptBack(goal, monthNow.savingBase);
     const left = toCents(
       monthNow.totalIncome -
         monthNow.totalExpenses -

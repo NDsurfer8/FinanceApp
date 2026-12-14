@@ -143,6 +143,12 @@
             "ownerPremium": {
               ".validate": "newData.isBoolean() && auth.uid === $uid"
             },
+            // When that Premium runs out (ms), as the store last said: the
+            // partner's app stops counting on it a while after, even if the
+            // owner's app is not opened to say it has ended.
+            "ownerPremiumUntil": {
+              ".validate": "newData.isNumber() && auth.uid === $uid"
+            },
             "$other": { ".validate": false }
           }
         },

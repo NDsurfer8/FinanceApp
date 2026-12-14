@@ -332,7 +332,8 @@
     "checkin_time": "समय",
     "checkin_time_description": "आपके फ़ोन की घड़ी के अनुसार, आप जहाँ भी हों",
     "hide_amounts": "राशियाँ छिपाएँ",
-    "hide_amounts_description": "लॉक स्क्रीन की सूचनाओं में पैसों की राशि न दिखाएँ"
+    "hide_amounts_description": "लॉक स्क्रीन की सूचनाओं में पैसों की राशि न दिखाएँ",
+    "open_settings": "सेटिंग्स खोलें"
   },
   "privacy_security": {
     "title": "गोपनीयता और सुरक्षा",
@@ -974,13 +975,15 @@
     "take_say": "जार से पैसे निकालें? ये खर्च किए जा सकने वाले पैसे में वापस जुड़ेंगे, महीने के बचे दिनों में बँटकर।",
     "take_button": "निकालें",
     "taken_toast": "आपके जार से {{amount}} निकाले गए",
-    "change_amount": "अपडेट हो गया",
-    "changed_toast": "हटाएँ",
+    "change_amount": "रकम बदलें",
+    "changed_toast": "अपडेट हो गया",
     "too_much": "आपके जार में {{amount}} हैं। इससे ज़्यादा नहीं निकाल सकते।",
     "add": "जोड़ें",
     "take": "निकालें",
     "leftover_chip": "आज का बचा {{amount}}",
     "all_chip": "सारा {{amount}}",
-    "history": "इतिहास"
+    "history": "इतिहास",
+    "too_little": "यह {{amount}} से कम नहीं हो सकता: इतना पहले ही आपके जार से निकाला जा चुका है।",
+    "cant_delete": "इसे हटाया नहीं जा सकता"
   }
 }

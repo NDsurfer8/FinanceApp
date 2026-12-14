@@ -1,5 +1,6 @@
 import React, { useEffect, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -71,7 +72,7 @@ export const ToastHost: React.FC = () => {
     offline: { icon: "cloud-offline" as const, tint: colors.info },
   }[toast.kind ?? (toast.actionLabel ? "removed" : "done")];
 
-  return (
+  const banner = (
     <Animated.View
       key={toast.id}
       // Drops in from the top, under the status bar, and goes back up.
@@ -117,6 +118,10 @@ export const ToastHost: React.FC = () => {
       )}
     </Animated.View>
   );
+  // iPhone draws open sheets above the app's own views: in a full-window
+  // overlay the banner shows over a sheet too (its empty space lets touches
+  // through). Android shows it over sheets as it is.
+  return Platform.OS === "ios" ? <FullWindowOverlay>{banner}</FullWindowOverlay> : banner;
 };
 
 const styles = StyleSheet.create({

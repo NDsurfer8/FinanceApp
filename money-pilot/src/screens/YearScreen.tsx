@@ -50,7 +50,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const months = useMemo(
     () =>
       Array.from({ length: 12 }, (_, monthIndex) => {
-        const { totalIncome, totalExpenses, earned, spent } = summarizeMonth(
+        const { totalIncome, totalExpenses, earned, spent, savingBase } = summarizeMonth(
           transactions,
           recurringTransactions,
           year,
@@ -62,7 +62,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
         const index = monthIndexOf(date);
         const goal =
           index >= monthIndexOf(new Date())
-            ? keptBack(goalFor(plan, index), totalIncome)
+            ? keptBack(goalFor(plan, index), savingBase)
             : 0;
         return {
           monthIndex,

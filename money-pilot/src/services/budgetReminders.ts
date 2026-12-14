@@ -21,6 +21,20 @@ import { say } from "./notifyText";
 export const createBudgetNotificationContent = budgetMessage;
 
 // Shared utility for checking notification permissions
+/**
+ * The next time the clock shows `hour`:00 (today if it is still to come),
+ * on `weekday` (0 is Sunday) when one is given.
+ */
+const nextAt = (hour: number, weekday?: number) => {
+  const now = new Date();
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 0, 0, 0);
+  const ahead =
+    weekday === undefined ? 0 : (weekday - at.getDay() + 7) % 7;
+  at.setDate(at.getDate() + ahead);
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + (weekday === undefined ? 1 : 7));
+  return at;
+};
+
 export const checkNotificationPermission = async (
   notificationType: string
 ): Promise<boolean> => {
@@ -350,20 +364,22 @@ export class BudgetReminderService {
       const isOverBudget = remainingBudget < 0;
       const isNearEndOfMonth = daysLeft <= 7;
 
+      // Each kind has a fixed time on the calendar (the next 8:00, the next
+      // 9:00, the next Monday at 10:00), never "a day or a week from now":
+      // the app writes reminders again every time it is opened, and a time
+      // counted from then would keep moving away from anyone who opens it
+      // often, so they would never get it.
       let reminderType: "urgent" | "weekly" | "monthly" = "monthly";
-      const triggerTime = new Date();
+      let triggerTime: Date;
       if (isOverBudget) {
         reminderType = "urgent";
-        triggerTime.setDate(triggerTime.getDate() + 1);
-        triggerTime.setHours(8, 0, 0, 0);
+        triggerTime = nextAt(8);
       } else if (isNearEndOfMonth) {
         reminderType = "weekly";
-        triggerTime.setDate(triggerTime.getDate() + 1);
-        triggerTime.setHours(9, 0, 0, 0);
+        triggerTime = nextAt(9);
       } else {
         reminderType = "monthly";
-        triggerTime.setDate(triggerTime.getDate() + 7);
-        triggerTime.setHours(10, 0, 0, 0);
+        triggerTime = nextAt(10, 1);
       }
       // A reminder that would land in the next month has nothing true to
       // say about this one.

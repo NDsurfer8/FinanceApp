@@ -11,6 +11,7 @@ import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { useAuth } from "../hooks/useAuth";
+import { noteCategoryMove } from "../utils/categoryMoves";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useData } from "../contexts/DataContext";
 import {
@@ -96,6 +97,8 @@ export const CategoryLimitScreen: React.FC<CategoryLimitScreenProps> = ({
     const uid = user.uid;
     const from = new Set([category.name, categoryLabel(category.name, t)]);
     if (from.has(to) && from.size === 1) return;
+    // A form underneath with this category chosen follows it.
+    noteCategoryMove([...from], to);
     const matches = (item: any) =>
       item?.id &&
       item.type === "expense" &&

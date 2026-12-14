@@ -332,7 +332,8 @@
     "checkin_time": "Heure",
     "checkin_time_description": "À l’heure de votre téléphone, où que vous soyez",
     "hide_amounts": "Masquer les montants",
-    "hide_amounts_description": "Ne pas afficher de montants dans les notifications sur l’écran verrouillé"
+    "hide_amounts_description": "Ne pas afficher de montants dans les notifications sur l’écran verrouillé",
+    "open_settings": "Ouvrir les Réglages"
   },
   "privacy_security": {
     "title": "Confidentialité et Sécurité",
@@ -974,13 +975,15 @@
     "take_say": "Retirer de l’argent de votre bocal ? Il revient dans ce que vous pouvez dépenser, réparti sur les jours restants du mois.",
     "take_button": "Le retirer",
     "taken_toast": "{{amount}} retiré de votre bocal",
-    "change_amount": "Mis à jour",
-    "changed_toast": "Supprimer",
+    "change_amount": "Modifier le montant",
+    "changed_toast": "Mis à jour",
     "too_much": "Votre bocal contient {{amount}}. Vous ne pouvez pas retirer davantage.",
     "add": "Ajouter",
     "take": "Retirer",
     "leftover_chip": "Reste du jour {{amount}}",
     "all_chip": "Tout {{amount}}",
-    "history": "Historique"
+    "history": "Historique",
+    "too_little": "Ce montant ne peut pas être inférieur à {{amount}} : cette somme a déjà été retirée de votre pot.",
+    "cant_delete": "Impossible de supprimer"
   }
 }

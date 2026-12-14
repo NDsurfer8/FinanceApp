@@ -15,6 +15,7 @@ import {
   joinedBudget,
   onSharedBudgetChange,
   publishPremium,
+  ownerPremiumNow,
 } from "../services/sharedBudget";
 
 interface SubscriptionContextType {
@@ -63,10 +64,10 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
   // One subscription covers a shared budget: a partner who joined has
   // Premium while the owner does, without subscribing themselves.
   const [coveredByOwner, setCoveredByOwner] = useState(
-    () => !!joinedBudget()?.ownerPremium
+    () => ownerPremiumNow(joinedBudget())
   );
   useEffect(() => {
-    const look = () => setCoveredByOwner(!!joinedBudget()?.ownerPremium);
+    const look = () => setCoveredByOwner(ownerPremiumNow(joinedBudget()));
     look();
     return onSharedBudgetChange(look);
   }, [user?.uid]);
@@ -74,8 +75,11 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
   // has confirmed is passed on: a failed check never takes it away.
   useEffect(() => {
     if (!user?.uid || !subscriptionStatus?.verified) return;
-    publishPremium(subscriptionStatus.isPremium);
-  }, [user?.uid, subscriptionStatus?.verified, subscriptionStatus?.isPremium]);
+    publishPremium(
+      subscriptionStatus.isPremium,
+      subscriptionStatus.expirationDate ? new Date(subscriptionStatus.expirationDate).getTime() : undefined
+    );
+  }, [user?.uid, subscriptionStatus?.verified, subscriptionStatus?.isPremium, subscriptionStatus?.expirationDate]);
 
   const initializeSubscription = useCallback(async () => {
     try {

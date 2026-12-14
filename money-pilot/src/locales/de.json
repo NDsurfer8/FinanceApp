@@ -332,7 +332,8 @@
     "checkin_time": "Uhrzeit",
     "checkin_time_description": "Nach der Uhr deines Telefons, egal wo du bist",
     "hide_amounts": "Beträge ausblenden",
-    "hide_amounts_description": "Keine Geldbeträge in Mitteilungen auf dem Sperrbildschirm anzeigen"
+    "hide_amounts_description": "Keine Geldbeträge in Mitteilungen auf dem Sperrbildschirm anzeigen",
+    "open_settings": "Einstellungen öffnen"
   },
   "privacy_security": {
     "title": "Datenschutz und Sicherheit",
@@ -974,13 +975,15 @@
     "take_say": "Geld aus deinem Glas nehmen? Es kommt zurück zu dem, was du ausgeben kannst, verteilt auf die restlichen Tage des Monats.",
     "take_button": "Entnehmen",
     "taken_toast": "{{amount}} aus deinem Glas entnommen",
-    "change_amount": "Aktualisiert",
-    "changed_toast": "Entfernen",
+    "change_amount": "Betrag ändern",
+    "changed_toast": "Aktualisiert",
     "too_much": "In deinem Glas sind {{amount}}. Mehr kannst du nicht entnehmen.",
     "add": "Hinzufügen",
     "take": "Entnehmen",
     "leftover_chip": "Rest von heute {{amount}}",
     "all_chip": "Alles {{amount}}",
-    "history": "Verlauf"
+    "history": "Verlauf",
+    "too_little": "Das kann nicht unter {{amount}} liegen: So viel wurde schon aus deinem Glas genommen.",
+    "cant_delete": "Kann nicht gelöscht werden"
   }
 }

@@ -332,7 +332,8 @@
     "checkin_time": "Hora",
     "checkin_time_description": "Según el reloj de tu teléfono, estés donde estés",
     "hide_amounts": "Ocultar importes",
-    "hide_amounts_description": "No mostrar cantidades de dinero en las notificaciones de la pantalla de bloqueo"
+    "hide_amounts_description": "No mostrar cantidades de dinero en las notificaciones de la pantalla de bloqueo",
+    "open_settings": "Abrir Ajustes"
   },
   "privacy_security": {
     "title": "Privacidad y Seguridad",
@@ -974,13 +975,15 @@
     "take_say": "¿Sacar dinero de tu frasco? Vuelve a lo que puedes gastar, repartido entre los días que quedan del mes.",
     "take_button": "Sacarlo",
     "taken_toast": "{{amount}} sacado de tu frasco",
-    "change_amount": "Actualizado",
-    "changed_toast": "Quitar",
+    "change_amount": "Cambiar importe",
+    "changed_toast": "Actualizado",
     "too_much": "Tu frasco tiene {{amount}}. No puedes sacar más que eso.",
     "add": "Añadir",
     "take": "Sacar",
     "leftover_chip": "Lo que sobra hoy {{amount}}",
     "all_chip": "Todo {{amount}}",
-    "history": "Historial"
+    "history": "Historial",
+    "too_little": "No puede ser menos de {{amount}}: ya se sacó esa cantidad de tu bote.",
+    "cant_delete": "No se puede eliminar"
   }
 }

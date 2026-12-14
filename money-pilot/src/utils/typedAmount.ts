@@ -132,3 +132,17 @@ export const readTypedAmount = (
   if (digits === 0) return text.slice(0, point);
   return text.slice(0, point + 1) + text.slice(point + 1).replace(/\./g, "").slice(0, digits);
 };
+
+/**
+ * Plain typed text (a number or a sum) with each number held to the
+ * currency's decimals and one point: "1.250" is 1.25, never read later as
+ * 1,250; "1.5.2" is 1.52. Operators are kept.
+ */
+export const capDecimals = (plain: string, digits: number): string =>
+  String(plain ?? "").replace(/[0-9.]+/g, (number) => {
+    const point = number.indexOf(".");
+    if (point === -1) return number;
+    const whole = number.slice(0, point);
+    if (digits === 0) return whole;
+    return whole + "." + number.slice(point + 1).replace(/\./g, "").slice(0, digits);
+  });

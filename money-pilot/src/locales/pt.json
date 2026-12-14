@@ -332,7 +332,8 @@
     "checkin_time": "Horário",
     "checkin_time_description": "Pelo relógio do seu telefone, onde você estiver",
     "hide_amounts": "Ocultar valores",
-    "hide_amounts_description": "Não mostrar valores em dinheiro nas notificações da tela de bloqueio"
+    "hide_amounts_description": "Não mostrar valores em dinheiro nas notificações da tela de bloqueio",
+    "open_settings": "Abrir Ajustes"
   },
   "privacy_security": {
     "title": "Privacidade e Segurança",
@@ -974,13 +975,15 @@
     "take_say": "Retirar dinheiro do seu pote? Ele volta para o que você pode gastar, dividido pelos dias que faltam no mês.",
     "take_button": "Retirar",
     "taken_toast": "{{amount}} retirado do seu pote",
-    "change_amount": "Atualizado",
-    "changed_toast": "Remover",
+    "change_amount": "Alterar valor",
+    "changed_toast": "Atualizado",
     "too_much": "Seu pote tem {{amount}}. Não dá para retirar mais que isso.",
     "add": "Adicionar",
     "take": "Retirar",
     "leftover_chip": "Sobra de hoje {{amount}}",
     "all_chip": "Tudo {{amount}}",
-    "history": "Histórico"
+    "history": "Histórico",
+    "too_little": "Não pode ser menor que {{amount}}: esse valor já foi tirado do seu pote.",
+    "cant_delete": "Não é possível excluir"
   }
 }

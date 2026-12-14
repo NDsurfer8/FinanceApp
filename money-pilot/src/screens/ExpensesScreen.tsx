@@ -91,8 +91,12 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month.income, todayKey]);
+  // What has gone out by today: something entered for a later day (rent
+  // entered ahead for the 28th) is listed on its day but not spent yet, as
+  // pay still to come is not received yet.
+  const endOfToday = new Date(new Date().setHours(24, 0, 0, 0)).getTime();
   const totalExpenses = expenses
-    .filter((tx) => !tx.isAdjustment)
+    .filter((tx) => !tx.isAdjustment && Number(tx.date) < endOfToday)
     .reduce(
       (total, tx) => total + (isRefund(tx) ? -1 : 1) * (Number(tx.amount) || 0),
       0
@@ -115,8 +119,10 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const found = useMemo(() => {
     if (!needle) return [];
     return entriesToExport(transactions || [], recurringTransactions || [])
-      // Corrections are not something spent or received: not searched.
-      .filter((entry) => !entry.isAdjustment)
+      // Corrections are not something spent or received, and nor is money
+      // moved into or out of the savings jar (it is seen and changed in
+      // the jar): not searched.
+      .filter((entry) => !entry.isAdjustment && !isSavingsMove(entry) && !isFromSavings(entry))
       .filter((entry) =>
         [
           entry.description,

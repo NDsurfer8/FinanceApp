@@ -1,7 +1,7 @@
 // "How is this worked out?": today's number, taken apart into a few lines
 // that add up exactly, from the same figures the Today screen shows. No
 // React here, so the sums can be tested on their own.
-import { balanceByEntries, billsStillDue, carriedOf, correctionOf, isCorrection, toCents } from "./monthSummary";
+import { balanceByEntries, billsStillDue, carriedOf, correctionOf, isCorrection, isFromSavings, isRefund, isSavingsMove, toCents } from "./monthSummary";
 import { isExpectedIncome, isOccurrence } from "./recurring";
 
 /** One line of the breakdown: a label (an i18n key) and a signed amount. */
@@ -109,11 +109,27 @@ export const explainToday = (
     // The month's plan counts pay still to come: shown on its own line, so
     // it is clear it is part of the sum.
     const toCome = income.filter((tx) => isExpectedIncome(tx, now));
-    add("how.received", sum(income.filter((tx) => !toCome.includes(tx))), true);
-    add("how.to_come", sum(toCome));
+    // As on Spent: money taken out of the savings jar and refunds are not
+    // money received, money moved into the jar is not spending, and a
+    // refund takes spending back. The jar's moves get a line of their own,
+    // so the total is the same.
+    const jar = income.filter(isFromSavings);
+    const refunds = income.filter(isRefund);
+    const moves = expenses.filter(isSavingsMove);
+    add(
+      "how.received",
+      sum(income.filter((tx) => !toCome.includes(tx) && !jar.includes(tx) && !refunds.includes(tx))),
+      true
+    );
+    add("how.to_come", sum(toCome.filter((tx) => !jar.includes(tx) && !refunds.includes(tx))));
     add("how.balance", correctionOf(month.income, month.expenses));
     add("how.bills", -sum(expenses.filter(isBill)));
-    add("how.spent", -sum(expenses.filter((tx) => !isBill(tx))), true);
+    add(
+      "how.spent",
+      -(sum(expenses.filter((tx) => !isBill(tx) && !moves.includes(tx))) - sum(refunds)),
+      true
+    );
+    add("savings.title", sum(jar) - sum(moves));
     add("how.saving", -month.setAside);
     add("how.behind", month.behind);
   }

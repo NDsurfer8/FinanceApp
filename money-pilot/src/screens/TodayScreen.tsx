@@ -168,7 +168,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   );
   const current = useMonthData(thisMonthDate);
   const widgetMonth = useMemo(() => {
-    const kept = keptBack(goalFor(savingsPlan, monthIndexOf(thisMonthDate)), current.totalIncome);
+    const kept = keptBack(goalFor(savingsPlan, monthIndexOf(thisMonthDate)), current.savingBase);
     return {
       income: current.income,
       expenses: current.expenses,

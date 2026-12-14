@@ -556,7 +556,9 @@ const NotificationLinks: React.FC = () => {
     }
     handled.current = id;
     if (setupOpen(navigation.getState())) return;
-    navigation.navigate("MainTabs", { screen: "Budget" });
+    // Back to the tabs already there (closing whatever is open over them),
+    // not a second copy of them.
+    navigation.popTo("MainTabs", { screen: "Budget" });
   }, [response, navigation]);
   return null;
 };
@@ -577,6 +579,10 @@ const WidgetLinks: React.FC = () => {
       if (!url || !url.startsWith(prefix)) return;
       if (setupOpen(navigation.getState())) return;
       const [path, query = ""] = url.slice(prefix.length).split("?");
+      // Whatever is open (a sheet, Settings) is closed first, so a link
+      // always opens a fresh screen over the tabs: never a second copy of
+      // the tabs, nor an old form inside an open sheet.
+      navigation.popTo("MainTabs");
       if (path === "quick-add") {
         navigation.navigate(
           "QuickAdd",
@@ -588,7 +594,7 @@ const WidgetLinks: React.FC = () => {
         navigation.navigate("Afford", { instant: true });
       } else if (path === "today") {
         // The Lock Screen widgets open Today.
-        navigation.navigate("MainTabs", { screen: "Budget" });
+        navigation.popTo("MainTabs", { screen: "Budget" });
       } else if (path === "add-expense") {
         navigation.navigate("AddTransaction", {
           type: "expense",

@@ -286,7 +286,8 @@
     "checkin_time": "Time",
     "checkin_time_description": "On your phone’s clock, wherever you are",
     "hide_amounts": "Hide amounts",
-    "hide_amounts_description": "Keep money amounts out of notifications on your lock screen"
+    "hide_amounts_description": "Keep money amounts out of notifications on your lock screen",
+    "open_settings": "Open Settings"
   },
   "privacy_security": {
     "title": "Privacy & Security",
@@ -974,13 +975,15 @@
     "take_say": "Take money out of your jar? It's added back to what you can spend, shared over the days left this month.",
     "take_button": "Take it out",
     "taken_toast": "{{amount}} taken out of your jar",
-    "change_amount": "Updated",
-    "changed_toast": "Remove",
+    "change_amount": "Change amount",
+    "changed_toast": "Updated",
     "too_much": "Your jar has {{amount}}. You can't take out more than that.",
     "add": "Add",
     "take": "Take out",
     "leftover_chip": "Today's leftover {{amount}}",
     "all_chip": "All of it {{amount}}",
-    "history": "History"
+    "history": "History",
+    "too_little": "This can’t be lower than {{amount}}: that much was already taken out of your jar.",
+    "cant_delete": "Can’t delete this"
   }
 }

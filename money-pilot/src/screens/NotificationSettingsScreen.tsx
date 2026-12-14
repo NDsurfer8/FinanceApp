@@ -7,6 +7,7 @@ import {
   Alert,
   StyleSheet,
   Platform,
+  Linking,
 } from "react-native";
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -438,9 +439,18 @@ export const NotificationSettingsScreen: React.FC<
     setPermissionGranted(granted);
 
     if (!granted) {
+      // The phone asks only once: after "Don't Allow", notifications can
+      // only be turned on in its Settings, so that is where this goes.
       Alert.alert(
         t("notification_settings.permissions_required"),
-        t("notification_settings.permissions_required_message")
+        t("notification_settings.permissions_required_message"),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          {
+            text: t("notification_settings.open_settings"),
+            onPress: () => Linking.openSettings().catch(() => {}),
+          },
+        ]
       );
     }
   };

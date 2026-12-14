@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -109,6 +109,9 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
       amount: Math.abs(entry.amount),
       // Taking out more than before: up to what the jar holds besides it.
       max: entry.kind === "take" ? jar.total + Math.abs(entry.amount) : undefined,
+      // Lowering a move in: not by more than the jar holds (what was taken
+      // out of it is gone).
+      min: entry.kind === "move" ? Math.max(0, Math.abs(entry.amount) - jar.total) : undefined,
     });
   };
 
@@ -216,7 +219,21 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           </Pressable>
         );
         return movable ? (
-          <SwipeToDelete key={entry.id} onDelete={() => remove(entry.id)} label={t("common.delete")} color={colors.error} glass={glass}>
+          <SwipeToDelete
+            key={entry.id}
+            onDelete={() => {
+              // A move in whose money was already taken out can't go: the
+              // jar would fall below zero.
+              if (entry.kind === "move" && toCents(jar.total - entry.amount) < 0) {
+                Alert.alert(t("savings.cant_delete"), t("savings.too_much", { amount: formatCurrency(jar.total) }));
+                return;
+              }
+              remove(entry.id);
+            }}
+            label={t("common.delete")}
+            color={colors.error}
+            glass={glass}
+          >
             {row}
           </SwipeToDelete>
         ) : (

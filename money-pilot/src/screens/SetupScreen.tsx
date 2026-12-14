@@ -444,7 +444,8 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         onDone={finish}
         onPlan={() => {
           finish();
-          navigation.navigate("MainTabs", { screen: "Plan" });
+          // Back to the tabs under setup (not a second copy of them).
+          navigation.popTo("MainTabs", { screen: "Plan" });
         }}
       />
     ),

@@ -104,6 +104,12 @@ export const summarizeMonth = (
     ),
     /** Refunds: money back for something bought (see isRefund). */
     refunds: toCents(sum(income.filter((tx) => isRefund(tx) && !isCorrection(tx)))),
+    /**
+     * The income the monthly saving can be kept back from (see keptBack):
+     * all of it but money taken out of the savings jar (taken out to be
+     * spent, not to be saved again) and refunds (spending given back).
+     */
+    savingBase: toCents(sum(income.filter((tx) => !isFromSavings(tx) && !isRefund(tx)))),
   };
 };
 
@@ -841,7 +847,14 @@ export const spendableToday = (
       .map((tx) => startOfDay(new Date(arrivedOn(tx))))
   );
   const runStart = lastPayday > start.day ? { day: lastPayday, after: 0 } : start;
-  const received = sumOf(income.filter((tx) => !isExpectedIncome(tx, now) && !isCorrection(tx)));
+  // Pay received so far, for sharing the saving between paychecks: money
+  // taken out of the savings jar and refunds are not pay (they would raise
+  // the saving kept back, taking back what was taken out).
+  const received = sumOf(
+    income.filter(
+      (tx) => !isExpectedIncome(tx, now) && !isCorrection(tx) && !isFromSavings(tx) && !isRefund(tx)
+    )
+  );
   // The part of the saving each paycheck keeps back, by its share of the
   // month's pay: what has come in so far, and what will have once the next
   // pay arrives. All of it, when no pay is known yet.
@@ -1075,7 +1088,7 @@ export const monthFigures = (
   );
   // The monthly saving is kept back first, like a bill.
   const amount = goalIn(goal, now);
-  const saving = keptBack(amount, month.totalIncome);
+  const saving = keptBack(amount, month.savingBase);
   const left = toCents(
     month.totalIncome -
       month.totalExpenses -

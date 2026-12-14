@@ -934,3 +934,17 @@ test("taking money out of the jar: off the jar, into the month's days left, and 
   assert.equal(month.earned, 3100);
   assert.equal(month.spent, 0);
 });
+
+test("money taken out of the jar, or a refund, is not kept back as saving again", () => {
+  // 300 in, a saving of 500 set: all 300 is kept back, nothing to spend.
+  const pay300 = entry("income", 300, noon(1));
+  const before = monthFigures([pay300], [], 500, clock(10, 9));
+  const taken = entry("income", 200, noon(10), { fromSavings: true, category: "Savings", createdAt: clock(10, 8).getTime() });
+  const after = monthFigures([pay300, taken], [], 500, clock(10, 9));
+  // The 200 taken out is there to spend, not saved again.
+  assert.equal(toCentsLocal(after.left - before.left), 200);
+  const refund = entry("income", 50, noon(10), { refund: true, createdAt: clock(10, 8).getTime() });
+  const refunded = monthFigures([pay300, refund], [], 500, clock(10, 9));
+  assert.equal(toCentsLocal(refunded.left - before.left), 50);
+});
+const toCentsLocal = (value: number) => Math.round(value * 100) / 100;
