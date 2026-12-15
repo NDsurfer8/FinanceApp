@@ -23,6 +23,11 @@ import { useAuth } from "../hooks/useAuth";
 import { useTranslation } from "react-i18next";
 import { loadLanguageOnDemand } from "../config/i18n";
 
+// Budget Geek in each store.
+const APP_STORE_URL = "https://apps.apple.com/app/id6751174182";
+const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=com.ndsurf888.budgetgeek";
+
 interface AboutScreenProps {
   navigation: any;
 }
@@ -115,66 +120,23 @@ ${user?.displayName || t("about.email_user")}`,
     Linking.openURL("https://budgetgeek.ai/");
   };
 
-  // const openGitHub = () => {
-  //   Linking.openURL("https://github.com/ndsurf888/vectorfii");
-  // };
-
+  // Sharing the app sends a friend to it in the store for the phone it is
+  // shared from: the App Store from an iPhone, Google Play from Android.
   const shareApp = async () => {
+    const storeUrl = Platform.OS === "ios" ? APP_STORE_URL : PLAY_STORE_URL;
     try {
-      // Start with general share as the primary option
-      // This is more reliable and doesn't require permissions
-      shareAppGeneral();
+      await Share.share(
+        Platform.OS === "ios"
+          ? // iPhone shows the link as a preview card next to the words.
+            { message: t("about.share_message"), url: storeUrl }
+          : // Android has no separate link: it goes on the end of the words.
+            { message: `${t("about.share_message")}\n\n${storeUrl}` }
+      );
     } catch (error) {
       console.error("Error sharing app:", error);
       Alert.alert(t("common.error"), t("about.share_error"), [
         { text: t("common.ok") },
       ]);
-    }
-  };
-
-  const shareAppGeneral = async () => {
-    try {
-      // Prepare share content
-      const shareContent = {
-        title: t("about.share_title"),
-        message: `${t("about.share_message")}
-
-${t("about.share_download")}:
-https://budgetgeek.ai/
-
-#BudgetGeek #Finance #Budgeting #Investing`,
-        url: "https://budgetgeek.ai/",
-      };
-
-      // Share the app using React Native's Share API
-      const result = await Share.share(shareContent);
-
-      if (result.action === Share.sharedAction) {
-        if (result.activityType) {
-          // Shared with activity type
-        } else {
-          // Shared successfully
-        }
-      } else if (result.action === Share.dismissedAction) {
-        // Share dismissed
-      }
-    } catch (error) {
-      console.error("Error sharing app:", error);
-
-      // Fallback to a simpler share if the main one fails
-      try {
-        const simpleShare = {
-          message: `${t("about.share_simple")} https://budgetgeek.ai/`,
-        };
-        await Share.share(simpleShare);
-      } catch (fallbackError) {
-        console.error("Fallback share also failed:", fallbackError);
-        Alert.alert(
-          t("about.sharing_unavailable"),
-          t("about.sharing_unavailable_message"),
-          [{ text: t("common.ok") }]
-        );
-      }
     }
   };
 
