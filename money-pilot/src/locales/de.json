@@ -672,7 +672,7 @@
   },
   "quick": {
     "title": "Schnell hinzufügen",
-    "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
+    "placeholder": "Kaffee 4,50, Tanken 40",
     "hint": "Sag es, schreib es oder fotografiere den Beleg.",
     "scan_receipt": "Foto aufnehmen",
     "choose_photo": "Foto auswählen",

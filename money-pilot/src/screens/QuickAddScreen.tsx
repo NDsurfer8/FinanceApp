@@ -1128,7 +1128,9 @@ const QuickAddForm: React.FC<
               value={text}
               onChangeText={setText}
               placeholder={t(listening ? "quick.listening" : "quick.placeholder")}
-              placeholderTextColor={colors.textTertiary}
+              // Fainter than other grey text: only an example, it should not
+              // read as something already typed. "Listening…" stays clear.
+              placeholderTextColor={listening ? colors.textTertiary : colors.textTertiary + "8C"}
               multiline
               maxLength={500}
               // Ready to type the moment the sheet opens (unless it was

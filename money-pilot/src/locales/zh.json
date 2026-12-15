@@ -672,7 +672,7 @@
   },
   "quick": {
     "title": "快速添加",
-    "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
+    "placeholder": "咖啡 4.50，加油 40",
     "hint": "说出来、打出来，或拍一张小票。",
     "scan_receipt": "拍照",
     "choose_photo": "选择照片",

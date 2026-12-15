@@ -672,7 +672,7 @@
   },
   "quick": {
     "title": "Quick add",
-    "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
+    "placeholder": "Coffee 4.50, gas 40",
     "hint": "Say it, type it, or take a photo of the receipt.",
     "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",

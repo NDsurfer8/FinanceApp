@@ -672,7 +672,7 @@
   },
   "quick": {
     "title": "Añadir rápido",
-    "placeholder": "Café 4,50, gasolina 40, alquiler 1200 cada mes",
+    "placeholder": "Café 4,50, gasolina 40",
     "hint": "Dilo, escríbelo o haz una foto del recibo.",
     "scan_receipt": "Hacer foto",
     "choose_photo": "Elegir foto",

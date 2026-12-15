@@ -672,7 +672,7 @@
   },
   "quick": {
     "title": "Ajout rapide",
-    "placeholder": "Café 4,50, essence 40, loyer 1200 chaque mois",
+    "placeholder": "Café 4,50, essence 40",
     "hint": "Dites-le, écrivez-le ou photographiez le reçu.",
     "scan_receipt": "Prendre une photo",
     "choose_photo": "Choisir une photo",
