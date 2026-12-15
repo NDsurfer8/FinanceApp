@@ -936,30 +936,11 @@ export const spendableToday = (
         income.filter((tx) => isPay(tx) && startOfDay(new Date(arrivedOn(tx))) === lastPayday)
       );
       if (pay <= 0) return 0;
-      // The period's bills, by the day each was due: a bill ticked late is
-      // saved on the day it was ticked, with the day it was due as
-      // `scheduledFor`, and still belongs to the period it was due in (and
-      // one paid early, to its own). Anything entered ahead for those days
-      // counts too.
-      const dueOn = (tx: any) => Number(tx.scheduledFor) || Number(tx.date);
-      const inPeriod = (tx: any) => dueOn(tx) >= lastPayday && dueOn(tx) < periodEnd;
-      const newBills = sumOf(
-        expenses.filter(
-          (tx) =>
-            !isCorrection(tx) &&
-            inPeriod(tx) &&
-            (!!tx.recurringTransactionId || isOccurrence(tx) || tx.date >= tomorrow)
-        )
-      );
-      const fresh = pay - newBills - keptFrom(pay);
-      if (fresh <= 0) return 0;
-      // Money meant for days still to come (pay that came only days ago
-      // from another job, or days held lower by the month's plan) is not
-      // leftover: it is shared out with the new pay.
-      const before = readingOn(income, expenses, left, new Date(lastPayday - 1), usedBefore, saving, carried);
       // What the day before payday showed as left rolls in whole, as any
       // day's does ("what you don't spend rolls into tomorrow"): payday never
-      // shows less than the day before. Held to the money there is.
+      // shows less than the day before, even when the new pay cannot cover
+      // its own bills. Held to the money there is.
+      const before = readingOn(income, expenses, left, new Date(lastPayday - 1), usedBefore, saving, carried);
       return toCents(Math.min(runMoney, before.allowance - before.spent));
     })();
     return rolling({
