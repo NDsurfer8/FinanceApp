@@ -487,7 +487,11 @@ const sheetWithSteps = (
         screenOptions={{ ...headerOptions, headerTitle: undefined, animation: "fade", animationDuration: 200 }}
       >
         <SheetStack.Screen
-          name={name}
+          // Not the sheet's own name: a screen inside one of the same name
+          // confuses navigation (and React Navigation warns about it). So
+          // "Add again" (a replace to AddTransaction) is done by the stack
+          // outside, which swaps the whole sheet for a fresh one.
+          name={`${name}Main`}
           component={First}
           initialParams={route.params}
           // Closes the whole sheet: a cross on iPhone; on Android the usual
