@@ -660,7 +660,8 @@
     "catch_up_how_2": "Quando você digita seu saldo, salvamos a diferença como um único ajuste, para que tudo bata com seu banco daqui em diante.",
     "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou.",
     "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então nós descontamos.",
-    "in_account": "Na minha conta"
+    "in_account": "Na minha conta",
+    "card_unseen_debt": "É mais dívida do cartão do que sabíamos. Atualize seu saldo para que o valor de hoje fique certo."
   },
   "quick": {
     "title": "Adição rápida",

@@ -660,7 +660,8 @@
     "catch_up_how_2": "Wenn du deinen Kontostand eintippst, speichern wir den Unterschied als eine Korrektur, damit ab jetzt alles zu deiner Bank passt.",
     "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen.",
     "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehen wir sie ab.",
-    "in_account": "Im Plus"
+    "in_account": "Im Plus",
+    "card_unseen_debt": "Das ist mehr Kartenschuld, als wir wussten. Aktualisiere deinen Kontostand, damit der heutige Betrag stimmt."
   },
   "quick": {
     "title": "Schnell hinzufügen",

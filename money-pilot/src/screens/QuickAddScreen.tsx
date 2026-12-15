@@ -75,7 +75,8 @@ import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback
 import { entryLoggedForReview } from "../services/reviewPrompt";
 import { sortUnderstood } from "../services/quickAddRules";
 import { cleanTypedAmount } from "../utils/typedAmount";
-import { cardEntry, cardOwed } from "../services/creditCard";
+import { cardEntry, cardOwed, showsUnseenDebt } from "../services/creditCard";
+import { askForBalance } from "../utils/cardNudge";
 
 interface QuickAddScreenProps {
   navigation: any;
@@ -793,6 +794,8 @@ const QuickAddForm: React.FC<
       const settled: string[] = [];
       const created: any[] = [];
       let hasRecurring = false;
+      // A card payment of more than the app knew was owed (see cardNudge).
+      let unseenDebt = false;
 
       for (let index = 0; index < entries.length; index++) {
         const item = entries[index];
@@ -891,6 +894,12 @@ const QuickAddForm: React.FC<
             ...(item.type === "expense" || refund ? { paymentType: method } : {}),
             ...(refund ? { refund: true } : {}),
           };
+          if (
+            cardPayment &&
+            showsUnseenDebt(getTransactions(), [...getTransactions(), transaction], recurringTransactions, transaction, new Date())
+          ) {
+            unseenDebt = true;
+          }
           // One entry on its own is shown as saved straight away: the
           // screen closes and the number on the Budget card moves while
           // the write happens behind it. If the write fails it is taken
@@ -939,7 +948,9 @@ const QuickAddForm: React.FC<
             navigation.goBack();
             // Having just logged something is the moment to ask for a rating.
             void entryLoggedForReview();
-            if (cardPayment) {
+            if (unseenDebt) {
+              askForBalance(t);
+            } else if (cardPayment) {
               showToast({ message: t("home.card_saved_as_payment") });
             } else if (bill) {
               showToast({ message: t("home.marked_paid", { name: bill.name }) });
@@ -991,7 +1002,9 @@ const QuickAddForm: React.FC<
       successFeedback();
       navigation.goBack();
       void entryLoggedForReview();
-      if (added.length === 1 && entries.length === 1) {
+      if (unseenDebt) {
+        askForBalance(t);
+      } else if (added.length === 1 && entries.length === 1) {
         tellSaved(added[0], pay);
       } else if (settled.length > 0) {
         showToast({

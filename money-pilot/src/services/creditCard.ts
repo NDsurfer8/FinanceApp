@@ -293,6 +293,29 @@ export const cardOwed = (
 };
 
 /**
+ * Whether saving `entry` (a card payment, or a new amount owed) tells the
+ * app about card debt it had not counted as spending: a payment of more
+ * than it knew was owed, or an amount owed set higher than it had. Today's
+ * number does not show that money until the bank balance is given again
+ * (Update balance takes what is owed off it), so the person is asked to.
+ */
+export const showsUnseenDebt = (
+  /** The entries before it is saved (with any entry it replaces). */
+  before: any[],
+  /** The entries once it is saved. */
+  after: any[],
+  recurringTransactions: any[],
+  entry: any,
+  now: Date
+) => {
+  if (!isCardEntry(entry)) return false;
+  const was = cardOwed(before, recurringTransactions, now);
+  const is = cardOwed(after, recurringTransactions, now);
+  if (is.beyond - was.beyond > 0.004) return true;
+  return entry.cardAction === "set" && is.owed - was.owed > 0.004;
+};
+
+/**
  * The day of the month the card's statement is due: the last one set on
  * the card screen (a "due" entry), or the month's last day.
  */

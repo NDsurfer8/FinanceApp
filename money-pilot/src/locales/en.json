@@ -660,7 +660,8 @@
     "catch_up_how_2": "When you type your balance, we save the difference as one adjustment, so everything matches your bank from now on.",
     "catch_up_how_3": "You can undo it any time and go back to your entries alone.",
     "catch_up_geek_card": "The {{amount}} on your card is still in the bank, but it’s already spent, so we take it off.",
-    "in_account": "In my account"
+    "in_account": "In my account",
+    "card_unseen_debt": "That’s more card debt than we knew about. Update your balance so today’s number is right."
   },
   "quick": {
     "title": "Quick add",

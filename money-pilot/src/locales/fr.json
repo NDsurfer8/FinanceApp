@@ -660,7 +660,8 @@
     "catch_up_how_2": "Quand vous tapez votre solde, on enregistre l’écart comme un seul ajustement, pour que tout corresponde à votre banque désormais.",
     "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies.",
     "catch_up_geek_card": "Les {{amount}} sur votre carte sont encore à la banque, mais déjà dépensés : on les retire.",
-    "in_account": "Sur mon compte"
+    "in_account": "Sur mon compte",
+    "card_unseen_debt": "C’est plus de dette de carte que nous le pensions. Mettez à jour votre solde pour que le montant du jour soit juste."
   },
   "quick": {
     "title": "Ajout rapide",

@@ -1,3 +1,4 @@
+import { rootNavigation } from "../utils/rootNavigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -411,7 +412,7 @@ export const MainApp: React.FC = () => {
               <SelectedMonthProvider>
                   {statusBar}
                   <DataPreloader>
-                    <NavigationContainer theme={navigationTheme}>
+                    <NavigationContainer ref={rootNavigation} theme={navigationTheme}>
                       <RootNavigator onLogout={handleSignOut} />
                       <WidgetLinks />
                       <NotificationLinks />

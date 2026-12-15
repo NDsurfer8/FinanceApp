@@ -19,6 +19,8 @@ interface ToastOptions {
    * bin), problem (an alert) or offline (kept on the phone for now).
    */
   kind?: "done" | "removed" | "problem" | "offline";
+  /** Kept up longer: something to read and perhaps act on. */
+  long?: boolean;
 }
 
 type ToastState = (ToastOptions & { id: number }) | null;
@@ -59,7 +61,7 @@ export const ToastHost: React.FC = () => {
     if (!toast) return;
     const timer = setTimeout(() => {
       if (current?.id === toast.id) setCurrent(null);
-    }, VISIBLE_MS);
+    }, toast.long ? VISIBLE_MS * 2 : VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [toast]);
 

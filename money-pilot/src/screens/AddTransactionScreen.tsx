@@ -28,7 +28,8 @@ import {
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
-import { cardEntry, cardOwed, withPaymentType } from "../services/creditCard";
+import { cardEntry, cardOwed, showsUnseenDebt, withPaymentType } from "../services/creditCard";
+import { askForBalance } from "../utils/cardNudge";
 import { normalizeNumber } from "../utils/typedAmount";
 import { readPaidWith } from "../utils/paidWith";
 import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
@@ -942,6 +943,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         const toSave: any = cardPayment
           ? cardEntry("paid", newTransaction.amount, new Date(), user.uid, new Date(newTransaction.date))
           : newTransaction;
+        const unseen =
+          cardPayment &&
+          showsUnseenDebt(getTransactions(), [...getTransactions(), toSave], recurringTransactions, toSave, new Date());
 
         // Kept on the phone first and sent from there, as a quick add is:
         // the sheet closes at once, and closing the app or losing signal
@@ -977,7 +981,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             // again when the app is next opened or returned to.
             showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
           });
-        if (cardPayment) {
+        if (unseen) {
+          askForBalance(t);
+        } else if (cardPayment) {
           showToast({ message: t("home.card_saved_as_payment") });
         } else if (bill) {
           showToast({

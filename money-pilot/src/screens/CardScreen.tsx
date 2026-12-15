@@ -1,3 +1,4 @@
+import { askForBalance } from "../utils/cardNudge";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -15,6 +16,7 @@ import {
   cardEntry,
   cardHistory,
   cardOwed,
+  showsUnseenDebt,
 } from "../services/creditCard";
 import { hasEnded, itemKey } from "../services/quickAddRules";
 import {
@@ -145,10 +147,18 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       updateTransactionsOptimistically((current) =>
         current.map((item) => (item.id === editing.id ? changed : item))
       );
+      const unseen = showsUnseenDebt(
+        transactions,
+        transactions.map((item) => (item.id === editing.id ? changed : item)),
+        recurringTransactions,
+        changed,
+        new Date()
+      );
       try {
         await updateTransaction({ ...changed, userId: uid });
         successFeedback();
         navigation.goBack();
+        if (unseen) askForBalance(t);
       } catch (error) {
         updateTransactionsOptimistically((current) =>
           current.map((item) => (item.id === editing.id ? editing : item))
@@ -180,9 +190,22 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             new Date(),
             uid
           );
+    const unseen = showsUnseenDebt(
+      transactions,
+      [...transactions, entry],
+      recurringTransactions,
+      entry,
+      new Date()
+    );
     const waitingId = send(uid, entry);
     successFeedback();
     navigation.goBack();
+    // More card debt than the app knew of: today's number needs the bank
+    // balance again (the entry can still be undone from the card's list).
+    if (unseen) {
+      askForBalance(t);
+      return;
+    }
     showToast({
       message:
         mode === "pay"
