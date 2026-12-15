@@ -46,7 +46,7 @@ import {
   joinedBudget,
   loadSharedBudget,
   onSharedBudgetChange,
-  sharesOwnBudget,
+  watchOwnSharing,
   takeEndedByOwner,
 } from "../services/sharedBudget";
 import { watchSharedBudget } from "../services/liveBudget";
@@ -258,50 +258,63 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   // A shared budget, while the app is open: changes made on the other
   // phone arrive as they happen (see services/liveBudget). Not for a
-  // budget nobody else is on, and not in the background.
+  // budget nobody else is on, and not in the background. The owner's phone
+  // also watches whether anyone has joined, so a partner who joins while
+  // it is open is listened to straight away.
   useEffect(() => {
     const uid = user?.uid;
     if (!uid || !hasLoadedOnce) return;
-    let cancelled = false;
-    let stop: (() => void) | null = null;
-    let attempt = 0;
-    const end = () => {
-      attempt++;
-      stop?.();
-      stop = null;
+    let stopBudget: (() => void) | null = null;
+    let stopSharing: (() => void) | null = null;
+    const listen = () => {
+      if (!stopBudget) {
+        stopBudget = watchSharedBudget(uid, {
+          onPlan: (plan) => setBudgetPlan(plan),
+          onMonth: (entries, seenBefore) =>
+            setTransactions((current) =>
+              withMonthFromServer(current, seenBefore, entries)
+            ),
+          onRecurring: (items) =>
+            setRecurringTransactions((current) =>
+              withRecurringFromServer(current, items)
+            ),
+        });
+      }
     };
-    const start = async () => {
-      if (stop || AppState.currentState !== "active") return;
-      const mine = ++attempt;
-      const shared = !!joinedBudget() || (await sharesOwnBudget(uid));
-      // Stopped, or started again, while that was being looked up.
-      if (cancelled || !shared || stop || mine !== attempt) return;
-      stop = watchSharedBudget(uid, {
-        onPlan: (plan) => setBudgetPlan(plan),
-        onMonth: (entries, seenBefore) =>
-          setTransactions((current) =>
-            withMonthFromServer(current, seenBefore, entries)
-          ),
-        onRecurring: (items) =>
-          setRecurringTransactions((current) =>
-            withRecurringFromServer(current, items)
-          ),
+    const stopListening = () => {
+      stopBudget?.();
+      stopBudget = null;
+    };
+    const end = () => {
+      stopListening();
+      stopSharing?.();
+      stopSharing = null;
+    };
+    const start = () => {
+      if (stopBudget || stopSharing || AppState.currentState === "background") return;
+      if (joinedBudget()) {
+        // On someone else's budget: it is shared, by definition.
+        listen();
+        return;
+      }
+      stopSharing = watchOwnSharing(uid, (shared) => {
+        if (shared) listen();
+        else stopListening();
       });
     };
     start();
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") start();
-      else end();
+      else if (state === "background") end();
     });
-    const stopListening = onSharedBudgetChange(() => {
+    const stopOnChange = onSharedBudgetChange(() => {
       end();
       start();
     });
     return () => {
-      cancelled = true;
       end();
       subscription.remove();
-      stopListening();
+      stopOnChange();
     };
   }, [user?.uid, hasLoadedOnce]);
 

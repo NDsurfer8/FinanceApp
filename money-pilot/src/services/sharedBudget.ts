@@ -15,7 +15,7 @@
 // entry (`ownerPremium`), which the partner already reads.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
-import { get, ref, remove, serverTimestamp, set, update } from "firebase/database";
+import { get, onValue, ref, remove, serverTimestamp, set, update } from "firebase/database";
 import { auth, db } from "./firebase";
 
 export interface JoinedBudget {
@@ -300,15 +300,25 @@ export const leaveBudget = async (): Promise<void> => {
  * Whether this person shares their own budget with anyone at the moment.
  * One small read; false when it cannot be found out.
  */
-export const sharesOwnBudget = async (uid: string): Promise<boolean> => {
+/**
+ * Whether anyone is on this person's own budget, as it changes: called at
+ * once, and again when a partner joins or leaves. A tiny part of the
+ * database, so the owner's phone knows straight away to start listening
+ * for the partner's changes. Returns the function that stops it.
+ */
+export const watchOwnSharing = (
+  uid: string,
+  onChange: (shared: boolean) => void
+): (() => void) => {
   if (!uid || auth.currentUser?.uid !== uid || auth.currentUser?.isAnonymous) {
-    return false;
+    return () => {};
   }
-  try {
-    return (await withTimeout(get(ref(db, `users/${uid}/sharedWith`)))).exists();
-  } catch {
-    return false;
-  }
+  return onValue(
+    ref(db, `users/${uid}/sharedWith`),
+    (snapshot) => onChange(snapshot.exists()),
+    // Not allowed or cut off: opening the app again tries once more.
+    () => {}
+  );
 };
 
 /** What the store last confirmed about this person's Premium, if anything. */
