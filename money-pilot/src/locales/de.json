@@ -585,7 +585,7 @@
     "afford_no": "Gerade nicht",
     "afford_no_detail": "Höchstens {{most}} passen gerade.",
     "afford_no_nothing": "Bis wieder Geld kommt, passt nichts mehr.",
-    "afford_add": "Als Ausgabe hinzufügen",
+    "afford_add": "Kauf hinzufügen",
     "afford_note": "Rechnungen und dein Sparbetrag sind schon zurückgelegt. Nichts wird gespeichert, außer du fügst es hinzu.",
     "update_balance": "Kontostand aktualisieren",
     "overdrawn": "Im Minus",

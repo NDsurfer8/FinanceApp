@@ -585,7 +585,7 @@
     "afford_no": "Agora não",
     "afford_no_detail": "O máximo que cabe agora é {{most}}.",
     "afford_no_nothing": "Nada mais cabe até entrar mais dinheiro.",
-    "afford_add": "Adicionar como gasto",
+    "afford_add": "Adicionar compra",
     "afford_note": "As contas e sua economia já estão reservadas. Nada é salvo a menos que você adicione.",
     "update_balance": "Atualizar saldo",
     "overdrawn": "No negativo",

@@ -585,7 +585,7 @@
     "afford_no": "现在不行",
     "afford_no_detail": "现在最多可以花 {{most}}。",
     "afford_no_nothing": "在有新收入之前，已经没有余额了。",
-    "afford_add": "记为支出",
+    "afford_add": "添加购买",
     "afford_note": "账单和储蓄已预留。只有添加后才会保存。",
     "update_balance": "更新余额",
     "overdrawn": "透支",

@@ -585,7 +585,7 @@
     "afford_no": "Pas pour l’instant",
     "afford_no_detail": "Le maximum possible maintenant est {{most}}.",
     "afford_no_nothing": "Plus rien ne passe avant la prochaine rentrée d’argent.",
-    "afford_add": "L’ajouter comme dépense",
+    "afford_add": "Ajouter l’achat",
     "afford_note": "Les factures et votre épargne sont déjà mises de côté. Rien n’est enregistré sauf si vous l’ajoutez.",
     "update_balance": "Mettre à jour le solde",
     "overdrawn": "À découvert",

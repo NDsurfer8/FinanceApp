@@ -585,7 +585,7 @@
     "afford_no": "Not right now",
     "afford_no_detail": "The most that fits right now is {{most}}.",
     "afford_no_nothing": "Nothing more fits until more money comes in.",
-    "afford_add": "Add it as spent",
+    "afford_add": "Add purchase",
     "afford_note": "Bills and your saving are already set aside. Nothing is saved unless you add it.",
     "update_balance": "Update balance",
     "overdrawn": "Overdrawn",

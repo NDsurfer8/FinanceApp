@@ -585,7 +585,7 @@
     "afford_no": "今はやめておきましょう",
     "afford_no_detail": "今使えるのは最大 {{most}} です。",
     "afford_no_nothing": "次にお金が入るまで、これ以上は使えません。",
-    "afford_add": "支出として追加",
+    "afford_add": "購入を追加",
     "afford_note": "請求と貯金はすでに取り分けてあります。追加しない限り何も保存されません。",
     "update_balance": "残高を更新",
     "overdrawn": "マイナス残高",
