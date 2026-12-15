@@ -1,8 +1,8 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   ScrollView,
   View,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   Linking,
   Alert,
@@ -15,7 +15,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import { useTheme } from "../contexts/ThemeContext";
+import { useTheme, ThemeColors } from "../contexts/ThemeContext";
+import { Card } from "../components/ui/Card";
 import * as MailComposer from "expo-mail-composer";
 import * as StoreReview from "expo-store-review";
 import { useAuth } from "../hooks/useAuth";
@@ -27,7 +28,8 @@ interface AboutScreenProps {
 }
 
 export const AboutScreen: React.FC<AboutScreenProps> = ({ navigation }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const appVersion = Constants.expoConfig?.version || "1.0.0";
@@ -217,6 +219,37 @@ https://budgetgeek.ai/
     }
   };
 
+  // One tappable row, as in Settings.
+  const linkRow = (
+    icon: keyof typeof Ionicons.glyphMap,
+    label: string,
+    onPress: () => void,
+    last = false
+  ) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.row,
+        !last && styles.divider,
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={colors.textSecondary} />
+      <Text style={styles.rowLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+    </Pressable>
+  );
+
+  const features = [
+    "feature_expense_tracking",
+    "feature_budget_management",
+    "feature_notifications",
+    "feature_encryption",
+  ];
+
   return (
     <SafeAreaView
       edges={["left", "right", "bottom"]}
@@ -228,491 +261,145 @@ https://budgetgeek.ai/
           subtitle={t("about.subtitle")}
         />
 
-        {/* App Info Card */}
-        <View
-          style={[
-            styles.appInfoCard,
-            { backgroundColor: colors.surface, shadowColor: colors.shadow },
-          ]}
-        >
-          <View style={styles.appIconContainer}>
-            <View
-              style={[
-                styles.appIcon,
-                { backgroundColor: colors.surfaceSecondary },
-              ]}
-            >
-              <Image
-                source={require("../../assets/appstore.png")}
-                style={styles.appStoreIcon}
-                contentFit="contain"
-              />
-            </View>
-          </View>
-          {/* The wordmark as on the website: one word, "Geek" in the
-              brand's mint (its deeper shade on a light background, where
-              the bright one is too faint to read). */}
-          <Text
-            style={[styles.appName, { color: colors.text }]}
-            accessibilityLabel={appName}
-          >
+        {/* The app itself: its icon and the wordmark as on the website,
+            "Geek" in the softer grey. */}
+        <View style={styles.hero}>
+          <Image
+            source={require("../../assets/appstore.png")}
+            style={styles.appIcon}
+            contentFit="cover"
+          />
+          <Text style={styles.appName} accessibilityLabel={appName}>
             Budget
-            <Text style={{ color: isDark ? "#34e3a0" : "#0b8361" }}>Geek</Text>
+            <Text style={{ color: colors.textTertiary }}>Geek</Text>
           </Text>
-          <Text style={[styles.appTagline, { color: colors.textSecondary }]}>
-            {t("about.app_tagline")}
+          <Text style={styles.version}>
+            {t("about.version")} {appVersion}
           </Text>
+          <Text style={styles.tagline}>{t("about.app_tagline")}</Text>
         </View>
 
-        {/* App Description */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("about.about_vectorfi")}
+        <Text style={styles.sectionTitle}>{t("about.about_vectorfi")}</Text>
+        <Card style={[styles.group, styles.padded]}>
+          <Text style={styles.body}>{t("about.description_1")}</Text>
+          <Text style={[styles.body, { marginTop: 10 }]}>
+            {t("about.description_2")}
           </Text>
-          <View
-            style={[
-              styles.descriptionCard,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-          >
-            <Text
-              style={[styles.descriptionText, { color: colors.textSecondary }]}
+        </Card>
+
+        <Text style={styles.sectionTitle}>{t("about.key_features")}</Text>
+        <Card style={styles.group}>
+          {features.map((key, index) => (
+            <View
+              key={key}
+              style={[styles.row, index < features.length - 1 && styles.divider]}
             >
-              {t("about.description_1")}
-            </Text>
-            <Text
-              style={[styles.descriptionText, { color: colors.textSecondary }]}
-            >
-              {t("about.description_2")}
-            </Text>
-          </View>
-        </View>
-
-        {/* Features */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("about.key_features")}
-          </Text>
-          <View
-            style={[
-              styles.featuresList,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-          >
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_expense_tracking")}
-              </Text>
+              <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+              <Text style={styles.rowLabel}>{t(`about.${key}`)}</Text>
             </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_budget_management")}
-              </Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_notifications")}
-              </Text>
-            </View>
-            <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-              <Text
-                style={[styles.featureText, { color: colors.textSecondary }]}
-              >
-                {t("about.feature_encryption")}
-              </Text>
-            </View>
-          </View>
-        </View>
+          ))}
+        </Card>
 
-        {/* Quick Actions */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("about.quick_actions")}
-          </Text>
+        <Text style={styles.sectionTitle}>{t("about.quick_actions")}</Text>
+        <Card style={styles.group}>
+          {linkRow("share-outline", t("about.share_app"), shareApp)}
+          {linkRow("star-outline", t("about.rate_app"), rateApp)}
+          {linkRow("mail-outline", t("about.contact_support"), openSupportEmail)}
+          {linkRow("globe-outline", t("about.visit_website"), openWebsite, true)}
+        </Card>
 
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={shareApp}
-          >
-            <View style={styles.actionContent}>
-              <Ionicons name="share-social" size={20} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.text }]}>
-                {t("about.share_app")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
+        <Text style={styles.sectionTitle}>{t("about.legal")}</Text>
+        <Card style={styles.group}>
+          {linkRow("document-text-outline", t("about.privacy_policy"), openPrivacyPolicy)}
+          {linkRow("document-outline", t("about.terms_of_service"), openTermsOfService, true)}
+        </Card>
 
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={rateApp}
-          >
-            <View style={styles.actionContent}>
-              <Ionicons name="star" size={20} color="#f59e0b" />
-              <Text style={[styles.actionText, { color: colors.text }]}>
-                {t("about.rate_app")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
+        <Text style={styles.sectionTitle}>{t("about.developer")}</Text>
+        <Card style={[styles.group, styles.padded, { alignItems: "center" }]}>
+          <Text style={styles.developerName}>{t("about.developer_name")}</Text>
+          <Text style={styles.small}>{t("about.developer_description")}</Text>
+          <Text style={styles.small}>{t("about.developer_tech")}</Text>
+        </Card>
 
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={openSupportEmail}
-          >
-            <View style={styles.actionContent}>
-              <Ionicons name="mail" size={20} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.text }]}>
-                {t("about.contact_support")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={openWebsite}
-          >
-            <View style={styles.actionContent}>
-              <Ionicons name="globe" size={20} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.text }]}>
-                {t("about.visit_website")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-
-          {/* <TouchableOpacity
-            style={[
-              styles.actionButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={openGitHub}
-          >
-            <View style={styles.actionContent}>
-              <Ionicons name="logo-github" size={20} color={colors.primary} />
-              <Text style={[styles.actionText, { color: colors.text }]}>
-                View Source Code
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity> */}
-        </View>
-
-        {/* Legal */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("about.legal")}
-          </Text>
-
-          <TouchableOpacity
-            style={[
-              styles.legalButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={openPrivacyPolicy}
-          >
-            <View style={styles.legalContent}>
-              <Ionicons name="document-text" size={20} color={colors.primary} />
-              <Text style={[styles.legalText, { color: colors.text }]}>
-                {t("about.privacy_policy")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.legalButton,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-            onPress={openTermsOfService}
-          >
-            <View style={styles.legalContent}>
-              <Ionicons name="document" size={20} color={colors.primary} />
-              <Text style={[styles.legalText, { color: colors.text }]}>
-                {t("about.terms_of_service")}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-        </View>
-
-        {/* Developer Info */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("about.developer")}
-          </Text>
-          <View
-            style={[
-              styles.developerCard,
-              { backgroundColor: colors.surface, shadowColor: colors.shadow },
-            ]}
-          >
-            <Text style={[styles.developerName, { color: colors.text }]}>
-              {t("about.developer_name")}
-            </Text>
-            <Text
-              style={[
-                styles.developerDescription,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {t("about.developer_description")}
-            </Text>
-            <Text
-              style={[styles.developerTech, { color: colors.textSecondary }]}
-            >
-              {t("about.developer_tech")}
-            </Text>
-          </View>
-        </View>
-
-        {/* Copyright */}
-        <View
-          style={[styles.copyrightSection, { borderTopColor: colors.border }]}
-        >
-          <Text style={[styles.copyrightText, { color: colors.textSecondary }]}>
+        <View style={styles.footer}>
+          <Text style={styles.small}>
             {t("about.copyright", { year: new Date().getFullYear() })}
           </Text>
-          <Text style={[styles.copyrightText, { color: colors.textSecondary }]}>
-            {t("about.copyright_message")}
-          </Text>
+          <Text style={styles.small}>{t("about.copyright_message")}</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 32,
-    paddingTop: 8,
-  },
-  backButton: {
-    marginRight: 20,
-    padding: 10,
-    borderWidth: 0,
-    borderColor: "transparent",
-    backgroundColor: "transparent",
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    fontSize: 16,
-    marginTop: 4,
-    fontWeight: "400",
-  },
-  appInfoCard: {
-    borderRadius: 20,
-    padding: 32,
-    marginBottom: 24,
-    alignItems: "center",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  appIconContainer: {
-    marginBottom: 16,
-  },
-  appIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 22,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  appStoreIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
-  },
-  appName: {
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  appTagline: {
-    fontSize: 16,
-    textAlign: "center",
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    marginBottom: 16,
-  },
-  descriptionCard: {
-    borderRadius: 16,
-    padding: 20,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  descriptionText: {
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 12,
-  },
-  featuresList: {
-    borderRadius: 16,
-    padding: 20,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  featureItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  featureText: {
-    fontSize: 15,
-    marginLeft: 12,
-    fontWeight: "500",
-  },
-  actionButton: {
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  actionContent: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  actionText: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 12,
-  },
-  legalButton: {
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  legalContent: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  legalText: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 12,
-  },
-  developerCard: {
-    borderRadius: 16,
-    padding: 20,
-    alignItems: "center",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  developerName: {
-    fontSize: 17,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  developerDescription: {
-    fontSize: 15,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  developerTech: {
-    fontSize: 15,
-    textAlign: "center",
-    fontWeight: "500",
-  },
-  copyrightSection: {
-    alignItems: "center",
-    marginTop: 32,
-    paddingTop: 24,
-    borderTopWidth: 1,
-  },
-  copyrightText: {
-    fontSize: 15,
-    textAlign: "center",
-    marginBottom: 4,
-  },
-});
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    scrollContent: { padding: 16, paddingBottom: 48 },
+    hero: { alignItems: "center", paddingTop: 8, paddingBottom: 8 },
+    appIcon: {
+      width: 88,
+      height: 88,
+      borderRadius: 20,
+      borderCurve: "continuous",
+      marginBottom: 14,
+    },
+    appName: {
+      fontSize: 26,
+      fontWeight: "800",
+      letterSpacing: -0.3,
+      color: colors.text,
+    },
+    version: { fontSize: 14, color: colors.textTertiary, marginTop: 4 },
+    tagline: {
+      fontSize: 16,
+      lineHeight: 22,
+      color: colors.textSecondary,
+      textAlign: "center",
+      marginTop: 10,
+      marginHorizontal: 12,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+      marginTop: 18,
+      marginBottom: 8,
+      marginHorizontal: 16,
+    },
+    group: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      paddingHorizontal: 16,
+    },
+    padded: { paddingVertical: 16 },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 54,
+      paddingVertical: 8,
+    },
+    divider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    rowLabel: { flex: 1, fontSize: 16, color: colors.text },
+    body: { fontSize: 15, lineHeight: 22, color: colors.textSecondary },
+    developerName: {
+      fontSize: 17,
+      fontWeight: "700",
+      color: colors.text,
+      marginBottom: 6,
+    },
+    small: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+    footer: { alignItems: "center", marginTop: 28, gap: 2 },
+  });
