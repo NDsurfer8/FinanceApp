@@ -2,7 +2,6 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { Platform, AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Constants from "expo-constants";
 
 // Configure notification behavior
 Notifications.setNotificationHandler({
@@ -25,7 +24,6 @@ export interface NotificationData {
 
 export class NotificationService {
   private static instance: NotificationService;
-  private expoPushToken: string | null = null;
   private badgeCount: number = 0;
   private sentNotifications: Set<string> = new Set(); // Track sent notifications to prevent duplicates
 
@@ -134,11 +132,6 @@ export class NotificationService {
     await this.setBadgeCount(this.badgeCount);
   }
 
-  async decrementBadge(): Promise<void> {
-    this.badgeCount = Math.max(0, this.badgeCount - 1);
-    await this.setBadgeCount(this.badgeCount);
-  }
-
   async clearBadge(): Promise<void> {
     this.badgeCount = 0;
     await this.setBadgeCount(0);
@@ -196,78 +189,6 @@ export class NotificationService {
       return true;
     } else {
       return false;
-    }
-  }
-
-  // Get push token for push notifications
-  async getPushToken(): Promise<string | null> {
-    if (!this.expoPushToken) {
-      const hasPermission = await this.requestPermissions();
-      if (!hasPermission) return null;
-
-      try {
-        // Get the Expo push token for this device
-        // Use the correct project ID from Constants as per Expo docs
-        const projectId =
-          Constants?.expoConfig?.extra?.eas?.projectId ??
-          Constants?.easConfig?.projectId;
-
-        if (!projectId) {
-          throw new Error("Project ID not found in app configuration");
-        }
-
-        const token = await Notifications.getExpoPushTokenAsync({
-          projectId,
-        });
-        this.expoPushToken = token.data;
-
-        // Store the token for future use
-        await AsyncStorage.setItem("expo_push_token", token.data);
-
-        // Expo push token obtained
-        return token.data;
-      } catch (error) {
-        console.error("Error getting push token:", error);
-        return null;
-      }
-    }
-    return this.expoPushToken;
-  }
-
-  // Initialize push notifications
-  async initializePushNotifications(): Promise<void> {
-    try {
-      // Set up notification handler for when app is in foreground
-      // This should be set BEFORE requesting permissions
-      Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowAlert: true,
-          shouldPlaySound: true,
-          shouldSetBadge: true,
-          shouldShowBanner: true,
-          shouldShowList: true,
-        }),
-      });
-
-      // Get push token (this will also set up permissions)
-      await this.getPushToken();
-    } catch (error) {
-      console.error("Error initializing push notifications:", error);
-    }
-  }
-
-  // Enhanced scheduleNotification that automatically handles push notifications
-  // Expo automatically sends push notifications when app is closed
-  async scheduleNotificationWithPush(
-    notification: NotificationData
-  ): Promise<string> {
-    try {
-      // Expo automatically handles both local and push notifications
-      // No need for Firebase storage or backend processing
-      return await this.scheduleNotification(notification);
-    } catch (error) {
-      console.error("Error scheduling notification:", error);
-      throw error;
     }
   }
 
@@ -430,19 +351,6 @@ export class NotificationService {
 
     } catch (error) {
       console.error("Error calculating dynamic budget reminder:", error);
-    }
-  }
-
-  // Cancel all weekly budget check notifications
-  async cancelWeeklyBudgetCheck(): Promise<void> {
-    const existingNotifications = await this.getScheduledNotifications();
-    const weeklyBudgetChecks = existingNotifications.filter(
-      (notification) =>
-        notification.content.data?.type === "weekly-budget-check"
-    );
-
-    for (const notification of weeklyBudgetChecks) {
-      await this.cancelNotification(notification.identifier);
     }
   }
 

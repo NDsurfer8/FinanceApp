@@ -452,7 +452,6 @@ export const buildExport = (
     ],
   ];
   const lastMonthColumn = columnName(monthKeys.length);
-  const totalColumn = columnName(monthKeys.length + 1);
   [...categories.entries()]
     .sort((a, b) => b[1] - a[1])
     .forEach(([name, total]) => {

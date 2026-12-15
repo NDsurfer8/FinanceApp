@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
@@ -25,7 +25,7 @@ import { categoryLabel } from "../utils/categories";
 
 // Expenses with no other home land here, so this one cannot be deleted.
 const FALLBACK_CATEGORY = "Other Expenses";
-import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+import { successFeedback, warningFeedback } from "../utils/feedback";
 
 interface CategoryLimitScreenProps {
   navigation: any;
@@ -323,34 +323,6 @@ const makeStyles = (colors: ThemeColors) =>
       paddingVertical: 15,
       fontSize: 17,
       color: colors.text,
-    },
-    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-    chip: {
-      backgroundColor: colors.surfaceSecondary,
-      borderRadius: 16,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-    },
-    chipText: { fontSize: 15, fontWeight: "600", color: colors.text },
-    amountRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      paddingHorizontal: 16,
-    },
-    symbol: {
-      fontSize: 28,
-      fontWeight: "700",
-      color: colors.textSecondary,
-      marginRight: 6,
-    },
-    amount: {
-      flex: 1,
-      fontSize: 28,
-      fontWeight: "700",
-      color: colors.text,
-      paddingVertical: 14,
     },
     save: {
       marginTop: 28,

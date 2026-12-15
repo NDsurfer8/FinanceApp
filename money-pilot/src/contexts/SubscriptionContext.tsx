@@ -10,7 +10,6 @@ import revenueCatService, {
   SubscriptionStatus,
   PREMIUM_FEATURES,
 } from "../services/revenueCat";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   joinedBudget,
   onSharedBudgetChange,

@@ -12,12 +12,6 @@ const DEFAULT_SETTINGS = {
   autoLockEnabled: true,
 };
 
-export interface AppSettings {
-  encryptionEnabled: boolean;
-  biometricAuthEnabled: boolean;
-  autoLockEnabled: boolean;
-}
-
 // Get encryption enabled setting
 export const getEncryptionEnabled = async (): Promise<boolean> => {
   try {
@@ -28,15 +22,6 @@ export const getEncryptionEnabled = async (): Promise<boolean> => {
   } catch (error) {
     console.error("Error getting encryption setting:", error);
     return DEFAULT_SETTINGS.encryptionEnabled;
-  }
-};
-
-// Set encryption enabled setting
-export const setEncryptionEnabled = async (enabled: boolean): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(ENCRYPTION_ENABLED_KEY, enabled.toString());
-  } catch (error) {
-    console.error("Error setting encryption setting:", error);
   }
 };
 
@@ -81,38 +66,5 @@ export const setAutoLockEnabled = async (enabled: boolean): Promise<void> => {
     await AsyncStorage.setItem(AUTO_LOCK_ENABLED_KEY, enabled.toString());
   } catch (error) {
     console.error("Error setting auto lock setting:", error);
-  }
-};
-
-// Get all settings
-export const getAllSettings = async (): Promise<AppSettings> => {
-  try {
-    const [encryptionEnabled, biometricAuthEnabled, autoLockEnabled] =
-      await Promise.all([
-        getEncryptionEnabled(),
-        getBiometricAuthEnabled(),
-        getAutoLockEnabled(),
-      ]);
-    return {
-      encryptionEnabled,
-      biometricAuthEnabled,
-      autoLockEnabled,
-    };
-  } catch (error) {
-    console.error("Error getting all settings:", error);
-    return DEFAULT_SETTINGS;
-  }
-};
-
-// Reset settings to defaults
-export const resetSettingsToDefaults = async (): Promise<void> => {
-  try {
-    await Promise.all([
-      setEncryptionEnabled(DEFAULT_SETTINGS.encryptionEnabled),
-      setBiometricAuthEnabled(DEFAULT_SETTINGS.biometricAuthEnabled),
-      setAutoLockEnabled(DEFAULT_SETTINGS.autoLockEnabled),
-    ]);
-  } catch (error) {
-    console.error("Error resetting settings:", error);
   }
 };

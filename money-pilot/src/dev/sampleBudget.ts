@@ -77,19 +77,6 @@ export const sample = {
         : tx
     );
   },
-  skipMonth: (uid: string, id: string, monthKey: string) => {
-    const data = open(uid);
-    data.recurringTransactions = data.recurringTransactions.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            skippedMonths: [
-              ...new Set([...(item.skippedMonths || []), monthKey]),
-            ],
-          }
-        : item
-    );
-  },
   reset: () => {
     store = { transactions: [], recurringTransactions: [] };
   },

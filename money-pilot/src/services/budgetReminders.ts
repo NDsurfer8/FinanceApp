@@ -1,20 +1,16 @@
 import { notificationService } from "./notifications";
 import {
   getUserTransactions,
-  getUserBudgetCategories,
   getUserRecurringTransactions,
 } from "./userData";
 import * as Notifications from "expo-notifications";
 import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
-import { occurrencesForMonth } from "./recurring";
-import { isRefund } from "./monthSummary";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
 import { EMPTY_PLAN, carryStartOf } from "./savingsPlan";
 import { carryInto } from "./savings";
 import { setIncomeConfirmedFrom } from "./recurring";
-import { formatMoney } from "../utils/money";
 import { say } from "./notifyText";
 
 // The words of a budget reminder: see budgetStatus.ts.
@@ -48,13 +44,6 @@ export const checkNotificationPermission = async (
     return false;
   }
 };
-
-export interface BudgetReminder {
-  id: string;
-  type: "monthly" | "weekly" | "daily";
-  message: string;
-  amount?: number;
-}
 
 export class BudgetReminderService {
   private static instance: BudgetReminderService;
@@ -248,92 +237,6 @@ export class BudgetReminderService {
     }
   }
 
-  // Schedule category-specific over-budget notifications
-  async scheduleCategoryOverBudgetNotifications(userId: string): Promise<void> {
-    try {
-      // Check if budget reminders are enabled before scheduling
-      const isBudgetRemindersEnabled = await checkNotificationPermission(
-        "budget-reminders"
-      );
-
-      if (!isBudgetRemindersEnabled) {
-        return; // Budget reminders are disabled
-      }
-
-      // Cancel existing category over-budget notifications first
-      await notificationService.cancelNotificationsByType(
-        "category-over-budget"
-      );
-
-      const { overBudgetCategories, totalOverBudget } =
-        await this.getCategoryOverBudgetStatus(userId);
-
-      if (overBudgetCategories.length === 0) {
-        return; // No over-budget categories
-      }
-
-      // Schedule notification for tomorrow morning
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(9, 0, 0, 0); // 9 AM
-
-      let title = say("alert_title", "Budget alert ⚠️");
-      let body = "";
-
-      if (overBudgetCategories.length === 1) {
-        const category = overBudgetCategories[0];
-        body = say("category_over", "{{name}} is over budget by {{amount}}.", {
-          name: category.categoryName,
-          amount: formatMoney(category.overAmount),
-        });
-      } else {
-        body = say(
-          "categories_over",
-          "You're over budget in {{count}} categories by {{amount}} total.",
-          { count: overBudgetCategories.length, amount: formatMoney(totalOverBudget) }
-        );
-      }
-
-      if (await amountsHidden()) {
-        body =
-          overBudgetCategories.length === 1
-            ? say("category_over_private", "{{name}} is over budget.", {
-                name: overBudgetCategories[0].categoryName,
-              })
-            : say("categories_over_private", "{{count}} categories are over budget.", {
-                count: overBudgetCategories.length,
-              });
-      }
-
-      // Use a consistent ID to prevent duplicates
-      await notificationService.scheduleNotification(
-        {
-          id: `category-over-budget-${userId}-${Date.now()}`,
-          title,
-          body,
-          data: {
-            type: "category-over-budget",
-            overBudgetCategories,
-            totalOverBudget,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-            seconds: Math.max(
-              300, // Minimum 5 minute delay
-              Math.floor((tomorrow.getTime() - Date.now()) / 1000)
-            ),
-          },
-        },
-        "budget-reminders"
-      );
-    } catch (error) {
-      console.error(
-        "Error scheduling category over-budget notifications:",
-        error
-      );
-    }
-  }
-
   // Schedule smart budget reminders that calculate values at scheduling time
   async scheduleDynamicBudgetReminders(userId: string): Promise<void> {
     try {
@@ -449,26 +352,6 @@ export class BudgetReminderService {
     }
   }
 
-  // Reschedule budget reminders when financial data changes
-  async rescheduleBudgetReminders(userId: string): Promise<void> {
-    try {
-      // Check if budget reminders are enabled
-      const isBudgetRemindersEnabled = await checkNotificationPermission(
-        "budget-reminders"
-      );
-
-      if (!isBudgetRemindersEnabled) {
-        return;
-      }
-
-      // Cancel existing reminders and schedule new ones with updated data
-      await this.inTurn(() => this.scheduleDynamicBudgetReminders(userId));
-      console.log("Budget reminders rescheduled with updated data");
-    } catch (error) {
-      console.error("Error rescheduling budget reminders:", error);
-    }
-  }
-
   // Update budget reminders when new transactions are added
   async updateBudgetRemindersOnTransactionChange(
     userId: string
@@ -491,117 +374,6 @@ export class BudgetReminderService {
         "Error updating budget reminders on transaction change:",
         error
       );
-    }
-  }
-
-  // Get category-specific over-budget status (matches smart insights logic)
-  async getCategoryOverBudgetStatus(userId: string): Promise<{
-    overBudgetCategories: Array<{
-      categoryName: string;
-      spent: number;
-      limit: number;
-      overAmount: number;
-    }>;
-    totalOverBudget: number;
-  }> {
-    try {
-      const [transactions, budgetCategories, recurringTransactions] =
-        await Promise.all([
-          getUserTransactions(userId),
-          getUserBudgetCategories(userId),
-          getUserRecurringTransactions(userId),
-        ]);
-
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-
-      // This month's expense entries, paid bills included (a paid bill is an
-      // entry; the unpaid ones are added from the repeating items below).
-      const currentMonthTransactions = transactions.filter((transaction) => {
-        const transactionDate = new Date(transaction.date);
-        return (
-          transactionDate.getMonth() === currentMonth &&
-          transactionDate.getFullYear() === currentYear &&
-          transaction.type === "expense" &&
-          // A balance correction is not spending in any category.
-          !transaction.isAdjustment
-        );
-      });
-
-      // Calculate spending by category
-      const categorySpending: Record<string, number> = {};
-      currentMonthTransactions.forEach((transaction) => {
-        const category = transaction.category;
-        categorySpending[category] =
-          (categorySpending[category] || 0) + transaction.amount;
-      });
-
-      // Refunds take spending back in their category, as everywhere else.
-      transactions
-        .filter((transaction) => {
-          const date = new Date(transaction.date);
-          return (
-            date.getMonth() === currentMonth &&
-            date.getFullYear() === currentYear &&
-            isRefund(transaction)
-          );
-        })
-        .forEach((transaction) => {
-          const category = transaction.category;
-          categorySpending[category] =
-            (categorySpending[category] || 0) - (Number(transaction.amount) || 0);
-        });
-
-      // Repeating bills not yet paid this month, as the Budget screen counts
-      // them (paid ones are already among the month's entries above).
-      const now = new Date();
-      occurrencesForMonth(
-        recurringTransactions,
-        currentMonthTransactions,
-        now.getFullYear(),
-        now.getMonth()
-      )
-        .filter((bill: any) => bill.type === "expense")
-        .forEach((bill: any) => {
-          categorySpending[bill.category] =
-            (categorySpending[bill.category] || 0) +
-            (Number(bill.amount) || 0);
-        });
-
-      // Check each budget category for over-budget spending
-      const overBudgetCategories: Array<{
-        categoryName: string;
-        spent: number;
-        limit: number;
-        overAmount: number;
-      }> = [];
-      let totalOverBudget = 0;
-
-      budgetCategories.forEach((category) => {
-        const spent = categorySpending[category.name] || 0;
-
-        if (spent > category.monthlyLimit && category.monthlyLimit > 0) {
-          const overAmount = spent - category.monthlyLimit;
-          totalOverBudget += overAmount;
-          overBudgetCategories.push({
-            categoryName: category.name,
-            spent,
-            limit: category.monthlyLimit,
-            overAmount,
-          });
-        }
-      });
-
-      return {
-        overBudgetCategories,
-        totalOverBudget,
-      };
-    } catch (error) {
-      console.error("Error getting category over-budget status:", error);
-      return {
-        overBudgetCategories: [],
-        totalOverBudget: 0,
-      };
     }
   }
 

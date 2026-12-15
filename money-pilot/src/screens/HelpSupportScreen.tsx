@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   ScrollView,
   View,
   TouchableOpacity,
   StyleSheet,
-  Linking,
   Alert,
-  Switch,
   Platform,
 } from "react-native";
 import { StandardHeader } from "../components/StandardHeader";
@@ -156,34 +154,6 @@ ${user?.displayName || "Budget Geek User"}`,
         { text: t("common.ok") },
       ]);
     }
-  };
-
-  const openLiveChat = () => {
-    Alert.alert(
-      t("help_support.live_chat"),
-      t("help_support.live_chat_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("help_support.start_chat"),
-          onPress: () => {
-            // Implement live chat functionality here
-            Alert.alert(
-              t("help_support.live_chat"),
-              t("help_support.live_chat_placeholder")
-            );
-          },
-        },
-      ]
-    );
-  };
-
-  const openUserGuide = () => {
-    Linking.openURL("https://budgetgeek.ai/");
-  };
-
-  const openVideoTutorials = () => {
-    Linking.openURL("https://budgetgeek.ai/");
   };
 
   const reportBug = async () => {
@@ -425,96 +395,6 @@ ${user?.displayName || "Budget Geek User"}`,
               color={colors.textSecondary}
             />
           </TouchableOpacity>
-
-          {/* Live Chat - Commented out
-            <TouchableOpacity
-              style={[
-                styles.supportCard,
-                { backgroundColor: colors.surface, shadowColor: colors.shadow },
-              ]}
-              onPress={openLiveChat}
-            >
-              <View
-                style={[
-                  styles.supportIcon,
-                  { backgroundColor: colors.surfaceSecondary },
-                ]}
-              >
-                <Ionicons name="chatbubbles" size={24} color="#10b981" />
-              </View>
-              <Text style={[styles.supportTitle, { color: colors.text }]}>
-                Live Chat
-              </Text>
-              <Text
-                style={[
-                  styles.supportDescription,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                Chat with support team
-              </Text>
-            </TouchableOpacity>
-            */}
-
-          {/* User Guide - Commented out
-            <TouchableOpacity
-              style={[
-                styles.supportCard,
-                { backgroundColor: colors.surface, shadowColor: colors.shadow },
-              ]}
-              onPress={openUserGuide}
-            >
-              <View
-                style={[
-                  styles.supportIcon,
-                  { backgroundColor: colors.surfaceSecondary },
-                ]}
-              >
-                <Ionicons name="book" size={24} color="#f59e0b" />
-              </View>
-              <Text style={[styles.supportTitle, { color: colors.text }]}>
-                User Guide
-              </Text>
-              <Text
-                style={[
-                  styles.supportDescription,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                Detailed instructions
-              </Text>
-            </TouchableOpacity>
-            */}
-
-          {/* Video Tutorials - Commented out
-            <TouchableOpacity
-              style={[
-                styles.supportCard,
-                { backgroundColor: colors.surface, shadowColor: colors.shadow },
-              ]}
-              onPress={openVideoTutorials}
-            >
-              <View
-                style={[
-                  styles.supportIcon,
-                  { backgroundColor: colors.surfaceSecondary },
-                ]}
-              >
-                <Ionicons name="play-circle" size={24} color="#ef4444" />
-              </View>
-              <Text style={[styles.supportTitle, { color: colors.text }]}>
-                Video Tutorials
-              </Text>
-              <Text
-                style={[
-                  styles.supportDescription,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                Learn with videos
-              </Text>
-            </TouchableOpacity>
-            */}
         </View>
 
         {/* FAQ Section */}
@@ -700,26 +580,6 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 32,
-    paddingTop: 8,
-  },
-  backButton: {
-    marginRight: 20,
-    padding: 10,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    fontSize: 16,
-    marginTop: 4,
-    fontWeight: "400",
-  },
   section: {
     marginBottom: 24,
   },
@@ -727,40 +587,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "600",
     marginBottom: 16,
-  },
-  supportGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  supportCard: {
-    borderRadius: 16,
-    padding: 20,
-    width: "48%",
-    alignItems: "center",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  supportIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  supportTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 4,
-    textAlign: "center",
-  },
-  supportDescription: {
-    fontSize: 12,
-    textAlign: "center",
   },
   emailSupportRow: {
     borderRadius: 16,
@@ -898,46 +724,6 @@ const styles = StyleSheet.create({
   },
   emergencyDescription: {
     fontSize: 15,
-  },
-  settingCard: {
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    marginBottom: 12,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  settingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  settingInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-  },
-  settingIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
-  },
-  settingText: {
-    flex: 1,
-  },
-  settingTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  settingDescription: {
-    fontSize: 15,
-    lineHeight: 20,
   },
   emergencyButton: {
     paddingVertical: 12,

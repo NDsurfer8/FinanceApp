@@ -206,24 +206,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-  },
-  closeButton: {
-    padding: 4,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  placeholder: {
-    width: 32,
-  },
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",

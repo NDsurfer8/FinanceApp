@@ -20,7 +20,7 @@ import {
   saveCheckInTime,
 } from "../services/checkInSchedule";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Text, TextInput } from "../components/ui/Text";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { notificationService } from "../services/notifications";
 import { billReminderService } from "../services/billReminders";
@@ -742,79 +742,5 @@ const styles = StyleSheet.create({
   },
   settingDescription: {
     fontSize: 15,
-  },
-  quickActions: {
-    marginBottom: 24,
-  },
-  actionButton: {
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 12,
-  },
-  thresholdCard: {
-    borderRadius: 16,
-    padding: 20,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  thresholdDescription: {
-    fontSize: 15,
-    marginBottom: 16,
-    lineHeight: 20,
-  },
-  thresholdItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f3f4f6",
-  },
-  accountName: {
-    fontSize: 16,
-    fontWeight: "500",
-    flex: 1,
-  },
-  thresholdInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    minWidth: 120,
-  },
-  currencySymbol: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginRight: 8,
-  },
-  input: {
-    fontSize: 16,
-    fontWeight: "600",
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minWidth: 80,
-    textAlign: "center",
-  },
-  thresholdHintContainer: {
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  thresholdHint: {
-    fontSize: 12,
-    fontStyle: "italic",
-    lineHeight: 16,
   },
 });

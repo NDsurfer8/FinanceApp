@@ -248,13 +248,6 @@ export const decryptValue = async (encryptedValue: string): Promise<any> => {
   }
 };
 
-// Check if a value is encrypted
-export const isEncrypted = (value: any): boolean => {
-  if (typeof value !== "string") return false;
-  // Encrypted values are typically long base64-like strings
-  return value.length > 20 && /^[A-Za-z0-9+/=]+$/.test(value);
-};
-
 // Encrypt specific fields in a data object
 export const encryptFields = async (
   data: any,
@@ -343,51 +336,6 @@ export const decryptTransaction = async (transaction: any): Promise<any> => {
   return await decryptFields(transaction, fieldsToDecrypt);
 };
 
-// Asset encryption/decryption
-export const encryptAsset = async (asset: any): Promise<any> => {
-  const fieldsToEncrypt = ["name", "balance"];
-  return await encryptFields(asset, fieldsToEncrypt);
-};
-
-export const decryptAsset = async (asset: any): Promise<any> => {
-  const fieldsToDecrypt = ["name", "balance"];
-  return await decryptFields(asset, fieldsToDecrypt);
-};
-
-// Debt encryption/decryption
-export const encryptDebt = async (debt: any): Promise<any> => {
-  const fieldsToEncrypt = ["name", "balance", "rate", "payment"];
-  return await encryptFields(debt, fieldsToEncrypt);
-};
-
-export const decryptDebt = async (debt: any): Promise<any> => {
-  const fieldsToDecrypt = ["name", "balance", "rate", "payment"];
-  return await decryptFields(debt, fieldsToDecrypt);
-};
-
-// Goal encryption/decryption
-export const encryptGoal = async (goal: any): Promise<any> => {
-  const fieldsToEncrypt = [
-    "name",
-    "targetAmount",
-    "currentAmount",
-    "monthlyContribution",
-    "category",
-  ];
-  return await encryptFields(goal, fieldsToEncrypt);
-};
-
-export const decryptGoal = async (goal: any): Promise<any> => {
-  const fieldsToDecrypt = [
-    "name",
-    "targetAmount",
-    "currentAmount",
-    "monthlyContribution",
-    "category",
-  ];
-  return await decryptFields(goal, fieldsToDecrypt);
-};
-
 // Recurring Transaction encryption/decryption
 export const encryptRecurringTransaction = async (
   transaction: any
@@ -455,147 +403,11 @@ export const decryptRecurringTransaction = async (
   return decryptedTransaction;
 };
 
-// Budget Settings encryption/decryption
-export const encryptBudgetSettings = async (settings: any): Promise<any> => {
-  const fieldsToEncrypt = ["savingsPercentage", "debtPayoffPercentage"];
-  return await encryptFields(settings, fieldsToEncrypt);
-};
-
-export const decryptBudgetSettings = async (settings: any): Promise<any> => {
-  const fieldsToDecrypt = ["savingsPercentage", "debtPayoffPercentage"];
-  return await decryptFields(settings, fieldsToDecrypt);
-};
-
-// Emergency Fund encryption/decryption
-export const encryptEmergencyFund = async (fund: any): Promise<any> => {
-  const fieldsToEncrypt = [
-    "currentBalance",
-    "targetMonths",
-    "monthlyContribution",
-  ];
-  return await encryptFields(fund, fieldsToEncrypt);
-};
-
-export const decryptEmergencyFund = async (fund: any): Promise<any> => {
-  const fieldsToDecrypt = [
-    "currentBalance",
-    "targetMonths",
-    "monthlyContribution",
-  ];
-  return await decryptFields(fund, fieldsToDecrypt);
-};
-
-// Net Worth Entry encryption/decryption
-export const encryptNetWorthEntry = async (entry: any): Promise<any> => {
-  const fieldsToEncrypt = ["netWorth", "assets", "debts", "date", "userId"];
-  return await encryptFields(entry, fieldsToEncrypt);
-};
-
-export const decryptNetWorthEntry = async (entry: any): Promise<any> => {
-  const fieldsToDecrypt = ["netWorth", "assets", "debts", "date", "userId"];
-  return await decryptFields(entry, fieldsToDecrypt);
-};
-
-// Batch operations for arrays
-export const encryptTransactions = async (
-  transactions: any[]
-): Promise<any[]> => {
-  return await Promise.all(
-    transactions.map((transaction) => encryptTransaction(transaction))
-  );
-};
-
 export const decryptTransactions = async (
   transactions: any[]
 ): Promise<any[]> => {
   return await Promise.all(
     transactions.map((transaction) => decryptTransaction(transaction))
-  );
-};
-
-export const encryptAssets = async (assets: any[]): Promise<any[]> => {
-  return await Promise.all(assets.map((asset) => encryptAsset(asset)));
-};
-
-export const decryptAssets = async (assets: any[]): Promise<any[]> => {
-  return await Promise.all(assets.map((asset) => decryptAsset(asset)));
-};
-
-export const encryptDebts = async (debts: any[]): Promise<any[]> => {
-  return await Promise.all(debts.map((debt) => encryptDebt(debt)));
-};
-
-export const decryptDebts = async (debts: any[]): Promise<any[]> => {
-  return await Promise.all(debts.map((debt) => decryptDebt(debt)));
-};
-
-export const encryptGoals = async (goals: any[]): Promise<any[]> => {
-  return await Promise.all(goals.map((goal) => encryptGoal(goal)));
-};
-
-export const decryptGoals = async (goals: any[]): Promise<any[]> => {
-  return await Promise.all(goals.map((goal) => decryptGoal(goal)));
-};
-
-// ===== FINANCIAL PLAN ENCRYPTION =====
-
-export const encryptFinancialPlan = async (plan: any): Promise<any> => {
-  try {
-    const key = await getEncryptionKey();
-    const planDataString = JSON.stringify(plan.planData);
-    const csvDataString = plan.csvData;
-
-    const encryptedPlanData = CryptoJS.AES.encrypt(
-      planDataString,
-      key
-    ).toString();
-    const encryptedCsvData = CryptoJS.AES.encrypt(
-      csvDataString,
-      key
-    ).toString();
-
-    return {
-      ...plan,
-      planData: encryptedPlanData,
-      csvData: encryptedCsvData,
-    };
-  } catch (error) {
-    console.error("Error encrypting financial plan:", error);
-    return plan;
-  }
-};
-
-export const decryptFinancialPlan = async (plan: any): Promise<any> => {
-  try {
-    const key = await getEncryptionKey();
-
-    if (typeof plan.planData === "string") {
-      const decryptedPlanData = CryptoJS.AES.decrypt(
-        plan.planData,
-        key
-      ).toString(CryptoJS.enc.Utf8);
-      plan.planData = JSON.parse(decryptedPlanData);
-    }
-
-    if (typeof plan.csvData === "string") {
-      const decryptedCsvData = CryptoJS.AES.decrypt(plan.csvData, key).toString(
-        CryptoJS.enc.Utf8
-      );
-      plan.csvData = decryptedCsvData;
-    }
-
-    return plan;
-  } catch (error) {
-    console.error("Error decrypting financial plan:", error);
-    return plan;
-  }
-};
-
-export const encryptRecurringTransactions = async (
-  transactions: any[]
-): Promise<any[]> => {
-  return await Promise.all(
-    transactions.map((transaction) => encryptRecurringTransaction(transaction))
   );
 };
 
@@ -605,10 +417,4 @@ export const decryptRecurringTransactions = async (
   return await Promise.all(
     transactions.map((transaction) => decryptRecurringTransaction(transaction))
   );
-};
-
-export const decryptNetWorthEntries = async (
-  entries: any[]
-): Promise<any[]> => {
-  return await Promise.all(entries.map((entry) => decryptNetWorthEntry(entry)));
 };

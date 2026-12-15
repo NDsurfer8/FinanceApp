@@ -512,10 +512,4 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     workingStrong: { fontSize: 17, fontWeight: "700", color: colors.text },
-    note: {
-      fontSize: 15,
-      lineHeight: 20,
-      color: colors.textSecondary,
-      paddingHorizontal: 4,
-    },
   });

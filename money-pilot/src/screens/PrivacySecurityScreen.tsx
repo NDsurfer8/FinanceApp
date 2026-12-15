@@ -6,14 +6,12 @@ import {
   Switch,
   Alert,
   StyleSheet,
-  Linking,
 } from "react-native";
 import { StandardHeader } from "../components/StandardHeader";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text, TextInput } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../hooks/useAuth";
-import { auth } from "../services/firebase";
 import {
   updatePassword,
   reauthenticateWithCredential,
@@ -38,7 +36,6 @@ import {
 import { biometricAuthService } from "../services/biometricAuth";
 import { useTheme } from "../contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface PrivacySecurityScreenProps {
   navigation: any;
@@ -294,14 +291,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       );
     }
   };
-
-  // const handleTwoFactorAuth = () => {
-  //   Alert.alert(
-  //     "Two-Factor Authentication",
-  //     "This feature will be available in a future update. For now, ensure you have a strong password and enable biometric authentication for added security.",
-  //     [{ text: "OK" }]
-  //   );
-  // };
 
   const handleChangePassword = () => {
     Alert.prompt(
@@ -1024,29 +1013,6 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 32,
-    paddingTop: 8,
-  },
-  backButton: {
-    marginRight: 20,
-    padding: 10,
-    borderWidth: 0,
-    borderColor: "transparent",
-    backgroundColor: "transparent",
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    fontSize: 16,
-    marginTop: 4,
-    fontWeight: "400",
-  },
   securityCard: {
     borderRadius: 16,
     padding: 20,
@@ -1144,13 +1110,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fef2f2",
   },
   dangerText: {
-    color: "#ef4444",
-  },
-  dangerButton: {
-    backgroundColor: "#fef2f2",
-    borderColor: "#fecaca",
-  },
-  dangerButtonText: {
     color: "#ef4444",
   },
   deleteButton: {

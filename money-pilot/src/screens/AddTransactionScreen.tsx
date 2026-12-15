@@ -1921,14 +1921,6 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       marginLeft: 12,
     },
     rowValue: { fontSize: 17, fontWeight: "600", color: colors.primary },
-    rowValueInput: {
-      fontSize: 17,
-      fontWeight: "600",
-      color: colors.text,
-      minWidth: 70,
-      textAlign: "right",
-      paddingVertical: 8,
-    },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
     chip: {
       flexDirection: "row",

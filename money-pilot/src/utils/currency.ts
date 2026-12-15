@@ -126,67 +126,6 @@ export const formatCurrency = (
   }
 };
 
-// Format currency with custom symbol placement (for special cases)
-export const formatCurrencyCustom = (
-  amount: number,
-  currencyCode: CurrencyCode = "USD",
-  showSymbol: boolean = true
-): string => {
-  const currency = getCurrencyByCode(currencyCode);
-  const formattedAmount = amount.toLocaleString("en-US", {
-    minimumFractionDigits: currencyCode === "JPY" ? 0 : 2,
-    maximumFractionDigits: currencyCode === "JPY" ? 0 : 2,
-  });
-
-  if (!showSymbol) {
-    return formattedAmount;
-  }
-
-  // Handle currencies with symbols after the amount
-  const afterSymbolCurrencies = [
-    "EUR",
-    "GBP",
-    "CHF",
-    "SEK",
-    "NOK",
-    "DKK",
-    "PLN",
-    "CZK",
-    "HUF",
-    "RUB",
-    "BRL",
-    "KRW",
-    "THB",
-    "TRY",
-    "ILS",
-  ];
-
-  if (afterSymbolCurrencies.includes(currencyCode)) {
-    return `${formattedAmount} ${currency.symbol}`;
-  }
-
-  return `${currency.symbol}${formattedAmount}`;
-};
-
-// Parse currency string to number
-export const parseCurrency = (
-  currencyString: string,
-  currencyCode: CurrencyCode = "USD"
-): number => {
-  try {
-    const currency = getCurrencyByCode(currencyCode);
-    // Remove currency symbol and other non-numeric characters except decimal point
-    const cleanString = currencyString
-      .replace(new RegExp(`\\${currency.symbol}`, "g"), "")
-      .replace(/[^\d.-]/g, "");
-
-    return parseFloat(cleanString) || 0;
-  } catch (error) {
-    console.error("Currency parsing error:", error);
-    return 0;
-  }
-};
-
 // Get currency symbol only
 export const getCurrencySymbol = (
   currencyCode: CurrencyCode = "USD"
@@ -365,34 +304,4 @@ export const getDeviceCurrency = (): CurrencyCode => {
   }
 
   return "USD"; // Default fallback
-};
-
-// Format number with proper thousands separators for a locale
-export const formatNumber = (
-  value: number,
-  locale: string = "en-US"
-): string => {
-  try {
-    return new Intl.NumberFormat(locale).format(value);
-  } catch (error) {
-    console.error("Number formatting error:", error);
-    return value.toLocaleString();
-  }
-};
-
-// Format percentage
-export const formatPercentage = (
-  value: number,
-  locale: string = "en-US"
-): string => {
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "percent",
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 2,
-    }).format(value / 100);
-  } catch (error) {
-    console.error("Percentage formatting error:", error);
-    return `${value.toFixed(1)}%`;
-  }
 };

@@ -69,11 +69,6 @@ const figures = (
   const amount = goalIn(goal, now);
   const saving = keptBack(amount, month.savingBase);
   const cash = cashInHand(month.income, month.expenses, now, carried);
-  const tomorrow = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + 1
-  ).getTime();
   const toCome = toCents(
     month.income
       .filter((tx) => isExpectedIncome(tx, now))
@@ -289,10 +284,6 @@ export const planCorrection = (options: {
       : clean.left,
   };
 };
-
-/** A correction's effect on what is left: more (+) or less (−). */
-export const correctionAmount = (tx: any) =>
-  (tx.type === "income" ? 1 : -1) * (Number(tx.amount) || 0);
 
 /**
  * Bills whose day has passed without being ticked, and pay whose day has

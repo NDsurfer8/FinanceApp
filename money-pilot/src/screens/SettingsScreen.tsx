@@ -52,8 +52,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [showLanguageSelector, setShowLanguageSelector] = useState(false);
   const [showCurrencySelector, setShowCurrencySelector] = useState(false);
   const { currentLanguage, availableLanguages } = useLanguage();
-  const { selectedCurrency, availableCurrencies, formatCurrency } =
-    useCurrency();
+  const { selectedCurrency } = useCurrency();
   const { t } = useTranslation();
   const { exportNow, years: exportYears, pickYear, closeYears } =
     useExportData();
@@ -671,6 +670,4 @@ const makeStyles = (colors: ThemeColors) =>
       justifyContent: "center",
     },
     rowValue: { fontSize: 15, color: colors.textSecondary, maxWidth: 140 },
-    logout: { alignItems: "center", padding: 14, marginTop: 4 },
-    logoutText: { fontSize: 16, fontWeight: "600", color: colors.error },
   });

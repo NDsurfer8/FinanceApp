@@ -38,16 +38,6 @@ export interface UserData {
   displayName?: string;
 }
 
-// Check if Apple Authentication is available
-export const isAppleAuthAvailable = async (): Promise<boolean> => {
-  try {
-    return await AppleAuthentication.isAvailableAsync();
-  } catch (error) {
-    console.error("Error checking Apple Auth availability:", error);
-    return false;
-  }
-};
-
 // Check if email already exists (prevents duplicates)
 export const checkEmailExists = async (email: string): Promise<boolean> => {
   try {
@@ -714,40 +704,6 @@ export const reloadCurrentUser = async (): Promise<User | null> => {
   } catch (error) {
     console.error("Error reloading user:", error);
     return auth.currentUser;
-  }
-};
-
-// Refresh user token and validate session
-export const refreshUserToken = async (): Promise<boolean> => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      return false;
-    }
-
-    // Force token refresh
-    await currentUser.getIdToken(true);
-    return true;
-  } catch (error) {
-    console.error("Error refreshing user token:", error);
-    return false;
-  }
-};
-
-// Check if user session is valid
-export const isUserSessionValid = async (): Promise<boolean> => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      return false;
-    }
-
-    // Try to get a fresh token
-    const token = await currentUser.getIdToken(true);
-    return !!token;
-  } catch (error) {
-    console.error("Error validating user session:", error);
-    return false;
   }
 };
 

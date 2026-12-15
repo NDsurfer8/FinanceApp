@@ -28,7 +28,7 @@ import * as NativeSplash from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
-import { displayFontFamily, fontFamily, fontsToLoad } from "../config/fonts";
+import { fontFamily, fontsToLoad } from "../config/fonts";
 import { BottomTabParamList, RootStackParamList } from "../types/navigation";
 import { useAuth } from "../hooks/useAuth";
 import { notificationService } from "../services/notifications";
@@ -100,7 +100,6 @@ const NativeTab = createNativeBottomTabNavigator<BottomTabParamList>();
 const JsTab = createBottomTabNavigator<BottomTabParamList>();
 
 const IS_IOS = Platform.OS === "ios";
-const IOS_MAJOR = IS_IOS ? parseInt(String(Platform.Version), 10) : 0;
 
 type AuthScreen = "intro" | "login" | "signup" | "forgot-password";
 
@@ -531,10 +530,6 @@ const SavingsSheet = sheetWithSteps("Savings", SavingsScreen, [
 // the navigator is rebuilt (after signing out and in, say).
 let openedWithLinkHandled = false;
 
-/**
- * Follows the shortcuts on the home-screen widget: straight to the camera
- * for a receipt, to Quick add, or to a new expense.
- */
 /** Keeps the morning notifications in step with the budget. */
 const CheckIns: React.FC = () => {
   useCheckInSchedule();
@@ -576,6 +571,10 @@ const NotificationLinks: React.FC = () => {
 const setupOpen = (state: any): boolean =>
   !!state?.routes?.some((route: any) => route.name === "Setup" || setupOpen(route.state));
 
+/**
+ * Follows the shortcuts on the home-screen widget: straight to the camera
+ * for a receipt, to Quick add, or to a new expense.
+ */
 const WidgetLinks: React.FC = () => {
   const navigation = useNavigation<any>();
   useEffect(() => {

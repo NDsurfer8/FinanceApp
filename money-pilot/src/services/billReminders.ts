@@ -7,15 +7,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { formatMoney } from "../utils/money";
 import { say } from "./notifyText";
 
-export interface BillReminder {
-  id: string;
-  billName: string;
-  dueDate: Date;
-  amount: number;
-  reminderDays: number;
-  isRecurring: boolean;
-}
-
 // How far ahead bill reminders are put on the phone, and for how many
 // bills at most (see scheduleAllNow).
 const BILL_DAYS_AHEAD = 35;
@@ -240,80 +231,6 @@ export class BillReminderService {
       }
     } catch (error) {
       console.error("Error cancelling bill reminders:", error);
-    }
-  }
-
-  // Get upcoming bills for a user
-  async getUpcomingBills(
-    userId: string,
-    daysAhead: number = 30
-  ): Promise<BillReminder[]> {
-    try {
-      const [transactions, recurringTransactions] = await Promise.all([
-        getUserTransactions(userId),
-        getUserRecurringTransactions(userId),
-      ]);
-
-      const upcomingBills: BillReminder[] = [];
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() + daysAhead);
-
-      // Add regular transactions
-      for (const transaction of transactions) {
-        if (transaction.type === "expense" && transaction.date) {
-          const dueDate = new Date(transaction.date);
-          if (dueDate >= new Date() && dueDate <= cutoffDate) {
-            upcomingBills.push({
-              id: transaction.id || `transaction-${transaction.date}`,
-              billName: transaction.description,
-              dueDate,
-              amount: transaction.amount,
-              reminderDays: 3,
-              isRecurring: false,
-            });
-          }
-        }
-      }
-
-      // Add repeating bills actually due (not ended, skipped or paid).
-      const today = new Date();
-      for (const offset of [0, 1]) {
-        const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-        const entries = transactions.filter((item: any) => {
-          const date = new Date(item.date);
-          return (
-            date.getFullYear() === month.getFullYear() &&
-            date.getMonth() === month.getMonth()
-          );
-        });
-        occurrencesForMonth(
-          recurringTransactions,
-          entries,
-          month.getFullYear(),
-          month.getMonth()
-        )
-          .filter((bill: any) => bill.type === "expense" && !bill.autoPay)
-          .forEach((bill: any) => {
-            const dueDate = new Date(bill.date);
-            if (dueDate < today || dueDate > cutoffDate) return;
-            upcomingBills.push({
-              id: bill.id,
-              billName: bill.description,
-              dueDate,
-              amount: Number(bill.amount) || 0,
-              reminderDays: 3,
-              isRecurring: true,
-            });
-          });
-      }
-
-      // Sort by due date
-      return upcomingBills.sort(
-        (a, b) => a.dueDate.getTime() - b.dueDate.getTime()
-      );
-    } catch (error) {
-      console.error("Error getting upcoming bills:", error);
-      return [];
     }
   }
 }

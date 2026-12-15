@@ -1,10 +1,9 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
   ScrollView,
   View,
   TouchableOpacity,
   Alert,
-  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import { StandardHeader } from "../components/StandardHeader";
@@ -16,7 +15,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../contexts/ThemeContext";
 import { updateProfile } from "firebase/auth";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { db, storage } from "../services/firebase";
+import { storage } from "../services/firebase";
 import { useUser } from "../context/UserContext";
 import { useTranslation } from "react-i18next";
 import { successFeedback } from "../utils/feedback";
@@ -36,7 +35,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
   const [displayName, setDisplayName] = useState(user?.displayName || "");
   const [photoURL, setPhotoURL] = useState(user?.photoURL || "");
   const [tempPhotoURL, setTempPhotoURL] = useState<string | null>(null);
-  const [email, setEmail] = useState(user?.email || "");
+  const [email] = useState(user?.email || "");
 
   const pickImage = async () => {
     try {
@@ -116,7 +115,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
       // Uploading to Firebase Storage
 
       // Upload the blob
-      const uploadResult = await uploadBytes(storageRef, blob, {
+      await uploadBytes(storageRef, blob, {
         contentType: "image/jpeg",
         cacheControl: "public, max-age=31536000",
       });
