@@ -941,7 +941,8 @@
     "rule_bills": "Las facturas y tu ahorro se apartan primero.",
     "rule_roll": "Lo que no gastas pasa a mañana.",
     "rule_over": "Si te pasas, se reparte entre los días que quedan.",
-    "rule_pay": "El pago por llegar cuenta para el mes, pero tu número de hoy nunca supera lo que tienes ahora."
+    "rule_pay": "El pago por llegar cuenta para el mes, pero tu número de hoy nunca supera lo que tienes ahora.",
+    "bills_later": "Para facturas después del día de pago"
   },
   "savings": {
     "title": "Ahorros",

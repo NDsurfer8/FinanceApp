@@ -316,6 +316,15 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Text>
             </View>
           )}
+          {/* Kept for bills after payday that a later paycheck can't cover. */}
+          {plan.ahead > 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>{t("how.bills_later")}</Text>
+              <Text style={styles.workingValue}>
+                −{formatCurrency(plan.ahead)}
+              </Text>
+            </View>
+          )}
           {/* Still in the bank, but already counted as spent: it goes out
               when the card is paid. */}
           {plan.owed !== 0 && (

@@ -64,7 +64,10 @@ const runMonth = (year: number, month: number, strategy: "all" | "random" | "ski
     const perDay = t ? t.perDay : 0;
     if (!Number.isFinite(perDay) || perDay < -0.005) problems.push(`day ${d}: perDay ${perDay}`);
     // Payday never shows less than the day before left, when nothing was spent then.
-    if (process.env.CHECK_PAYDAY && payDays.includes(d) && prevLeftUnspent !== null && perDay < prevLeftUnspent - 0.01) {
+    // Payday never shows less than the day before left, when nothing was
+    // spent then. (With a monthly saving, payday keeps back the new pay's
+    // share of it, which can make it a little lower: not checked then.)
+    if ((goal === 0 || process.env.CHECK_PAYDAY) && payDays.includes(d) && prevLeftUnspent !== null && perDay < prevLeftUnspent - 0.01) {
       problems.push(`payday ${d}: ${perDay.toFixed(2)} < day before ${prevLeftUnspent.toFixed(2)}`);
     }
     let spend = 0;

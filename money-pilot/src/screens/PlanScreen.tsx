@@ -328,7 +328,7 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             accessibilityRole={isPastMonth ? undefined : "button"}
             style={({ pressed }) => [
               styles.jarRow,
-              savings !== 0 && styles.divider,
+              savings < 0 && styles.divider,
               pressed && { opacity: 0.6 },
             ]}
           >
@@ -364,7 +364,9 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
             )}
           </Pressable>
-          {savings !== 0 && (
+          {/* Only when earlier months overspent: that is a warning worth
+              keeping in sight. What they left over is not listed here. */}
+          {savings < 0 && (
             <Pressable
               onPress={resetSavings}
               accessibilityRole="button"
@@ -372,17 +374,11 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             >
               {/* Earlier months that overspent are shown as such, in red,
                   not hidden: later leftovers go towards making it up. */}
-              <Ionicons
-                name={savings < 0 ? "alert-circle" : "leaf"}
-                size={18}
-                color={savings < 0 ? colors.error : colors.primary}
-              />
+              <Ionicons name="alert-circle" size={18} color={colors.error} />
               <Text style={styles.carryLabel} numberOfLines={2}>
-                {t(savings < 0 ? "home.savings_behind" : "home.savings_note")}
+                {t("home.savings_behind")}
               </Text>
-              <Text
-                style={[styles.carryAmount, { color: savings < 0 ? colors.error : colors.success }]}
-              >
+              <Text style={[styles.carryAmount, { color: colors.error }]}>
                 {formatCurrency(Math.abs(savings))}
               </Text>
             </Pressable>

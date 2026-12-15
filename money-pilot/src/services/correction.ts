@@ -248,6 +248,9 @@ export const planCorrection = (options: {
     until,
     /** Bills still to come out: before that payday, or in the month. */
     bills,
+    /** Held back for bills after that payday that a later paycheck cannot
+     * cover (see cashInHand), only in the figure until payday. */
+    ahead: cash ? cash.ahead : 0,
     /** Pay still to come, counted only in the month's figure. */
     toCome: until ? 0 : after.toCome,
     /** The monthly saving kept back, only in the month's figure. */

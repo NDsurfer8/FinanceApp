@@ -941,7 +941,8 @@
     "rule_bills": "Rechnungen und dein Sparbetrag werden zuerst zurückgelegt.",
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
-    "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast."
+    "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast.",
+    "bills_later": "Für Rechnungen nach dem Zahltag"
   },
   "savings": {
     "title": "Ersparnisse",

@@ -941,7 +941,8 @@
     "rule_bills": "Contas e sua poupança são reservadas primeiro.",
     "rule_roll": "O que você não gasta passa para amanhã.",
     "rule_over": "Se passar do limite, isso é dividido pelos dias restantes.",
-    "rule_pay": "O pagamento a receber conta para o mês, mas o número de hoje nunca passa do que você tem agora."
+    "rule_pay": "O pagamento a receber conta para o mês, mas o número de hoje nunca passa do que você tem agora.",
+    "bills_later": "Para contas depois do pagamento"
   },
   "savings": {
     "title": "Poupança",

@@ -71,11 +71,12 @@ export const explainToday = (
     add("savings.title", -held);
     add(owed >= 0 ? "home.card_owed" : "home.card_credit", -owed);
     add("how.bills_before", -billsBefore);
+    add("how.bills_later", -(basis.ahead ?? 0));
     add("how.saving", -basis.saving);
     // Anything else the money in hand takes into account, so the lines
     // always add up to it (nothing, as the sums stand).
-    const inHand = toCents(basis.received + basis.carried + basis.correction - (basis.paidBefore + spentToday) - basis.dueFirst - basis.saving);
-    add("how.spent", inHand - toCents(bank - held - owed - billsBefore - basis.saving));
+    const inHand = toCents(basis.received + basis.carried + basis.correction - (basis.paidBefore + spentToday) - basis.dueFirst - (basis.ahead ?? 0) - basis.saving);
+    add("how.spent", inHand - toCents(bank - held - owed - billsBefore - (basis.ahead ?? 0) - basis.saving));
   } else if (basis?.kind === "hand") {
     kind = "hand";
     add("how.received", basis.received, true);
@@ -83,6 +84,7 @@ export const explainToday = (
     add("how.balance", basis.correction);
     add("how.spent", -(basis.paidBefore + spentToday), true);
     add("how.bills_before", -basis.dueFirst);
+    add("how.bills_later", -(basis.ahead ?? 0));
     add("how.saving", -basis.saving);
   } else if (balanceGiven) {
     kind = "month";

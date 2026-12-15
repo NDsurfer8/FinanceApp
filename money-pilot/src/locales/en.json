@@ -941,7 +941,8 @@
     "rule_bills": "Bills and your saving are set aside first.",
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
-    "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now."
+    "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now.",
+    "bills_later": "For bills after payday"
   },
   "savings": {
     "title": "Savings",

@@ -21,7 +21,7 @@ for (const carried of [0, 700, -500]) for (const goal of [0, 300, 4000]) for (co
   if (bill) rec.push(rep("expense", bill, 25, { name: "Rent" }));
   const plan: any = planCorrection({ transactions: txs, recurringTransactions: rec, goal, now, balance, carried, uid: "u" });
   const lines = balance - (!plan.until && plan.carried > 0 ? plan.carried : 0) - plan.held
-    + plan.toCome - plan.bills - plan.owed - plan.saving;
+    + plan.toCome - plan.bills - plan.ahead - plan.owed - plan.saving;
   const sum = Math.round(lines * 100) / 100;
   const result = plan.result < 0 ? plan.result : plan.result;
   checked++;

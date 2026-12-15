@@ -941,7 +941,8 @@
     "rule_bills": "Les factures et votre épargne sont mises de côté en premier.",
     "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
-    "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant."
+    "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant.",
+    "bills_later": "Pour les factures après la paie"
   },
   "savings": {
     "title": "Épargne",

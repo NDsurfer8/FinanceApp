@@ -206,7 +206,7 @@ const checkReading = (txs: any[], rec: any[], goal: number, now: Date, label: st
     const b: any = today.basis;
     // The rows of the card's breakdown add up to its figure.
     assert.equal(
-      toCents(b.received - b.paidBefore - b.dueFirst + b.correction - b.saving),
+      toCents(b.received - b.paidBefore - b.dueFirst - (b.ahead ?? 0) + b.correction - b.saving),
       toCents(b.pool),
       `${label}: breakdown`
     );

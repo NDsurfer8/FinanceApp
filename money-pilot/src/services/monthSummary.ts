@@ -413,6 +413,31 @@ export const cashInHand = (
   const dueByThen = sumOf(
     expenses.filter((tx) => owing(tx) && tx.date < horizon)
   );
+  // Looking past that payday: a later paycheck that cannot cover the bills
+  // due before the one after it (rent bigger than one paycheck) would leave
+  // those bills short. What it lacks is held back now, from the money in
+  // hand, so the shortfall is saved for ahead instead of showing up (as a
+  // drop to nothing) on that payday. Paychecks to come are taken in order,
+  // each with the bills from its day to the next one (the last, to the
+  // month's end); the deepest the running total goes below zero is what
+  // must be kept. `from` is the first payday looked at.
+  const paydays = [...new Set(expected.map(dayOf))].sort((a, b) => a - b);
+  const lacking = (from: number) => {
+    let running = 0;
+    let lowest = 0;
+    paydays
+      .filter((day) => day >= from)
+      .forEach((day, index, days) => {
+        const end = days[index + 1] ?? Infinity;
+        running +=
+          sumOf(expected.filter((tx) => dayOf(tx) === day)) -
+          sumOf(expenses.filter((tx) => owing(tx) && tx.date >= day && tx.date < end));
+        lowest = Math.min(lowest, running);
+      });
+    return toCents(-lowest);
+  };
+  const ahead = lacking(payday);
+  const aheadAfter = later ? lacking(dayOf(later)) : 0;
   return {
     next,
     payday,
@@ -428,11 +453,13 @@ export const cashInHand = (
     laterDate: later ? (later.date as number) : null,
     /** In hand until that payday, after the bills due before it. May be
      * below zero when spending has run ahead of the money. */
-    untilPayday: toCents(known + received + correction - paid - dueFirst),
+    untilPayday: toCents(known + received + correction - paid - dueFirst - ahead),
     /** In hand once that pay has arrived. */
     afterPayday: toCents(
-      known + received + arriving + correction - paid - dueByThen
+      known + received + arriving + correction - paid - dueByThen - aheadAfter
     ),
+    /** Held back for bills after that payday a later paycheck cannot cover. */
+    ahead,
     /** Money from earlier months counted in these (see `carried`). */
     carried: known,
     /** A balance was given this month. */
@@ -1032,6 +1059,7 @@ export const spendableToday = (
             carried: cash.carried,
             paidBefore: toCents(paid - spentToday),
             dueFirst: toCents(dueFirst),
+            ahead: cash.ahead,
             correction: cash.correction,
             saving: savingNow,
           }
