@@ -1,11 +1,6 @@
 // Whole months, day by day: random pay (monthly, twice a month, every two
 // weeks), bills, savings and spending, checked against rules that must
 // always hold. Run with: npm test
-//
-// Known gap, not checked here: today's number looks ahead only to the next
-// payday. When a later paycheck cannot cover the bills due before the one
-// after it, the shortfall shows on that payday (the number can then drop),
-// instead of being saved for in advance.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { monthFigures } from "../src/services/monthSummary.ts";
@@ -65,9 +60,8 @@ const runMonth = (year: number, month: number, strategy: "all" | "random" | "ski
     if (!Number.isFinite(perDay) || perDay < -0.005) problems.push(`day ${d}: perDay ${perDay}`);
     // Payday never shows less than the day before left, when nothing was spent then.
     // Payday never shows less than the day before left, when nothing was
-    // spent then. (With a monthly saving, payday keeps back the new pay's
-    // share of it, which can make it a little lower: not checked then.)
-    if ((goal === 0 || process.env.CHECK_PAYDAY) && payDays.includes(d) && prevLeftUnspent !== null && perDay < prevLeftUnspent - 0.01) {
+    // spent then (a cent either way: the saving is shared out in cents).
+    if (payDays.includes(d) && prevLeftUnspent !== null && perDay < prevLeftUnspent - 0.015) {
       problems.push(`payday ${d}: ${perDay.toFixed(2)} < day before ${prevLeftUnspent.toFixed(2)}`);
     }
     let spend = 0;
@@ -80,10 +74,10 @@ const runMonth = (year: number, month: number, strategy: "all" | "random" | "ski
   }
   const monthMoney = payDays.length * 0 + pays.reduce((s, p) => s + p.t.amount * p.days.length, 0) - billTotal - goal + Math.min(carried, 0);
   if (strategy === "all" && monthMoney > 0 && spentAll > monthMoney + 0.05 * lastDay) problems.push(`spent ${spentAll.toFixed(2)} > month money ${monthMoney.toFixed(2)}`);
-  return { problems, desc: `kind ${kind} pays ${JSON.stringify(payDays)} bills ${bills.map((b) => `${b.t.amount}@${b.day}`).join(",")} goal ${goal} carried ${carried}` };
+  return { problems, desc: `kind ${kind} pay ${payAmt} pays ${JSON.stringify(payDays)} bills ${bills.map((b) => `${b.t.amount}@${b.day}`).join(",")} goal ${goal} carried ${carried}` };
 };
 
-test("whole months: the number is never below zero, and spending it every day never spends more than the month has", () => {
+test("whole months: never below zero, never more than the month has, and payday never lower than the day before", () => {
   const found: string[] = [];
   let runs = 0;
   for (let i = 0; i < Number(process.env.N || 200); i++) {

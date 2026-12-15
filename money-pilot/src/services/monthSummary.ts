@@ -365,7 +365,10 @@ export const cashInHand = (
    * (what tracked months left over, or overspent: see savings.carryInto).
    * Nothing else from before this month is ever assumed to exist.
    */
-  carried = 0
+  carried = 0,
+  /** The part of the monthly saving a paycheck keeps back (see
+   * spendableToday), for `aheadKept`. */
+  keep: (pay: number) => number = () => 0
 ) => {
   const today = startOfDay(now);
   const tomorrow = startOfDay(
@@ -422,15 +425,17 @@ export const cashInHand = (
   // month's end); the deepest the running total goes below zero is what
   // must be kept. `from` is the first payday looked at.
   const paydays = [...new Set(expected.map(dayOf))].sort((a, b) => a - b);
-  const lacking = (from: number) => {
+  const lacking = (from: number, kept: (pay: number) => number = () => 0) => {
     let running = 0;
     let lowest = 0;
     paydays
       .filter((day) => day >= from)
       .forEach((day, index, days) => {
         const end = days[index + 1] ?? Infinity;
+        const pay = sumOf(expected.filter((tx) => dayOf(tx) === day));
         running +=
-          sumOf(expected.filter((tx) => dayOf(tx) === day)) -
+          pay -
+          kept(pay) -
           sumOf(expenses.filter((tx) => owing(tx) && tx.date >= day && tx.date < end));
         lowest = Math.min(lowest, running);
       });
@@ -460,6 +465,9 @@ export const cashInHand = (
     ),
     /** Held back for bills after that payday a later paycheck cannot cover. */
     ahead,
+    /** The same, with each later paycheck also keeping back its part of the
+     * saving: what more than `ahead` is in it is saving, held now. */
+    aheadKept: Math.max(lacking(payday, keep), ahead),
     /** Money from earlier months counted in these (see `carried`). */
     carried: known,
     /** A balance was given this month. */
@@ -983,7 +991,7 @@ export const spendableToday = (
     });
   };
 
-  const cash = cashInHand(income, expenses, now, carried);
+  const cash = cashInHand(income, expenses, now, carried, savingShare);
   if (!cash) {
     // After the month's last payday, all of its pay is in: what is left is
     // shared from that payday to the month's end, as each pay period is,
@@ -1015,8 +1023,14 @@ export const spendableToday = (
   // Never more than is in hand (as it stood this morning): a saving the pay
   // so far cannot cover yet is planned from the pay still to come, rather
   // than shown as being short. The month's plan keeps all of it either way.
+  // Also the saving of a later paycheck that will have no room for it
+  // after its bills (see cashInHand's `aheadKept`): held now, so that pay
+  // does not take it out of the days after it on its payday. All of it
+  // only ever comes out of what is really in hand: a saving never shows
+  // as being short.
   const savingNow = Math.min(
-    savingShare(Math.max(received, 0)),
+    toCents(savingShare(Math.max(received, 0)) + (cash.aheadKept - cash.ahead)),
+    saving,
     Math.max(toCents(cash.untilPayday + spentToday), 0)
   );
   const savingAfter = Math.max(

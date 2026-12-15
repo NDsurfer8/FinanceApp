@@ -35,7 +35,7 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { transactions, recurringTransactions } = useData();
   const { plan, goal } = useSavingsGoal();
-  const { carryStart } = useCarryOverSetting();
+  const { carryStart, setCarryStart } = useCarryOverSetting();
   const todayKey = useToday();
   const { remove } = useSavingsJar();
   const carriedNow = useCarryInto(new Date());
@@ -240,6 +240,32 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           <React.Fragment key={`${entry.kind}-${entry.month}`}>{row}</React.Fragment>
         );
       })}
+
+      {/* Months' leftovers are worked out from what was entered; if those
+          months weren't kept up to date, they can be off. Counting can start
+          again from this month (rarely needed, so kept quiet). */}
+      {jar.entries.some((entry) => entry.kind === "month") && (
+        <Pressable
+          onPress={() =>
+            Alert.alert(t("home.savings_reset"), t("home.savings_reset_message"), [
+              { text: t("common.cancel"), style: "cancel" },
+              {
+                text: t("home.savings_reset"),
+                style: "destructive",
+                onPress: () => {
+                  const now = new Date();
+                  setCarryStart(now.getFullYear() * 12 + now.getMonth());
+                },
+              },
+            ])
+          }
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.reset, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={styles.resetText}>{t("home.savings_reset")}</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 };
@@ -339,5 +365,7 @@ const makeStyles = (colors: ThemeColors) =>
     icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
     rowTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
     rowNote: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+    reset: { alignSelf: "center", marginTop: 24, padding: 8 },
+    resetText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     amount: { fontSize: 16, fontWeight: "800", color: colors.text, fontVariant: ["tabular-nums"] },
   });
