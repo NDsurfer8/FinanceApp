@@ -276,13 +276,6 @@ ${user?.displayName || t("about.email_user")}`,
           {linkRow("document-outline", t("about.terms_of_service"), openTermsOfService, true)}
         </Card>
 
-        <Text style={styles.sectionTitle}>{t("about.developer")}</Text>
-        <Card style={[styles.group, styles.padded, { alignItems: "center" }]}>
-          <Text style={styles.developerName}>{t("about.developer_name")}</Text>
-          <Text style={styles.small}>{t("about.developer_description")}</Text>
-          <Text style={styles.small}>{t("about.developer_tech")}</Text>
-        </Card>
-
         <View style={styles.footer}>
           <Text style={styles.small}>
             {t("about.copyright", { year: new Date().getFullYear() })}
@@ -351,12 +344,6 @@ const makeStyles = (colors: ThemeColors) =>
     },
     rowLabel: { flex: 1, fontSize: 16, color: colors.text },
     body: { fontSize: 15, lineHeight: 22, color: colors.textSecondary },
-    developerName: {
-      fontSize: 17,
-      fontWeight: "700",
-      color: colors.text,
-      marginBottom: 6,
-    },
     small: {
       fontSize: 13,
       lineHeight: 19,
