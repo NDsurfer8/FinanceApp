@@ -822,7 +822,11 @@ test("the sample budget is a sound month on any day it is opened", () => {
     const label = `${year}-${month + 1}-${day}`;
     assert.equal(card.saving, SAMPLE_GOAL, label);
     assert.equal(card.month.earned, 4200, label);
-    near(card.left, 4200 - card.month.spent - SAMPLE_GOAL, label);
+    // Money moved into the jar comes off what is left, but is not spending.
+    const jar = transactions
+      .filter((tx) => tx.toSavings && new Date(tx.date).getMonth() === month)
+      .reduce((total, tx) => total + tx.amount, 0);
+    near(card.left, 4200 - card.month.spent - SAMPLE_GOAL - jar, label);
     assert.ok(card.today, label);
     // Today's amount is never more than the month still had this morning.
     assert.ok(card.today!.perDay <= card.left + card.today!.spentToday + 0.005, label);
@@ -831,6 +835,24 @@ test("the sample budget is a sound month on any day it is opened", () => {
     // Last month is finished, so its leftover is real savings.
     const thisMonth = year * 12 + month;
     assert.ok(carryInto(transactions, recurringTransactions, thisMonth - 1, thisMonth, now) > 0, label);
+  }
+});
+
+test("payday never shows less than the day before had left (savings or not)", () => {
+  // The sample: paid the 1st and the 16th, mostly underspending, so days
+  // roll over. Seen on the 15th and 16th, with nothing spent in between.
+  for (const [year, month] of [[2026, 11], [2027, 0], [2027, 5]]) {
+    const { transactions, recurringTransactions } = buildSampleBudget(new Date(year, month, 14, 16), "sample");
+    const thisMonth = year * 12 + month;
+    for (const withSavings of [true, false]) {
+      const at = (day: number) => {
+        const now = new Date(year, month, day, 12);
+        const carried = withSavings ? carryInto(transactions, recurringTransactions, thisMonth - 1, thisMonth, now) : 0;
+        return monthFigures(transactions, recurringTransactions, SAMPLE_GOAL, now, carried).today!;
+      };
+      const label = `${year}-${month + 1} ${withSavings ? "with" : "without"} savings`;
+      assert.ok(at(16).perDay >= at(15).left - 0.005, label);
+    }
   }
 });
 

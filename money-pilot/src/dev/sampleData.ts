@@ -6,8 +6,10 @@
 // progress whenever it is opened: two paychecks (the 1st and the 16th),
 // bills through the month (some on autopay, some ticked, some still to
 // pay), a monthly saving, and everyday spending that is a little under the
-// daily amount on most days and well over on a few. The month before is
-// complete, so there are real savings to carry over.
+// daily amount on most days and well over on a few. Gas goes on a credit
+// card (so there is something owed on it), and a little has been moved
+// into the savings jar. The month before is complete, so there are real
+// savings to carry over.
 
 /** The monthly saving that goes with the sample budget. */
 export const SAMPLE_GOAL = 300;
@@ -101,14 +103,40 @@ export const buildSampleBudget = (now: Date, uid: string) => {
     );
   const spend = (offset: number, day: number) => {
     const [amount, description, category] = WEEK[(day - 1) % WEEK.length];
-    if (amount > 0) add({ description, amount, category, type: "expense" }, offset, day);
+    if (amount > 0) {
+      add(
+        {
+          description,
+          amount,
+          category,
+          type: "expense",
+          paymentType: description === "Gas" ? "credit" : "debit",
+        },
+        offset,
+        day
+      );
+    }
   };
+  /** Money moved into the savings jar. */
+  const toJar = (amount: number, offset: number, day: number) =>
+    add(
+      {
+        description: "Added to savings",
+        amount,
+        category: "Savings",
+        type: "expense",
+        toSavings: true,
+      },
+      offset,
+      day
+    );
 
   // Last month: finished and fully tracked.
   recurringTransactions.forEach((item) =>
     tick(item, -1, Math.min(new Date(item.startDate).getDate(), lastDay(-1)))
   );
   for (let day = 1; day <= lastDay(-1); day++) spend(-1, day);
+  toJar(120, -1, 20);
 
   // This month, up to today. Income and the bills not on autopay are
   // ticked once their day has come; the internet bill is left unpaid for a
@@ -120,6 +148,8 @@ export const buildSampleBudget = (now: Date, uid: string) => {
     if (today >= from) tick(item, 0, day);
   });
   for (let day = 1; day < today; day++) spend(0, day);
+  // A good day's leftover, put in the jar (on an earlier day this month).
+  if (today > 3) toJar(40, 0, today - 2);
   // Today's coffee, dated no later than now so it is never "to come".
   add({ description: "Coffee", amount: 4.75, category: "Food", type: "expense" }, 0, today);
   const coffee = transactions[transactions.length - 1];

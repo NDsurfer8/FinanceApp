@@ -957,7 +957,10 @@ export const spendableToday = (
       // from another job, or days held lower by the month's plan) is not
       // leftover: it is shared out with the new pay.
       const before = readingOn(income, expenses, left, new Date(lastPayday - 1), usedBefore, saving, carried);
-      return toCents(Math.min(runMoney - fresh, before.allowance - before.spent));
+      // What the day before payday showed as left rolls in whole, as any
+      // day's does ("what you don't spend rolls into tomorrow"): payday never
+      // shows less than the day before. Held to the money there is.
+      return toCents(Math.min(runMoney, before.allowance - before.spent));
     })();
     return rolling({
       money: runMoney,
