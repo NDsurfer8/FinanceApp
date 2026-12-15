@@ -102,10 +102,6 @@
     "email_sent": "Email Sent",
     "email_sent_message": "Thank you for contacting us. We'll get back to you as soon as possible.",
     "email_composer_error": "Unable to open email composer. Please try again or contact us through other means.",
-    "live_chat": "Live Chat",
-    "live_chat_message": "Live chat support is available during business hours (9 AM - 6 PM EST). Would you like to start a chat?",
-    "start_chat": "Start Chat",
-    "live_chat_placeholder": "Live chat would be implemented here",
     "bug_report_sent": "Bug Report Sent",
     "bug_report_sent_message": "Thank you for reporting this bug. We'll investigate and fix it as soon as possible.",
     "feature_request_sent": "Feature Request Sent",
@@ -837,11 +833,7 @@
     "bill_today": "{{name}} is due today.",
     "bill_amount": "Amount: {{amount}}",
     "weekly_title": "Weekly check 📊",
-    "weekly": "Take a minute to see how this month is going.",
-    "category_over": "{{name}} is over budget by {{amount}}.",
-    "categories_over": "{{count}} categories are over budget, by {{amount}} in total.",
-    "category_over_private": "{{name}} is over budget.",
-    "categories_over_private": "{{count}} categories are over budget."
+    "weekly": "Take a minute to see how this month is going."
   },
   "calendar": {
     "title": "Calendar",

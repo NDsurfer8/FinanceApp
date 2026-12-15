@@ -3,7 +3,6 @@ import { AppState, AppStateStatus } from "react-native";
 import {
   biometricAuthService,
   biometricEventEmitter,
-  BiometricAuthResult,
 } from "../services/biometricAuth";
 import {
   getBiometricAuthEnabled,
@@ -16,7 +15,6 @@ export interface UseBiometricAuthReturn {
   isBiometricAvailable: boolean;
   biometryType: string;
   isBiometricAuthenticated: boolean;
-  requireBiometricAuth: () => Promise<BiometricAuthResult>;
   checkBiometricStatus: () => Promise<void>;
   setBiometricAuthenticated: (authenticated: boolean) => void;
 }
@@ -110,30 +108,12 @@ export const useBiometricAuth = (): UseBiometricAuthReturn => {
     }
   };
 
-  const requireBiometricAuth = async (): Promise<BiometricAuthResult> => {
-    if (!isBiometricEnabled) {
-      return { success: true }; // No biometric auth required
-    }
-
-    if (!isBiometricAvailable) {
-      return {
-        success: false,
-        error: "Biometric authentication is not available on this device",
-      };
-    }
-
-    return await biometricAuthService.authenticate(
-      "Please authenticate to access your financial data"
-    );
-  };
-
   return {
     isBiometricEnabled,
     isAutoLockEnabled,
     isBiometricAvailable,
     biometryType,
     isBiometricAuthenticated,
-    requireBiometricAuth,
     checkBiometricStatus,
     setBiometricAuthenticated: setIsBiometricAuthenticated,
   };

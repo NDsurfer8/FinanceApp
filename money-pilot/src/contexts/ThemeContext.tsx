@@ -15,7 +15,6 @@ export type ThemeMode = "light" | "dark" | "system";
 interface ThemeContextType {
   theme: ThemeMode;
   isDark: boolean;
-  toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
   accent: ThemeAccent;
   setAccent: (accent: ThemeAccent) => void;
@@ -391,10 +390,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     persist.catch((error) => console.error("Failed to save theme:", error));
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme(isDark ? "light" : "dark");
-  }, [isDark, setTheme]);
-
   const value = useMemo<ThemeContextType>(() => {
     const base: ThemeColors = isDark
       ? { ...darkColors, ...ACCENTS[accentName].dark }
@@ -402,7 +397,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     return {
       theme,
       isDark,
-      toggleTheme,
       setTheme,
       accent: accentName,
       setAccent,
@@ -410,7 +404,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       backdropImage: glass ? glassWash(base, isDark) : undefined,
       colors: glass ? { ...base, ...glassOver(base, isDark) } : base,
     };
-  }, [theme, isDark, toggleTheme, setTheme, accentName, setAccent, glass]);
+  }, [theme, isDark, setTheme, accentName, setAccent, glass]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

@@ -181,10 +181,6 @@
     "email_sent": "E-Mail Gesendet",
     "email_sent_message": "Vielen Dank für Ihre Kontaktaufnahme. Wir werden uns so schnell wie möglich bei Ihnen melden.",
     "email_composer_error": "E-Mail-Editor konnte nicht geöffnet werden. Bitte versuchen Sie es erneut oder kontaktieren Sie uns auf andere Weise.",
-    "live_chat": "Live-Chat",
-    "live_chat_message": "Live-Chat-Support ist während der Geschäftszeiten (9-18 Uhr EST) verfügbar. Möchten Sie einen Chat starten?",
-    "start_chat": "Chat Starten",
-    "live_chat_placeholder": "Live-Chat würde hier implementiert werden",
     "bug_report_sent": "Fehlerbericht Gesendet",
     "bug_report_sent_message": "Vielen Dank für die Meldung dieses Fehlers. Wir werden ihn untersuchen und so schnell wie möglich beheben.",
     "feature_request_sent": "Feature-Anfrage Gesendet",
@@ -837,11 +833,7 @@
     "bill_today": "{{name}} ist heute fällig!",
     "bill_amount": "Betrag: {{amount}}",
     "weekly_title": "📊 Wochen-Check",
-    "weekly": "Zeit für einen Blick aufs Budget! Sieh nach, wie es diesen Monat läuft.",
-    "category_over": "{{name}} liegt {{amount}} über dem Budget.",
-    "categories_over": "Kategorien über Budget: {{count}}, insgesamt {{amount}}.",
-    "category_over_private": "{{name}} liegt über dem Budget.",
-    "categories_over_private": "Kategorien über Budget: {{count}}."
+    "weekly": "Zeit für einen Blick aufs Budget! Sieh nach, wie es diesen Monat läuft."
   },
   "calendar": {
     "title": "Kalender",

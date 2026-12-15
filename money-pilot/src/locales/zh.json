@@ -181,10 +181,6 @@
     "email_sent": "邮件已发送",
     "email_sent_message": "感谢您联系我们。我们会尽快回复您。",
     "email_composer_error": "无法打开邮件编辑器。请重试或通过其他方式联系我们。",
-    "live_chat": "在线聊天",
-    "live_chat_message": "在线聊天支持在工作时间内（上午9点-下午6点EST）可用。您想开始聊天吗？",
-    "start_chat": "开始聊天",
-    "live_chat_placeholder": "在线聊天将在此处实现",
     "bug_report_sent": "错误报告已发送",
     "bug_report_sent_message": "感谢您报告此错误。我们会调查并尽快修复。",
     "feature_request_sent": "功能请求已发送",
@@ -837,11 +833,7 @@
     "bill_today": "{{name}} 今天到期！",
     "bill_amount": "金额：{{amount}}",
     "weekly_title": "📊 每周预算检查",
-    "weekly": "该看看预算了！看看本月的进展。",
-    "category_over": "{{name}} 超出预算 {{amount}}。",
-    "categories_over": "超出预算的类别：{{count}} 个，共 {{amount}}。",
-    "category_over_private": "{{name}} 超出预算。",
-    "categories_over_private": "超出预算的类别：{{count}} 个。"
+    "weekly": "该看看预算了！看看本月的进展。"
   },
   "calendar": {
     "title": "日历",

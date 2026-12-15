@@ -90,9 +90,6 @@ interface DataContextType {
   // Cache management
   isDataStale: () => boolean;
 
-  // Data setters for optimistic updates
-  setTransactions: (transactions: any[]) => void;
-  setRecurringTransactions: (transactions: any[]) => void;
   // Optimistic update methods
   // Each takes either a whole list or a function of the newest list. Use
   // the function form after any `await`, so a change made in the meantime
@@ -449,8 +446,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     refreshTransactions,
     refreshRecurringTransactions,
     isDataStale,
-    setTransactions,
-    setRecurringTransactions,
     updateTransactionsOptimistically,
     updateRecurringTransactionsOptimistically,
     getTransactions,

@@ -8,7 +8,6 @@ import React, {
 import { useAuth } from "../hooks/useAuth";
 import revenueCatService, {
   SubscriptionStatus,
-  PREMIUM_FEATURES,
 } from "../services/revenueCat";
 import {
   joinedBudget,
@@ -19,18 +18,11 @@ import {
 
 interface SubscriptionContextType {
   subscriptionStatus: SubscriptionStatus | null;
-  loading: boolean;
-  isFeatureAvailable: (feature: string) => boolean;
   hasPremiumAccess: () => boolean;
-  getSubscriptionFeatures: () => string[];
-  getExpirationDate: () => Date | undefined;
-  getProductId: () => string | undefined;
   isEligibleForIntroOffer: () => boolean;
   refreshSubscriptionStatus: (
     forceRefresh?: boolean
   ) => Promise<SubscriptionStatus | null>;
-  handleSubscriptionExpiration: () => Promise<void>;
-  PREMIUM_FEATURES: typeof PREMIUM_FEATURES;
 }
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(
@@ -57,7 +49,6 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
   const { user } = useAuth();
   const [subscriptionStatus, setSubscriptionStatus] =
     useState<SubscriptionStatus | null>(null);
-  const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
 
   // One subscription covers a shared budget: a partner who joined has
@@ -82,7 +73,6 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
 
   const initializeSubscription = useCallback(async () => {
     try {
-      setLoading(true);
       // Initializing subscription
 
       // Initialize RevenueCat if not already done
@@ -113,8 +103,6 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
         isActive: false,
         features: [],
       });
-    } finally {
-      setLoading(false);
     }
   }, [user, initialized]);
 
@@ -139,48 +127,13 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
     []
   );
 
-  const isFeatureAvailable = useCallback(
-    (feature: string): boolean => {
-      if (!subscriptionStatus) return false;
-      return subscriptionStatus.features.includes(feature);
-    },
-    [subscriptionStatus]
-  );
-
   const hasPremiumAccess = useCallback((): boolean => {
     return subscriptionStatus?.isPremium || coveredByOwner;
   }, [subscriptionStatus, coveredByOwner]);
 
-  const getSubscriptionFeatures = useCallback((): string[] => {
-    return subscriptionStatus?.features || [];
-  }, [subscriptionStatus]);
-
-  const getExpirationDate = useCallback((): Date | undefined => {
-    return subscriptionStatus?.expirationDate;
-  }, [subscriptionStatus]);
-
-  const getProductId = useCallback((): string | undefined => {
-    return subscriptionStatus?.productId;
-  }, [subscriptionStatus]);
-
   const isEligibleForIntroOffer = useCallback((): boolean => {
     return subscriptionStatus?.isEligibleForIntroOffer ?? false;
   }, [subscriptionStatus]);
-
-  // Handle subscription expiration - disconnect bank and clear data
-  const handleSubscriptionExpiration = useCallback(async () => {
-    try {
-      // Handling subscription expiration
-      // Use DataContext's comprehensive disconnect function if available
-      // This will be handled by DataContext's useEffect that monitors subscription status
-      // Subscription expiration detected - DataContext will handle bank disconnection
-    } catch (error) {
-      console.error(
-        "SubscriptionContext: Error handling subscription expiration:",
-        error
-      );
-    }
-  }, []);
 
   // Initialize subscription when user changes
   useEffect(() => {
@@ -197,10 +150,8 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
           true
         );
 
-        // If subscription expired while app was closed, handle cleanup
+        // If subscription expired while app was closed, update it
         if (!currentStatus.isPremium && subscriptionStatus.isPremium) {
-          // App start detected subscription expiration
-          await handleSubscriptionExpiration();
           setSubscriptionStatus(currentStatus);
         }
       } catch (error) {
@@ -215,7 +166,7 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
     const timeout = setTimeout(checkExpirationOnStart, 2000);
 
     return () => clearTimeout(timeout);
-  }, [user?.uid, subscriptionStatus, handleSubscriptionExpiration]);
+  }, [user?.uid, subscriptionStatus]);
 
   // Set up customer info update listener for real-time subscription changes
   useEffect(() => {
@@ -233,17 +184,6 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
           const newStatus = await revenueCatService.checkSubscriptionStatus(
             true
           );
-
-          // Check if subscription just expired
-          const previousStatus = subscriptionStatus;
-          const wasPremium = previousStatus?.isPremium;
-          const isNowPremium = newStatus?.isPremium;
-
-          // If user was premium but is no longer premium, handle expiration
-          if (wasPremium && !isNowPremium) {
-            // Subscription expired, handling cleanup
-            await handleSubscriptionExpiration();
-          }
 
           setSubscriptionStatus(newStatus);
           // Subscription status updated from listener
@@ -273,10 +213,8 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
           true
         );
 
-        // If subscription expired, handle cleanup
+        // If subscription expired, update it
         if (!currentStatus.isPremium && subscriptionStatus.isPremium) {
-          // Periodic check detected subscription expiration
-          await handleSubscriptionExpiration();
           setSubscriptionStatus(currentStatus);
         }
       } catch (error) {
@@ -290,25 +228,13 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({
     const interval = setInterval(checkExpiration, 5 * 60 * 1000); // 5 minutes
 
     return () => clearInterval(interval);
-  }, [user?.uid, subscriptionStatus?.isPremium, handleSubscriptionExpiration]);
-
-  // Debug: Log subscription status changes
-  useEffect(() => {
-    // Subscription status changed
-  }, [subscriptionStatus]);
+  }, [user?.uid, subscriptionStatus?.isPremium]);
 
   const value: SubscriptionContextType = {
     subscriptionStatus,
-    loading,
-    isFeatureAvailable,
     hasPremiumAccess,
-    getSubscriptionFeatures,
-    getExpirationDate,
-    getProductId,
     isEligibleForIntroOffer,
     refreshSubscriptionStatus,
-    handleSubscriptionExpiration,
-    PREMIUM_FEATURES,
   };
 
   return (

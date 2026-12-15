@@ -181,10 +181,6 @@
     "email_sent": "Email Enviado",
     "email_sent_message": "Obrigado por entrar em contato conosco. Retornaremos o mais rápido possível.",
     "email_composer_error": "Não foi possível abrir o editor de email. Por favor, tente novamente ou entre em contato conosco por outros meios.",
-    "live_chat": "Chat ao Vivo",
-    "live_chat_message": "Suporte de chat ao vivo está disponível durante o horário comercial (9h - 18h EST). Gostaria de iniciar um chat?",
-    "start_chat": "Iniciar Chat",
-    "live_chat_placeholder": "Chat ao vivo seria implementado aqui",
     "bug_report_sent": "Relatório de Bug Enviado",
     "bug_report_sent_message": "Obrigado por reportar este bug. Investigaremos e corrigiremos o mais rápido possível.",
     "feature_request_sent": "Solicitação de Recurso Enviada",
@@ -837,11 +833,7 @@
     "bill_today": "{{name}} vence hoje!",
     "bill_amount": "Valor: {{amount}}",
     "weekly_title": "📊 Revisão semanal",
-    "weekly": "Hora de revisar seu orçamento! Veja como está indo este mês.",
-    "category_over": "{{name}} passou do orçamento em {{amount}}.",
-    "categories_over": "Categorias acima do orçamento: {{count}}, {{amount}} no total.",
-    "category_over_private": "{{name}} passou do orçamento.",
-    "categories_over_private": "Categorias acima do orçamento: {{count}}."
+    "weekly": "Hora de revisar seu orçamento! Veja como está indo este mês."
   },
   "calendar": {
     "title": "Calendário",

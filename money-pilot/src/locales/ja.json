@@ -181,10 +181,6 @@
     "email_sent": "メール送信済み",
     "email_sent_message": "お問い合わせいただき、ありがとうございます。できるだけ早く返信いたします。",
     "email_composer_error": "メール作成画面を開けませんでした。再試行するか、他の方法でお問い合わせください。",
-    "live_chat": "ライブチャット",
-    "live_chat_message": "ライブチャットサポートは営業時間中（午前9時-午後6時EST）に利用できます。チャットを開始しますか？",
-    "start_chat": "チャット開始",
-    "live_chat_placeholder": "ライブチャットはここに実装されます",
     "bug_report_sent": "バグレポート送信済み",
     "bug_report_sent_message": "このバグを報告していただき、ありがとうございます。調査し、できるだけ早く修正いたします。",
     "feature_request_sent": "機能リクエスト送信済み",
@@ -837,11 +833,7 @@
     "bill_today": "{{name}} は今日が期限です！",
     "bill_amount": "金額：{{amount}}",
     "weekly_title": "📊 週の予算チェック",
-    "weekly": "予算を見直しましょう！今月の状況を確認してください。",
-    "category_over": "{{name}} が予算を {{amount}} 超えています。",
-    "categories_over": "予算超過のカテゴリ：{{count}}、合計 {{amount}}。",
-    "category_over_private": "{{name}} が予算を超えています。",
-    "categories_over_private": "予算超過のカテゴリ：{{count}}。"
+    "weekly": "予算を見直しましょう！今月の状況を確認してください。"
   },
   "calendar": {
     "title": "カレンダー",

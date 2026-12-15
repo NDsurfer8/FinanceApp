@@ -181,10 +181,6 @@
     "email_sent": "Email Envoyé",
     "email_sent_message": "Merci de nous avoir contactés. Nous vous répondrons dès que possible.",
     "email_composer_error": "Impossible d'ouvrir le composeur d'email. Veuillez réessayer ou nous contacter par d'autres moyens.",
-    "live_chat": "Chat en Direct",
-    "live_chat_message": "Le support de chat en direct est disponible pendant les heures de bureau (9h - 18h EST). Souhaitez-vous démarrer un chat ?",
-    "start_chat": "Démarrer le Chat",
-    "live_chat_placeholder": "Le chat en direct serait implémenté ici",
     "bug_report_sent": "Rapport de Bug Envoyé",
     "bug_report_sent_message": "Merci d'avoir signalé ce bug. Nous l'enquêterons et le corrigerons dès que possible.",
     "feature_request_sent": "Demande de Fonctionnalité Envoyée",
@@ -837,11 +833,7 @@
     "bill_today": "{{name}} est due aujourd’hui !",
     "bill_amount": "Montant : {{amount}}",
     "weekly_title": "📊 Bilan de la semaine",
-    "weekly": "C’est le moment de faire le point ! Voyez où vous en êtes ce mois-ci.",
-    "category_over": "{{name}} dépasse son budget de {{amount}}.",
-    "categories_over": "Catégories au-dessus du budget : {{count}}, {{amount}} au total.",
-    "category_over_private": "{{name}} dépasse son budget.",
-    "categories_over_private": "Catégories au-dessus du budget : {{count}}."
+    "weekly": "C’est le moment de faire le point ! Voyez où vous en êtes ce mois-ci."
   },
   "calendar": {
     "title": "Calendrier",

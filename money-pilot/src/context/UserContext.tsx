@@ -11,7 +11,6 @@ import { reloadCurrentUser } from "../services/auth";
 
 interface UserContextType {
   currentUser: User | null;
-  refreshUser: () => Promise<void>;
   forceRefresh: () => Promise<void>;
   updateUserImmediately: (updatedUser: User) => void;
 }
@@ -56,7 +55,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   return (
     <UserContext.Provider
-      value={{ currentUser, refreshUser, forceRefresh, updateUserImmediately }}
+      value={{ currentUser, forceRefresh, updateUserImmediately }}
     >
       {children}
     </UserContext.Provider>
