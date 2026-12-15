@@ -659,7 +659,8 @@
     "catch_up_how_1": "If you haven’t given a balance, we work out what’s left from what you’ve entered: pay received, minus what you’ve spent and bills paid.",
     "catch_up_how_2": "When you type your balance, we save the difference as one adjustment, so everything matches your bank from now on.",
     "catch_up_how_3": "You can undo it any time and go back to your entries alone.",
-    "catch_up_geek_card": "The {{amount}} on your card is still in the bank, but it’s already spent, so we take it off."
+    "catch_up_geek_card": "The {{amount}} on your card is still in the bank, but it’s already spent, so we take it off.",
+    "in_account": "In my account"
   },
   "quick": {
     "title": "Quick add",

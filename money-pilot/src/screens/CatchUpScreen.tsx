@@ -38,15 +38,14 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
-  const [overdrawn, setOverdrawn] = useState(false);
+  // It starts the way the app has the balance now (on when that is below
+  // zero, so the button and the grey number agree) until it is tapped.
+  const [signChoice, setSignChoice] = useState<boolean | null>(null);
   // "How this works": folded away until asked for.
   const [showHow, setShowHow] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
-  const target = (overdrawn ? -1 : 1) * parseFloat(amount);
-  const typed = amount !== "" && !Number.isNaN(target);
-  const canSave = typed && !!user?.uid;
 
   // Bills whose day has passed without being ticked, and pay whose day has
   // passed without being marked received. Someone catching up has often
@@ -70,6 +69,24 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     ],
     [transactions, payments]
   );
+
+  // Where the balance stands by the app's own record, before anything is
+  // typed (it does not depend on what is typed).
+  const belowZeroNow = useMemo(
+    () =>
+      planCorrection({
+        transactions: withPayments,
+        recurringTransactions,
+        goal,
+        now: new Date(),
+        carried,
+      }).appBalance < 0,
+    [withPayments, recurringTransactions, goal, carried]
+  );
+  const overdrawn = signChoice ?? belowZeroNow;
+  const target = (overdrawn ? -1 : 1) * parseFloat(amount);
+  const typed = amount !== "" && !Number.isNaN(target);
+  const canSave = typed && !!user?.uid;
 
   // What saving would do, worked out as the balance is typed: the bills
   // still to come out are taken off, and what that leaves is shown. Before
@@ -132,23 +149,43 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       contentInsetAdjustmentBehavior="automatic"
     >
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
+      {/* Money in the account, or below zero: said in words, since the
+          keypad has no minus key. It starts the way the app has the
+          balance now. */}
+      <View style={styles.signSwitch} accessibilityRole="radiogroup">
+        {([false, true] as const).map((below) => {
+          const on = overdrawn === below;
+          return (
+            <Pressable
+              key={String(below)}
+              onPress={() => {
+                if (!on) tapFeedback();
+                setSignChoice(below);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              style={[
+                styles.signOption,
+                on && {
+                  backgroundColor: below ? colors.warning : colors.surfaceSolid,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.signOptionText,
+                  on && { color: below ? "#ffffff" : colors.text },
+                ]}
+                numberOfLines={1}
+              >
+                {t(below ? "home.overdrawn" : "home.in_account")}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
-          {/* An overdrawn account: the keypad has no minus key, so the minus
-              is a button. Tapped, it turns red and the balance is below zero. */}
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              setOverdrawn((value) => !value);
-            }}
-            hitSlop={8}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: overdrawn }}
-            accessibilityLabel={t("home.overdrawn")}
-            style={[styles.sign, overdrawn && { backgroundColor: colors.warning }]}
-          >
-            <Text style={[styles.signText, overdrawn && { color: "#ffffff" }]}>−</Text>
-          </Pressable>
           {!symbolAfter && (
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
@@ -175,7 +212,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               autoFocus
               accessibilityLabel={t("home.catch_up_balance_question")}
               selectionColor={colors.primary}
-              style={[styles.amount, styles.amountInput]}
+              // Amber while it is below zero, as the switch above says.
+              style={[styles.amount, styles.amountInput, overdrawn && { color: colors.warning }]}
             />
           </View>
           {symbolAfter && (
@@ -385,21 +423,27 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
-      marginTop: 18,
+      marginTop: 12,
       marginBottom: 14,
     },
     amountRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    // The minus: a round button, red while the balance is below zero.
-    sign: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
+    // In the account | Overdrawn: two halves, the one that applies filled.
+    signSwitch: {
+      flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
-      marginRight: 4,
+      borderRadius: 999,
+      borderCurve: "continuous",
+      padding: 3,
+      marginTop: 18,
     },
-    signText: { fontSize: 22, fontWeight: "700", color: colors.textSecondary },
+    signOption: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 9,
+      borderRadius: 999,
+      borderCurve: "continuous",
+    },
+    signOptionText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     geekBelow: { marginTop: 4, marginBottom: 12 },
     amountSymbol: {
       fontSize: 40,

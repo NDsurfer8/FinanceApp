@@ -659,7 +659,8 @@
     "catch_up_how_1": "Se você não informou um saldo, calculamos o que sobra a partir do que você registrou: o recebido, menos o gasto e as contas pagas.",
     "catch_up_how_2": "Quando você digita seu saldo, salvamos a diferença como um único ajuste, para que tudo bata com seu banco daqui em diante.",
     "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou.",
-    "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então nós descontamos."
+    "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então nós descontamos.",
+    "in_account": "Na minha conta"
   },
   "quick": {
     "title": "Adição rápida",

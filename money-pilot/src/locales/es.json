@@ -659,7 +659,8 @@
     "catch_up_how_1": "Si no has indicado un saldo, calculamos lo que queda con lo que has anotado: lo cobrado, menos lo gastado y las facturas pagadas.",
     "catch_up_how_2": "Cuando escribes tu saldo, guardamos la diferencia como un solo ajuste, para que todo cuadre con tu banco desde ahora.",
     "catch_up_how_3": "Puedes deshacerlo cuando quieras y volver solo a lo que has anotado.",
-    "catch_up_geek_card": "Los {{amount}} de tu tarjeta siguen en el banco, pero ya están gastados, así que los restamos."
+    "catch_up_geek_card": "Los {{amount}} de tu tarjeta siguen en el banco, pero ya están gastados, así que los restamos.",
+    "in_account": "En mi cuenta"
   },
   "quick": {
     "title": "Añadir rápido",

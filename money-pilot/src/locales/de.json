@@ -659,7 +659,8 @@
     "catch_up_how_1": "Ohne angegebenen Kontostand rechnen wir aus deinen Einträgen aus, was übrig ist: Erhaltenes minus Ausgaben und bezahlte Rechnungen.",
     "catch_up_how_2": "Wenn du deinen Kontostand eintippst, speichern wir den Unterschied als eine Korrektur, damit ab jetzt alles zu deiner Bank passt.",
     "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen.",
-    "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehen wir sie ab."
+    "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehen wir sie ab.",
+    "in_account": "Im Plus"
   },
   "quick": {
     "title": "Schnell hinzufügen",
