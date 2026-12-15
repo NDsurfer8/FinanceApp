@@ -673,7 +673,7 @@
   "quick": {
     "title": "快速添加",
     "placeholder": "咖啡 4.50，加油 40，房租 1200 每月",
-    "hint": "像说话一样输入，或者拍一张小票或所购物品的照片。",
+    "hint": "说出来、打出来，或拍一张小票。",
     "scan_receipt": "拍照",
     "choose_photo": "选择照片",
     "reading": "正在分析…",
@@ -702,7 +702,7 @@
     "already_have": "预算中已有：{{name}}",
     "voice": "说出来",
     "voice_stop": "停止并发送",
-    "listening": "正在听…说完后再点一下麦克风",
+    "listening": "正在听…说完后点停止",
     "voice_denied": "要说出你花了什么，请在设置中允许 Budget Geek 使用麦克风和语音识别。",
     "voice_unavailable": "这台手机目前无法使用语音。你可以直接输入。"
   },

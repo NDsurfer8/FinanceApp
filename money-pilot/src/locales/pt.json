@@ -673,7 +673,7 @@
   "quick": {
     "title": "Adição rápida",
     "placeholder": "Café 4,50, gasolina 40, aluguel 1200 todo mês",
-    "hint": "Escreva do jeito que você falaria, ou tire uma foto do recibo ou do que você comprou.",
+    "hint": "Fale, escreva ou tire uma foto do recibo.",
     "scan_receipt": "Tirar foto",
     "choose_photo": "Escolher foto",
     "reading": "Analisando…",
@@ -702,7 +702,7 @@
     "already_have": "Já está no seu orçamento: {{name}}",
     "voice": "Fale",
     "voice_stop": "Parar e enviar",
-    "listening": "Ouvindo… toque no microfone de novo quando terminar",
+    "listening": "Ouvindo… toque em parar quando terminar",
     "voice_denied": "Para dizer o que você gastou, permita que o Budget Geek use o microfone e o reconhecimento de fala nos Ajustes.",
     "voice_unavailable": "Falar não está disponível neste telefone agora. Você pode digitar."
   },

@@ -673,7 +673,7 @@
   "quick": {
     "title": "Schnell hinzufügen",
     "placeholder": "Kaffee 4,50, Tanken 40, Miete 1200 jeden Monat",
-    "hint": "Schreib es so, wie du es sagen würdest, oder fotografiere einen Beleg oder das, was du gekauft hast.",
+    "hint": "Sag es, schreib es oder fotografiere den Beleg.",
     "scan_receipt": "Foto aufnehmen",
     "choose_photo": "Foto auswählen",
     "reading": "Wird analysiert…",
@@ -702,7 +702,7 @@
     "already_have": "Schon in deinem Budget: {{name}}",
     "voice": "Sag es",
     "voice_stop": "Stoppen und senden",
-    "listening": "Ich höre zu… tippe noch mal aufs Mikro, wenn du fertig bist",
+    "listening": "Hört zu… tippe auf Stopp, wenn du fertig bist",
     "voice_denied": "Damit du sagen kannst, was du ausgegeben hast, erlaube Budget Geek in den Einstellungen Mikrofon und Spracherkennung.",
     "voice_unavailable": "Sprechen ist auf diesem Telefon gerade nicht verfügbar. Du kannst es eintippen."
   },

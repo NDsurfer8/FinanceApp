@@ -673,7 +673,7 @@
   "quick": {
     "title": "Quick add",
     "placeholder": "Coffee 4.50, gas 40, rent 1200 every month",
-    "hint": "Type it the way you’d say it, or take a photo of a receipt or of what you bought.",
+    "hint": "Say it, type it, or take a photo of the receipt.",
     "scan_receipt": "Take photo",
     "choose_photo": "Choose photo",
     "reading": "Analyzing…",
@@ -702,7 +702,7 @@
     "already_have": "Already in your budget: {{name}}",
     "voice": "Say it",
     "voice_stop": "Stop and send",
-    "listening": "Listening… tap the mic again when you’re done",
+    "listening": "Listening… tap stop when you’re done",
     "voice_denied": "To say what you spent, allow Budget Geek to use the microphone and speech recognition in Settings.",
     "voice_unavailable": "Speaking isn’t available on this phone right now. You can type it instead."
   },

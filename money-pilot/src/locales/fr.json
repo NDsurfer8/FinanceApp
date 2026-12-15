@@ -673,7 +673,7 @@
   "quick": {
     "title": "Ajout rapide",
     "placeholder": "Café 4,50, essence 40, loyer 1200 chaque mois",
-    "hint": "Écrivez-le comme vous le diriez, ou photographiez un reçu ou ce que vous avez acheté.",
+    "hint": "Dites-le, écrivez-le ou photographiez le reçu.",
     "scan_receipt": "Prendre une photo",
     "choose_photo": "Choisir une photo",
     "reading": "Analyse en cours…",
@@ -702,7 +702,7 @@
     "already_have": "Déjà dans votre budget : {{name}}",
     "voice": "Dites-le",
     "voice_stop": "Arrêter et envoyer",
-    "listening": "J’écoute… touchez le micro à nouveau quand vous avez fini",
+    "listening": "Écoute en cours… touchez stop quand vous avez fini",
     "voice_denied": "Pour dire ce que vous avez dépensé, autorisez Budget Geek à utiliser le micro et la reconnaissance vocale dans les Réglages.",
     "voice_unavailable": "La saisie vocale n’est pas disponible sur ce téléphone pour l’instant. Vous pouvez l’écrire."
   },

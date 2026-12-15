@@ -8,7 +8,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { getLocales } from "expo-localization";
 import { Image } from "expo-image";
 import Animated, {
@@ -62,7 +63,7 @@ import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 import { quickParse, typedStart } from "../services/quickParse";
 import { readPaidWith, savePaidWith } from "../utils/paidWith";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
-import { categoryLabel } from "../utils/categories";
+import { categoryLabel, categoryVisual } from "../utils/categories";
 import {
   entriesOfMonth,
   findBillMatch,
@@ -100,6 +101,9 @@ const INCOME_CATEGORY_KEYS = [
 
 /** A parsed entry plus the amount as the person may be editing it. */
 type ReviewItem = ParsedEntry & { amountText: string };
+
+/** Not repeating, then how often (shortest first, as on the Add form). */
+const REPEATS: ParsedEntry["repeats"][] = ["none", "weekly", "biweekly", "monthly"];
 
 type Phase = "compose" | "reading" | "review";
 type Problem =
@@ -153,6 +157,30 @@ const Analyzing: React.FC<{ label: string }> = ({ label }) => {
       </View>
       <Text style={[analyzingStyles.label, { color: colors.text }]}>{label}</Text>
     </View>
+  );
+};
+
+/**
+ * A soft ring that keeps widening out from behind the microphone while it
+ * listens, so it is plain that the phone is hearing you.
+ */
+const Pulse: React.FC<{ color: string }> = ({ color }) => {
+  const grow = useSharedValue(0);
+  useEffect(() => {
+    grow.value = withRepeat(
+      withTiming(1, { duration: 1200, easing: Easing.out(Easing.quad) }),
+      -1
+    );
+  }, [grow]);
+  const ring = useAnimatedStyle(() => ({
+    opacity: 0.45 * (1 - grow.value),
+    transform: [{ scale: 1 + grow.value * 0.6 }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { borderRadius: 999, backgroundColor: color }, ring]}
+    />
   );
 };
 
@@ -222,7 +250,7 @@ const QuickAddForm: React.FC<
   QuickAddScreenProps & { onManual: (start: ManualStart) => void }
 > = ({ navigation, route, onManual }) => {
   const { user } = useAuth();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const { getCurrencySymbol, selectedCurrency, formatCurrency } =
     useCurrency();
@@ -440,6 +468,7 @@ const QuickAddForm: React.FC<
         amountText: String(item.amount),
       }));
       setItems(list);
+      setChoosing(null);
       if (list.length === 1) {
         await save(list, said ?? paidWith);
         return;
@@ -503,6 +532,7 @@ const QuickAddForm: React.FC<
       const said = paymentFromWords(input.text);
       if (said) choosePaidWith(said);
       setItems(list);
+      setChoosing(null);
       // One clear entry needs no review: save it and say what it did to
       // today. Anything uncertain, repeating or plural is shown first, and
       // so is everything read from a photo: small print can be misread, so
@@ -930,6 +960,7 @@ const QuickAddForm: React.FC<
         // and Save is pressed again, this one is not saved a second time.
         const done = source[index];
         setItems((current) => current.filter((entry) => entry !== done));
+        setChoosing(null);
       }
 
       if (hasRecurring) {
@@ -979,24 +1010,97 @@ const QuickAddForm: React.FC<
     }
   };
 
-  // Off, then the three ways something can repeat (shortest first, as on
-  // the Add screen), then off again.
-  const nextRepeat = (repeats: ParsedEntry["repeats"]): ParsedEntry["repeats"] =>
-    repeats === "none"
-      ? "weekly"
-      : repeats === "weekly"
-      ? "biweekly"
-      : repeats === "biweekly"
-      ? "monthly"
-      : "none";
-  const repeatLabel = (repeats: ParsedEntry["repeats"]) =>
-    repeats === "none" ? null : t(`quick.repeats_${repeats}`);
+  // On the check step, which item has a choice open below it, and which.
+  const [choosing, setChoosing] = useState<{
+    index: number;
+    what: "category" | "date" | "repeats";
+  } | null>(null);
+  const toggleChoosing = (index: number, what: "category" | "date" | "repeats") => {
+    tapFeedback();
+    Keyboard.dismiss();
+    setChoosing((now) =>
+      now?.index === index && now.what === what ? null : { index, what }
+    );
+  };
+  const change = (
+    index: number,
+    patch: (entry: ReviewItem) => Partial<ReviewItem>
+  ) =>
+    setItems((current) =>
+      current.map((entry, i) => (i === index ? { ...entry, ...patch(entry) } : entry))
+    );
 
-  const dateLabel = (iso: string) =>
-    new Date(isoDateToTimestamp(iso)).toLocaleDateString(i18n.language, {
+  // "Today", "Yesterday", else "Mar 4" (with the year when it is another).
+  const dayLabel = (iso: string) => {
+    const day = new Date(isoDateToTimestamp(iso));
+    const now = new Date();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (iso === toIsoDate(now)) return t("home.today");
+    if (iso === toIsoDate(yesterday)) return t("home.yesterday");
+    return day.toLocaleDateString(i18n.language, {
       month: "short",
       day: "numeric",
+      ...(day.getFullYear() !== now.getFullYear() ? { year: "numeric" as const } : {}),
     });
+  };
+
+  // One part of an item on the check step, as a small button.
+  const pill = (part: {
+    icon: keyof typeof Ionicons.glyphMap;
+    iconColor?: string;
+    label: string;
+    a11y: string;
+    open: boolean;
+    onPress: () => void;
+  }) => (
+    <Pressable
+      key={part.a11y}
+      onPress={part.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${part.a11y}: ${part.label}`}
+      accessibilityState={{ expanded: part.open }}
+      style={({ pressed }) => [
+        styles.pill,
+        part.open && { borderColor: colors.primary },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Ionicons name={part.icon} size={15} color={part.iconColor ?? colors.textSecondary} />
+      <Text style={styles.pillText} numberOfLines={1}>
+        {part.label}
+      </Text>
+      <Ionicons
+        name={part.open ? "chevron-up" : "chevron-down"}
+        size={12}
+        color={colors.textTertiary}
+      />
+    </Pressable>
+  );
+  // One of the choices that open under an item.
+  const choice = (label: string, on: boolean, onPress: () => void) => (
+    <Pressable
+      key={label}
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={({ pressed }) => [
+        styles.choice,
+        on && { backgroundColor: colors.primary + "26", borderColor: colors.primary },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Text style={[styles.choiceText, { color: on ? colors.primary : colors.text }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  const showPaidWith = items.some(
+    (item) => item.type === "expense" && item.repeats === "none"
+  );
 
   const problemText =
     problem === "limit"
@@ -1055,39 +1159,45 @@ const QuickAddForm: React.FC<
                   <Ionicons name={icon} size={22} color={colors.primary} />
                 </PressableScale>
               ))}
-              {/* Say it instead: tap, talk, tap again and it is sent. Red
-                  while listening. */}
-              {!!speech && (
+              <View style={{ flex: 1 }} />
+              {/* The main button, where a message box has Send. With nothing
+                  typed it is the microphone: tap, talk, tap again (now a
+                  red stop) and it is sent. Once something is typed it is
+                  Send. A build without speech always shows Send. */}
+              {speech && (listening || !text.trim()) ? (
+                <View>
+                  {listening && <Pulse color={colors.error} />}
+                  <PressableScale
+                    haptic
+                    onPress={toggleVoice}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(listening ? "quick.voice_stop" : "quick.voice")}
+                    accessibilityState={{ selected: listening }}
+                    style={listening ? [styles.send, { backgroundColor: colors.error }] : styles.send}
+                  >
+                    <Ionicons name={listening ? "stop" : "mic"} size={listening ? 20 : 24} color={listening ? "#ffffff" : colors.buttonText} />
+                  </PressableScale>
+                </View>
+              ) : (
                 <PressableScale
                   haptic
-                  onPress={toggleVoice}
+                  disabled={!text.trim()}
+                  onPress={() => read({ text: text.trim() })}
                   accessibilityRole="button"
-                  accessibilityLabel={t(listening ? "quick.voice_stop" : "quick.voice")}
-                  accessibilityState={{ selected: listening }}
-                  style={listening ? [styles.composerButton, { backgroundColor: colors.error }] : styles.composerButton}
+                  accessibilityLabel={t("common.add")}
+                  style={text.trim() ? styles.send : [styles.send, styles.sendDisabled]}
                 >
-                  <Ionicons name={listening ? "mic" : "mic-outline"} size={22} color={listening ? "#ffffff" : colors.primary} />
+                  <Ionicons
+                    name="arrow-up"
+                    size={24}
+                    color={text.trim() ? colors.buttonText : colors.textTertiary}
+                  />
                 </PressableScale>
               )}
-              <View style={{ flex: 1 }} />
-              <PressableScale
-                haptic
-                disabled={!text.trim()}
-                onPress={() => read({ text: text.trim() })}
-                accessibilityRole="button"
-                accessibilityLabel={t("common.add")}
-                style={text.trim() ? styles.send : [styles.send, styles.sendDisabled]}
-              >
-                <Ionicons
-                  name="arrow-up"
-                  size={22}
-                  color={text.trim() ? colors.buttonText : colors.textTertiary}
-                />
-              </PressableScale>
             </View>
           </View>
 
-          {/* 3. Fill in the form yourself. */}
+          {/* Or fill in the form yourself. */}
           <PressableScale haptic onPress={enterManually} style={styles.manual}>
             <Ionicons name="create-outline" size={22} color={colors.text} />
             <Text style={styles.manualText}>{t("quick.enter_manually")}</Text>
@@ -1165,168 +1275,237 @@ const QuickAddForm: React.FC<
           )}
           <View style={styles.card}>
             {items.map((item, index) => {
-              const repeats = repeatLabel(item.repeats);
+              const income = item.type === "income";
+              const look = income
+                ? { icon: "cash-outline" as const, color: colors.success }
+                : categoryVisual(item.category, t);
+              const open = choosing?.index === index ? choosing.what : null;
+              const repeatText =
+                item.repeats === "none"
+                  ? t("add_transaction.repeats_none")
+                  : t(`quick.repeats_${item.repeats}`);
+              // The budget's own categories, with this one first if it is
+              // not among them (so it can be picked back).
+              const categories = income ? incomeCategories : expenseCategories;
+              const categoryChoices =
+                item.category && !categories.includes(item.category)
+                  ? [item.category, ...categories]
+                  : categories;
               return (
                 <View
                   key={`${item.description}-${index}`}
-                  style={[
-                    styles.item,
-                    index < items.length - 1 && styles.divider,
-                  ]}
+                  style={[styles.item, (index < items.length - 1 || showPaidWith) && styles.divider]}
                 >
-                  <View style={{ flex: 1, marginRight: 10 }}>
-                    <Text style={styles.itemTitle} numberOfLines={1}>
-                      {item.description || item.category}
-                    </Text>
-                    <Text style={styles.itemMeta} numberOfLines={1}>
-                      {[item.category, dateLabel(item.date)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                    {item.estimated && (
-                      <Text style={styles.estimate}>{t("quick.estimated")}</Text>
-                    )}
-                    {/* One tap makes it a bill (or repeating pay), and more
-                        taps change how often, so "rent 1200" need not be
-                        typed again with "every month". */}
-                    <Pressable
-                      onPress={() => {
-                        tapFeedback();
-                        setItems((current) =>
-                          current.map((entry, i) =>
-                            i === index
-                              ? { ...entry, repeats: nextRepeat(entry.repeats) }
-                              : entry
-                          )
-                        );
-                      }}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: !!repeats }}
-                      accessibilityLabel={
-                        `${t("home.repeats")}: ${
-                          repeats || t("add_transaction.repeats_none")
-                        }`
-                      }
-                      style={({ pressed }) => [
-                        styles.repeatChip,
-                        !!repeats && { backgroundColor: `${colors.primary}22` },
-                        pressed && { opacity: 0.6 },
-                      ]}
-                    >
-                      {!!repeats && (
-                        <Ionicons name="repeat" size={14} color={colors.primary} />
+                  <View style={styles.itemTop}>
+                    <View style={{ flex: 1, marginRight: 10 }}>
+                      <Text style={styles.itemTitle} numberOfLines={1}>
+                        {item.description || item.category}
+                      </Text>
+                      {item.estimated && (
+                        <Text style={styles.estimate}>{t("quick.estimated")}</Text>
                       )}
+                    </View>
+                    <View style={styles.amountBox}>
                       <Text
                         style={[
-                          styles.repeatChipText,
-                          !!repeats && { color: colors.primary },
+                          styles.itemAmount,
+                          income && { color: colors.success },
                         ]}
                       >
-                        {repeats || t("add_transaction.repeats_none")}
+                        {income ? "+" : ""}
+                        {getCurrencySymbol()}
                       </Text>
+                      <TextInput
+                        value={showTyped(item.amountText)}
+                        onChangeText={(value) =>
+                          change(index, (entry) => ({
+                            amountText: readTyped(value, entry.amountText),
+                            estimated: false,
+                          }))
+                        }
+                        keyboardType="decimal-pad"
+                        selectTextOnFocus
+                        accessibilityLabel={t("add_transaction.amount")}
+                        style={[
+                          styles.itemAmount,
+                          styles.amountInput,
+                          income && { color: colors.success },
+                        ]}
+                      />
+                    </View>
+                    <Pressable
+                      hitSlop={10}
+                      onPress={() => {
+                        tapFeedback();
+                        const next = items.filter((_, i) => i !== index);
+                        setChoosing(null);
+                        setItems(next);
+                        if (next.length === 0) setPhase("compose");
+                      }}
+                      style={styles.remove}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("common.delete")}
+                    >
+                      <Ionicons
+                        name="close-circle"
+                        size={22}
+                        color={colors.textTertiary}
+                      />
                     </Pressable>
                   </View>
-                  <View style={styles.amountBox}>
-                    <Text
-                      style={[
-                        styles.itemAmount,
-                        item.type === "income" && { color: colors.success },
-                      ]}
-                    >
-                      {item.type === "income" ? "+" : ""}
-                      {getCurrencySymbol()}
-                    </Text>
-                    <TextInput
-                      value={showTyped(item.amountText)}
-                      onChangeText={(value) =>
-                        setItems((current) =>
-                          current.map((entry, i) =>
-                            i === index
-                              ? {
-                                  ...entry,
-                                  amountText: readTyped(value, entry.amountText),
-                                  estimated: false,
-                                }
-                              : entry
-                          )
-                        )
-                      }
-                      keyboardType="decimal-pad"
-                      selectTextOnFocus
-                      accessibilityLabel={t("add_transaction.amount")}
-                      style={[
-                        styles.itemAmount,
-                        styles.amountInput,
-                        item.type === "income" && { color: colors.success },
-                      ]}
-                    />
+
+                  {/* What was understood, each part one tap to change:
+                      category, day, and whether it repeats. */}
+                  <View style={styles.pills}>
+                    {pill({
+                      icon: look.icon,
+                      iconColor: look.color,
+                      label: item.category || t("add_transaction.category"),
+                      a11y: t("add_transaction.category"),
+                      open: open === "category",
+                      onPress: () => toggleChoosing(index, "category"),
+                    })}
+                    {pill({
+                      icon: "calendar-outline",
+                      label: dayLabel(item.date),
+                      a11y: t("add_transaction.date"),
+                      open: open === "date",
+                      onPress: () => {
+                        if (Platform.OS === "ios") {
+                          toggleChoosing(index, "date");
+                          return;
+                        }
+                        tapFeedback();
+                        DateTimePickerAndroid.open({
+                          value: new Date(isoDateToTimestamp(item.date)),
+                          mode: "date",
+                          onChange: (event, date) => {
+                            if (event.type === "set" && date) {
+                              change(index, () => ({ date: toIsoDate(date) }));
+                            }
+                          },
+                        });
+                      },
+                    })}
+                    {pill({
+                      icon: "repeat",
+                      iconColor: item.repeats === "none" ? undefined : colors.primary,
+                      label: repeatText,
+                      a11y: t("home.repeats"),
+                      open: open === "repeats",
+                      onPress: () => {
+                        if (Platform.OS !== "ios") {
+                          toggleChoosing(index, "repeats");
+                          return;
+                        }
+                        tapFeedback();
+                        Keyboard.dismiss();
+                        const labels = REPEATS.map((repeats) =>
+                          repeats === "none"
+                            ? t("add_transaction.repeats_none")
+                            : t(`quick.repeats_${repeats}`)
+                        );
+                        ActionSheetIOS.showActionSheetWithOptions(
+                          {
+                            title: t("home.repeats"),
+                            options: [...labels, t("common.cancel")],
+                            cancelButtonIndex: labels.length,
+                          },
+                          (picked) => {
+                            const repeats = REPEATS[picked];
+                            if (repeats) change(index, () => ({ repeats }));
+                          }
+                        );
+                      },
+                    })}
                   </View>
-                  <Pressable
-                    hitSlop={10}
-                    onPress={() => {
-                      tapFeedback();
-                      const next = items.filter((_, i) => i !== index);
-                      setItems(next);
-                      if (next.length === 0) setPhase("compose");
-                    }}
-                    style={styles.remove}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("common.delete")}
-                  >
-                    <Ionicons
-                      name="close-circle"
-                      size={22}
-                      color={colors.textTertiary}
+
+                  {open === "category" && (
+                    <View style={styles.choices}>
+                      {categoryChoices.map((name) => {
+                        const on = name === item.category;
+                        return choice(name, on, () => {
+                          change(index, () => ({ category: name }));
+                          setChoosing(null);
+                        });
+                      })}
+                    </View>
+                  )}
+                  {open === "date" && Platform.OS === "ios" && (
+                    <DateTimePicker
+                      value={new Date(isoDateToTimestamp(item.date))}
+                      mode="date"
+                      display="inline"
+                      accentColor={colors.primary}
+                      themeVariant={isDark ? "dark" : "light"}
+                      onChange={(_, date) => {
+                        if (date) change(index, () => ({ date: toIsoDate(date) }));
+                        setChoosing(null);
+                      }}
                     />
-                  </Pressable>
+                  )}
+                  {open === "repeats" && (
+                    <View style={styles.choices}>
+                      {REPEATS.map((repeats) =>
+                        choice(
+                          repeats === "none"
+                            ? t("add_transaction.repeats_none")
+                            : t(`quick.repeats_${repeats}`),
+                          repeats === item.repeats,
+                          () => {
+                            change(index, () => ({ repeats }));
+                            setChoosing(null);
+                          }
+                        )
+                      )}
+                    </View>
+                  )}
                 </View>
               );
             })}
-          </View>
 
-          {/* Debit or credit, for the expenses that are saved as entries
-              (a repeating bill is set up without one). */}
-          {items.some(
-            (item) => item.type === "expense" && item.repeats === "none"
-          ) && (
-            <View style={[styles.card, styles.paidWith]}>
-              <Text style={styles.paidWithLabel}>{t("home.paid_with")}</Text>
-              <View style={styles.payment}>
-                {(["debit", "credit"] as const).map((option) => {
-                  const active = shownPaidWith === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      onPress={() => {
-                        // Tapped even when already shown: it is then this
-                        // entry's choice, over a bill's own way of paying.
-                        if (!(active && payPicked)) tapFeedback();
-                        payTapped.current = option;
-                        choosePaidWith(option);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={[
-                        styles.paymentItem,
-                        active && { backgroundColor: colors.surfaceSolid },
-                      ]}
-                    >
-                      <Text
+            {/* Debit or credit, for the expenses that are saved as entries
+                (a repeating bill is set up without one). */}
+            {showPaidWith && (
+              <View style={styles.paidWith}>
+                <Ionicons name="card-outline" size={20} color={colors.textSecondary} />
+                <Text style={styles.paidWithLabel}>{t("home.paid_with")}</Text>
+                <View style={styles.payment}>
+                  {(["debit", "credit"] as const).map((option) => {
+                    const active = shownPaidWith === option;
+                    return (
+                      <Pressable
+                        key={option}
+                        onPress={() => {
+                          // Tapped even when already shown: it is then this
+                          // entry's choice, over a bill's own way of paying.
+                          if (!(active && payPicked)) tapFeedback();
+                          payTapped.current = option;
+                          choosePaidWith(option);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
                         style={[
-                          styles.paymentText,
-                          active && { color: colors.text },
+                          styles.paymentItem,
+                          active && { backgroundColor: colors.surfaceSolid },
                         ]}
-                        numberOfLines={1}
                       >
-                        {t(`home.${option}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          style={[
+                            styles.paymentText,
+                            active && { color: colors.text },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {t(`home.${option}`)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
-          )}
+            )}
+          </View>
 
           {items.some((item) => item.estimated) && (
             <Text style={styles.hint}>{t("quick.estimate_note")}</Text>
@@ -1342,15 +1521,30 @@ const QuickAddForm: React.FC<
             <Text style={styles.primaryText}>{t("quick.add_to_budget")}</Text>
           </PressableScale>
 
-          <Pressable
-            onPress={() => {
-              setItems([]);
-              setPhase("compose");
-            }}
-            style={styles.link}
-          >
-            <Text style={styles.linkText}>{t("quick.start_over")}</Text>
-          </Pressable>
+          {/* The two ways out, on one line. */}
+          <View style={styles.links}>
+            <Pressable
+              hitSlop={8}
+              onPress={() => {
+                setChoosing(null);
+                setItems([]);
+                setPhase("compose");
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.linkText}>{t("quick.start_over")}</Text>
+            </Pressable>
+            <Text style={styles.linkDot}>·</Text>
+            <Pressable
+              hitSlop={8}
+              onPress={enterManually}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.linkText}>{t("quick.enter_manually")}</Text>
+            </Pressable>
+          </View>
         </>
       )}
 
@@ -1369,19 +1563,18 @@ const QuickAddForm: React.FC<
         </View>
       )}
 
-      {phase === "review" && (
-        <Pressable onPress={enterManually} style={styles.link}>
-          <Text style={styles.linkText}>{t("quick.enter_manually")}</Text>
-        </Pressable>
+      {/* The small print, together at the bottom, only before anything
+          is sent (after that it has been said). */}
+      {phase === "compose" && (
+        <View style={styles.footer}>
+          {freeLeft !== null && problem !== "limit" && (
+            <Text style={styles.freeLeft}>
+              {t("quick.free_left", { count: freeLeft })}
+            </Text>
+          )}
+          <Text style={styles.privacy}>{t("quick.privacy_note")}</Text>
+        </View>
       )}
-
-      {freeLeft !== null && phase === "compose" && problem !== "limit" && (
-        <Text style={styles.freeLeft}>
-          {t("quick.free_left", { count: freeLeft })}
-        </Text>
-      )}
-
-      <Text style={styles.privacy}>{t("quick.privacy_note")}</Text>
     </ScrollView>
   );
 };
@@ -1389,9 +1582,19 @@ const QuickAddForm: React.FC<
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 40 },
+    intro: {
+      fontSize: 15,
+      lineHeight: 21,
+      color: colors.textSecondary,
+      marginBottom: 12,
+      marginHorizontal: 4,
+    },
+
+    // Step 1: the message-box composer.
     composer: {
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 24,
+      borderCurve: "continuous",
       padding: 10,
     },
     composerInput: {
@@ -1419,33 +1622,161 @@ const makeStyles = (colors: ThemeColors) =>
       justifyContent: "center",
       backgroundColor: colors.surfaceSecondary,
     },
+    // The main button: microphone, stop, or send.
     send: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.primary,
     },
     sendDisabled: { backgroundColor: colors.surfaceSecondary },
-    input: {
+    manual: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
       backgroundColor: colors.surface,
       borderRadius: 22,
+      borderCurve: "continuous",
+      paddingVertical: 18,
       paddingHorizontal: 18,
-      paddingTop: 16,
-      paddingBottom: 16,
-      minHeight: 84,
-      fontSize: 20,
-      lineHeight: 26,
-      color: colors.text,
-      textAlignVertical: "top",
+      marginTop: 14,
     },
-    intro: {
-      fontSize: 15,
-      lineHeight: 21,
+    manualText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
+    footer: { marginTop: 22, gap: 6 },
+    freeLeft: {
+      fontSize: 13,
+      fontWeight: "600",
       color: colors.textSecondary,
-      marginBottom: 14,
-      marginHorizontal: 4,
+      textAlign: "center",
+    },
+    privacy: {
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textTertiary,
+      textAlign: "center",
+    },
+
+    // While it is read.
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      paddingHorizontal: 16,
+      paddingVertical: 4,
+    },
+    skeletonRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 14,
+    },
+
+    // Step 2: checking what was understood.
+    checkPhoto: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      padding: 10,
+      marginBottom: 12,
+    },
+    checkPhotoThumb: { width: 52, height: 52, borderRadius: 16 },
+    checkPhotoText: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
+    photoViewer: { flex: 1, backgroundColor: "#000" },
+    photoClose: { position: "absolute", left: 16 },
+    item: { paddingVertical: 14 },
+    itemTop: { flexDirection: "row", alignItems: "center" },
+    divider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    itemTitle: { fontSize: 17, fontWeight: "600", color: colors.text },
+    itemAmount: {
+      fontSize: 17,
+      fontWeight: "700",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    amountBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 999,
+      borderCurve: "continuous",
+      paddingHorizontal: 12,
+    },
+    amountInput: { minWidth: 52, paddingVertical: 8, textAlign: "right" },
+    estimate: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.warning,
+      marginTop: 3,
+    },
+    remove: { marginLeft: 10 },
+    pills: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      maxWidth: "100%",
+      paddingVertical: 6,
+      paddingLeft: 10,
+      paddingRight: 9,
+      borderRadius: 999,
+      borderCurve: "continuous",
+      borderWidth: 1.5,
+      borderColor: "transparent",
+      backgroundColor: colors.surfaceSecondary,
+    },
+    pillText: {
+      flexShrink: 1,
+      maxWidth: 170,
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    choices: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 12 },
+    choice: {
+      paddingVertical: 7,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderCurve: "continuous",
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    choiceText: { fontSize: 15, fontWeight: "600" },
+    paidWith: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 12,
+    },
+    paidWithLabel: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    payment: {
+      flexDirection: "row",
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 999,
+      borderCurve: "continuous",
+      padding: 3,
+    },
+    paymentItem: {
+      paddingVertical: 6,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderCurve: "continuous",
+    },
+    paymentText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: colors.textSecondary,
     },
     hint: {
       fontSize: 15,
@@ -1461,200 +1792,29 @@ const makeStyles = (colors: ThemeColors) =>
       gap: 8,
       marginTop: 20,
       backgroundColor: colors.primary,
-      borderRadius: 16,
+      borderRadius: 999,
+      borderCurve: "continuous",
       paddingVertical: 16,
     },
     primaryText: { fontSize: 17, fontWeight: "700", color: colors.buttonText },
-    row: { flexDirection: "row", gap: 12, marginTop: 12 },
-    secondary: {
-      flex: 1,
+    links: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      paddingVertical: 14,
-      paddingHorizontal: 8,
-    },
-    secondaryText: { fontSize: 15, fontWeight: "600", color: colors.text },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      paddingHorizontal: 18,
-      paddingVertical: 6,
-    },
-    paidWith: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 12,
-      marginTop: 12,
-    },
-    paidWithLabel: {
-      flex: 1,
-      fontSize: 16,
-      fontWeight: "600",
-      color: colors.text,
-    },
-    payment: {
-      flexDirection: "row",
-      backgroundColor: colors.surfaceSecondary,
-      borderRadius: 999, borderCurve: "continuous",
-      padding: 3,
-    },
-    paymentItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderCurve: "continuous" },
-    paymentText: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: colors.textSecondary,
-    },
-    reading: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: colors.textSecondary,
-      marginTop: 12,
-      marginBottom: 4,
-    },
-    skeletonRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 14,
-    },
-    item: { flexDirection: "row", alignItems: "center", paddingVertical: 14 },
-    divider: {
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    itemTitle: { fontSize: 17, fontWeight: "600", color: colors.text },
-    itemMeta: { fontSize: 13, color: colors.textSecondary, marginTop: 3 },
-    itemAmount: {
-      fontSize: 17,
-      fontWeight: "700",
-      color: colors.text,
-      fontVariant: ["tabular-nums"],
-    },
-    amountBox: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surfaceSecondary,
-      borderRadius: 999, borderCurve: "continuous",
-      paddingHorizontal: 10,
-    },
-    amountInput: { minWidth: 52, paddingVertical: 8, textAlign: "right" },
-    estimate: {
-      fontSize: 12,
-      fontWeight: "600",
-      color: colors.warning,
-      marginTop: 3,
-    },
-    repeatChip: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
+      flexWrap: "wrap",
+      marginTop: 16,
       gap: 4,
-      marginTop: 6,
-      paddingVertical: 3,
-      paddingHorizontal: 8,
-      borderRadius: 999, borderCurve: "continuous",
-      backgroundColor: colors.surfaceSecondary,
     },
-    repeatChipText: {
-      fontSize: 12,
-      fontWeight: "600",
-      color: colors.textSecondary,
-    },
-    remove: { marginLeft: 10 },
+    link: { padding: 6 },
+    linkText: { fontSize: 16, fontWeight: "600", color: colors.primary },
+    linkDot: { fontSize: 16, color: colors.textTertiary },
+
     problem: {
       marginTop: 18,
       backgroundColor: colors.warningLight,
       borderRadius: 16,
+      borderCurve: "continuous",
       padding: 14,
     },
     problemText: { fontSize: 15, lineHeight: 21, color: colors.text },
-    link: { marginTop: 18, alignItems: "center", padding: 6 },
-    linkText: { fontSize: 16, fontWeight: "600", color: colors.primary },
-    examples: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-    or: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 14,
-      marginTop: 22,
-      marginBottom: 4,
-    },
-    orLine: {
-      flex: 1,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: colors.border,
-    },
-    orText: { fontSize: 15, fontWeight: "500", color: colors.textSecondary },
-    tile: {
-      flex: 1,
-      alignItems: "center",
-      gap: 10,
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      paddingVertical: 20,
-      paddingHorizontal: 12,
-    },
-    tileIcon: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.surfaceSecondary,
-    },
-    tileText: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: colors.text,
-      textAlign: "center",
-    },
-    checkPhoto: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      padding: 10,
-      marginBottom: 12,
-    },
-    checkPhotoThumb: { width: 52, height: 52, borderRadius: 16 },
-    checkPhotoText: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
-    photoViewer: { flex: 1, backgroundColor: "#000" },
-    photoClose: { position: "absolute", left: 16 },
-    manual: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      backgroundColor: colors.surface,
-      borderRadius: 22,
-      paddingVertical: 18,
-      paddingHorizontal: 18,
-      marginTop: 20,
-    },
-    manualText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
-    example: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      backgroundColor: colors.surfaceSecondary,
-      borderRadius: 16,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
-    },
-    exampleText: { fontSize: 15, fontWeight: "500", color: colors.text },
-    freeLeft: {
-      fontSize: 13,
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: 18,
-    },
-    privacy: {
-      fontSize: 12,
-      lineHeight: 17,
-      color: colors.textTertiary,
-      textAlign: "center",
-      marginTop: 22,
-    },
   });
