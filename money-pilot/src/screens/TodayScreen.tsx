@@ -413,14 +413,24 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 accessibilityRole={line.onPress ? "button" : "text"}
                 style={({ pressed }) => [
                   styles.line,
-                  { backgroundColor: seeThrough(line.tone ?? colors.primary, 0.12) },
+                  // A quiet note under the number, not a second headline:
+                  // a faint tint, softer text; the icon keeps the colour
+                  // that says what kind of note it is.
+                  { backgroundColor: seeThrough(line.tone ?? colors.primary, 0.07) },
                   pressed && line.onPress && { opacity: 0.6 },
                 ]}
               >
                 {line.icon && (
-                  <Ionicons name={line.icon} size={16} color={line.tone ?? colors.primary} />
+                  <Ionicons name={line.icon} size={15} color={line.tone ?? colors.primary} />
                 )}
-                <Text style={[styles.lineText, { color: colors.text }]} numberOfLines={2}>
+                <Text
+                  style={[styles.lineText, { color: colors.textSecondary }]}
+                  // One line across the screen: a long note gets smaller
+                  // to fit rather than wrapping onto a second line.
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
                   {line.text}
                 </Text>
               </Pressable>
@@ -551,6 +561,7 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
       alignSelf: "center",
+      maxWidth: "100%",
       gap: 6,
       marginTop: 12,
       paddingVertical: 8,
@@ -558,7 +569,7 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 999,
       borderCurve: "continuous",
     },
-    lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+    lineText: { fontSize: 14, fontWeight: "500", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     numberTap: { alignSelf: "stretch", alignItems: "center" },
     // Left of the + (20 from the edge, 62 wide, a gap of 12).
