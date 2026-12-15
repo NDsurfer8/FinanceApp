@@ -392,7 +392,9 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             the month reads as a story. Each is ticked when it happens. */}
         {header(t("plan.coming_up"), addSomething)}
         <View style={styles.list}>
-          {coming.length === 0 ? (
+          {/* The invitation only while the plan is empty: once anything
+              is in it (even all done for the month) it is not needed. */}
+          {coming.length === 0 && done.length === 0 ? (
             <Pressable onPress={addSomething} style={styles.empty}>
               <Text style={styles.emptyText}>{t("plan.nothing_coming")}</Text>
             </Pressable>
