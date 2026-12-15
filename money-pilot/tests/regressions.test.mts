@@ -192,7 +192,10 @@ test("a partner's card payment and a deleted purchase arrive on the other phone"
   const seenBefore = new Set([String(purchase.id)]);
   const merged = withMonthFromServer(mine, seenBefore, fromServer);
   assert.equal(merged.filter((tx) => tx.id === purchase.id).length, 0, "the deleted purchase goes");
-  assert.equal(cardOwed(merged, [], clock(10)).owed, -80, "both phones compute from the same entries");
+  // Both phones compute from the same entries: with the purchase gone,
+  // the payment is more than was owed (older debt), not a card credit.
+  assert.equal(cardOwed(merged, [], clock(10)).owed, 0);
+  assert.equal(cardOwed(merged, [], clock(10)).beyond, 80);
 });
 
 // --- Second review round ----------------------------------------------------

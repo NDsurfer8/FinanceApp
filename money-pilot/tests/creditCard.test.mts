@@ -51,10 +51,36 @@ test("purchases dated in the future are not owed yet", () => {
   assert.equal(cardOwed([spend(30, 20)], [], clock(10)).owed, 0);
 });
 
-test("paying more than is owed leaves a credit on the card", () => {
-  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10)).owed, -20);
-  // Later purchases use the credit up first.
-  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4), spend(25, 6)], [], clock(10)).owed, 5);
+test("paying more than is owed pays older debt: nothing owed, no credit on the card", () => {
+  const paidMore = cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10));
+  assert.equal(paidMore.owed, 0);
+  assert.equal(paidMore.beyond, 20, "the 20 the app never saw");
+  // Later purchases are owed in full: nothing was put aside on the card.
+  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4), spend(25, 6)], [], clock(10)).owed, 25);
+});
+
+test("a purchase entered late, dated before the payment, is no longer 'older debt'", () => {
+  const late = cardOwed([spend(30, 3), card("paid", 50, 4), spend(20, 2)], [], clock(10));
+  assert.equal(late.owed, 0);
+  assert.equal(late.beyond, 0, "the 50 paid exactly what was bought");
+});
+
+test("payments come off in the order things happened", () => {
+  // Paid 40 on the 4th with 30 owed (10 beyond), then 25 bought and 25 paid.
+  const txs = [spend(30, 3), card("paid", 40, 4), spend(25, 6), card("paid", 25, 7)];
+  const owed = cardOwed(txs, [], clock(10));
+  assert.equal(owed.owed, 0);
+  assert.equal(owed.beyond, 10);
+});
+
+test("refunds and a credit set from the card's app still leave a credit", () => {
+  const refund = { ...spend(50, 4), type: "income", refund: true, category: "Refund" };
+  assert.equal(cardOwed([spend(30, 3), refund], [], clock(10)).owed, -20);
+  // Paying while in credit adds no more credit.
+  const credit = card("set", -60, 5);
+  const paidOnCredit = cardOwed([credit, card("paid", 20, 6)], [], clock(10));
+  assert.equal(paidOnCredit.owed, -60);
+  assert.equal(paidOnCredit.beyond, 20);
 });
 
 test("an autopay bill charged to the card is owed from its day", () => {

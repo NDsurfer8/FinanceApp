@@ -135,6 +135,12 @@ export interface CardOwed {
   spent: number;
   /** Paid to the card since then. */
   paid: number;
+  /**
+   * The part of those payments that was more than the app knew was owed:
+   * older card debt it never saw (see cardOwed). It does not become a
+   * credit on the card; Update balance takes it off what can be spent.
+   */
+  beyond: number;
   /** True when there is anything to do with cards at all. */
   inUse: boolean;
 }
@@ -178,7 +184,7 @@ export const cardOwed = (
 
   // Bills on autopay charged to a card are paid by the card on their day
   // without anything being saved: find those days since the mark.
-  const autoCharged: number[] = [];
+  const autoCharged: any[] = [];
   // Whether autopay is on now does not matter: switching it off later
   // keeps the days it was on (isAutoPaid reads them), and those charges
   // are still owed.
@@ -224,7 +230,7 @@ export const cardOwed = (
             chargedToCard(template, Number(row.date))
           );
         })
-        .forEach((row) => autoCharged.push(Number(row.amount) || 0));
+        .forEach((row) => autoCharged.push(row));
     }
   }
 
@@ -241,21 +247,47 @@ export const cardOwed = (
       after(tx, mark)
   );
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-  const spent = toCents(
-    sum(spentEntries.map((tx) => Number(tx.amount) || 0)) + sum(autoCharged)
-  );
-  const paid = toCents(sum(paidEntries.map((tx) => Number(tx.amount) || 0)));
-  const refunds = toCents(sum(refunded.map((tx) => Number(tx.amount) || 0)));
-  const base = mark
-    ? (Number(mark.amount) || 0) * (mark.cardCredit === true ? -1 : 1)
-    : 0;
+  const amountOf = (tx: any) => Number(tx?.amount) || 0;
+  const spent = toCents(sum([...spentEntries, ...autoCharged].map(amountOf)));
+  const paid = toCents(sum(paidEntries.map(amountOf)));
+  const refunds = toCents(sum(refunded.map(amountOf)));
+
+  // Gone through in the order they happened. A payment brings what is
+  // owed down to nothing at most: paying more than the app knew was owed
+  // is paying older debt it never saw (from before the app, or purchases
+  // not entered), not putting money aside on the card. Counted as a
+  // credit, that money would come back as money to spend, and the next
+  // purchases would look already paid. Only refunds (and a credit set
+  // from the card's own app) leave the card in credit.
+  const events = [
+    ...spentEntries.map((tx) => ({ tx, change: amountOf(tx) })),
+    ...autoCharged.map((tx) => ({ tx, change: amountOf(tx) })),
+    ...refunded.map((tx) => ({ tx, change: -amountOf(tx) })),
+    ...paidEntries.map((tx) => ({ tx, payment: amountOf(tx) })),
+  ].sort((a: any, b: any) => {
+    const [ad, am] = orderOf(a.tx);
+    const [bd, bm] = orderOf(b.tx);
+    return startOfDay(ad) - startOfDay(bd) || am - bm;
+  });
+  let owed = mark ? amountOf(mark) * (mark.cardCredit === true ? -1 : 1) : 0;
+  let beyond = 0;
+  for (const event of events as any[]) {
+    if (event.payment === undefined) {
+      owed += event.change;
+      continue;
+    }
+    const used = Math.min(event.payment, Math.max(owed, 0));
+    owed -= used;
+    beyond += event.payment - used;
+  }
   return {
-    // Below zero is a credit on the card: more refunded or paid than owed.
-    owed: toCents(base + spent - paid - refunds),
+    // Below zero is a credit on the card: more refunded than owed.
+    owed: toCents(owed),
     setAt: mark ? Number(mark.date) : null,
     spent,
     paid,
     refunds,
+    beyond: toCents(beyond),
     inUse: !!mark || spent > 0 || paidEntries.length > 0 || refunded.length > 0,
   };
 };
