@@ -32,6 +32,10 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { transactions } = useData();
   const b = useBudgetMonth();
   const { selectedMonth, isThisMonth, isPastMonth, isPaid, togglePaid, savings, goal } = b;
+  // "Save a little every month", only while no amount is set (and not in a
+  // month gone by, where it cannot be set).
+  const invite = goal <= 0 && !isPastMonth;
+  const showSavings = invite || savings < 0;
   const { setCarryStart } = useCarryOverSetting();
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -314,56 +318,32 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </Text>
         </View>
 
-        {/* Savings: the monthly amount kept back, and what has built up. */}
+        {/* Savings: an invitation until a monthly amount is set. Once it is,
+            the row goes (the jar at the top opens the savings and changes
+            the amount); only a warning that earlier months overspent stays. */}
+        {showSavings ? (
         <View style={styles.savings}>
+          {invite && (
           <Pressable
             // A month gone by keeps the saving it had; this month and the
             // ones ahead can be changed, from the month on screen on.
-            onPress={
-              isPastMonth
-                ? undefined
-                : () => navigation.navigate("SavingsGoal", { month: monthIndexOf(selectedMonth) })
-            }
-            disabled={isPastMonth}
-            accessibilityRole={isPastMonth ? undefined : "button"}
+            onPress={() => navigation.navigate("SavingsGoal", { month: monthIndexOf(selectedMonth) })}
+            accessibilityRole="button"
             style={({ pressed }) => [
               styles.jarRow,
               savings < 0 && styles.divider,
               pressed && { opacity: 0.6 },
             ]}
           >
-            {/* The jar is full while the saving is untouched and drains when
-                spending eats into it. */}
-            <SavingsJar
-              level={b.setAside > 0 ? 1 - b.savingsUsed / b.setAside : 0}
-              color={b.savingsUsed > 0 ? colors.warning : colors.primary}
-              outline={goal > 0 ? colors.primary : colors.textTertiary}
-              empty={goal <= 0}
-            />
+            {/* An empty jar: nothing kept back yet. */}
+            <SavingsJar level={0} color={colors.primary} outline={colors.textTertiary} empty />
             <View style={{ flex: 1 }}>
-              <Text style={styles.jarTitle}>
-                {goal <= 0
-                  ? t("home.save_invite")
-                  : b.setAside > 0
-                  ? t("home.saving_this_month", { amount: formatCurrency(goal) })
-                  : t("home.save_title")}
-              </Text>
-              <Text style={[styles.jarNote, b.savingsUsed > 0 && { color: colors.warning }]}>
-                {goal <= 0
-                  ? t("home.save_invite_note")
-                  : b.setAside <= 0
-                  ? formatCurrency(goal)
-                  : b.savingsUsed > 0
-                  ? t("home.saving_used", { amount: formatCurrency(b.savingsUsed) })
-                  : b.expectedIncome.length > 0 || !isThisMonth
-                  ? t("home.saving_on_track")
-                  : t("home.saving_safe")}
-              </Text>
+              <Text style={styles.jarTitle}>{t("home.save_invite")}</Text>
+              <Text style={styles.jarNote}>{t("home.save_invite_note")}</Text>
             </View>
-            {!isPastMonth && (
-              <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
-            )}
+            <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
           </Pressable>
+          )}
           {/* Only when earlier months overspent: that is a warning worth
               keeping in sight. What they left over is not listed here. */}
           {savings < 0 && (
@@ -384,6 +364,10 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </Pressable>
           )}
         </View>
+        ) : (
+          // The panel and Coming up, with room between them.
+          <View style={styles.afterBand} />
+        )}
         {/* Coming up: pay and bills in one line of days, soonest first, so
             the month reads as a story. Each is ticked when it happens. */}
         {header(t("plan.coming_up"), addSomething)}
@@ -424,6 +408,7 @@ const makeStyles = (colors: ThemeColors) =>
     content: { paddingBottom: 60 },
     // Savings: a compact block under the band, before the line of days.
     savings: { paddingHorizontal: 20, marginBottom: 18 },
+    afterBand: { height: 12 },
     // The panel at the top (see bandPane for its outline and tint).
     band: {
       overflow: "hidden",
