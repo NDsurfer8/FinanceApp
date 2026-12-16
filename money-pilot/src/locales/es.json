@@ -981,7 +981,7 @@
     "title": "Apple Pay",
     "intro": "Registra automáticamente tus compras con Apple Pay sin conectar tu banco.",
     "off": "Desactivado",
-    "off_note": "Las compras con Apple Pay no se registran.",
+    "off_note": "Sin seguimiento. El atajo está desconectado.",
     "ask": "Preguntar antes de añadir",
     "ask_note": "Después de pagar, toca para abrir Añadido rápido con la compra rellenada y revísala antes de guardarla.",
     "auto": "Añadir automáticamente",
@@ -998,9 +998,6 @@
     "unnamed_card": "Tarjeta",
     "choose_method": "Elige débito o crédito",
     "cards_note": "Configura cada tarjeta una vez. Hasta entonces, sus compras preguntan antes de añadirse. Solo guardamos el nombre de la tarjeta en Cartera, nunca su número.",
-    "stop": "Dejar de registrar",
-    "stop_title": "¿Dejar de registrar Apple Pay?",
-    "stop_message": "Tu clave deja de funcionar al instante. Las compras ya añadidas se quedan. Puedes borrar el atajo en la app Atajos.",
     "shortcut_soon": "El atajo aún no está disponible. Vuelve pronto.",
     "no_shortcuts": "No se pudo abrir Atajos.",
     "failed": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo.",
@@ -1010,7 +1007,11 @@
     "step_connect": "Conectar",
     "step_connect_note": "Abre Atajos un momento para vincularlo a tu cuenta. No hay nada que copiar ni escribir. Si iOS pide permiso para enviar, toca Permitir siempre.",
     "connect": "Conectar",
-    "connect_again": "Volver a conectar",
-    "connected": "Conectado {{when}}"
+    "connected": "Conectado {{when}}",
+    "off_now": "El seguimiento de Apple Pay está desactivado. Elige un modo para volver a conectar.",
+    "off_done": "Desconectado. Las compras ya añadidas se quedan. Puedes eliminar el atajo en Atajos.",
+    "disconnect": "Desconectar",
+    "disconnect_title": "¿Desconectar Apple Pay?",
+    "disconnect_message": "El atajo deja de funcionar al instante y el seguimiento se desactiva. Las compras ya añadidas se quedan. Puedes eliminar el atajo en Atajos."
   }
 }

@@ -981,7 +981,7 @@
     "title": "Apple Pay",
     "intro": "Suivez automatiquement vos achats Apple Pay sans connecter votre banque.",
     "off": "Désactivé",
-    "off_note": "Les achats Apple Pay ne sont pas suivis.",
+    "off_note": "Pas de suivi. Le raccourci est déconnecté.",
     "ask": "Demander avant d’ajouter",
     "ask_note": "Après avoir payé, touchez pour ouvrir Ajout rapide avec l’achat déjà rempli, et vérifiez-le avant qu’il soit enregistré.",
     "auto": "Ajouter automatiquement",
@@ -998,9 +998,6 @@
     "unnamed_card": "Carte",
     "choose_method": "Choisissez débit ou crédit",
     "cards_note": "Réglez chaque carte une fois. D’ici là, ses achats demandent avant d’être ajoutés. Nous gardons seulement le nom de la carte dans Cartes, jamais son numéro.",
-    "stop": "Arrêter le suivi",
-    "stop_title": "Arrêter le suivi Apple Pay ?",
-    "stop_message": "Votre clé cesse de fonctionner immédiatement. Les achats déjà ajoutés restent. Vous pouvez supprimer le raccourci dans l’app Raccourcis.",
     "shortcut_soon": "Le raccourci n’est pas encore disponible. Revenez bientôt.",
     "no_shortcuts": "Impossible d’ouvrir Raccourcis.",
     "failed": "Une erreur s’est produite. Vérifiez votre connexion et réessayez.",
@@ -1010,7 +1007,11 @@
     "step_connect": "Connecter",
     "step_connect_note": "Ouvre Raccourcis un instant pour le relier à votre compte. Rien à copier ni à saisir. Si iOS demande l’autorisation d’envoyer, touchez Toujours autoriser.",
     "connect": "Connecter",
-    "connect_again": "Reconnecter",
-    "connected": "Connecté {{when}}"
+    "connected": "Connecté {{when}}",
+    "off_now": "Le suivi Apple Pay est désactivé. Choisissez un mode pour le reconnecter.",
+    "off_done": "Déconnecté. Les achats déjà ajoutés restent. Vous pouvez supprimer le raccourci dans Raccourcis.",
+    "disconnect": "Déconnecter",
+    "disconnect_title": "Déconnecter Apple Pay ?",
+    "disconnect_message": "Le raccourci cesse aussitôt de fonctionner et le suivi est désactivé. Les achats déjà ajoutés restent. Vous pouvez supprimer le raccourci dans Raccourcis."
   }
 }

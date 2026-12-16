@@ -981,7 +981,7 @@
     "title": "Apple Pay",
     "intro": "Registre automaticamente suas compras com Apple Pay sem conectar seu banco.",
     "off": "Desligado",
-    "off_note": "Compras com Apple Pay não são registradas.",
+    "off_note": "Sem acompanhamento. O atalho está desconectado.",
     "ask": "Perguntar antes de adicionar",
     "ask_note": "Depois de pagar, toque para abrir a Adição rápida com a compra preenchida e confira antes de salvar.",
     "auto": "Adicionar automaticamente",
@@ -998,9 +998,6 @@
     "unnamed_card": "Cartão",
     "choose_method": "Escolha débito ou crédito",
     "cards_note": "Configure cada cartão uma vez. Até lá, as compras dele perguntam antes de serem adicionadas. Guardamos só o nome do cartão na Carteira, nunca o número.",
-    "stop": "Parar de registrar",
-    "stop_title": "Parar de registrar o Apple Pay?",
-    "stop_message": "Sua chave para de funcionar na hora. As compras já adicionadas ficam. Você pode apagar o atalho no app Atalhos.",
     "shortcut_soon": "O atalho ainda não está disponível. Volte em breve.",
     "no_shortcuts": "Não foi possível abrir os Atalhos.",
     "failed": "Algo deu errado. Verifique sua conexão e tente de novo.",
@@ -1010,7 +1007,11 @@
     "step_connect": "Conectar",
     "step_connect_note": "Abre os Atalhos por um instante para ligá-lo à sua conta. Nada para copiar ou digitar. Se o iOS pedir permissão para enviar, toque em Permitir Sempre.",
     "connect": "Conectar",
-    "connect_again": "Conectar de novo",
-    "connected": "Conectado {{when}}"
+    "connected": "Conectado {{when}}",
+    "off_now": "O acompanhamento do Apple Pay está desativado. Escolha um modo para reconectar.",
+    "off_done": "Desconectado. As compras já adicionadas continuam. Você pode apagar o atalho no app Atalhos.",
+    "disconnect": "Desconectar",
+    "disconnect_title": "Desconectar o Apple Pay?",
+    "disconnect_message": "O atalho para de funcionar na hora e o acompanhamento é desativado. As compras já adicionadas continuam. Você pode apagar o atalho no app Atalhos."
   }
 }

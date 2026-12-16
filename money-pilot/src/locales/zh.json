@@ -981,7 +981,7 @@
     "title": "Apple Pay",
     "intro": "无需连接银行，自动记录你的 Apple Pay 消费。",
     "off": "关闭",
-    "off_note": "不记录 Apple Pay 消费。",
+    "off_note": "不记录。快捷指令已断开连接。",
     "ask": "添加前询问",
     "ask_note": "付款后，轻点即可打开已填好的“快速添加”，保存前先核对。",
     "auto": "自动添加",
@@ -998,9 +998,6 @@
     "unnamed_card": "卡",
     "choose_method": "选择借记卡或信用卡",
     "cards_note": "每张卡只需设置一次。设置之前，这张卡的消费会先询问再添加。我们只保存钱包里的卡名，绝不保存卡号。",
-    "stop": "停止记录",
-    "stop_title": "停止记录 Apple Pay？",
-    "stop_message": "你的密钥会立即失效。已添加的消费会保留。你可以在快捷指令应用中删除该指令。",
     "shortcut_soon": "快捷指令暂不可用，请稍后再来。",
     "no_shortcuts": "无法打开快捷指令。",
     "failed": "出了点问题。请检查网络后重试。",
@@ -1010,7 +1007,11 @@
     "step_connect": "连接",
     "step_connect_note": "会短暂打开快捷指令，将它与你的账户关联。无需复制或输入任何内容。 如果 iOS 询问是否允许发送，请轻点“始终允许”。",
     "connect": "连接",
-    "connect_again": "重新连接",
-    "connected": "已连接 {{when}}"
+    "connected": "已连接 {{when}}",
+    "off_now": "Apple Pay 记录已关闭。选择一种方式即可重新连接。",
+    "off_done": "已断开连接。已添加的消费会保留。你可以在“快捷指令”中删除该快捷指令。",
+    "disconnect": "断开连接",
+    "disconnect_title": "要断开 Apple Pay 吗？",
+    "disconnect_message": "快捷指令会立即停止工作，记录也会关闭。已添加的消费会保留。你可以在“快捷指令”中删除该快捷指令。"
   }
 }

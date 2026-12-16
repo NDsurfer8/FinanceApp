@@ -40,3 +40,16 @@ test("links and notifications never call a stack-only method on the root navigat
     assert.match(body, /StackActions\.popTo\("MainTabs"/, name);
   }
 });
+
+// When the shortcut lost its key, the server answers with this link; the
+// app must open Apple Pay with a reconnect request (see ApplePayScreen).
+test("the shortcut's reconnect link opens Apple Pay asking to reconnect", async () => {
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../src/components/MainApp.tsx", import.meta.url), "utf8");
+  const server = readFileSync(new URL("../functions/applePay.js", import.meta.url), "utf8");
+  const link = server.match(/RECONNECT_URL = "budgetgeek:\/\/([^"?]+)\?([^"]+)"/);
+  assert.ok(link, "the server's reconnect link");
+  assert.equal(readLinkQuery(link[2]).get("reconnect"), "1");
+  assert.ok(app.includes(`path === "${link[1]}"`), "MainApp follows the link");
+  assert.match(app, /navigation\.navigate\(\s*"ApplePay",\s*params\.get\("reconnect"\) === "1"/);
+});

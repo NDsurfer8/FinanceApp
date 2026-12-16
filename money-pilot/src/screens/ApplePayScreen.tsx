@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -35,7 +35,7 @@ import {
  * can say is when the server last heard the shortcut's test, and when it
  * last added a purchase.
  */
-export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ navigation, route }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -44,6 +44,7 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [settings, setSettings] = useState<ApplePaySettings>(NO_SETTINGS);
   const [connecting, setConnecting] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const uid = user?.uid;
 
   useLayoutEffect(() => {
@@ -52,7 +53,10 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
   useEffect(() => {
     if (!uid) return;
-    return watchApplePay(uid, setSettings);
+    return watchApplePay(uid, (next) => {
+      setSettings(next);
+      setLoaded(true);
+    });
   }, [uid]);
 
   // The server writes the notification the shortcut shows: it leaves the
@@ -76,7 +80,7 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         })
       : null;
 
-  const chooseMode = (mode: ApplePayMode) => {
+  const chooseMode = async (mode: ApplePayMode) => {
     if (!uid || mode === settings.mode) return;
     tapFeedback();
     // Adding without asking is Premium (the server checks it too).
@@ -84,9 +88,17 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       presentPaywall();
       return;
     }
-    setApplePayMode(uid, mode).catch(() =>
-      showToast({ message: t("apple_pay.failed"), kind: "problem" })
-    );
+    const wasConnected = !!settings.lastTestAt;
+    try {
+      // Off disconnects: the shortcut's key stops working at once, the
+      // shortcut says tracking is off (never offering to reconnect), and
+      // turning it on again starts with Connect.
+      if (mode === "off") await revokeApplePayKey();
+      await setApplePayMode(uid, mode);
+      if (mode === "off" && wasConnected) showToast({ message: t("apple_pay.off_done"), long: true });
+    } catch {
+      showToast({ message: t("apple_pay.failed"), kind: "problem" });
+    }
   };
 
   const openShortcut = () => {
@@ -113,11 +125,12 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     }
   };
 
-  const stopAndForget = () =>
-    Alert.alert(t("apple_pay.stop_title"), t("apple_pay.stop_message"), [
+  // The same as choosing Off, said where the connection is shown.
+  const disconnect = () =>
+    Alert.alert(t("apple_pay.disconnect_title"), t("apple_pay.disconnect_message"), [
       { text: t("common.cancel"), style: "cancel" },
       {
-        text: t("apple_pay.stop"),
+        text: t("apple_pay.disconnect"),
         style: "destructive",
         onPress: async () => {
           if (!uid) return;
@@ -131,6 +144,23 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       },
     ]);
 
+  // Opened by the shortcut after it lost its key (a new phone, Shortcuts
+  // reset): connect again straight away. Turned off on purpose: it stays
+  // off, and says how to turn it back on.
+  const reconnectAsked: number | undefined = route?.params?.reconnect;
+  const reconnectHandled = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!reconnectAsked || !loaded || !uid || reconnectHandled.current === reconnectAsked) return;
+    reconnectHandled.current = reconnectAsked;
+    if (settings.mode === "off") {
+      showToast({ message: t("apple_pay.off_now") });
+      return;
+    }
+    connect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reconnectAsked, loaded, uid, settings.mode]);
+
+
   const modes: { mode: ApplePayMode; label: string; note: string }[] = [
     { mode: "off", label: t("apple_pay.off"), note: t("apple_pay.off_note") },
     { mode: "ask", label: t("apple_pay.ask"), note: t("apple_pay.ask_note") },
@@ -141,7 +171,8 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     number: number,
     title: string,
     note: string,
-    action: { label: string; onPress: () => void; busy?: boolean } | null,
+    // quiet: an outlined button (Disconnect) rather than a filled one.
+    action: { label: string; onPress: () => void; busy?: boolean; quiet?: boolean } | null,
     done = false,
     last = false
   ) => (
@@ -161,9 +192,13 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             onPress={action.onPress}
             disabled={action.busy}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.stepButton, (pressed || action.busy) && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.stepButton,
+              action.quiet && styles.stepButtonQuiet,
+              (pressed || action.busy) && { opacity: 0.6 },
+            ]}
           >
-            <Text style={styles.stepButtonText}>{action.label}</Text>
+            <Text style={action.quiet ? styles.stepButtonQuietText : styles.stepButtonText}>{action.label}</Text>
           </Pressable>
         )}
       </View>
@@ -226,7 +261,10 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               2,
               t("apple_pay.step_connect"),
               connected ? t("apple_pay.connected", { when: connected }) : t("apple_pay.step_connect_note"),
-              { label: t(connected ? "apple_pay.connect_again" : "apple_pay.connect"), onPress: connect, busy: connecting },
+              // One button: Connect, or once connected, Disconnect.
+              connected
+                ? { label: t("apple_pay.disconnect"), onPress: disconnect, quiet: true }
+                : { label: t("apple_pay.connect"), onPress: connect, busy: connecting },
               !!connected
             )}
             {step(3, t("apple_pay.step_automation"), t("apple_pay.step_automation_note"), null, false, true)}
@@ -284,10 +322,6 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             )}
           </Card>
           <Text style={styles.footnote}>{t("apple_pay.cards_note")}</Text>
-
-          <Pressable onPress={stopAndForget} accessibilityRole="button" style={styles.stop}>
-            <Text style={styles.stopText}>{t("apple_pay.stop")}</Text>
-          </Pressable>
         </>
       )}
 
@@ -341,6 +375,8 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary,
     },
     stepButtonText: { fontSize: 15, fontWeight: "700", color: colors.buttonText },
+    stepButtonQuiet: { backgroundColor: colors.surfaceSecondary },
+    stepButtonQuietText: { fontSize: 15, fontWeight: "600", color: colors.text },
     segment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
@@ -352,7 +388,5 @@ const makeStyles = (colors: ThemeColors) =>
     segmentText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
     empty: { paddingVertical: 16 },
     footnote: { fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginTop: 8, marginHorizontal: 16 },
-    stop: { alignSelf: "center", marginTop: 24, padding: 8 },
-    stopText: { fontSize: 15, fontWeight: "600", color: colors.error },
     privacy: { fontSize: 12, lineHeight: 17, color: colors.textTertiary, marginTop: 24, marginHorizontal: 16, textAlign: "center" },
   });

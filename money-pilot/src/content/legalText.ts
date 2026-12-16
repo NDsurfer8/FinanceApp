@@ -189,7 +189,7 @@ export const PRIVACY_POLICY: LegalBlock[] = [
   },
   {
     "kind": "paragraph",
-    "text": "We also keep the names of your cards, so you can mark each one as debit or credit; a count of purchases received each day, to prevent abuse; and, for one day, a fingerprint of each purchase, to catch the same purchase sent twice. The shortcut uses a private key, stored on your phone, that works only for your account. Stopping Apple Pay tracking in the App switches that key off at once and deletes it, along with the daily count and the fingerprints; deleting your account removes everything above."
+    "text": "We also keep the names of your cards, so you can mark each one as debit or credit; a count of purchases received each day, to prevent abuse; and, for one day, a fingerprint of each purchase, to catch the same purchase sent twice. The shortcut uses a private key, stored on your phone, that works only for your account. Stopping Apple Pay tracking in the App switches that key off at once and deletes the daily count and the fingerprints. Of the key we keep only an anonymous marker, not linked to you, so the shortcut can tell you tracking is off instead of asking to reconnect. Deleting your account removes everything else above."
   },
   {
     "kind": "heading",

@@ -20,8 +20,10 @@
  * it without Firebase (see test/applePay.test.js). index.js wires it up.
  *
  * Where things are kept (server only unless said):
- *   applePayKeys/{sha256 of key}      { uid, createdAt, lastUsedAt? }, deleted when
- *                                     stopped (keys stopped earlier carry revokedAt)
+ *   applePayKeys/{sha256 of key}      { uid, createdAt, lastUsedAt? }; once stopped,
+ *                                     only { stoppedAt, reason } ("stopped" or
+ *                                     "replaced"), with nothing linking it to anyone,
+ *                                     so the shortcut can say why it no longer works
  *   applePayKeysByUser/{uid}/{hash}   true, for the keys still in use
  *   applePayUsage/{uid}/{YYYY-MM-DD}  imports that day (rate limit)
  *   applePayRecent/{uid}/{dedupeKey}  { at, result }, the last day's adds
@@ -57,7 +59,12 @@ const MESSAGES = {
   off: "Apple Pay tracking is off in Budget Geek.",
   samePurchase: "Looks like the same purchase again. Add it anyway?",
   failed: "Couldn't add it automatically. Tap to add it.",
-  badKey: "This shortcut isn't connected anymore. Set it up again in Budget Geek.",
+  // A key that is missing or unknown: the shortcut lost it (a new phone,
+  // Shortcuts reset) or never connected. Its link reconnects in the app.
+  badKey: "Budget Geek isn't connected. Tap to connect again.",
+  // Stopped on purpose: nothing reconnects.
+  stopped: "Apple Pay tracking is off in Budget Geek. You can delete this shortcut.",
+  replaced: "Budget Geek was connected again, so this copy of the shortcut is off.",
   pairExpired: "That connection has expired. Tap Connect in Budget Geek again.",
   badRequest: "Budget Geek couldn't read what the shortcut sent.",
   tooMany: "Too many Apple Pay purchases today to add them automatically. Tap to add this one.",
@@ -106,6 +113,9 @@ const CREDIT_CARD_NAMES = [
 const sha256 = (text) => crypto.createHash("sha256").update(text, "utf8").digest("hex");
 
 // The same test as entitlement.js: an id that is safe to put in a path.
+/** Opens Apple Pay in the app and connects again, unless tracking is off there. */
+const RECONNECT_URL = "budgetgeek://apple-pay?reconnect=1";
+
 const isId = (value) => typeof value === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(value);
 
 /** A field as text: strings and numbers only, trimmed and cut short. */
@@ -464,7 +474,7 @@ const createApplePay = ({
       replaced = Object.keys(current || {}).filter((old) => old !== hash);
       return { [hash]: true };
     });
-    await stopKeys(replaced);
+    await stopKeys(replaced, "replaced", at);
     return { key };
   };
 
@@ -509,24 +519,31 @@ const createApplePay = ({
       return null;
     });
     // Stopping (and deleting the account, which stops first) also forgets
-    // the person's keys, daily counts and duplicate fingerprints: nothing
-    // of theirs is left here.
-    const changes = { [`applePayUsage/${uid}`]: null, [`applePayRecent/${uid}`]: null };
-    for (const old of removed) {
-      if (/^[0-9a-f]{64}$/.test(old)) changes[`applePayKeys/${old}`] = null;
-    }
-    await db.ref().update(changes);
+    // the daily counts and duplicate fingerprints, and the app shows the
+    // shortcut as not connected. Of each key only an unlinked marker stays,
+    // so the shortcut can say tracking was turned off (and not offer to
+    // reconnect).
+    const at = now();
+    await db.ref().update({
+      ...stopped(removed, "stopped", at),
+      [`applePayUsage/${uid}`]: null,
+      [`applePayRecent/${uid}`]: null,
+      [`users/${uid}/applePay/lastTestAt`]: null,
+    });
     return { ok: true };
   };
 
-  const stopKeys = async (hashes) => {
-    if (hashes.length === 0) return;
+  /** Each key replaced by its marker: when and why, and no one's id. */
+  const stopped = (hashes, reason, at) => {
     const changes = {};
     for (const old of hashes) {
-      // Forgotten, not marked: a key that is gone is refused like any
-      // unknown one, and nothing of the person stays behind.
-      if (/^[0-9a-f]{64}$/.test(old)) changes[`applePayKeys/${old}`] = null;
+      if (/^[0-9a-f]{64}$/.test(old)) changes[`applePayKeys/${old}`] = { stoppedAt: at, reason };
     }
+    return changes;
+  };
+
+  const stopKeys = async (hashes, reason, at) => {
+    const changes = stopped(hashes, reason, at);
     if (Object.keys(changes).length > 0) await database().ref().update(changes);
   };
 
@@ -744,8 +761,22 @@ const createApplePay = ({
     const headerMatch = typeof header === "string" ? header.match(AUTH_HEADER) : null;
     const bodyKey = typeof body?.key === "string" ? body.key.replace(/\s+/g, "") : "";
     const key = headerMatch ? headerMatch[1] : KEY_FORMAT.test(bodyKey) ? bodyKey : null;
+    // Lost by accident: offer to reconnect. Stopped on purpose or replaced
+    // by a newer connection: say so, and leave it off.
     const unauthorized = (why) =>
-      reply(401, { ok: false, action: "none", message: MESSAGES.badKey }, "unauthorized", { why });
+      why === "stopped" || why === "replaced" || why === "no-account"
+        ? reply(
+            401,
+            { ok: false, action: "none", message: why === "replaced" ? MESSAGES.replaced : MESSAGES.stopped },
+            "unauthorized",
+            { why }
+          )
+        : reply(
+            401,
+            { ok: false, action: "reconnect", message: MESSAGES.badKey, url: RECONNECT_URL },
+            "unauthorized",
+            { why }
+          );
     if (!key) {
       // No key yet: the one request allowed without one is pairing.
       const early = body;
@@ -789,8 +820,10 @@ const createApplePay = ({
       const db = database();
       const hash = hashKey(key);
       const record = (await db.ref(`applePayKeys/${hash}`).get()).val();
+      if (record?.stoppedAt || record?.revokedAt) {
+        return unauthorized(record.reason === "replaced" ? "replaced" : "stopped");
+      }
       if (!record || !isId(record.uid)) return unauthorized("unknown");
-      if (record.revokedAt) return unauthorized("revoked");
       const uid = record.uid;
       pending.push(db.ref(`applePayKeys/${hash}/lastUsedAt`).set(startedAt));
 

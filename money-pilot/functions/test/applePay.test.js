@@ -311,29 +311,44 @@ test("a new key stops the old one; revoking stops all; bad keys get 401", async 
   assert.equal((await send(first, purchase)).status, 200);
   const second = (await applePay.createKey("u1")).key;
   assert.notEqual(first, second);
-  assert.equal(db.read(`applePayKeys/${hashKey(first)}`), null);
+  // The old key leaves only a marker: when and why, linked to no one.
+  assert.deepEqual(db.read(`applePayKeys/${hashKey(first)}`), { stoppedAt: NOW, reason: "replaced" });
   assert.deepEqual(Object.keys(db.read("applePayKeysByUser/u1")), [hashKey(second)]);
-  assert.equal((await send(first, purchase)).status, 401);
+  const replaced = await send(first, purchase);
+  assert.equal(replaced.status, 401);
+  // Replaced by a newer connection: said so, and nothing reconnects.
+  assert.equal(replaced.body.url, undefined);
+  assert.match(replaced.body.message, /connected again/);
   assert.equal((await send(second, purchase)).status, 200);
   assert.equal(db.read(`applePayKeys/${hashKey(second)}/lastUsedAt`), NOW);
 
   db.write("applePayRecent/u1/abc", { at: NOW, result: "added" });
   db.write("applePayUsage/u2/2026-12-15", 3);
+  db.write("users/u1/applePay/lastTestAt", NOW);
   assert.ok(db.read("applePayUsage/u1"));
   assert.deepEqual(await applePay.revokeKeys("u1"), { ok: true });
-  assert.equal((await send(second, purchase)).status, 401);
+  const stopped = await send(second, purchase);
+  assert.equal(stopped.status, 401);
+  // Stopped on purpose: it stays off, with no link to reconnect.
+  assert.equal(stopped.body.url, undefined);
+  assert.match(stopped.body.message, /off in Budget Geek/);
   assert.equal(db.read("applePayKeysByUser/u1"), null);
-  // Nothing of theirs is left: the key, the daily counts, the fingerprints.
-  assert.equal(db.read(`applePayKeys/${hashKey(second)}`), null);
+  // Nothing of theirs is left: the key is an unlinked marker, and the daily
+  // counts and fingerprints are gone. The app shows it as not connected.
+  assert.deepEqual(db.read(`applePayKeys/${hashKey(second)}`), { stoppedAt: NOW, reason: "stopped" });
+  assert.ok(!JSON.stringify(db.read("applePayKeys")).includes("u1"));
   assert.equal(db.read("applePayUsage/u1"), null);
   assert.equal(db.read("applePayRecent/u1"), null);
+  assert.equal(db.read("users/u1/applePay/lastTestAt"), null);
   assert.equal(db.read("applePayUsage/u2/2026-12-15"), 3);
 
   // Someone else's key is not touched by this person's changes.
   const other = (await applePay.createKey("u2")).key;
   await applePay.createKey("u1");
-  assert.equal(db.read(`applePayKeys/${hashKey(other)}/revokedAt`), null);
+  assert.equal(db.read(`applePayKeys/${hashKey(other)}`).uid, "u2");
 
+  // Lost by accident (no key, an unknown one, a broken one): offer to
+  // reconnect, with the link that does it in the app.
   const unknown = `bgk_${crypto.randomBytes(32).toString("base64url")}`;
   for (const headers of [
     {},
@@ -345,8 +360,10 @@ test("a new key stops the old one; revoking stops all; bad keys get 401", async 
   ]) {
     const result = await applePay.handleImport({ method: "POST", headers, body: purchase });
     assert.equal(result.status, 401, JSON.stringify(headers).slice(0, 40));
-    assert.deepEqual(Object.keys(result.body).sort(), ["action", "message", "ok"]);
+    assert.deepEqual(Object.keys(result.body).sort(), ["action", "message", "ok", "url"]);
     assert.equal(result.body.ok, false);
+    assert.equal(result.body.action, "reconnect");
+    assert.equal(result.body.url, "budgetgeek://apple-pay?reconnect=1");
   }
 });
 

@@ -981,7 +981,7 @@
     "title": "Apple Pay",
     "intro": "Automatically track your Apple Pay purchases without connecting your bank.",
     "off": "Off",
-    "off_note": "Apple Pay purchases aren't tracked.",
+    "off_note": "Not tracked. The shortcut is disconnected.",
     "ask": "Ask before adding",
     "ask_note": "After you pay, tap to open Quick Add with the purchase filled in, and check it before it's saved.",
     "auto": "Automatically add",
@@ -998,9 +998,6 @@
     "unnamed_card": "Card",
     "choose_method": "Choose debit or credit",
     "cards_note": "Set each card once. Until you do, its purchases ask before adding. We only keep the card's name from Wallet, never its number.",
-    "stop": "Stop tracking",
-    "stop_title": "Stop tracking Apple Pay?",
-    "stop_message": "Your key stops working at once. Purchases already added stay. You can delete the shortcut in the Shortcuts app.",
     "shortcut_soon": "The shortcut isn't available yet. Check back soon.",
     "no_shortcuts": "Couldn't open Shortcuts.",
     "failed": "Something went wrong. Check your connection and try again.",
@@ -1010,7 +1007,11 @@
     "step_connect": "Connect",
     "step_connect_note": "Opens Shortcuts for a moment to link it to your account. Nothing to copy or type. If iOS asks to allow sending, tap Always Allow.",
     "connect": "Connect",
-    "connect_again": "Connect again",
-    "connected": "Connected {{when}}"
+    "connected": "Connected {{when}}",
+    "off_now": "Apple Pay tracking is off. Choose a mode to connect again.",
+    "off_done": "Disconnected. Purchases already added stay. You can delete the shortcut in Shortcuts.",
+    "disconnect": "Disconnect",
+    "disconnect_title": "Disconnect Apple Pay?",
+    "disconnect_message": "The shortcut stops working at once and tracking turns off. Purchases already added stay. You can delete the shortcut in Shortcuts."
   }
 }

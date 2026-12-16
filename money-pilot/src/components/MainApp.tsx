@@ -612,6 +612,14 @@ const WidgetLinks: React.FC = () => {
               }
             : { instant: true }
         );
+      } else if (path === "apple-pay") {
+        // From the shortcut when it lost its key: open Apple Pay and connect
+        // again there (unless tracking was turned off).
+        const params = readLinkQuery(query);
+        navigation.navigate(
+          "ApplePay",
+          params.get("reconnect") === "1" ? { reconnect: Date.now() } : undefined
+        );
       } else if (path === "afford") {
         navigation.navigate("Afford", { instant: true });
       } else if (path === "today") {

@@ -981,7 +981,7 @@
     "title": "Apple Pay",
     "intro": "Verfolge deine Apple-Pay-Einkäufe automatisch, ohne deine Bank zu verbinden.",
     "off": "Aus",
-    "off_note": "Apple-Pay-Einkäufe werden nicht erfasst.",
+    "off_note": "Keine Erfassung. Der Kurzbefehl ist getrennt.",
     "ask": "Vor dem Hinzufügen fragen",
     "ask_note": "Tippe nach dem Bezahlen, um Schnell hinzufügen mit dem Einkauf zu öffnen, und prüfe ihn vor dem Speichern.",
     "auto": "Automatisch hinzufügen",
@@ -998,9 +998,6 @@
     "unnamed_card": "Karte",
     "choose_method": "Debit oder Kredit wählen",
     "cards_note": "Lege jede Karte einmal fest. Bis dahin fragen ihre Einkäufe vor dem Hinzufügen. Wir speichern nur den Namen der Karte in Wallet, nie ihre Nummer.",
-    "stop": "Erfassung beenden",
-    "stop_title": "Apple-Pay-Erfassung beenden?",
-    "stop_message": "Dein Schlüssel funktioniert sofort nicht mehr. Bereits hinzugefügte Einkäufe bleiben. Den Kurzbefehl kannst du in der App Kurzbefehle löschen.",
     "shortcut_soon": "Der Kurzbefehl ist noch nicht verfügbar. Schau bald wieder vorbei.",
     "no_shortcuts": "Kurzbefehle konnte nicht geöffnet werden.",
     "failed": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut.",
@@ -1010,7 +1007,11 @@
     "step_connect": "Verbinden",
     "step_connect_note": "Öffnet Kurzbefehle kurz, um ihn mit deinem Konto zu verbinden. Nichts zu kopieren oder einzutippen. Wenn iOS fragt, ob gesendet werden darf, tippe auf „Immer erlauben“.",
     "connect": "Verbinden",
-    "connect_again": "Neu verbinden",
-    "connected": "Verbunden {{when}}"
+    "connected": "Verbunden {{when}}",
+    "off_now": "Die Apple Pay-Erfassung ist aus. Wähle einen Modus, um wieder zu verbinden.",
+    "off_done": "Getrennt. Bereits hinzugefügte Käufe bleiben. Du kannst den Kurzbefehl in Kurzbefehle löschen.",
+    "disconnect": "Trennen",
+    "disconnect_title": "Apple Pay trennen?",
+    "disconnect_message": "Der Kurzbefehl funktioniert sofort nicht mehr und die Erfassung wird ausgeschaltet. Bereits hinzugefügte Käufe bleiben. Du kannst den Kurzbefehl in Kurzbefehle löschen."
   }
 }

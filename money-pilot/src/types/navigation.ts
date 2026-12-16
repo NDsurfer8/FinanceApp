@@ -42,7 +42,8 @@ export type RootStackParamList = {
   SignIn: undefined;
   ResetPassword: undefined;
   About: undefined;
-  ApplePay: undefined;
+  /** reconnect: a time, from the shortcut's link when it lost its key. */
+  ApplePay: { reconnect?: number } | undefined;
   HelpSupport: undefined;
   PrivacyPolicy: undefined;
   TermsOfService: undefined;

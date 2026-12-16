@@ -67,7 +67,7 @@ Apple Pay tracking is optional and off until you turn it on in Settings → Appl
 
 With “Ask before adding”, the purchase opens in Quick Add and is saved only if you save it. With “Automatically add”, it is saved straight into your budget. If you haven't sorted that merchant before, its name and the amount are sent to OpenAI to choose a category, under the same terms as Quick Add. We remember the category you use for each merchant, kept under a one-way fingerprint of its name, so it is chosen for you next time.
 
-We also keep the names of your cards, so you can mark each one as debit or credit; a count of purchases received each day, to prevent abuse; and, for one day, a fingerprint of each purchase, to catch the same purchase sent twice. The shortcut uses a private key, stored on your phone, that works only for your account. Stopping Apple Pay tracking in the App switches that key off at once and deletes it, along with the daily count and the fingerprints; deleting your account removes everything above.
+We also keep the names of your cards, so you can mark each one as debit or credit; a count of purchases received each day, to prevent abuse; and, for one day, a fingerprint of each purchase, to catch the same purchase sent twice. The shortcut uses a private key, stored on your phone, that works only for your account. Stopping Apple Pay tracking in the App switches that key off at once and deletes the daily count and the fingerprints. Of the key we keep only an anonymous marker, not linked to you, so the shortcut can tell you tracking is off instead of asking to reconnect. Deleting your account removes everything else above.
 
 
 SHARED BUDGETS
