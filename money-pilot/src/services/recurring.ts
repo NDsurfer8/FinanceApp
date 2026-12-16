@@ -76,6 +76,13 @@ export const isExpectedIncome = (entry: any, now: Date) =>
     ? entry.date >= startOfTomorrow(now) || !!entry.awaitsConfirming
     : entry.date >= startOfTomorrow(now));
 
+/**
+ * An entry whose day has come: today or earlier, whatever the hour. A
+ * paycheck ticked in the morning is dated noon today and has arrived.
+ */
+export const dayHasCome = (entry: any, now: Date) =>
+  Number(entry?.date) < startOfTomorrow(now);
+
 /** Expected income whose day has come or gone without it being confirmed. */
 export const isLateIncome = (entry: any, now: Date) =>
   isExpectedIncome(entry, now) && entry.date < startOfTomorrow(now);

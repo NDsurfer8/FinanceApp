@@ -4,6 +4,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
+  dayHasCome,
   isExpectedIncome,
   isLateIncome,
   setIncomeConfirmedFrom,
@@ -326,4 +327,16 @@ test("switching direct deposit on does not count pay missed before that day", as
   assert.ok(autoPayOn(onAgain, noon(18)));
   assert.ok(!autoPayOn(onAgain, noon(25)));
   assert.ok(autoPayOn(onAgain, noon(29)));
+});
+
+test("pay ticked in the morning has arrived: it leaves Coming up at once", () => {
+  // Ticking dates the pay noon today; at 9 am that is still hours away.
+  const morning = new Date(2026, 11, 16, 9);
+  const tickedAtNoon = { type: "income", date: new Date(2026, 11, 16, 12).getTime() };
+  assert.equal(dayHasCome(tickedAtNoon, morning), true);
+  // Tomorrow's pay has not.
+  const tomorrow = { type: "income", date: new Date(2026, 11, 17, 12).getTime() };
+  assert.equal(dayHasCome(tomorrow, morning), false);
+  // Late at night today, still today.
+  assert.equal(dayHasCome(tickedAtNoon, new Date(2026, 11, 16, 23, 59)), true);
 });

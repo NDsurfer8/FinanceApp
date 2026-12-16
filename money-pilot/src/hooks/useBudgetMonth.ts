@@ -10,7 +10,7 @@ import { useSavingsGoal } from "./useSavingsGoal";
 import { useToday } from "./useToday";
 import { behindOf, isFromSavings, isRefund, jarHeldNow, keptBack, spendableToday } from "../services/monthSummary";
 import { cardOwed } from "../services/creditCard";
-import { isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
+import { dayHasCome, isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
 
 /**
  * The month on screen as the Today and Plan tabs show it: every figure
@@ -172,7 +172,7 @@ export const useBudgetMonth = () => {
   const isTicked = (tx: any) =>
     !expectedIncome.includes(tx) &&
     !(isTickable(tx) && isOccurrence(tx) && !isAutoPaid(tx)) &&
-    new Date(tx.date).getTime() <= Date.now();
+    dayHasCome(tx, new Date());
   // Soonest first: the next payday is the one that matters.
   const openIncome = earnedIncome.filter((tx) => !isTicked(tx)).sort((a, b) => a.date - b.date);
   const tickedIncome = earnedIncome.filter(isTicked);
