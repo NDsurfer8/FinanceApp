@@ -65,6 +65,9 @@
               "isManual": { ".validate": "newData.isBoolean()" },
               "paidByCheck": { ".validate": "newData.isBoolean()" },
               "isAdjustment": { ".validate": "newData.isBoolean()" },
+              "source": { ".validate": "newData.val() === 'applePay'" },
+              "unconfirmed": { ".validate": "newData.isBoolean()" },
+              "merchantKey": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{16}$/)" },
               "$other": { ".validate": "!newData.hasChildren() && (!newData.isString() || newData.val().length <= 500)" }
             }
           }

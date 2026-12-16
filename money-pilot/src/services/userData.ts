@@ -428,6 +428,10 @@ export const deleteUserAccount = async (userId: string): Promise<void> => {
     const { joinedBudget, leaveBudget } = await import("./sharedBudget");
     const sharedOwner = joinedBudget()?.owner ?? null;
     await leaveBudget().catch(() => {});
+    // The Apple Pay shortcut's key stops working (the server also refuses
+    // any key whose account is gone; this is the first line).
+    const { revokeApplePayKey } = await import("./applePay");
+    await revokeApplePayKey().catch(() => {});
 
     // 1. Delete user's transactions
     const transactionsRef = ref(db, `users/${userId}/transactions`);

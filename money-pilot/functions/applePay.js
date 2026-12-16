@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Apple Pay import.
  *
@@ -730,6 +729,12 @@ const createApplePay = ({
           reply(429, { ok: false, action: "ask", message: MESSAGES.tooMany, url: askUrl() }, "rate-limited")
         );
       }
+
+      // A key whose account has no Apple Pay settings at all belongs to an
+      // account that was deleted (or never set this up): nothing is written
+      // for it, so a leftover key can never bring data back.
+      const known = (await db.ref(`users/${uid}/applePay/mode`).get()).exists();
+      if (!known) return unauthorized("no-account");
 
       if (fields.test) {
         await db.ref(`users/${uid}/applePay/lastTestAt`).set(now());

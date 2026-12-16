@@ -1,3 +1,4 @@
+import { readLinkQuery } from "../utils/linkQuery";
 import { rootNavigation } from "../utils/rootNavigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -591,23 +592,7 @@ const WidgetLinks: React.FC = () => {
       if (path === "quick-add") {
         // Its query: camera=1 from the widget; from the Apple Pay shortcut,
         // the purchase to check (see services/applePay).
-        // (Read by hand: React Native's URLSearchParams has no get().)
-        const params = new Map(
-          query
-            .split("&")
-            .filter(Boolean)
-            .map((pair) => {
-              const [key, value = ""] = pair.split("=");
-              const read = (part: string) => {
-                try {
-                  return decodeURIComponent(part.replace(/\+/g, " "));
-                } catch {
-                  return "";
-                }
-              };
-              return [read(key), read(value)] as [string, string];
-            })
-        );
+        const params = readLinkQuery(query);
         navigation.navigate(
           "QuickAdd",
           params.get("camera") === "1"
