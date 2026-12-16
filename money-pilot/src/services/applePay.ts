@@ -49,7 +49,7 @@ export const NO_SETTINGS: ApplePaySettings = {
  * APPLE_PAY_SHORTCUT.md). Empty until it is published: the setup screen
  * then says the shortcut is not available yet instead of opening nothing.
  */
-export const SHORTCUT_URL = "";
+export const SHORTCUT_URL = "https://www.icloud.com/shortcuts/22d55675b196479a9e14859b4af48198";
 /** Its name, as the test step runs it by name. */
 export const SHORTCUT_NAME = "Budget Geek Apple Pay";
 

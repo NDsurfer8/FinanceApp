@@ -1008,7 +1008,7 @@
     "label": "Apple Pay",
     "unchecked": "Noch nicht geprüft",
     "step_connect": "Verbinden",
-    "step_connect_note": "Öffnet Kurzbefehle kurz, um ihn mit deinem Konto zu verbinden. Nichts zu kopieren oder einzutippen.",
+    "step_connect_note": "Öffnet Kurzbefehle kurz, um ihn mit deinem Konto zu verbinden. Nichts zu kopieren oder einzutippen. Wenn iOS fragt, ob gesendet werden darf, tippe auf „Immer erlauben“.",
     "connect": "Verbinden",
     "connect_again": "Neu verbinden",
     "connected": "Verbunden {{when}}"

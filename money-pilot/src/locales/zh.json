@@ -1008,7 +1008,7 @@
     "label": "Apple Pay",
     "unchecked": "尚未核对",
     "step_connect": "连接",
-    "step_connect_note": "会短暂打开快捷指令，将它与你的账户关联。无需复制或输入任何内容。",
+    "step_connect_note": "会短暂打开快捷指令，将它与你的账户关联。无需复制或输入任何内容。 如果 iOS 询问是否允许发送，请轻点“始终允许”。",
     "connect": "连接",
     "connect_again": "重新连接",
     "connected": "已连接 {{when}}"

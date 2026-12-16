@@ -1008,7 +1008,7 @@
     "label": "Apple Pay",
     "unchecked": "Not checked yet",
     "step_connect": "Connect",
-    "step_connect_note": "Opens Shortcuts for a moment to link it to your account. Nothing to copy or type.",
+    "step_connect_note": "Opens Shortcuts for a moment to link it to your account. Nothing to copy or type. If iOS asks to allow sending, tap Always Allow.",
     "connect": "Connect",
     "connect_again": "Connect again",
     "connected": "Connected {{when}}"

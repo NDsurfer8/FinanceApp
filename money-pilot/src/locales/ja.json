@@ -1008,7 +1008,7 @@
     "label": "Apple Pay",
     "unchecked": "未確認",
     "step_connect": "接続",
-    "step_connect_note": "ショートカットが一瞬開き、あなたのアカウントにつながります。コピーや入力は不要です。",
+    "step_connect_note": "ショートカットが一瞬開き、あなたのアカウントにつながります。コピーや入力は不要です。 iOSが送信の許可を求めたら、「常に許可」をタップしてください。",
     "connect": "接続",
     "connect_again": "もう一度接続",
     "connected": "接続済み {{when}}"

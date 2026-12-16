@@ -1008,7 +1008,7 @@
     "label": "Apple Pay",
     "unchecked": "Ainda não conferido",
     "step_connect": "Conectar",
-    "step_connect_note": "Abre os Atalhos por um instante para ligá-lo à sua conta. Nada para copiar ou digitar.",
+    "step_connect_note": "Abre os Atalhos por um instante para ligá-lo à sua conta. Nada para copiar ou digitar. Se o iOS pedir permissão para enviar, toque em Permitir Sempre.",
     "connect": "Conectar",
     "connect_again": "Conectar de novo",
     "connected": "Conectado {{when}}"

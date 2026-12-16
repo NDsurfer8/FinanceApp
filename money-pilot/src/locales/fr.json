@@ -1008,7 +1008,7 @@
     "label": "Apple Pay",
     "unchecked": "Pas encore vérifié",
     "step_connect": "Connecter",
-    "step_connect_note": "Ouvre Raccourcis un instant pour le relier à votre compte. Rien à copier ni à saisir.",
+    "step_connect_note": "Ouvre Raccourcis un instant pour le relier à votre compte. Rien à copier ni à saisir. Si iOS demande l’autorisation d’envoyer, touchez Toujours autoriser.",
     "connect": "Connecter",
     "connect_again": "Reconnecter",
     "connected": "Connecté {{when}}"
