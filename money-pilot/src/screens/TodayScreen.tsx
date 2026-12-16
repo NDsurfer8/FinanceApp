@@ -21,6 +21,8 @@ import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
+import { useAuth } from "../hooks/useAuth";
+import { askForNotificationsOnce } from "../services/notificationPrompt";
 // Days in a row kept within their amount: a crown on the glasses (see extra).
 import { streakOf, yesterdayOf } from "../services/monthDays";
 import { isOccurrence } from "../services/recurring";
@@ -65,6 +67,19 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     if (dataReady && checklist.loaded && checklist.active && focused) navigation.navigate("Setup");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataReady, checklist.loaded, checklist.active, focused]);
+  // Notifications, asked once: the first time Today is in front with setup
+  // done or skipped (never over setup). A moment's wait lets setup open
+  // first when it is about to.
+  const { user } = useAuth();
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid || !dataReady || !checklist.loaded || checklist.active || !focused) return;
+    const wait = setTimeout(() => {
+      if (navigation.isFocused()) askForNotificationsOnce(uid).catch(() => {});
+    }, 800);
+    return () => clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, dataReady, checklist.loaded, checklist.active, focused]);
   // Words around the number: the band's ink, or the page's.
   // An ordinary day: no band; the number sits on the page and the day
   // chart fills the space under it. Setting up, short before payday and
