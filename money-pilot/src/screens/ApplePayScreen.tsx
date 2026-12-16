@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -16,9 +16,8 @@ import {
   ApplePaySettings,
   CardMethod,
   NO_SETTINGS,
-  SHORTCUT_NAME,
   SHORTCUT_URL,
-  createApplePayKey,
+  connectShortcut,
   removeCard,
   revokeApplePayKey,
   setApplePayHideAmounts,
@@ -44,7 +43,7 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const { presentPaywall } = usePaywall();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [settings, setSettings] = useState<ApplePaySettings>(NO_SETTINGS);
-  const [makingKey, setMakingKey] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const uid = user?.uid;
 
   useLayoutEffect(() => {
@@ -90,21 +89,6 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     );
   };
 
-  // A new key, shown once and handed to the share sheet to copy. Any
-  // earlier one stops working.
-  const copyKey = async () => {
-    if (makingKey) return;
-    setMakingKey(true);
-    try {
-      const key = await createApplePayKey();
-      await Share.share({ message: key });
-    } catch {
-      showToast({ message: t("apple_pay.failed"), kind: "problem" });
-    } finally {
-      setMakingKey(false);
-    }
-  };
-
   const openShortcut = () => {
     if (!SHORTCUT_URL) {
       Alert.alert(t("apple_pay.shortcut_soon"));
@@ -113,13 +97,20 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     Linking.openURL(SHORTCUT_URL).catch(() => {});
   };
 
-  // Runs the shortcut with "test" instead of a purchase: it tells the
-  // server, which records the time (seen here as it changes).
-  const runTest = () => {
+  // Opens the shortcut once with a one-time code; it fetches its own key
+  // and the server notes the time, which shows here as "Connected".
+  const connect = async () => {
+    if (connecting) return;
     tapFeedback();
-    Linking.openURL(
-      `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=test`
-    ).catch(() => showToast({ message: t("apple_pay.no_shortcuts"), kind: "problem" }));
+    setConnecting(true);
+    try {
+      const link = await connectShortcut();
+      await Linking.openURL(link);
+    } catch {
+      showToast({ message: t("apple_pay.failed"), kind: "problem" });
+    } finally {
+      setConnecting(false);
+    }
   };
 
   const stopAndForget = () =>
@@ -179,7 +170,7 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     </View>
   );
 
-  const tested = when(settings.lastTestAt);
+  const connected = when(settings.lastTestAt);
   const lastAdded = when(settings.lastImportAt);
 
   return (
@@ -227,24 +218,18 @@ export const ApplePayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         <>
           <Text style={styles.heading}>{t("apple_pay.setup")}</Text>
           <Card style={styles.group}>
-            {step(1, t("apple_pay.step_key"), t("apple_pay.step_key_note"), {
-              label: t("apple_pay.copy_key"),
-              onPress: copyKey,
-              busy: makingKey,
-            })}
-            {step(2, t("apple_pay.step_shortcut"), t("apple_pay.step_shortcut_note"), {
+            {step(1, t("apple_pay.step_shortcut"), t("apple_pay.step_shortcut_note"), {
               label: t("apple_pay.get_shortcut"),
               onPress: openShortcut,
             })}
-            {step(3, t("apple_pay.step_automation"), t("apple_pay.step_automation_note"), null)}
             {step(
-              4,
-              t("apple_pay.step_test"),
-              tested ? t("apple_pay.tested", { when: tested }) : t("apple_pay.not_tested"),
-              { label: t("apple_pay.run_test"), onPress: runTest },
-              !!tested,
-              true
+              2,
+              t("apple_pay.step_connect"),
+              connected ? t("apple_pay.connected", { when: connected }) : t("apple_pay.step_connect_note"),
+              { label: t(connected ? "apple_pay.connect_again" : "apple_pay.connect"), onPress: connect, busy: connecting },
+              !!connected
             )}
+            {step(3, t("apple_pay.step_automation"), t("apple_pay.step_automation_note"), null, false, true)}
           </Card>
           {!!lastAdded && <Text style={styles.footnote}>{t("apple_pay.last_added", { when: lastAdded })}</Text>}
 

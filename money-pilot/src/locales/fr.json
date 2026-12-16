@@ -987,18 +987,11 @@
     "auto": "Ajouter automatiquement",
     "auto_note": "Les achats sont ajoutés et classés dans une catégorie pour vous, sans ouvrir l’app.",
     "setup": "Configuration (une fois)",
-    "step_key": "Copiez votre clé",
-    "step_key_note": "Une clé privée qui permet à votre raccourci d’ajouter des achats, et rien d’autre. Copiez-la maintenant : vous la collerez à l’étape suivante. Créer une nouvelle clé désactive l’ancienne.",
-    "copy_key": "Copier la clé",
     "step_shortcut": "Obtenez le raccourci",
-    "step_shortcut_note": "Ajoutez « Budget Geek Apple Pay » à Raccourcis et collez votre clé quand elle est demandée.",
+    "step_shortcut_note": "Ajoutez « Budget Geek Apple Pay » à l’app Raccourcis.",
     "get_shortcut": "Obtenir le raccourci",
     "step_automation": "Activez l’automatisation",
     "step_automation_note": "iOS 27 : dans Raccourcis, ouvrez le raccourci et activez son automatisation Cartes. iOS 17–26 : dans Raccourcis, touchez Automatisation, +, Cartes, choisissez vos cartes, sélectionnez Exécuter immédiatement, puis Budget Geek Apple Pay.",
-    "step_test": "Testez",
-    "run_test": "Lancer le test",
-    "tested": "Test reçu {{when}}",
-    "not_tested": "Pas encore testé. Nous ne saurons que ça marche qu’à l’arrivée du test.",
     "last_added": "Dernier achat reçu {{when}}.",
     "cards": "Cartes",
     "no_cards": "Vos cartes apparaissent ici après leur premier achat Apple Pay.",
@@ -1013,6 +1006,11 @@
     "failed": "Une erreur s’est produite. Vérifiez votre connexion et réessayez.",
     "privacy": "Chaque paiement Apple Pay envoie son montant, le commerçant et le nom de la carte à notre serveur. Avec l’ajout automatique, le commerçant et le montant sont aussi envoyés à notre service d’IA pour choisir une catégorie. Apple ne nous dit pas si un paiement a été refusé : vérifiez les achats marqués Apple Pay.",
     "label": "Apple Pay",
-    "unchecked": "Pas encore vérifié"
+    "unchecked": "Pas encore vérifié",
+    "step_connect": "Connecter",
+    "step_connect_note": "Ouvre Raccourcis un instant pour le relier à votre compte. Rien à copier ni à saisir.",
+    "connect": "Connecter",
+    "connect_again": "Reconnecter",
+    "connected": "Connecté {{when}}"
   }
 }

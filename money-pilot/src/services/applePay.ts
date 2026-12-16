@@ -114,21 +114,23 @@ export const learnMerchantCategory = (uid: string, merchantKey: string, category
     : Promise.resolve();
 
 const keyCall = () =>
-  httpsCallable<{ action: "create" | "revoke" }, { key?: string; ok?: boolean }>(
+  httpsCallable<{ action: "pair" | "revoke" }, { code?: string; ok?: boolean }>(
     getFunctions(app, "us-central1"),
     "applePayKey",
     { timeout: 20000 }
   );
 
 /**
- * A new key for the shortcut. Any earlier one stops working at once, so a
- * lost or shared key is put right by making a new one. The server keeps
- * only a fingerprint of it: this is the one time it can be seen.
+ * Connects the shortcut, with nothing to copy: the app gets a code that
+ * works once, for a few minutes, and opens the shortcut with it. The
+ * shortcut trades it with the server for its own key and keeps it (the app
+ * never sees the key). Connecting again replaces the key: the old one stops.
  */
-export const createApplePayKey = async () => {
-  const result = await keyCall()({ action: "create" });
-  if (!result.data?.key) throw new Error("No key");
-  return result.data.key;
+export const connectShortcut = async () => {
+  const result = await keyCall()({ action: "pair" });
+  const code = result.data?.code;
+  if (!code) throw new Error("No code");
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(`pair:${code}`)}`;
 };
 
 /** Turns tracking off for good on the server: the key stops working. */

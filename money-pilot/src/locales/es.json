@@ -987,18 +987,11 @@
     "auto": "Añadir automáticamente",
     "auto_note": "Las compras se añaden y se clasifican en una categoría por ti, sin abrir la app.",
     "setup": "Configurar (una vez)",
-    "step_key": "Copia tu clave",
-    "step_key_note": "Una clave privada que permite a tu atajo añadir compras y nada más. Cópiala ahora: la pegarás en el siguiente paso. Crear una clave nueva anula la anterior.",
-    "copy_key": "Copiar clave",
     "step_shortcut": "Obtén el atajo",
-    "step_shortcut_note": "Añade “Budget Geek Apple Pay” a Atajos y pega tu clave cuando te la pida.",
+    "step_shortcut_note": "Añade “Budget Geek Apple Pay” a la app Atajos.",
     "get_shortcut": "Obtener atajo",
     "step_automation": "Activa la automatización",
     "step_automation_note": "iOS 27: en Atajos, abre el atajo y activa su automatización de Cartera. iOS 17–26: en Atajos, toca Automatización, +, Cartera, elige tus tarjetas, selecciona Ejecutar inmediatamente y luego elige Budget Geek Apple Pay.",
-    "step_test": "Pruébalo",
-    "run_test": "Probar",
-    "tested": "Prueba recibida {{when}}",
-    "not_tested": "Aún sin probar. Solo sabremos que funciona cuando llegue la prueba.",
     "last_added": "Última compra recibida {{when}}.",
     "cards": "Tarjetas",
     "no_cards": "Tus tarjetas aparecen aquí tras su primera compra con Apple Pay.",
@@ -1013,6 +1006,11 @@
     "failed": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo.",
     "privacy": "Cada pago con Apple Pay envía su importe, comercio y nombre de tarjeta a nuestro servidor. Con el añadido automático, el comercio y el importe también van a nuestro servicio de IA para elegir una categoría. Apple no nos dice si un pago fue rechazado, así que revisa las compras marcadas como Apple Pay.",
     "label": "Apple Pay",
-    "unchecked": "Sin revisar"
+    "unchecked": "Sin revisar",
+    "step_connect": "Conectar",
+    "step_connect_note": "Abre Atajos un momento para vincularlo a tu cuenta. No hay nada que copiar ni escribir.",
+    "connect": "Conectar",
+    "connect_again": "Volver a conectar",
+    "connected": "Conectado {{when}}"
   }
 }

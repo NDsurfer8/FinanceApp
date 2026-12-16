@@ -987,18 +987,11 @@
     "auto": "自動で追加",
     "auto_note": "アプリを開かなくても、支払いが追加されカテゴリに分類されます。",
     "setup": "設定（1回だけ）",
-    "step_key": "キーをコピー",
-    "step_key_note": "ショートカットが支払いを追加するためだけの専用キーです。今コピーして、次の手順で貼り付けます。新しいキーを作ると古いキーは使えなくなります。",
-    "copy_key": "キーをコピー",
     "step_shortcut": "ショートカットを入手",
-    "step_shortcut_note": "「Budget Geek Apple Pay」をショートカットに追加し、求められたらキーを貼り付けます。",
+    "step_shortcut_note": "「Budget Geek Apple Pay」をショートカットAppに追加します。",
     "get_shortcut": "ショートカットを入手",
     "step_automation": "オートメーションをオン",
     "step_automation_note": "iOS 27：ショートカットでこのショートカットを開き、ウォレットのオートメーションをオンにします。iOS 17〜26：ショートカットで「オートメーション」「+」「ウォレット」をタップし、カードを選び、「すぐに実行」を選んでから Budget Geek Apple Pay を選びます。",
-    "step_test": "テスト",
-    "run_test": "テストを実行",
-    "tested": "テストを受信 {{when}}",
-    "not_tested": "まだテストしていません。テストが届いて初めて動作を確認できます。",
     "last_added": "最後に支払いを受信 {{when}}。",
     "cards": "カード",
     "no_cards": "最初のApple Payの支払い後、カードがここに表示されます。",
@@ -1013,6 +1006,11 @@
     "failed": "問題が発生しました。接続を確認してもう一度お試しください。",
     "privacy": "Apple Payで支払うたびに、金額・店舗名・カード名が当社のサーバーに送られます。自動追加では、店舗名と金額がカテゴリを選ぶためにAIサービスにも送られます。Appleは支払いが拒否されたかを知らせないため、Apple Payと表示された支払いを確認してください。",
     "label": "Apple Pay",
-    "unchecked": "未確認"
+    "unchecked": "未確認",
+    "step_connect": "接続",
+    "step_connect_note": "ショートカットが一瞬開き、あなたのアカウントにつながります。コピーや入力は不要です。",
+    "connect": "接続",
+    "connect_again": "もう一度接続",
+    "connected": "接続済み {{when}}"
   }
 }

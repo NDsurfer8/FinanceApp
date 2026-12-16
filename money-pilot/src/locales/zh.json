@@ -987,18 +987,11 @@
     "auto": "自动添加",
     "auto_note": "无需打开应用，消费会自动添加并归入类别。",
     "setup": "设置（一次）",
-    "step_key": "复制你的密钥",
-    "step_key_note": "一把私人密钥，只能让你的快捷指令添加消费。现在复制：下一步要粘贴。生成新密钥会让旧密钥失效。",
-    "copy_key": "复制密钥",
     "step_shortcut": "获取快捷指令",
-    "step_shortcut_note": "将“Budget Geek Apple Pay”添加到快捷指令，并在提示时粘贴你的密钥。",
+    "step_shortcut_note": "将“Budget Geek Apple Pay”添加到快捷指令应用。",
     "get_shortcut": "获取快捷指令",
     "step_automation": "开启自动化",
     "step_automation_note": "iOS 27：在快捷指令中打开该指令，开启其钱包自动化。iOS 17–26：在快捷指令中轻点“自动化”、+、“钱包”，选择你的卡，选“立即运行”，然后选择 Budget Geek Apple Pay。",
-    "step_test": "测试",
-    "run_test": "运行测试",
-    "tested": "已收到测试 {{when}}",
-    "not_tested": "尚未测试。只有收到测试后我们才知道它能用。",
     "last_added": "最近一次收到消费 {{when}}。",
     "cards": "卡片",
     "no_cards": "你的卡会在首次 Apple Pay 消费后显示在这里。",
@@ -1013,6 +1006,11 @@
     "failed": "出了点问题。请检查网络后重试。",
     "privacy": "每次 Apple Pay 付款都会把金额、商家和卡名发送到我们的服务器。开启自动添加时，商家和金额也会发送给我们的 AI 服务来选择类别。Apple 不会告诉我们付款是否被拒，所以请核对标有 Apple Pay 的消费。",
     "label": "Apple Pay",
-    "unchecked": "尚未核对"
+    "unchecked": "尚未核对",
+    "step_connect": "连接",
+    "step_connect_note": "会短暂打开快捷指令，将它与你的账户关联。无需复制或输入任何内容。",
+    "connect": "连接",
+    "connect_again": "重新连接",
+    "connected": "已连接 {{when}}"
   }
 }

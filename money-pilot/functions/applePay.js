@@ -31,6 +31,11 @@ const crypto = require("crypto");
 const { MODEL, ENTRY_SCHEMA, SYSTEM_PROMPT, userText } = require("./prompt");
 
 const KEY_PREFIX = "bgk_";
+// Pairing: the app opens the shortcut with a code that works once, for a
+// few minutes; the shortcut trades it for its key (nobody copies a key).
+const PAIR_PREFIX = "bgp_";
+const PAIR_CODE = /^bgp_[A-Za-z0-9_-]{24}$/;
+const PAIR_FOR_MS = 5 * 60 * 1000;
 // "Bearer bgk_" and 32 random bytes in base64url (43 characters, no "=").
 const AUTH_HEADER = /^Bearer (bgk_[A-Za-z0-9_-]{43})$/;
 const MAX_BODY_BYTES = 4 * 1024;
@@ -51,6 +56,7 @@ const MESSAGES = {
   samePurchase: "Looks like the same purchase again. Add it anyway?",
   failed: "Couldn't add it automatically. Tap to add it.",
   badKey: "This shortcut isn't connected anymore. Set it up again in Budget Geek.",
+  pairExpired: "That connection has expired. Tap Connect in Budget Geek again.",
   badRequest: "Budget Geek couldn't read what the shortcut sent.",
   tooMany: "Too many Apple Pay purchases today to add them automatically. Tap to add this one.",
   notPost: "Send this with POST.",
@@ -460,6 +466,38 @@ const createApplePay = ({
     return { key };
   };
 
+  /**
+   * A pairing code for `uid`: the app hands it to the shortcut (in a link
+   * that opens Shortcuts on the same phone), and the shortcut trades it
+   * once, within a few minutes, for a key. Only its fingerprint is kept.
+   */
+  const createPairing = async (uid) => {
+    const code = PAIR_PREFIX + crypto.randomBytes(18).toString("base64url");
+    await database()
+      .ref(`applePayPairing/${hashKey(code)}`)
+      .set({ uid, expiresAt: now() + PAIR_FOR_MS });
+    return { code };
+  };
+
+  /**
+   * The shortcut's side of pairing: the code is used up whatever happens
+   * (one try only), and gives a new key if it was still good. Returns the
+   * uid and key, or null.
+   */
+  const redeemPairing = async (code) => {
+    if (typeof code !== "string" || !PAIR_CODE.test(code)) return null;
+    let found = null;
+    await database()
+      .ref(`applePayPairing/${hashKey(code)}`)
+      .transaction((current) => {
+        found = current;
+        return null;
+      });
+    if (!found || !isId(found.uid) || !(Number(found.expiresAt) > now())) return null;
+    const { key } = await createKey(found.uid);
+    return { uid: found.uid, key };
+  };
+
   /** Stops every key of `uid`: the shortcut no longer works. */
   const revokeKeys = async (uid) => {
     const db = database();
@@ -685,7 +723,30 @@ const createApplePay = ({
     const keyMatch = typeof header === "string" ? header.match(AUTH_HEADER) : null;
     const unauthorized = (why) =>
       reply(401, { ok: false, action: "none", message: MESSAGES.badKey }, "unauthorized", { why });
-    if (!keyMatch) return unauthorized("format");
+    if (!keyMatch) {
+      // No key yet: the one request allowed without one is pairing.
+      let early = null;
+      try {
+        early = readBody(request);
+      } catch {
+        early = null;
+      }
+      if (early && typeof early.pair === "string") {
+        try {
+          const paired = await redeemPairing(early.pair.trim());
+          if (!paired) {
+            return reply(401, { ok: false, action: "none", message: MESSAGES.pairExpired }, "unauthorized", { why: "pair" });
+          }
+          // Connected: the app shows it as soon as this is written.
+          await database().ref(`users/${paired.uid}/applePay/lastTestAt`).set(now());
+          return reply(200, { ok: true, action: "paired", key: paired.key, message: MESSAGES.connected }, "paired");
+        } catch (error) {
+          logger.warn("apple_pay_pair_failed", { error: error?.name || "Error" });
+          return reply(200, { ok: false, action: "none", message: MESSAGES.pairExpired }, "pair-failed");
+        }
+      }
+      return unauthorized("format");
+    }
 
     let body;
     try {
@@ -828,7 +889,7 @@ const createApplePay = ({
     }
   };
 
-  return { handleImport, createKey, revokeKeys };
+  return { handleImport, createKey, createPairing, revokeKeys };
 };
 
 module.exports = {

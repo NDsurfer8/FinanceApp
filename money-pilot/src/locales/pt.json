@@ -987,18 +987,11 @@
     "auto": "Adicionar automaticamente",
     "auto_note": "As compras são adicionadas e classificadas numa categoria para você, sem abrir o app.",
     "setup": "Configurar (uma vez)",
-    "step_key": "Copie sua chave",
-    "step_key_note": "Uma chave privada que deixa seu atalho adicionar compras, e nada mais. Copie agora: você vai colá-la no próximo passo. Criar uma chave nova desativa a antiga.",
-    "copy_key": "Copiar chave",
     "step_shortcut": "Obtenha o atalho",
-    "step_shortcut_note": "Adicione “Budget Geek Apple Pay” aos Atalhos e cole sua chave quando for pedida.",
+    "step_shortcut_note": "Adicione “Budget Geek Apple Pay” ao app Atalhos.",
     "get_shortcut": "Obter atalho",
     "step_automation": "Ative a automação",
     "step_automation_note": "iOS 27: nos Atalhos, abra o atalho e ative sua automação da Carteira. iOS 17–26: nos Atalhos, toque em Automação, +, Carteira, escolha seus cartões, selecione Executar Imediatamente e depois Budget Geek Apple Pay.",
-    "step_test": "Teste",
-    "run_test": "Testar",
-    "tested": "Teste recebido {{when}}",
-    "not_tested": "Ainda não testado. Só saberemos que funciona quando o teste chegar.",
     "last_added": "Última compra recebida {{when}}.",
     "cards": "Cartões",
     "no_cards": "Seus cartões aparecem aqui depois da primeira compra com Apple Pay.",
@@ -1013,6 +1006,11 @@
     "failed": "Algo deu errado. Verifique sua conexão e tente de novo.",
     "privacy": "Cada pagamento com Apple Pay envia o valor, o estabelecimento e o nome do cartão ao nosso servidor. Com a adição automática, o estabelecimento e o valor também vão ao nosso serviço de IA para escolher uma categoria. A Apple não nos diz se um pagamento foi recusado, então confira as compras marcadas como Apple Pay.",
     "label": "Apple Pay",
-    "unchecked": "Ainda não conferido"
+    "unchecked": "Ainda não conferido",
+    "step_connect": "Conectar",
+    "step_connect_note": "Abre os Atalhos por um instante para ligá-lo à sua conta. Nada para copiar ou digitar.",
+    "connect": "Conectar",
+    "connect_again": "Conectar de novo",
+    "connected": "Conectado {{when}}"
   }
 }

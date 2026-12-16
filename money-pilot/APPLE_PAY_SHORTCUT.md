@@ -25,41 +25,46 @@ The shortcut posts to:
 https://us-central1-vectorfi-888.cloudfunctions.net/applePayImport
 ```
 
-## 2. Get a key for yourself
+## 2. How the key gets into the shortcut (nobody copies anything)
 
-In the app (a development or TestFlight build): Settings → Apple Pay → choose
-**Ask before adding** → **Copy key** → Copy.
+In the app, **Connect** asks the server for a pairing code (works once, for 5
+minutes) and opens `shortcuts://run-shortcut?name=Budget Geek Apple Pay&input=text&text=pair:<code>`.
+The shortcut sends the code to the server with no key, gets its own key back,
+and saves it in a file. Every later run reads the key from that file. The app
+never sees the key.
 
 ## 3. Build the shortcut (on the iPhone, in Shortcuts)
 
-New shortcut, named exactly **Budget Geek Apple Pay** (the app's Test button
-runs it by this name). Actions, in order:
+New shortcut, named exactly **Budget Geek Apple Pay** (the app opens it by this
+name). Actions, in order:
 
-1. **Text**: paste your key. Then in the shortcut's settings (ⓘ → Setup, or
-   "Import Questions" on older iOS) add an import question for this Text:
-   *"Paste your Budget Geek key (Settings → Apple Pay → Copy key)"*. The key is
-   cleared from the shared copy and each person pastes their own.
-2. **Set Variable** `Key` to the Text.
-3. **If** `Shortcut Input` **is** `test`:
-   - **Get Contents of URL**: the address above. Method **POST**. Headers:
-     `Authorization` = `Bearer ` followed by the `Key` variable (one space after
-     Bearer). Request Body **JSON**: `test` (Boolean) = true.
-4. **Otherwise**:
-   - **Format Date**: `Current Date`, ISO 8601, include time. Set Variable `At`.
-   - **Get Contents of URL**: same address, method, header. Request Body JSON:
-     - `amount` (Text) = Shortcut Input → **Amount**
-     - `merchant` (Text) = Shortcut Input → **Merchant**
-     - `card` (Text) = Shortcut Input → **Card** (the card's Wallet name)
-     - `name` (Text) = Shortcut Input → **Name**
-     - `at` (Text) = `At`
-5. **End If**. Set Variable `Reply` to the If result.
-6. **Get Dictionary Value** `action` from `Reply` → Set Variable `Action`.
-   Same for `message` → `Message`, and `url` → `Link`.
-7. **If** `Action` **is** `ask`:
-   - **Show Alert** `Message`, with Cancel shown.
-   - **Open URLs** `Link`.
-8. **Otherwise**: **Show Notification** `Message`.
-9. **End If**.
+1. **If** `Shortcut Input` **begins with** `pair:` (connecting):
+   - **Replace Text**: `pair:` with nothing, in `Shortcut Input`. Set Variable `Code`.
+   - **Get Contents of URL**: the address above. Method **POST**. Request Body
+     **JSON**: `pair` (Text) = `Code`. (No Authorization header.)
+   - **Get Dictionary Value** `key` from it → **Save File** to
+     `Shortcuts/Budget Geek/key.txt`, *Ask Where to Save* off, *Overwrite If
+     File Exists* on.
+   - **Get Dictionary Value** `message` → **Show Notification**.
+   - **Stop This Shortcut**.
+2. **End If**.
+3. **Get File** `Shortcuts/Budget Geek/key.txt` (Error If Not Found off).
+   Set Variable `Key`. If it's empty, **Show Notification** *"Open Budget
+   Geek → Settings → Apple Pay → Connect"* and **Stop This Shortcut**.
+4. **Format Date**: `Current Date`, ISO 8601, include time. Set Variable `At`.
+5. **Get Contents of URL**: the address above. Method **POST**. Headers:
+   `Authorization` = `Bearer ` followed by `Key` (one space after Bearer).
+   Request Body JSON:
+   - `amount` (Text) = Shortcut Input → **Amount**
+   - `merchant` (Text) = Shortcut Input → **Merchant**
+   - `card` (Text) = Shortcut Input → **Card** (the card's Wallet name)
+   - `name` (Text) = Shortcut Input → **Name**
+   - `at` (Text) = `At`
+6. Set Variable `Reply`. **Get Dictionary Value** `action` → `Action`,
+   `message` → `Message`, `url` → `Link`.
+7. **If** `Action` **is** `ask`: **Show Alert** `Message` (with Cancel), then
+   **Open URLs** `Link`. **Otherwise**: **Show Notification** `Message`.
+   **End If**.
 
 Shortcut settings (ⓘ): turn on **Allow Running When Locked** if offered. The first
 run asks to allow sending to `cloudfunctions.net`: choose **Always Allow**.
@@ -72,12 +77,12 @@ run asks to allow sending to `cloudfunctions.net`: choose **Always Allow**.
   (recipients get it switched off and turn it on).
 - **iOS 17–26**: Shortcuts → **Automation** → **+** → **Wallet** (Transaction) →
   choose cards → **Run Immediately**, Notify off → choose **Budget Geek Apple Pay**.
-  Recipients on these versions make this themselves (the app's step 3 says how).
+  Recipients on these versions make this themselves (the app's last setup step says how).
 
 ## 4. Test it, then share it
 
-- In the app: Settings → Apple Pay → **Run test**. "Test received" should appear
-  within a few seconds.
+- In the app: Settings → Apple Pay → choose a mode → **Connect**. Shortcuts opens
+  for a moment and "Connected" appears in the app.
 - Make a small real Apple Pay purchase and check the alert (Ask) or notification
   (Automatically add).
 - Share → **Copy iCloud Link**. Put it in `SHORTCUT_URL` in

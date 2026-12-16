@@ -727,3 +727,36 @@ test("index.js exports both functions", () => {
     Module._load = load;
   }
 });
+
+test("pairing: the app's code works once, within minutes, and gives the shortcut its key", async () => {
+  await setUp({ mode: "auto" });
+  const { code } = await applePay.createPairing("u1");
+  assert.match(code, /^bgp_[A-Za-z0-9_-]{24}$/);
+  // Only its fingerprint is kept.
+  assert.equal(JSON.stringify(db.read("applePayPairing")).includes(code), false);
+
+  const paired = await applePay.handleImport({ method: "POST", headers: {}, body: { pair: code } });
+  assert.equal(paired.status, 200);
+  assert.equal(paired.body.action, "paired");
+  assert.equal(paired.body.message, "Connected to Budget Geek ✓");
+  assert.match(paired.body.key, /^bgk_/);
+  assert.equal(db.read("users/u1/applePay/lastTestAt"), NOW);
+  // The key it gave works; the earlier one from setUp stopped.
+  assert.equal((await send(paired.body.key, purchase)).status, 200);
+
+  // Used up: a second try (or a copy of the link) gets nothing.
+  const again = await applePay.handleImport({ method: "POST", headers: {}, body: { pair: code } });
+  assert.equal(again.status, 401);
+  assert.equal(again.body.key, undefined);
+
+  // Expired, malformed or unknown codes get nothing either.
+  const late = (await applePay.createPairing("u1")).code;
+  const realNow = Date.now;
+  db.write(`applePayPairing/${hashKey(late)}/expiresAt`, NOW - 1);
+  for (const pair of [late, "bgp_short", `bgp_${"A".repeat(24)}`, 42]) {
+    const result = await applePay.handleImport({ method: "POST", headers: {}, body: { pair } });
+    assert.ok(result.status === 401, String(pair));
+    assert.equal(result.body.key, undefined);
+  }
+  Date.now = realNow;
+});

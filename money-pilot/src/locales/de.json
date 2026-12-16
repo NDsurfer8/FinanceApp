@@ -987,18 +987,11 @@
     "auto": "Automatisch hinzufügen",
     "auto_note": "Einkäufe werden für dich hinzugefügt und einer Kategorie zugeordnet, ohne die App zu öffnen.",
     "setup": "Einrichten (einmalig)",
-    "step_key": "Kopiere deinen Schlüssel",
-    "step_key_note": "Ein privater Schlüssel, mit dem dein Kurzbefehl nur Einkäufe hinzufügen kann. Kopiere ihn jetzt: Du fügst ihn im nächsten Schritt ein. Ein neuer Schlüssel macht den alten ungültig.",
-    "copy_key": "Schlüssel kopieren",
     "step_shortcut": "Hol dir den Kurzbefehl",
-    "step_shortcut_note": "Füge „Budget Geek Apple Pay“ zu Kurzbefehle hinzu und füge deinen Schlüssel ein, wenn danach gefragt wird.",
+    "step_shortcut_note": "Füge „Budget Geek Apple Pay“ zur App Kurzbefehle hinzu.",
     "get_shortcut": "Kurzbefehl holen",
     "step_automation": "Automation einschalten",
     "step_automation_note": "iOS 27: Öffne in Kurzbefehle den Kurzbefehl und schalte seine Wallet-Automation ein. iOS 17–26: Tippe in Kurzbefehle auf Automation, +, Wallet, wähle deine Karten, dann Sofort ausführen und Budget Geek Apple Pay.",
-    "step_test": "Testen",
-    "run_test": "Test starten",
-    "tested": "Test empfangen {{when}}",
-    "not_tested": "Noch nicht getestet. Ob es funktioniert, wissen wir erst, wenn der Test ankommt.",
     "last_added": "Letzter Einkauf empfangen {{when}}.",
     "cards": "Karten",
     "no_cards": "Deine Karten erscheinen hier nach ihrem ersten Apple-Pay-Einkauf.",
@@ -1013,6 +1006,11 @@
     "failed": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut.",
     "privacy": "Jede Apple-Pay-Zahlung sendet Betrag, Händler und Kartenname an unseren Server. Beim automatischen Hinzufügen gehen Händler und Betrag auch an unseren KI-Dienst, um eine Kategorie zu wählen. Apple teilt uns nicht mit, ob eine Zahlung abgelehnt wurde – prüfe daher als Apple Pay markierte Einkäufe.",
     "label": "Apple Pay",
-    "unchecked": "Noch nicht geprüft"
+    "unchecked": "Noch nicht geprüft",
+    "step_connect": "Verbinden",
+    "step_connect_note": "Öffnet Kurzbefehle kurz, um ihn mit deinem Konto zu verbinden. Nichts zu kopieren oder einzutippen.",
+    "connect": "Verbinden",
+    "connect_again": "Neu verbinden",
+    "connected": "Verbunden {{when}}"
   }
 }

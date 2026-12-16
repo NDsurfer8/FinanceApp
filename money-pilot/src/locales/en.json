@@ -987,18 +987,11 @@
     "auto": "Automatically add",
     "auto_note": "Purchases are added and sorted into a category for you, without opening the app.",
     "setup": "Set up (once)",
-    "step_key": "Copy your key",
-    "step_key_note": "A private key that lets your shortcut add purchases, and nothing else. Copy it now: you'll paste it in the next step. Making a new key stops the old one.",
-    "copy_key": "Copy key",
     "step_shortcut": "Get the shortcut",
-    "step_shortcut_note": "Add “Budget Geek Apple Pay” to Shortcuts and paste your key when it asks.",
+    "step_shortcut_note": "Add “Budget Geek Apple Pay” to the Shortcuts app.",
     "get_shortcut": "Get shortcut",
     "step_automation": "Turn on the automation",
     "step_automation_note": "iOS 27: in Shortcuts, open the shortcut and switch on its Wallet automation. iOS 17–26: in Shortcuts, tap Automation, +, Wallet, choose your cards, pick Run Immediately, then choose Budget Geek Apple Pay.",
-    "step_test": "Test it",
-    "run_test": "Run test",
-    "tested": "Test received {{when}}",
-    "not_tested": "Not tested yet. We can only tell it works once the test arrives.",
     "last_added": "Last purchase received {{when}}.",
     "cards": "Cards",
     "no_cards": "Your cards show up here after their first Apple Pay purchase.",
@@ -1013,6 +1006,11 @@
     "failed": "Something went wrong. Check your connection and try again.",
     "privacy": "Each Apple Pay tap sends its amount, merchant and card name to our server. With automatic adding, the merchant and amount also go to our AI service to pick a category. Apple doesn't tell us if a payment was declined, so check purchases marked Apple Pay.",
     "label": "Apple Pay",
-    "unchecked": "Not checked yet"
+    "unchecked": "Not checked yet",
+    "step_connect": "Connect",
+    "step_connect_note": "Opens Shortcuts for a moment to link it to your account. Nothing to copy or type.",
+    "connect": "Connect",
+    "connect_again": "Connect again",
+    "connected": "Connected {{when}}"
   }
 }

@@ -469,16 +469,16 @@ const applePay = createApplePay({
 });
 
 /**
- * Makes the key the person's shortcut sends ({ action: "create" }), which
- * stops any earlier one, or stops all of them ({ action: "revoke" }). The
- * key is in the answer to "create" and nowhere else, ever.
+ * For the app: a one-time pairing code for the shortcut ({ action: "pair" }:
+ * the shortcut trades it for its key, which the app never sees), or stop
+ * every key ({ action: "revoke" }).
  */
 exports.applePayKey = onCall({ region: "us-central1" }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in to use this.");
   }
   const action = request.data?.action;
-  if (action === "create") return applePay.createKey(request.auth.uid);
+  if (action === "pair") return applePay.createPairing(request.auth.uid);
   if (action === "revoke") return applePay.revokeKeys(request.auth.uid);
   throw new HttpsError("invalid-argument", "Unknown action.");
 });
