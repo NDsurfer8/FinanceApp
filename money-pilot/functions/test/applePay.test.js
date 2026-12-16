@@ -342,6 +342,32 @@ test("a new key stops the old one; revoking stops all; bad keys get 401", async 
   }
 });
 
+test("the key can come as a form field, with a stray line break around it", async () => {
+  const key = await setUp();
+  // What a shortcut sends with Request Body set to Form: no header at all.
+  const asForm = await applePay.handleImport({
+    method: "POST",
+    headers: {},
+    body: { key: `${key}\n`, ...purchase },
+  });
+  assert.equal(asForm.status, 200);
+  assert.equal(asForm.body.action, "added");
+  assert.equal(asForm.body.key, undefined);
+
+  // Anything that is not exactly a key is still refused.
+  for (const bad of [`${key}x`, key.slice(4), "bgk_short", `Bearer ${key}`.replace(" ", "x")]) {
+    const result = await applePay.handleImport({ method: "POST", headers: {}, body: { key: bad, ...purchase } });
+    assert.equal(result.status, 401, bad.slice(0, 12));
+  }
+  // A good key in the header still wins over a bad one in the body.
+  const both = await applePay.handleImport({
+    method: "POST",
+    headers: { authorization: `Bearer ${key}` },
+    body: { key: "bgk_short", ...purchase, merchant: "Target" },
+  });
+  assert.equal(both.status, 200);
+});
+
 test("only POST, only small bodies, only JSON", async () => {
   const key = await setUp();
   assert.equal((await send(key, purchase, { method: "GET" })).status, 405);

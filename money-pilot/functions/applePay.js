@@ -38,6 +38,7 @@ const PAIR_CODE = /^bgp_[A-Za-z0-9_-]{24}$/;
 const PAIR_FOR_MS = 5 * 60 * 1000;
 // "Bearer bgk_" and 32 random bytes in base64url (43 characters, no "=").
 const AUTH_HEADER = /^Bearer (bgk_[A-Za-z0-9_-]{43})$/;
+const KEY_FORMAT = /^bgk_[A-Za-z0-9_-]{43}$/;
 const MAX_BODY_BYTES = 4 * 1024;
 const MAX_TEXT = 80;
 const MAX_CARD_NAME = 60;
@@ -717,20 +718,27 @@ const createApplePay = ({
       return reply(413, { ok: false, action: "none", message: MESSAGES.tooLarge }, "too-large");
     }
 
-    // The key only ever comes in the Authorization header, never a URL,
-    // and must look exactly right before it is even hashed.
+    let body;
+    try {
+      body = readBody(request);
+    } catch {
+      body = null;
+    }
+
+    // The key comes in the Authorization header or as the form field "key",
+    // never in the URL, and must look exactly right before it is even
+    // hashed. In the form field, spaces and line breaks around it are
+    // dropped: a key saved to a file can pick up a line break, and a
+    // header holding one never gets past Google's front end.
     const header = request.headers?.authorization;
-    const keyMatch = typeof header === "string" ? header.match(AUTH_HEADER) : null;
+    const headerMatch = typeof header === "string" ? header.match(AUTH_HEADER) : null;
+    const bodyKey = typeof body?.key === "string" ? body.key.replace(/\s+/g, "") : "";
+    const key = headerMatch ? headerMatch[1] : KEY_FORMAT.test(bodyKey) ? bodyKey : null;
     const unauthorized = (why) =>
       reply(401, { ok: false, action: "none", message: MESSAGES.badKey }, "unauthorized", { why });
-    if (!keyMatch) {
+    if (!key) {
       // No key yet: the one request allowed without one is pairing.
-      let early = null;
-      try {
-        early = readBody(request);
-      } catch {
-        early = null;
-      }
+      const early = body;
       if (early && typeof early.pair === "string") {
         try {
           const paired = await redeemPairing(early.pair.trim());
@@ -748,12 +756,6 @@ const createApplePay = ({
       return unauthorized("format");
     }
 
-    let body;
-    try {
-      body = readBody(request);
-    } catch {
-      body = null;
-    }
     if (!body) {
       return reply(400, { ok: false, action: "none", message: MESSAGES.badRequest }, "bad-body");
     }
@@ -775,7 +777,7 @@ const createApplePay = ({
 
     try {
       const db = database();
-      const hash = hashKey(keyMatch[1]);
+      const hash = hashKey(key);
       const record = (await db.ref(`applePayKeys/${hash}`).get()).val();
       if (!record || !isId(record.uid)) return unauthorized("unknown");
       if (record.revokedAt) return unauthorized("revoked");

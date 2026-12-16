@@ -52,9 +52,13 @@ name). Actions, in order:
    Set Variable `Key`. If it's empty, **Show Notification** *"Open Budget
    Geek → Settings → Apple Pay → Connect"* and **Stop This Shortcut**.
 4. **Format Date**: `Current Date`, ISO 8601, include time. Set Variable `At`.
-5. **Get Contents of URL**: the address above. Method **POST**. Headers:
-   `Authorization` = `Bearer ` followed by `Key` (one space after Bearer).
-   Request Body JSON:
+5. **Get Contents of URL**: the address above. Method **POST**. No headers.
+   Request Body **Form** (not JSON: a run with no purchase can send a broken
+   JSON body). The key goes in the body, not an `Authorization` header: a key
+   read from the file can end in a line break, and Google's front end refuses
+   any header holding one ("400. Your client has issued a malformed or
+   illegal request"). The server drops spaces and line breaks from `key`.
+   - `key` (Text) = `Key`
    - `amount` (Text) = Shortcut Input → **Amount**
    - `merchant` (Text) = Shortcut Input → **Merchant**
    - `card` (Text) = Shortcut Input → **Card** (the card's Wallet name)
