@@ -79,9 +79,9 @@ run asks to allow sending to `cloudfunctions.net`: choose **Always Allow**.
   Any Card is tapped** (or pick your payment cards; leave out transit cards, keys
   and IDs) → Automation on. Automations are included when the shortcut is shared
   (recipients get it switched off and turn it on).
-- **iOS 17–26**: Shortcuts → **Automation** → **+** → **Wallet** (Transaction) →
-  choose cards → **Run Immediately**, Notify off → choose **Budget Geek Apple Pay**.
-  Recipients on these versions make this themselves (the app's last setup step says how).
+- **iOS 26 and earlier are not supported**: the shortcut reads Amount, Merchant
+  and Card from its own trigger, which only iOS 27 has. The app shows Apple Pay
+  tracking only on iOS 27 and later (`applePaySupported`).
 
 ## 4. Test it, then share it
 

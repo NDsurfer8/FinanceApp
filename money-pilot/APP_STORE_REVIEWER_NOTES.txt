@@ -62,9 +62,18 @@ Settings → Share with a partner. On the first account (with Premium) tap "Invi
 12) Home-screen widget
 Long-press the home screen → + → Budget Geek, and add the small or medium widget. It shows the same "left to spend today" figure as Today. Open the app once first so the widget has a figure to show.
 
+13) Apple Pay tracking (optional, iOS 27 and later)
+Settings → Apple Pay. It is off by default. Choose "Ask before adding", or "Automatically add" (Premium).
+Setup: "Get shortcut" adds our shared shortcut, "Budget Geek Apple Pay", to Apple's Shortcuts app. "Connect" then links it to the account: Shortcuts opens for a moment and the app shows "Connected". If iOS asks to allow sending to our server, tap Always Allow.
+After that, paying with Apple Pay in a store runs the shortcut, which sends the amount, the merchant's name and the card's name in Wallet to our server. The card number is never collected.
+"Ask before adding": an alert appears; tapping it opens Quick Add with the purchase filled in, to check and save.
+"Automatically add": the purchase is added straight to the budget and marked with a dot until it is checked.
+Under Cards, each card is set once as Debit or Credit. "Stop tracking" switches it off at once.
+Testing it end to end needs a card in Apple Wallet and a real in-store Apple Pay payment. The settings screen and the setup steps can be seen without one.
+
 
 Quick Add and AI
-Quick Add sends the typed note or photo to our server, which uses OpenAI to read it into entries. Before anything is sent the first time, the app asks for permission and names OpenAI; nothing is sent if the user declines. No name, email or account identifier is sent to OpenAI. Several entries, repeating entries, estimated prices and anything read from a photo are shown for review and saved only when the user taps "Add to budget". A single clear typed entry is saved at once, with Undo in the message that confirms it. Simple entries typed before (for example "coffee 4.50") are read on the device without the AI service. It is the only AI feature in the app.
+Quick Add sends the typed note or photo to our server, which uses OpenAI to read it into entries. Before anything is sent the first time, the app asks for permission and names OpenAI; nothing is sent if the user declines. No name, email or account identifier is sent to OpenAI. Several entries, repeating entries, estimated prices and anything read from a photo are shown for review and saved only when the user taps "Add to budget". A single clear typed entry is saved at once, with Undo in the message that confirms it. Simple entries typed before (for example "coffee 4.50") are read on the device without the AI service. The only other use of AI is choosing a category for an Apple Pay purchase added automatically; only the merchant's name and the amount are sent, and a category the user picked before for that merchant is used without AI.
 
 
 Premium
