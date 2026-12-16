@@ -8,7 +8,17 @@ export type RootStackParamList = {
         transaction?: any;
       }
     | undefined;
-  QuickAdd: { selectedMonth?: number; start?: "camera" } | undefined;
+  QuickAdd:
+    | {
+        selectedMonth?: number;
+        start?: "camera";
+        /** From the Apple Pay shortcut: the purchase to check. */
+        src?: "applepay";
+        text?: string;
+        pay?: string;
+        mk?: string;
+      }
+    | undefined;
   CatchUp: undefined;
   Afford: { instant?: boolean } | undefined;
   HowToday: undefined;
@@ -32,6 +42,7 @@ export type RootStackParamList = {
   SignIn: undefined;
   ResetPassword: undefined;
   About: undefined;
+  ApplePay: undefined;
   HelpSupport: undefined;
   PrivacyPolicy: undefined;
   TermsOfService: undefined;

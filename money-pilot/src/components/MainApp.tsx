@@ -80,6 +80,7 @@ import {
   NotificationSettingsScreen,
   PrivacySecurityScreen,
   AboutScreen,
+  ApplePayScreen,
   HelpSupportScreen,
   ForgotPasswordScreen,
   PrivacyPolicyScreen,
@@ -588,10 +589,37 @@ const WidgetLinks: React.FC = () => {
       // the tabs, nor an old form inside an open sheet.
       navigation.popTo("MainTabs");
       if (path === "quick-add") {
+        // Its query: camera=1 from the widget; from the Apple Pay shortcut,
+        // the purchase to check (see services/applePay).
+        // (Read by hand: React Native's URLSearchParams has no get().)
+        const params = new Map(
+          query
+            .split("&")
+            .filter(Boolean)
+            .map((pair) => {
+              const [key, value = ""] = pair.split("=");
+              const read = (part: string) => {
+                try {
+                  return decodeURIComponent(part.replace(/\+/g, " "));
+                } catch {
+                  return "";
+                }
+              };
+              return [read(key), read(value)] as [string, string];
+            })
+        );
         navigation.navigate(
           "QuickAdd",
-          query.includes("camera=1")
+          params.get("camera") === "1"
             ? { start: "camera", instant: true }
+            : params.get("src") === "applepay"
+            ? {
+                instant: true,
+                src: "applepay",
+                text: params.get("text") ?? "",
+                pay: params.get("pay") ?? undefined,
+                mk: params.get("mk") ?? undefined,
+              }
             : { instant: true }
         );
       } else if (path === "afford") {
@@ -750,6 +778,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       />
       <Stack.Screen name="PrivacySecurity" component={PrivacySecurityScreen} />
       <Stack.Screen name="About" component={AboutScreen} />
+      <Stack.Screen name="ApplePay" component={ApplePayScreen} />
       <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
       <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
       <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} />

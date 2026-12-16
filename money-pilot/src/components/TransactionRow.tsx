@@ -82,10 +82,20 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
 
   // Credit is the exception worth seeing in a list; debit is the default
   // and stays unmarked.
+  // A purchase added from Apple Pay says so; until it has been opened, a
+  // small dot asks for a look (Apple does not say whether a tap went
+  // through: see services/applePay).
+  const applePay = transaction.source === "applePay";
+  const unchecked = applePay && transaction.unconfirmed === true;
   const note =
-    transaction.paymentType === "credit" && !isIncome
-      ? [subtitle, t("home.credit")].filter(Boolean).join(" · ")
-      : subtitle ?? correctionNote;
+    [
+      transaction.paymentType === "credit" && !isIncome
+        ? [subtitle, t("home.credit")].filter(Boolean).join(" · ")
+        : subtitle ?? correctionNote,
+      applePay ? t("apple_pay.label") : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || undefined;
 
   const row = (
     <Pressable
@@ -141,6 +151,13 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         </Text>
         {!!note && (
           <View style={styles.subtitleRow}>
+            {unchecked && (
+              <View
+                style={[styles.uncheckedDot, { backgroundColor: colors.info }]}
+                accessible
+                accessibilityLabel={t("apple_pay.unchecked")}
+              />
+            )}
             {!!note && (
               <Text
                 numberOfLines={1}
@@ -257,6 +274,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subtitle: { fontSize: 13, flexShrink: 1 },
+  uncheckedDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   amount: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
   // A full-size touch target, so a tap on the tick never lands on the row.
   check: {

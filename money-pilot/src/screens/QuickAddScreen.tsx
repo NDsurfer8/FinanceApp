@@ -1,3 +1,4 @@
+import { learnMerchantCategory } from "../services/applePay";
 import { AddTransactionScreen } from "./AddTransactionScreen";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { CATEGORY_NAMES, isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
@@ -267,6 +268,15 @@ const QuickAddForm: React.FC<
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const selectedMonth: number | undefined = route.params?.selectedMonth;
+  // Opened by the Apple Pay shortcut ("Ask before adding"): the purchase
+  // as Apple described it, the card's way of paying when the person has
+  // set it, and a key for the merchant (see services/applePay). It is
+  // always shown to check before anything is saved.
+  const fromApplePay = route.params?.src === "applepay";
+  const prefill: string = typeof route.params?.text === "string" ? route.params.text.slice(0, 200) : "";
+  const prefillPay: "debit" | "credit" | null =
+    route.params?.pay === "debit" || route.params?.pay === "credit" ? route.params.pay : null;
+  const merchantKey: string = typeof route.params?.mk === "string" ? route.params.mk : "";
 
   const [phase, setPhase] = useState<Phase>("compose");
   // The photo being read, shown on the review screen to check against.
@@ -470,7 +480,9 @@ const QuickAddForm: React.FC<
       }));
       setItems(list);
       setChoosing(null);
-      if (list.length === 1) {
+      // From Apple Pay, always checked first: the tap is not proof of a
+      // purchase (it may have been declined).
+      if (list.length === 1 && !fromApplePay) {
         await save(list, said ?? paidWith);
         return;
       }
@@ -647,6 +659,34 @@ const QuickAddForm: React.FC<
     setPaidWith(next);
     savePaidWith(next);
   };
+
+  // An Apple Pay purchase: the card's own way of paying (set once for the
+  // card, never guessed), not the usual habit, and read straight away once
+  // the categories are known.
+  const prefillStarted = useRef(false);
+  useEffect(() => {
+    if (!fromApplePay || !prefill || prefillStarted.current) return;
+    const start = () => {
+      if (prefillStarted.current) return;
+      prefillStarted.current = true;
+      if (prefillPay) {
+        payChosen.current = true;
+        payTapped.current = prefillPay;
+        setPayPicked(true);
+        setPaidWith(prefillPay);
+      }
+      setText(prefill);
+      read({ text: prefill });
+    };
+    if (expenseCategories.length > 0) {
+      start();
+      return;
+    }
+    // Categories not there yet (slow connection): read anyway, soon.
+    const wait = setTimeout(start, 1500);
+    return () => clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenseCategories.length]);
   // What the switch shows until one is picked: when the entries all settle
   // bills with the same way of paying, that one (it is what they are saved
   // with), otherwise the usual one.
@@ -893,6 +933,7 @@ const QuickAddForm: React.FC<
             isManual: true,
             ...(item.type === "expense" || refund ? { paymentType: method } : {}),
             ...(refund ? { refund: true } : {}),
+            ...(fromApplePay ? { source: "applePay" } : {}),
           };
           if (
             cardPayment &&
@@ -944,6 +985,11 @@ const QuickAddForm: React.FC<
                 console.error("Quick add not sent yet:", error);
                 showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
               });
+            // The category picked for an Apple Pay merchant is remembered for
+            // it, so the next automatic one there needs no AI.
+            if (fromApplePay && merchantKey && entries.length === 1 && user?.uid) {
+              learnMerchantCategory(user.uid, merchantKey, entries[0].category).catch(() => {});
+            }
             successFeedback();
             navigation.goBack();
             // Having just logged something is the moment to ask for a rating.
@@ -999,6 +1045,11 @@ const QuickAddForm: React.FC<
         )
         .catch(() => {});
 
+      // The category picked for an Apple Pay merchant is remembered for
+      // it, so the next automatic one there needs no AI.
+      if (fromApplePay && merchantKey && entries.length === 1 && user?.uid) {
+        learnMerchantCategory(user.uid, merchantKey, entries[0].category).catch(() => {});
+      }
       successFeedback();
       navigation.goBack();
       void entryLoggedForReview();

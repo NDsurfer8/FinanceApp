@@ -1,3 +1,4 @@
+import { applePaySupported } from "../services/applePay";
 import { joinedBudget } from "../services/sharedBudget";
 import { showToast } from "../components/Toast";
 import { showGeekTipsAgain } from "../hooks/useGeekTips";
@@ -501,6 +502,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {linkRow("notifications-outline", t("settings.notifications"), () =>
             navigation?.navigate("NotificationSettings")
           )}
+          {/* Apple Pay purchases added through Apple Shortcuts: iPhone
+              with iOS 17 or later only (see services/applePay). */}
+          {applePaySupported() &&
+            linkRow("wallet-outline", t("apple_pay.title"), () =>
+              navigation?.navigate("ApplePay")
+            )}
           {linkRow("lock-closed-outline", t("settings.privacy"), () =>
             navigation?.navigate("PrivacySecurity")
           )}

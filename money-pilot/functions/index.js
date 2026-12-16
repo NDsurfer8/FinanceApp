@@ -4,8 +4,11 @@
  * parseEntry turns something a person typed ("coffee 4.50, rent 1200 every
  * month") or a photo of a receipt into structured income/expense entries.
  * The app shows them for confirmation; nothing is saved here.
+ *
+ * applePayKey and applePayImport let an Apple Shortcuts automation add
+ * Apple Pay purchases (see applePay.js).
  */
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
@@ -449,3 +452,53 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
     return { items, ...(reserved.free ? { free: reserved.free } : {}) };
   }
 };
+
+// --- Apple Pay import ----------------------------------------------------------
+// The logic lives in applePay.js; this hands it the database, the Premium
+// check and the model, the same ones Quick add uses.
+const { createApplePay } = require("./applePay");
+const applePay = createApplePay({
+  database: () => getDatabase(),
+  premiumFor: (uid) => entitlements.premiumFor(uid),
+  // Kept short: the shortcut is waiting, and a purchase the model cannot
+  // place in time still goes in under the catch-all category.
+  askModel: (body) =>
+    openaiClient().chat.completions.create(body, { timeout: 10000, maxRetries: 0 }),
+  aiDailyLimit: DAILY_LIMIT,
+  logger,
+});
+
+/**
+ * Makes the key the person's shortcut sends ({ action: "create" }), which
+ * stops any earlier one, or stops all of them ({ action: "revoke" }). The
+ * key is in the answer to "create" and nowhere else, ever.
+ */
+exports.applePayKey = onCall({ region: "us-central1" }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in to use this.");
+  }
+  const action = request.data?.action;
+  if (action === "create") return applePay.createKey(request.auth.uid);
+  if (action === "revoke") return applePay.revokeKeys(request.auth.uid);
+  throw new HttpsError("invalid-argument", "Unknown action.");
+});
+
+/**
+ * Where the shortcut sends each Apple Pay purchase. Public (the shortcut
+ * has no Firebase sign-in): the key in the Authorization header says whose
+ * it is. No CORS: only the shortcut calls it, never a web page.
+ */
+exports.applePayImport = onRequest(
+  {
+    region: "us-central1",
+    secrets: [openaiApiKey, revenueCatKey],
+    timeoutSeconds: 30,
+    memory: "256MiB",
+    minInstances: 0,
+    invoker: "public",
+  },
+  async (req, res) => {
+    const { status, body } = await applePay.handleImport(req);
+    res.status(status).json(body);
+  }
+);

@@ -164,6 +164,42 @@
           }
         },
 
+        // Apple Pay import settings: the person's own (read and written by
+        // them only, as everything under users/$uid). The server reads them
+        // when the shortcut sends a purchase, adds cards it has not seen
+        // (with no method until the person picks one) and notes when it was
+        // last tested and used. Only Wallet's name for a card is kept, never
+        // a number. Keys are 16 hex characters of a hash (see
+        // functions/applePay.js).
+        "applePay": {
+          "mode": {
+            ".validate": "newData.val() === 'off' || newData.val() === 'ask' || newData.val() === 'auto'"
+          },
+          "cards": {
+            "$cardId": {
+              ".validate": "$cardId.matches(/^[0-9a-f]{16}$/) && newData.hasChildren(['name'])",
+              "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+              "method": { ".validate": "newData.val() === 'debit' || newData.val() === 'credit'" },
+              "seenAt": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            }
+          },
+          // The category the person moved a merchant's purchases to, used
+          // for that merchant's next ones.
+          "merchants": {
+            "$merchantKey": {
+              ".validate": "$merchantKey.matches(/^[0-9a-f]{16}$/) && newData.hasChildren(['category'])",
+              "category": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+              "$other": { ".validate": false }
+            }
+          },
+          // Leave amounts out of what the shortcut shows on the lock screen.
+          "hideAmounts": { ".validate": "newData.isBoolean()" },
+          "lastTestAt": { ".validate": "newData.isNumber()" },
+          "lastImportAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+
         "recurringTransactions": {
           ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
           ".write": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('sharedWith').child(auth.uid).exists())",
@@ -259,5 +295,11 @@
         }
       }
     }
+
+    // Not listed here, so closed to every app user: only the server (which
+    // these rules do not apply to) reads and writes them. aiUsage and
+    // aiUsageMonthly (Quick add allowance); applePayKeys,
+    // applePayKeysByUser, applePayUsage and applePayRecent (Apple Pay
+    // import: shortcut keys as hashes, daily counts, recent adds).
   }
 }

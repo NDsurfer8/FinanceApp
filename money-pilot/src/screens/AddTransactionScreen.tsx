@@ -1,3 +1,4 @@
+import { learnMerchantCategory } from "../services/applePay";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -737,6 +738,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             delete updatedTransaction.paidByCheck;
           }
 
+          // An Apple Pay purchase has now been looked at. A category put
+          // right for it is remembered for that merchant (by its own
+          // importer), so the next one there gets it with no AI.
+          delete (updatedTransaction as any).unconfirmed;
+          if (
+            (transaction as any).source === "applePay" &&
+            (transaction as any).merchantKey &&
+            transaction.userId === user.uid &&
+            updatedTransaction.category !== transaction.category
+          ) {
+            learnMerchantCategory(user.uid, (transaction as any).merchantKey, updatedTransaction.category).catch(() => {});
+          }
+
           // Optimistic update
           updateDataOptimistically({
             transactions: (current) =>
@@ -1107,6 +1121,20 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // iPhone: the calendar opens inside the form, under the date, on a tap,
   // and closes as soon as a day is picked (nothing pops up over the sheet).
   const [pickingDate, setPickingDate] = useState(false);
+
+  // An Apple Pay purchase opened here has been looked at: its "check this"
+  // dot on Spent goes, whether or not anything is changed.
+  useEffect(() => {
+    const opened: any = editMode ? transaction : null;
+    if (!opened || opened.source !== "applePay" || opened.unconfirmed !== true || !user?.uid) return;
+    const { unconfirmed: _seen, ...looked } = opened;
+    updateDataOptimistically({
+      transactions: (current) =>
+        current.map((item) => (item.id === opened.id ? looked : item)),
+    });
+    updateTransaction(looked).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Android: the Repeats choices, open in the form (see the Repeats row).
   const [choosingRepeat, setChoosingRepeat] = useState(false);
 
