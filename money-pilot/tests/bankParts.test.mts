@@ -31,7 +31,7 @@ const spentScreenLeft = (month: any, now: Date) => {
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const listed = [
     ...month.expenses.filter(
-      (tx: any) => !tx.isAdjustment && !isSavingsMove(tx) && (!isOccurrence(tx) || isAutoPaid(tx))
+      (tx: any) => !tx.isAdjustment && !isSavingsMove(tx) && (!isOccurrence(tx) || isAutoPaid(tx, now.getTime()))
     ),
     ...month.income.filter(isRefund),
   ];
