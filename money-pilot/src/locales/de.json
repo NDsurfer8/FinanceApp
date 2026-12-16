@@ -991,7 +991,7 @@
     "step_shortcut_note": "Füge „Budget Geek Apple Pay“ zur App Kurzbefehle hinzu.",
     "get_shortcut": "Kurzbefehl holen",
     "step_automation": "Automation einschalten",
-    "step_automation_note": "iOS 27: Öffne in Kurzbefehle den Kurzbefehl und schalte seine Wallet-Automation ein. iOS 17–26: Tippe in Kurzbefehle auf Automation, +, Wallet, wähle deine Karten, dann Sofort ausführen und Budget Geek Apple Pay.",
+    "step_automation_note": "Öffne in Kurzbefehle „Budget Geek Apple Pay“ und prüfe, ob der Wallet-Auslöser aktiviert ist. Wenn iOS es anbietet, wähle „Sofort ausführen“.",
     "last_added": "Letzter Einkauf empfangen {{when}}.",
     "cards": "Karten",
     "no_cards": "Deine Karten erscheinen hier nach ihrem ersten Apple-Pay-Einkauf.",

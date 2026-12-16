@@ -20,7 +20,8 @@
  * it without Firebase (see test/applePay.test.js). index.js wires it up.
  *
  * Where things are kept (server only unless said):
- *   applePayKeys/{sha256 of key}      { uid, createdAt, lastUsedAt?, revokedAt? }
+ *   applePayKeys/{sha256 of key}      { uid, createdAt, lastUsedAt? }, deleted when
+ *                                     stopped (keys stopped earlier carry revokedAt)
  *   applePayKeysByUser/{uid}/{hash}   true, for the keys still in use
  *   applePayUsage/{uid}/{YYYY-MM-DD}  imports that day (rate limit)
  *   applePayRecent/{uid}/{dedupeKey}  { at, result }, the last day's adds
@@ -463,7 +464,7 @@ const createApplePay = ({
       replaced = Object.keys(current || {}).filter((old) => old !== hash);
       return { [hash]: true };
     });
-    await stopKeys(replaced, at);
+    await stopKeys(replaced);
     return { key };
   };
 
@@ -507,15 +508,24 @@ const createApplePay = ({
       removed = Object.keys(current || {});
       return null;
     });
-    await stopKeys(removed, now());
+    // Stopping (and deleting the account, which stops first) also forgets
+    // the person's keys, daily counts and duplicate fingerprints: nothing
+    // of theirs is left here.
+    const changes = { [`applePayUsage/${uid}`]: null, [`applePayRecent/${uid}`]: null };
+    for (const old of removed) {
+      if (/^[0-9a-f]{64}$/.test(old)) changes[`applePayKeys/${old}`] = null;
+    }
+    await db.ref().update(changes);
     return { ok: true };
   };
 
-  const stopKeys = async (hashes, at) => {
+  const stopKeys = async (hashes) => {
     if (hashes.length === 0) return;
     const changes = {};
     for (const old of hashes) {
-      if (/^[0-9a-f]{64}$/.test(old)) changes[`applePayKeys/${old}/revokedAt`] = at;
+      // Forgotten, not marked: a key that is gone is refused like any
+      // unknown one, and nothing of the person stays behind.
+      if (/^[0-9a-f]{64}$/.test(old)) changes[`applePayKeys/${old}`] = null;
     }
     if (Object.keys(changes).length > 0) await database().ref().update(changes);
   };

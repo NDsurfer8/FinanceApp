@@ -991,7 +991,7 @@
     "step_shortcut_note": "Ajoutez « Budget Geek Apple Pay » à l’app Raccourcis.",
     "get_shortcut": "Obtenir le raccourci",
     "step_automation": "Activez l’automatisation",
-    "step_automation_note": "iOS 27 : dans Raccourcis, ouvrez le raccourci et activez son automatisation Cartes. iOS 17–26 : dans Raccourcis, touchez Automatisation, +, Cartes, choisissez vos cartes, sélectionnez Exécuter immédiatement, puis Budget Geek Apple Pay.",
+    "step_automation_note": "Dans Raccourcis, ouvrez Budget Geek Apple Pay et vérifiez que son déclencheur Wallet est activé. Si iOS le propose, choisissez Exécuter immédiatement.",
     "last_added": "Dernier achat reçu {{when}}.",
     "cards": "Cartes",
     "no_cards": "Vos cartes apparaissent ici après leur premier achat Apple Pay.",

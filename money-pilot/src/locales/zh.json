@@ -991,7 +991,7 @@
     "step_shortcut_note": "将“Budget Geek Apple Pay”添加到快捷指令应用。",
     "get_shortcut": "获取快捷指令",
     "step_automation": "开启自动化",
-    "step_automation_note": "iOS 27：在快捷指令中打开该指令，开启其钱包自动化。iOS 17–26：在快捷指令中轻点“自动化”、+、“钱包”，选择你的卡，选“立即运行”，然后选择 Budget Geek Apple Pay。",
+    "step_automation_note": "在“快捷指令”中打开 Budget Geek Apple Pay，确认其钱包触发条件已打开。如果 iOS 提供该选项，请选择“立即运行”。",
     "last_added": "最近一次收到消费 {{when}}。",
     "cards": "卡片",
     "no_cards": "你的卡会在首次 Apple Pay 消费后显示在这里。",

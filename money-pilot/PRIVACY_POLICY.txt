@@ -1,6 +1,6 @@
 PRIVACY POLICY
 
-Effective December 10, 2026
+Effective December 15, 2026
 
 
 The short version
@@ -8,6 +8,7 @@ The short version
 • Budget Geek needs the budget you enter (income, paydays, bills and spending) to work out your daily number. It is kept in your account, and only you and anyone you share your budget with can open it.
 • We never ask for your bank login, we don't track your location, we don't run ads and we never sell your information.
 • When you use Quick Add, only the note or photo you send, your category names, currency and the date go to our AI provider, OpenAI.
+• Apple Pay tracking is off unless you turn it on. When it's on, each Apple Pay purchase sends us its amount, the merchant and the card's name in Wallet, never the card number.
 • You can export your data, and delete your account and everything in it, from inside the app.
 
 WHO WE ARE
@@ -23,6 +24,7 @@ Information you give us
 • Account details. If you create an account: your email address and name, and a profile photo if you choose to add one. If you sign in with Apple or Google, we receive the account identifier and the details that service shares with us (usually your name and email, or an Apple private relay address).
 • Your budget. The income, paydays, bills, expenses, categories, notes, savings goal and settings you enter.
 • Quick Add input. The text you type or the photo you take or choose (of a receipt or of something you bought) when you use Quick Add (see “Quick Add and AI” below).
+• Apple Pay purchases. If you turn on Apple Pay tracking: the amount, merchant, card name and time of each Apple Pay purchase (see “Apple Pay tracking” below).
 • Messages to us. Anything you send when you contact support.
 
 Information created as you use the App
@@ -59,6 +61,15 @@ When you use Quick Add, the note you type or the photo you choose is sent to our
 We don't store the note or photo on our servers after the entry is made; we keep only the resulting entry in your budget and a count of how many Quick Adds you used. OpenAI processes the request under its API data policy, which says API data is not used to train its models and may be kept for a limited time to monitor for abuse. AI can make mistakes, so please check what Quick Add fills in. You can always add entries by hand instead.
 
 
+APPLE PAY TRACKING
+
+Apple Pay tracking is optional and off until you turn it on in Settings → Apple Pay. It uses a shortcut in Apple's Shortcuts app that runs when you pay with a card in Apple Wallet. The shortcut sends us the amount, the merchant's name, the card's name as Wallet shows it (for example “Chase Debit”) and the time. We never receive your card number. Apple gives these details to the shortcut, not to us, and doesn't tell us whether a payment went through, so purchases from Apple Pay are marked for you to check.
+
+With “Ask before adding”, the purchase opens in Quick Add and is saved only if you save it. With “Automatically add”, it is saved straight into your budget. If you haven't sorted that merchant before, its name and the amount are sent to OpenAI to choose a category, under the same terms as Quick Add. We remember the category you use for each merchant, kept under a one-way fingerprint of its name, so it is chosen for you next time.
+
+We also keep the names of your cards, so you can mark each one as debit or credit; a count of purchases received each day, to prevent abuse; and, for one day, a fingerprint of each purchase, to catch the same purchase sent twice. The shortcut uses a private key, stored on your phone, that works only for your account. Stopping Apple Pay tracking in the App switches that key off at once and deletes it, along with the daily count and the fingerprints; deleting your account removes everything above.
+
+
 SHARED BUDGETS
 
 If you invite a partner to your budget, or join someone else's, everyone on that budget can see and change all of its income, bills and spending, along with each member's name. Invitation codes work once and expire after 24 hours. You can stop sharing or leave a shared budget at any time in the App.
@@ -68,8 +79,8 @@ WHO WE SHARE INFORMATION WITH
 
 We share information only with the service providers that help us run Budget Geek, and only what each needs to do its job:
 
-• Google Firebase — sign-in, the database that stores your budget, profile photo storage, and the server functions behind Quick Add.
-• OpenAI — reading Quick Add notes and photos.
+• Google Firebase — sign-in, the database that stores your budget, profile photo storage, and the server functions behind Quick Add and Apple Pay tracking.
+• OpenAI — reading Quick Add notes and photos, and choosing categories for Apple Pay purchases that are added automatically.
 • RevenueCat — managing Premium subscriptions and purchases.
 • Apple and Google — Sign in with Apple, Google Sign-In, in-app payments and delivering notifications.
 • Expo — sending push notifications and delivering app updates.
@@ -95,6 +106,7 @@ YOUR CHOICES AND RIGHTS
 • Delete your data: go to Settings → Manage account to erase your data or delete your account, or email us.
 • Notifications: turn reminders off in the App or in your phone's settings.
 • Quick Add: you can use the App without it.
+• Apple Pay tracking: off unless you turn it on; stop it at any time in Settings → Apple Pay.
 Depending on where you live, including the European Union, the United Kingdom and California, you may have legal rights to access, correct, delete or move your personal information, to object to or restrict how we use it, and to complain to your local data protection authority. Email support@budgetgeek.ai to make a request; we will respond within the time the law allows. Where these laws require a legal basis, we rely on providing the service you asked for, our legitimate interest in keeping the App secure, and your consent where we ask for it. We do not sell or share personal information for cross-context behavioral advertising.
 
 

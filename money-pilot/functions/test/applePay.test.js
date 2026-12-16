@@ -311,15 +311,23 @@ test("a new key stops the old one; revoking stops all; bad keys get 401", async 
   assert.equal((await send(first, purchase)).status, 200);
   const second = (await applePay.createKey("u1")).key;
   assert.notEqual(first, second);
-  assert.equal(db.read(`applePayKeys/${hashKey(first)}/revokedAt`), NOW);
+  assert.equal(db.read(`applePayKeys/${hashKey(first)}`), null);
   assert.deepEqual(Object.keys(db.read("applePayKeysByUser/u1")), [hashKey(second)]);
   assert.equal((await send(first, purchase)).status, 401);
   assert.equal((await send(second, purchase)).status, 200);
   assert.equal(db.read(`applePayKeys/${hashKey(second)}/lastUsedAt`), NOW);
 
+  db.write("applePayRecent/u1/abc", { at: NOW, result: "added" });
+  db.write("applePayUsage/u2/2026-12-15", 3);
+  assert.ok(db.read("applePayUsage/u1"));
   assert.deepEqual(await applePay.revokeKeys("u1"), { ok: true });
   assert.equal((await send(second, purchase)).status, 401);
   assert.equal(db.read("applePayKeysByUser/u1"), null);
+  // Nothing of theirs is left: the key, the daily counts, the fingerprints.
+  assert.equal(db.read(`applePayKeys/${hashKey(second)}`), null);
+  assert.equal(db.read("applePayUsage/u1"), null);
+  assert.equal(db.read("applePayRecent/u1"), null);
+  assert.equal(db.read("applePayUsage/u2/2026-12-15"), 3);
 
   // Someone else's key is not touched by this person's changes.
   const other = (await applePay.createKey("u2")).key;

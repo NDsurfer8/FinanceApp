@@ -991,7 +991,7 @@
     "step_shortcut_note": "「Budget Geek Apple Pay」をショートカットAppに追加します。",
     "get_shortcut": "ショートカットを入手",
     "step_automation": "オートメーションをオン",
-    "step_automation_note": "iOS 27：ショートカットでこのショートカットを開き、ウォレットのオートメーションをオンにします。iOS 17〜26：ショートカットで「オートメーション」「+」「ウォレット」をタップし、カードを選び、「すぐに実行」を選んでから Budget Geek Apple Pay を選びます。",
+    "step_automation_note": "ショートカットで「Budget Geek Apple Pay」を開き、ウォレットのトリガーがオンになっているか確認してください。iOSに表示されたら「すぐに実行」を選びます。",
     "last_added": "最後に支払いを受信 {{when}}。",
     "cards": "カード",
     "no_cards": "最初のApple Payの支払い後、カードがここに表示されます。",

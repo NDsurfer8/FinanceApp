@@ -991,7 +991,7 @@
     "step_shortcut_note": "Añade “Budget Geek Apple Pay” a la app Atajos.",
     "get_shortcut": "Obtener atajo",
     "step_automation": "Activa la automatización",
-    "step_automation_note": "iOS 27: en Atajos, abre el atajo y activa su automatización de Cartera. iOS 17–26: en Atajos, toca Automatización, +, Cartera, elige tus tarjetas, selecciona Ejecutar inmediatamente y luego elige Budget Geek Apple Pay.",
+    "step_automation_note": "En Atajos, abre Budget Geek Apple Pay y comprueba que su activador de Wallet esté activado. Si iOS lo ofrece, elige Ejecutar inmediatamente.",
     "last_added": "Última compra recibida {{when}}.",
     "cards": "Tarjetas",
     "no_cards": "Tus tarjetas aparecen aquí tras su primera compra con Apple Pay.",

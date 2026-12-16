@@ -991,7 +991,7 @@
     "step_shortcut_note": "Add “Budget Geek Apple Pay” to the Shortcuts app.",
     "get_shortcut": "Get shortcut",
     "step_automation": "Turn on the automation",
-    "step_automation_note": "iOS 27: in Shortcuts, open the shortcut and switch on its Wallet automation. iOS 17–26: in Shortcuts, tap Automation, +, Wallet, choose your cards, pick Run Immediately, then choose Budget Geek Apple Pay.",
+    "step_automation_note": "In Shortcuts, open Budget Geek Apple Pay and check that its Wallet trigger is on. If iOS offers it, choose Run Immediately.",
     "last_added": "Last purchase received {{when}}.",
     "cards": "Cards",
     "no_cards": "Your cards show up here after their first Apple Pay purchase.",

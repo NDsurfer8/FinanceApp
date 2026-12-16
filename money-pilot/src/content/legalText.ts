@@ -15,7 +15,7 @@ export const PRIVACY_POLICY: LegalBlock[] = [
   },
   {
     "kind": "date",
-    "text": "Effective December 10, 2026"
+    "text": "Effective December 15, 2026"
   },
   {
     "kind": "subheading",
@@ -32,6 +32,10 @@ export const PRIVACY_POLICY: LegalBlock[] = [
   {
     "kind": "bullet",
     "text": "When you use Quick Add, only the note or photo you send, your category names, currency and the date go to our AI provider, OpenAI."
+  },
+  {
+    "kind": "bullet",
+    "text": "Apple Pay tracking is off unless you turn it on. When it's on, each Apple Pay purchase sends us its amount, the merchant and the card's name in Wallet, never the card number."
   },
   {
     "kind": "bullet",
@@ -67,6 +71,11 @@ export const PRIVACY_POLICY: LegalBlock[] = [
     "kind": "bullet",
     "text": "The text you type or the photo you take or choose (of a receipt or of something you bought) when you use Quick Add (see “Quick Add and AI” below).",
     "lead": "Quick Add input."
+  },
+  {
+    "kind": "bullet",
+    "text": "If you turn on Apple Pay tracking: the amount, merchant, card name and time of each Apple Pay purchase (see “Apple Pay tracking” below).",
+    "lead": "Apple Pay purchases."
   },
   {
     "kind": "bullet",
@@ -168,6 +177,22 @@ export const PRIVACY_POLICY: LegalBlock[] = [
   },
   {
     "kind": "heading",
+    "text": "Apple Pay tracking"
+  },
+  {
+    "kind": "paragraph",
+    "text": "Apple Pay tracking is optional and off until you turn it on in Settings → Apple Pay. It uses a shortcut in Apple's Shortcuts app that runs when you pay with a card in Apple Wallet. The shortcut sends us the amount, the merchant's name, the card's name as Wallet shows it (for example “Chase Debit”) and the time. We never receive your card number. Apple gives these details to the shortcut, not to us, and doesn't tell us whether a payment went through, so purchases from Apple Pay are marked for you to check."
+  },
+  {
+    "kind": "paragraph",
+    "text": "With “Ask before adding”, the purchase opens in Quick Add and is saved only if you save it. With “Automatically add”, it is saved straight into your budget. If you haven't sorted that merchant before, its name and the amount are sent to OpenAI to choose a category, under the same terms as Quick Add. We remember the category you use for each merchant, kept under a one-way fingerprint of its name, so it is chosen for you next time."
+  },
+  {
+    "kind": "paragraph",
+    "text": "We also keep the names of your cards, so you can mark each one as debit or credit; a count of purchases received each day, to prevent abuse; and, for one day, a fingerprint of each purchase, to catch the same purchase sent twice. The shortcut uses a private key, stored on your phone, that works only for your account. Stopping Apple Pay tracking in the App switches that key off at once and deletes it, along with the daily count and the fingerprints; deleting your account removes everything above."
+  },
+  {
+    "kind": "heading",
     "text": "Shared budgets"
   },
   {
@@ -184,12 +209,12 @@ export const PRIVACY_POLICY: LegalBlock[] = [
   },
   {
     "kind": "bullet",
-    "text": "— sign-in, the database that stores your budget, profile photo storage, and the server functions behind Quick Add.",
+    "text": "— sign-in, the database that stores your budget, profile photo storage, and the server functions behind Quick Add and Apple Pay tracking.",
     "lead": "Google Firebase"
   },
   {
     "kind": "bullet",
-    "text": "— reading Quick Add notes and photos.",
+    "text": "— reading Quick Add notes and photos, and choosing categories for Apple Pay purchases that are added automatically.",
     "lead": "OpenAI"
   },
   {
@@ -259,6 +284,11 @@ export const PRIVACY_POLICY: LegalBlock[] = [
     "kind": "bullet",
     "text": "you can use the App without it.",
     "lead": "Quick Add:"
+  },
+  {
+    "kind": "bullet",
+    "text": "off unless you turn it on; stop it at any time in Settings → Apple Pay.",
+    "lead": "Apple Pay tracking:"
   },
   {
     "kind": "paragraph",

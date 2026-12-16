@@ -991,7 +991,7 @@
     "step_shortcut_note": "“Budget Geek Apple Pay” को Shortcuts ऐप में जोड़ें।",
     "get_shortcut": "शॉर्टकट लें",
     "step_automation": "ऑटोमेशन चालू करें",
-    "step_automation_note": "iOS 27: Shortcuts में शॉर्टकट खोलें और उसका Wallet ऑटोमेशन चालू करें। iOS 17–26: Shortcuts में Automation, +, Wallet टैप करें, अपने कार्ड चुनें, Run Immediately चुनें, फिर Budget Geek Apple Pay चुनें।",
+    "step_automation_note": "Shortcuts में Budget Geek Apple Pay खोलें और देखें कि उसका Wallet ट्रिगर चालू है। अगर iOS विकल्प दे, तो \"तुरंत चलाएँ\" चुनें।",
     "last_added": "आख़िरी खरीदारी मिली {{when}}।",
     "cards": "कार्ड",
     "no_cards": "पहली Apple Pay खरीदारी के बाद आपके कार्ड यहाँ दिखेंगे।",

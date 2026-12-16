@@ -54,11 +54,12 @@ export const SHORTCUT_URL = "https://www.icloud.com/shortcuts/22d55675b196479a9e
 export const SHORTCUT_NAME = "Budget Geek Apple Pay";
 
 /**
- * Wallet transaction automations arrived in iOS 17. Android has no Apple
- * Pay, and nothing here is shown there.
+ * iOS 27 and later: the shared shortcut carries its own Wallet trigger and
+ * reads the purchase from it, and only iOS 27 lets a shortcut hold one.
+ * Android has no Apple Pay, and nothing here is shown there.
  */
 export const applePaySupported = () =>
-  Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 17;
+  Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 27;
 
 const node = (uid: string) => ref(db, `users/${uid}/applePay`);
 
