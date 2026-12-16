@@ -566,6 +566,7 @@
     "update_balance": "Update balance",
     "overdrawn": "Overdrawn",
     "card_owed": "Owed on credit card",
+    "card_not_paid": "Card spending not paid yet",
     "card_title": "Credit card",
     "card_due": "Due {{date}}",
     "card_pay_title": "Pay credit card",
@@ -595,13 +596,13 @@
     "card_delete_title": "Delete this?",
     "card_deleted": "Deleted",
     "card_saved_as_payment": "Saved as a credit card payment",
-    "catch_up_title": "Update what's left",
+    "catch_up_title": "Update your balance",
     "catch_up_question": "How much do you have left to spend this month?",
     "catch_up_note": "The app shows {{left}}. Saving adds one correction for the difference, so everything is right from today.",
     "catch_up_expense": "Spending not tracked",
     "catch_up_income": "Balance adjustment",
     "catch_up_done": "Updated",
-    "catch_up_nudge": "Been away? Update what you have left",
+    "catch_up_nudge": "Been away? Update your balance",
     "search_placeholder": "Search everything",
     "search_found": "Found: {{number}}",
     "search_none": "Nothing found",
@@ -635,6 +636,7 @@
     "correction_until": "You set until {{date}} to {{amount}}",
     "balance": "Balance",
     "catch_up_balance_question": "What's your balance right now?",
+    "bank_should": "Your bank should show",
     "correction_balance": "You set your balance to {{amount}}",
     "each_day": "Each day",
     "rolled_over": "Carried over from previous days",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "Received",
-    "left": "Left"
+    "left": "Left",
+    "left_this_month": "Left this month"
   },
   "first": {
     "start": "Let’s go",

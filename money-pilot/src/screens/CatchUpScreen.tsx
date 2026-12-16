@@ -104,6 +104,21 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     [withPayments, recurringTransactions, goal, typed, target, carried]
   );
   const { replaced } = plan;
+  // In the bank but not this month's money: each with its own words.
+  const { earlier, jar, card } = plan.bankParts;
+  const breakdown = [
+    earlier !== 0 && {
+      key: "earlier",
+      label: t(earlier > 0 ? "home.savings_note" : "how.behind"),
+      value: earlier,
+    },
+    jar !== 0 && { key: "jar", label: t(jar > 0 ? "savings.in_jar" : "savings.taken"), value: jar },
+    card !== 0 && {
+      key: "card",
+      label: t(card > 0 ? "home.card_not_paid" : "home.card_credit"),
+      value: card,
+    },
+  ].filter(Boolean) as { key: string; label: string; value: number }[];
   const until = plan.until
     ? new Date(plan.until).toLocaleDateString(i18n.language, {
         month: "short",
@@ -221,6 +236,31 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           )}
         </View>
       </View>
+      {/* Before anything is typed: how the grey amount adds up, starting
+          from "Left this month" as Spent shows it, with the money that is
+          in the bank but not this month's (shown only when there is some). */}
+      {!typed && breakdown.length > 0 && (
+        <View style={styles.working}>
+          {[{ key: "month", label: t("spent.left_this_month"), value: plan.bankParts.month }, ...breakdown].map(
+            (line, index) => (
+              <View key={line.key} style={styles.workingRow}>
+                <Text style={styles.workingLabel}>{line.label}</Text>
+                <Text style={styles.workingValue}>
+                  {line.value < 0 ? "−" : index > 0 ? "+" : ""}
+                  {formatCurrency(Math.abs(line.value))}
+                </Text>
+              </View>
+            )
+          )}
+          <View style={[styles.workingRow, styles.workingTotal]}>
+            <Text style={[styles.workingLabel, styles.workingStrong]}>{t("home.bank_should")}</Text>
+            <Text style={[styles.workingValue, styles.workingStrong]}>
+              {plan.appBalance < 0 ? "−" : ""}
+              {formatCurrency(Math.abs(plan.appBalance))}
+            </Text>
+          </View>
+        </View>
+      )}
       {/* Bills past their day and not ticked: paid already, or not? */}
       {overdue.length > 0 && (
         <View style={styles.working}>

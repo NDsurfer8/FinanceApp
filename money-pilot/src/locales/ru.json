@@ -566,6 +566,7 @@
     "update_balance": "Обновить баланс",
     "overdrawn": "Минус на счёте",
     "card_owed": "Долг по кредитке",
+    "card_not_paid": "Траты по карте, ещё не оплаченные",
     "card_title": "Кредитная карта",
     "card_due": "Срок {{date}}",
     "card_pay_title": "Оплатить карту",
@@ -595,13 +596,13 @@
     "card_delete_title": "Удалить?",
     "card_deleted": "Удалено",
     "card_saved_as_payment": "Сохранено как платёж по карте",
-    "catch_up_title": "Обновить остаток",
+    "catch_up_title": "Обновить баланс",
     "catch_up_question": "Сколько у вас осталось на этот месяц?",
     "catch_up_note": "Приложение показывает {{left}}. При сохранении добавится одна запись на разницу, и с сегодняшнего дня всё будет верно.",
     "catch_up_expense": "Неучтённые расходы",
     "catch_up_income": "Корректировка остатка",
     "catch_up_done": "Обновлено",
-    "catch_up_nudge": "Давно не заходили? Обновите остаток",
+    "catch_up_nudge": "Давно не заходили? Обновите баланс",
     "search_placeholder": "Искать везде",
     "search_found": "Найдено: {{number}}",
     "search_none": "Ничего не найдено",
@@ -635,6 +636,7 @@
     "correction_until": "Вы указали до {{date}}: {{amount}}",
     "balance": "Баланс",
     "catch_up_balance_question": "Какой у вас сейчас баланс?",
+    "bank_should": "В банке должно быть",
     "correction_balance": "Вы указали баланс {{amount}}",
     "each_day": "Каждый день",
     "rolled_over": "Перенесено с прошлых дней",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "Получено",
-    "left": "Осталось"
+    "left": "Осталось",
+    "left_this_month": "Осталось в этом месяце"
   },
   "first": {
     "start": "Поехали",

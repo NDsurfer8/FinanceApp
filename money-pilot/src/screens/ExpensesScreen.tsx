@@ -10,7 +10,7 @@ import { AddButton } from "../components/AddButton";
 import { bandPane } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
-import { isCorrection, isFromSavings, isRefund, isSavingsMove, toCents } from "../services/monthSummary";
+import { balanceByEntries, isCorrection, isFromSavings, isRefund, isSavingsMove, toCents } from "../services/monthSummary";
 import { useData } from "../contexts/DataContext";
 import { entriesToExport } from "../services/exportData";
 import { tapFeedback } from "../utils/feedback";
@@ -101,15 +101,10 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       (total, tx) => total + (isRefund(tx) ? -1 : 1) * (Number(tx.amount) || 0),
       0
     );
-  // What is left: money in, less money out, with the balance as last given
-  // (Update balance saves the difference as a correction, which is neither
-  // money in nor money out, but does change what is left), less what was
-  // moved into the savings jar and plus what was taken back out of it.
-  const jarNet = month.income
-    .filter(isFromSavings)
-    .reduce((total, tx) => total + (Number(tx.amount) || 0), 0) -
-    month.expenses.filter(isSavingsMove).reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
-  const left = toCents(received - totalExpenses + month.adjustment + jarNet);
+  // Left this month: money in, less money out, with the balance as last
+  // given and the savings jar's moves. The same figure Update balance
+  // starts from (see correction.ts, bankParts), worked out in one place.
+  const left = balanceByEntries(month.income, month.expenses, new Date());
 
   // Search looks through everything that has happened, in every month:
   // names, categories, notes and amounts.
@@ -242,7 +237,10 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 </Text>
               </View>
               <View style={[styles.flow, styles.flowDivider]}>
-                <Text style={styles.flowLabel}>{t("spent.left")}</Text>
+                {/* The same words as on Update balance, for the same figure. */}
+                <Text style={styles.flowLabel}>
+                  {t(isThisMonth(selectedMonth.getTime()) ? "spent.left_this_month" : "spent.left")}
+                </Text>
                 <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
                   {left < 0 ? `−${formatCurrency(-left)}` : formatCurrency(left)}
                 </Text>

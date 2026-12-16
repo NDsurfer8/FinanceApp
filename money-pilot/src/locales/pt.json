@@ -566,6 +566,7 @@
     "update_balance": "Atualizar saldo",
     "overdrawn": "No negativo",
     "card_owed": "Devido no cartão",
+    "card_not_paid": "Gastos no cartão ainda não pagos",
     "card_title": "Cartão de crédito",
     "card_due": "Vence {{date}}",
     "card_pay_title": "Pagar cartão",
@@ -595,13 +596,13 @@
     "card_delete_title": "Apagar isto?",
     "card_deleted": "Apagado",
     "card_saved_as_payment": "Salvo como pagamento do cartão",
-    "catch_up_title": "Atualizar o que resta",
+    "catch_up_title": "Atualizar seu saldo",
     "catch_up_question": "Quanto você ainda tem para gastar este mês?",
     "catch_up_note": "O app mostra {{left}}. Ao salvar, é adicionado um lançamento pela diferença, para que tudo fique certo a partir de hoje.",
     "catch_up_expense": "Gastos não registrados",
     "catch_up_income": "Ajuste de saldo",
     "catch_up_done": "Atualizado",
-    "catch_up_nudge": "Esteve fora? Atualize o que resta",
+    "catch_up_nudge": "Esteve fora? Atualize seu saldo",
     "search_placeholder": "Buscar em tudo",
     "search_found": "Encontrados: {{number}}",
     "search_none": "Nada encontrado",
@@ -635,6 +636,7 @@
     "correction_until": "Você definiu até {{date}} em {{amount}}",
     "balance": "Saldo",
     "catch_up_balance_question": "Qual é o seu saldo agora?",
+    "bank_should": "Seu banco deve mostrar",
     "correction_balance": "Você definiu seu saldo em {{amount}}",
     "each_day": "Cada dia",
     "rolled_over": "Sobra de dias anteriores",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "Recebido",
-    "left": "Resta"
+    "left": "Resta",
+    "left_this_month": "Resta este mês"
   },
   "first": {
     "start": "Vamos lá",

@@ -566,6 +566,7 @@
     "update_balance": "更新余额",
     "overdrawn": "透支",
     "card_owed": "信用卡欠款",
+    "card_not_paid": "尚未还款的信用卡消费",
     "card_title": "信用卡",
     "card_due": "{{date}} 到期",
     "card_pay_title": "还信用卡",
@@ -595,13 +596,13 @@
     "card_delete_title": "删除这条？",
     "card_deleted": "已删除",
     "card_saved_as_payment": "已记为信用卡还款",
-    "catch_up_title": "更新剩余金额",
+    "catch_up_title": "更新余额",
     "catch_up_question": "这个月你还剩多少可以花？",
     "catch_up_note": "应用显示 {{left}}。保存后会添加一条差额记录，从今天起数字就准确了。",
     "catch_up_expense": "未记录的支出",
     "catch_up_income": "余额调整",
     "catch_up_done": "已更新",
-    "catch_up_nudge": "有段时间没用了？更新一下剩余金额",
+    "catch_up_nudge": "有段时间没用了？更新一下余额",
     "search_placeholder": "搜索全部",
     "search_found": "找到：{{number}}",
     "search_none": "没有找到",
@@ -635,6 +636,7 @@
     "correction_until": "你将{{date}}前的可用金额设为{{amount}}",
     "balance": "余额",
     "catch_up_balance_question": "你现在的余额是多少？",
+    "bank_should": "你的银行余额应为",
     "correction_balance": "你将余额设为{{amount}}",
     "each_day": "每天",
     "rolled_over": "前几天结余",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "已收到",
-    "left": "剩余"
+    "left": "剩余",
+    "left_this_month": "本月剩余"
   },
   "first": {
     "start": "开始吧",

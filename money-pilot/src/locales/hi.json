@@ -566,6 +566,7 @@
     "update_balance": "बैलेंस अपडेट करें",
     "overdrawn": "ओवरड्रॉन",
     "card_owed": "क्रेडिट कार्ड पर बकाया",
+    "card_not_paid": "कार्ड खर्च जो अभी चुकाया नहीं",
     "card_title": "क्रेडिट कार्ड",
     "card_due": "{{date}} तक देय",
     "card_pay_title": "कार्ड भुगतान करें",
@@ -595,13 +596,13 @@
     "card_delete_title": "इसे हटाएँ?",
     "card_deleted": "हटाया गया",
     "card_saved_as_payment": "कार्ड भुगतान के रूप में सेव किया",
-    "catch_up_title": "बची राशि अपडेट करें",
+    "catch_up_title": "अपना बैलेंस अपडेट करें",
     "catch_up_question": "इस महीने खर्च के लिए आपके पास कितना बचा है?",
     "catch_up_note": "ऐप {{left}} दिखा रहा है। सेव करने पर अंतर की एक एंट्री जुड़ेगी, ताकि आज से सब सही रहे।",
     "catch_up_expense": "दर्ज न किया गया खर्च",
     "catch_up_income": "बैलेंस समायोजन",
     "catch_up_done": "अपडेट हो गया",
-    "catch_up_nudge": "कुछ समय से दूर थे? बची राशि अपडेट करें",
+    "catch_up_nudge": "कुछ समय से दूर थे? अपना बैलेंस अपडेट करें",
     "search_placeholder": "सब में खोजें",
     "search_found": "मिले: {{number}}",
     "search_none": "कुछ नहीं मिला",
@@ -635,6 +636,7 @@
     "correction_until": "आपने {{date}} तक के लिए {{amount}} तय किया",
     "balance": "शेष राशि",
     "catch_up_balance_question": "अभी आपका बैलेंस कितना है?",
+    "bank_should": "आपके बैंक में होना चाहिए",
     "correction_balance": "आपने बैलेंस {{amount}} तय किया",
     "each_day": "हर दिन",
     "rolled_over": "पिछले दिनों से बचा",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "मिला",
-    "left": "बाकी"
+    "left": "बाकी",
+    "left_this_month": "इस महीने बाकी"
   },
   "first": {
     "start": "चलिए शुरू करें",

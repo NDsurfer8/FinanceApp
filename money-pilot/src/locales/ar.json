@@ -566,6 +566,7 @@
     "update_balance": "تحديث الرصيد",
     "overdrawn": "رصيد سالب",
     "card_owed": "المستحق على البطاقة",
+    "card_not_paid": "مشتريات البطاقة غير المسددة بعد",
     "card_title": "بطاقة الائتمان",
     "card_due": "تستحق {{date}}",
     "card_pay_title": "سداد البطاقة",
@@ -595,13 +596,13 @@
     "card_delete_title": "حذف هذا؟",
     "card_deleted": "تم الحذف",
     "card_saved_as_payment": "حُفظ كسداد للبطاقة",
-    "catch_up_title": "تحديث المتبقي",
+    "catch_up_title": "تحديث رصيدك",
     "catch_up_question": "كم بقي لديك للإنفاق هذا الشهر؟",
     "catch_up_note": "يعرض التطبيق {{left}}. عند الحفظ يُضاف قيد واحد بالفرق، ليصبح كل شيء صحيحًا من اليوم.",
     "catch_up_expense": "إنفاق غير مسجَّل",
     "catch_up_income": "تعديل الرصيد",
     "catch_up_done": "تم التحديث",
-    "catch_up_nudge": "كنت غائبًا؟ حدِّث المبلغ المتبقي",
+    "catch_up_nudge": "كنت غائبًا؟ حدِّث رصيدك",
     "search_placeholder": "ابحث في كل شيء",
     "search_found": "النتائج: {{number}}",
     "search_none": "لم يتم العثور على شيء",
@@ -635,6 +636,7 @@
     "correction_until": "حددت حتى {{date}} مبلغ {{amount}}",
     "balance": "الرصيد",
     "catch_up_balance_question": "كم رصيدك الآن؟",
+    "bank_should": "يجب أن يظهر في بنكك",
     "correction_balance": "حددت رصيدك بمبلغ {{amount}}",
     "each_day": "كل يوم",
     "rolled_over": "مُرحّل من الأيام السابقة",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "المستلم",
-    "left": "المتبقي"
+    "left": "المتبقي",
+    "left_this_month": "المتبقي هذا الشهر"
   },
   "first": {
     "start": "لنبدأ",

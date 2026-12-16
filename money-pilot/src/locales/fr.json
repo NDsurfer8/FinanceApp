@@ -566,6 +566,7 @@
     "update_balance": "Mettre à jour le solde",
     "overdrawn": "À découvert",
     "card_owed": "Dû sur la carte",
+    "card_not_paid": "Dépenses par carte pas encore payées",
     "card_title": "Carte de crédit",
     "card_due": "Échéance {{date}}",
     "card_pay_title": "Payer la carte",
@@ -595,13 +596,13 @@
     "card_delete_title": "Supprimer ceci ?",
     "card_deleted": "Supprimé",
     "card_saved_as_payment": "Enregistré comme paiement de la carte",
-    "catch_up_title": "Mettre à jour ce qui reste",
+    "catch_up_title": "Mettre à jour votre solde",
     "catch_up_question": "Combien vous reste-t-il à dépenser ce mois-ci ?",
     "catch_up_note": "L'app affiche {{left}}. L'enregistrement ajoute une entrée pour la différence, pour que tout soit juste dès aujourd'hui.",
     "catch_up_expense": "Dépenses non suivies",
     "catch_up_income": "Ajustement du solde",
     "catch_up_done": "Mis à jour",
-    "catch_up_nudge": "De retour ? Mettez à jour ce qui vous reste",
+    "catch_up_nudge": "De retour ? Mettez à jour votre solde",
     "search_placeholder": "Rechercher partout",
     "search_found": "Trouvés : {{number}}",
     "search_none": "Aucun résultat",
@@ -635,6 +636,7 @@
     "correction_until": "Vous avez fixé jusqu'au {{date}} à {{amount}}",
     "balance": "Solde",
     "catch_up_balance_question": "Quel est votre solde en ce moment ?",
+    "bank_should": "Votre banque devrait afficher",
     "correction_balance": "Vous avez fixé votre solde à {{amount}}",
     "each_day": "Chaque jour",
     "rolled_over": "Reporté des jours précédents",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "Reçu",
-    "left": "Reste"
+    "left": "Reste",
+    "left_this_month": "Reste ce mois-ci"
   },
   "first": {
     "start": "C’est parti",

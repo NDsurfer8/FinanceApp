@@ -566,6 +566,7 @@
     "update_balance": "Kontostand aktualisieren",
     "overdrawn": "Im Minus",
     "card_owed": "Auf der Kreditkarte offen",
+    "card_not_paid": "Kartenausgaben noch nicht bezahlt",
     "card_title": "Kreditkarte",
     "card_due": "Fällig {{date}}",
     "card_pay_title": "Kreditkarte bezahlen",
@@ -595,13 +596,13 @@
     "card_delete_title": "Löschen?",
     "card_deleted": "Gelöscht",
     "card_saved_as_payment": "Als Kreditkartenzahlung gespeichert",
-    "catch_up_title": "Restbetrag aktualisieren",
+    "catch_up_title": "Kontostand aktualisieren",
     "catch_up_question": "Wie viel hast du diesen Monat noch zum Ausgeben?",
     "catch_up_note": "Die App zeigt {{left}}. Beim Speichern wird ein Eintrag für die Differenz angelegt, damit ab heute alles stimmt.",
     "catch_up_expense": "Nicht erfasste Ausgaben",
     "catch_up_income": "Saldoanpassung",
     "catch_up_done": "Aktualisiert",
-    "catch_up_nudge": "Länger weg gewesen? Restbetrag aktualisieren",
+    "catch_up_nudge": "Länger weg gewesen? Kontostand aktualisieren",
     "search_placeholder": "Alles durchsuchen",
     "search_found": "Gefunden: {{number}}",
     "search_none": "Nichts gefunden",
@@ -635,6 +636,7 @@
     "correction_until": "Du hast bis {{date}} auf {{amount}} gesetzt",
     "balance": "Kontostand",
     "catch_up_balance_question": "Wie hoch ist dein Kontostand gerade?",
+    "bank_should": "Deine Bank sollte zeigen",
     "correction_balance": "Du hast deinen Kontostand auf {{amount}} gesetzt",
     "each_day": "Jeden Tag",
     "rolled_over": "Übertrag aus den Vortagen",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "Erhalten",
-    "left": "Übrig"
+    "left": "Übrig",
+    "left_this_month": "Übrig diesen Monat"
   },
   "first": {
     "start": "Los geht’s",

@@ -135,11 +135,16 @@ export const planCorrection = (options: {
   // card purchases not yet paid off (still in the bank). Right after a
   // balance is given it is exactly that balance.
   const current = figures(transactions, recurringTransactions, goal, now, carried);
+  // The same, line by line, so it can be shown how it adds up: `month` is
+  // the "Left this month" on Spent (see balanceByEntries).
+  const bankParts = {
+    month: current.balance,
+    earlier: carriedOf(current.month.income, current.month.expenses, carried),
+    jar: jarHeldNow(transactions, current.month.income, current.month.expenses, now),
+    card: toCents(owed),
+  };
   const appBalance = toCents(
-    current.balance +
-      carriedOf(current.month.income, current.month.expenses, carried) +
-      owed +
-      jarHeldNow(transactions, current.month.income, current.month.expenses, now)
+    bankParts.month + bankParts.earlier + bankParts.card + bankParts.jar
   );
 
   // The balances this one replaces, as the steps they were given in: kept
@@ -236,6 +241,9 @@ export const planCorrection = (options: {
     entry,
     /** What the bank should show now, by the app's record (see above). */
     appBalance,
+    /** appBalance taken apart: the month's money, what earlier months left
+     * (below zero: overspent), the savings jar and the card owed. */
+    bankParts,
     /** Saved instead of `entry` when that is null: see `pin` above. */
     pin,
     /** Earlier months' leftover taken off the balance (see `carried`). */

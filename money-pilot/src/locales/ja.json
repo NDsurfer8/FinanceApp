@@ -566,6 +566,7 @@
     "update_balance": "残高を更新",
     "overdrawn": "マイナス残高",
     "card_owed": "クレジットカードの未払い",
+    "card_not_paid": "まだ支払っていないカードの利用分",
     "card_title": "クレジットカード",
     "card_due": "{{date}} 期限",
     "card_pay_title": "カードを支払う",
@@ -595,13 +596,13 @@
     "card_delete_title": "削除しますか？",
     "card_deleted": "削除しました",
     "card_saved_as_payment": "カードの支払いとして保存しました",
-    "catch_up_title": "残りを更新",
+    "catch_up_title": "残高を更新",
     "catch_up_question": "今月あといくら使えますか？",
     "catch_up_note": "アプリの表示は {{left}} です。保存すると差額が1件として追加され、今日から正しい数字になります。",
     "catch_up_expense": "未記録の支出",
     "catch_up_income": "残高の調整",
     "catch_up_done": "更新しました",
-    "catch_up_nudge": "しばらくぶりですか？残りを更新しましょう",
+    "catch_up_nudge": "しばらくぶりですか？残高を更新しましょう",
     "search_placeholder": "すべてを検索",
     "search_found": "見つかった件数：{{number}}",
     "search_none": "見つかりません",
@@ -635,6 +636,7 @@
     "correction_until": "{{date}}までの残りを{{amount}}に設定",
     "balance": "残高",
     "catch_up_balance_question": "今の残高はいくらですか？",
+    "bank_should": "銀行の残高はこのはず",
     "correction_balance": "残高を{{amount}}に設定",
     "each_day": "1日ごと",
     "rolled_over": "前日までの繰り越し",
@@ -874,7 +876,8 @@
   },
   "spent": {
     "received": "受取済み",
-    "left": "残り"
+    "left": "残り",
+    "left_this_month": "今月の残り"
   },
   "first": {
     "start": "はじめる",
