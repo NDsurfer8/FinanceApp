@@ -218,10 +218,7 @@ ${user?.displayName || t("about.email_user")}`,
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <StandardHeader
-          title={t("about.title")}
-          subtitle={t("about.subtitle")}
-        />
+        <StandardHeader title={t("about.title")} />
 
         {/* The app itself: its icon and the wordmark as on the website,
             "Geek" in the softer grey. */}
