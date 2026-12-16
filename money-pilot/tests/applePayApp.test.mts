@@ -21,3 +21,22 @@ test("odd links never throw: bad escapes, plus signs, equals signs in values, em
   assert.equal(params.get("space"), "a b");
   assert.equal(readLinkQuery("").size, 0);
 });
+
+// The link and notification handlers sit outside the navigators, where
+// useNavigation gives the root navigation object: it has only the common
+// actions (navigate, goBack, dispatch...), no popTo. Calling it there
+// crashed the app as soon as the Apple Pay link opened it.
+test("links and notifications never call a stack-only method on the root navigation", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../src/components/MainApp.tsx", import.meta.url), "utf8");
+  const handler = (name: string) => {
+    const start = source.indexOf(`const ${name}: React.FC`);
+    assert.ok(start >= 0, name);
+    return source.slice(start, source.indexOf("\n};\n", start));
+  };
+  for (const name of ["WidgetLinks", "NotificationLinks"]) {
+    const body = handler(name);
+    assert.doesNotMatch(body, /navigation\.(popTo|popToTop|pop|push|replace)\(/, name);
+    assert.match(body, /StackActions\.popTo\("MainTabs"/, name);
+  }
+});

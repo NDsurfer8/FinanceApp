@@ -14,6 +14,7 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  StackActions,
   useNavigation,
 } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -559,8 +560,10 @@ const NotificationLinks: React.FC = () => {
     handled.current = id;
     if (setupOpen(navigation.getState())) return;
     // Back to the tabs already there (closing whatever is open over them),
-    // not a second copy of them.
-    navigation.popTo("MainTabs", { screen: "Budget" });
+    // not a second copy of them. Sent as an action: this sits outside the
+    // navigators, where the navigation object has no popTo of its own (a
+    // call to it crashed the app).
+    navigation.dispatch(StackActions.popTo("MainTabs", { screen: "Budget" }));
   }, [response, navigation]);
   return null;
 };
@@ -587,8 +590,10 @@ const WidgetLinks: React.FC = () => {
       const [path, query = ""] = url.slice(prefix.length).split("?");
       // Whatever is open (a sheet, Settings) is closed first, so a link
       // always opens a fresh screen over the tabs: never a second copy of
-      // the tabs, nor an old form inside an open sheet.
-      navigation.popTo("MainTabs");
+      // the tabs, nor an old form inside an open sheet. Sent as an action:
+      // this sits outside the navigators, where the navigation object has
+      // no popTo of its own (a call to it crashed the app).
+      navigation.dispatch(StackActions.popTo("MainTabs"));
       if (path === "quick-add") {
         // Its query: camera=1 from the widget; from the Apple Pay shortcut,
         // the purchase to check (see services/applePay).
@@ -611,7 +616,7 @@ const WidgetLinks: React.FC = () => {
         navigation.navigate("Afford", { instant: true });
       } else if (path === "today") {
         // The Lock Screen widgets open Today.
-        navigation.popTo("MainTabs", { screen: "Budget" });
+        navigation.dispatch(StackActions.popTo("MainTabs", { screen: "Budget" }));
       } else if (path === "add-expense") {
         navigation.navigate("AddTransaction", {
           type: "expense",
