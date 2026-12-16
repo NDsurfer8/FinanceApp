@@ -36,7 +36,7 @@ Tap "What's in your bank?" (or the "Update balance" button on Today). The screen
 5) Add an expense
 Tap the round + button (on Today and Spent). This opens Quick Add.
 Type: coffee 4.50 and gas 40
-The first time Quick Add needs the AI service, it asks for permission and names it (OpenAI); tap Allow. Tap send, review the two entries, then tap "Add to budget". "Paid with" sets Debit or Credit for the expenses. A single clear entry (for example "lunch 12") skips the review: it is saved at once with Undo.
+A line under the input says the note or photo is sent to our AI service to be read. Tap send, review the two entries, then tap "Add to budget". "Paid with" sets Debit or Credit for the expenses. A single clear entry (for example "lunch 12") skips the review: it is saved at once with Undo.
 You can also tap "Enter manually" for a plain form, or use "Take photo" / "Choose photo" to read a receipt (the camera asks for permission). Anything read from a photo is always shown for review next to the photo.
 
 6) See the result
@@ -73,7 +73,7 @@ Testing it end to end needs a card in Apple Wallet and a real in-store Apple Pay
 
 
 Quick Add and AI
-Quick Add sends the typed note or photo to our server, which uses OpenAI to read it into entries. Before anything is sent the first time, the app asks for permission and names OpenAI; nothing is sent if the user declines. No name, email or account identifier is sent to OpenAI. Several entries, repeating entries, estimated prices and anything read from a photo are shown for review and saved only when the user taps "Add to budget". A single clear typed entry is saved at once, with Undo in the message that confirms it. Simple entries typed before (for example "coffee 4.50") are read on the device without the AI service. The only other use of AI is choosing a category for an Apple Pay purchase added automatically; only the merchant's name and the amount are sent, and a category the user picked before for that merchant is used without AI.
+Quick Add sends the typed note or photo to our server, which uses OpenAI to read it into entries. Quick Add says so on screen ("Your note or photo is sent to our AI service so it can be read."), and the privacy policy (Settings → About → Privacy Policy, and budgetgeek.ai/privacy.html) names OpenAI and what is sent. No name, email or account identifier is sent to OpenAI. Several entries, repeating entries, estimated prices and anything read from a photo are shown for review and saved only when the user taps "Add to budget". A single clear typed entry is saved at once, with Undo in the message that confirms it. Simple entries typed before (for example "coffee 4.50") are read on the device without the AI service. The only other use of AI is choosing a category for an Apple Pay purchase added automatically; only the merchant's name and the amount are sent, and a category the user picked before for that merchant is used without AI.
 
 
 Premium
@@ -102,7 +102,7 @@ Settings → Manage account → Reset all data. Erases the budget but keeps the 
 Expected behaviour
 • Totals and the "left to spend" figures update immediately after each entry.
 • Data is still there after closing and reopening the app.
-• Notifications are local only (no push server). They are sent only if allowed and turned on in Settings → Notifications: bill reminders, a morning check-in at a time the user picks (what can be spent today), and a payday message. "Hide amounts" keeps figures off the lock screen. Tapping a notification opens the Today tab.
+• Notifications are local only (no push server). The first time the Today screen is shown after setup, iOS asks once to allow notifications; if allowed, bill reminders, the morning check-in and the payday message are switched on. All can be changed in Settings → Notifications: bill reminders, a morning check-in at a time the user picks (what can be spent today), and a payday message. "Hide amounts" keeps figures off the lock screen. Tapping a notification opens the Today tab.
 
 
 Notes
