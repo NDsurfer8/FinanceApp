@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "编辑个人资料",
-    "subtitle": "更新您的个人资料信息",
     "profile_photo": "个人资料照片",
     "change_photo": "更换照片",
     "display_name": "显示名称",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "帮助和支持",
-    "subtitle": "获取帮助并找到答案",
     "quick_support": "快速支持",
     "email_support": "邮件支持",
     "email_support_description": "通过邮件获取帮助",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "通知设置",
-    "subtitle": "管理您的财务提醒",
     "notification_types": "通知类型",
     "budget_reminders": "预算提醒",
     "budget_reminders_description": "获得跟踪支出的提醒",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "隐私和安全",
-    "subtitle": "管理您的账户安全和数据隐私",
     "account_security": "账户安全",
     "account_security_description": "只有你和与你共享预算的人才能打开它。它通过加密连接传输。",
     "enabled": "已启用",
@@ -342,7 +338,6 @@
     "security_settings": "安全设置",
     "account_management": "账户管理",
     "privacy_legal": "隐私和法律",
-    "danger_zone": "危险区域",
     "manage": "管理",
     "view": "查看",
     "biometric_authentication": "生物识别认证",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "我们如何保护和使用您的数据",
     "terms_of_service": "服务条款",
     "terms_of_service_description": "我们的条款和条件",
-    "delete_account_warning": "⚠️ 永久删除您的账户和所有数据（交易、预算、设置等全部内容）",
     "biometric_not_available": "生物识别认证不可用",
     "biometric_not_available_message": "您的设备不支持生物识别认证或配置不正确。",
     "setup_failed": "设置失败",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "无需连接银行，自动记录你的 Apple Pay 消费。",
     "off": "关闭",
     "off_note": "不记录。快捷指令已断开连接。",
     "ask": "添加前询问",

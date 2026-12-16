@@ -214,7 +214,6 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.content}
     >
-      <Text style={styles.intro}>{t("apple_pay.intro")}</Text>
 
       {/* How purchases are added. */}
       <Card style={styles.group}>
@@ -334,7 +333,6 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 16, paddingBottom: 48 },
-    intro: { fontSize: 16, lineHeight: 22, color: colors.textSecondary, marginHorizontal: 4, marginBottom: 16 },
     heading: {
       fontSize: 13,
       fontWeight: "600",

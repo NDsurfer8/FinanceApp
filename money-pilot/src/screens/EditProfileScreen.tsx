@@ -289,7 +289,6 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
       >
         <StandardHeader
           title={t("edit_profile.title")}
-          subtitle={t("edit_profile.subtitle")}
         />
 
         {/* Profile Photo Section */}

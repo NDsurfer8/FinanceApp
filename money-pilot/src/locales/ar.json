@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "تعديل الملف الشخصي",
-    "subtitle": "قم بتحديث معلومات ملفك الشخصي",
     "profile_photo": "صورة الملف الشخصي",
     "change_photo": "تغيير الصورة",
     "display_name": "اسم العرض",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "المساعدة والدعم",
-    "subtitle": "احصل على المساعدة واعثر على الإجابات",
     "quick_support": "الدعم السريع",
     "email_support": "دعم البريد الإلكتروني",
     "email_support_description": "احصل على المساعدة عبر البريد الإلكتروني",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "إعدادات الإشعارات",
-    "subtitle": "إدارة تذكيراتك المالية",
     "notification_types": "أنواع الإشعارات",
     "budget_reminders": "تذكيرات الميزانية",
     "budget_reminders_description": "احصل على تذكيرات لتتبع نفقاتك",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "الخصوصية والأمان",
-    "subtitle": "إدارة أمان حسابك وخصوصية البيانات",
     "account_security": "أمان الحساب",
     "account_security_description": "لا يستطيع فتحها إلا أنت ومن تشارك ميزانيتك معه. وتنتقل عبر اتصالات مشفّرة.",
     "enabled": "مفعل",
@@ -342,7 +338,6 @@
     "security_settings": "إعدادات الأمان",
     "account_management": "إدارة الحساب",
     "privacy_legal": "الخصوصية والقانونية",
-    "danger_zone": "منطقة الخطر",
     "manage": "إدارة",
     "view": "عرض",
     "biometric_authentication": "المصادقة البيومترية",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "كيف نحمي ونستخدم بياناتك",
     "terms_of_service": "شروط الخدمة",
     "terms_of_service_description": "شروطنا وأحكامنا",
-    "delete_account_warning": "⚠️ حذف حسابك وجميع البيانات نهائيًا (المعاملات، الميزانية، الإعدادات، كل شيء)",
     "biometric_not_available": "المصادقة البيومترية غير متاحة",
     "biometric_not_available_message": "جهازك لا يدعم المصادقة البيومترية أو غير مُكوَّن بشكل صحيح.",
     "setup_failed": "فشل الإعداد",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "تتبّع مشترياتك عبر Apple Pay تلقائيًا دون ربط حسابك البنكي.",
     "off": "إيقاف",
     "off_note": "لا يتم التتبع. الاختصار غير متصل.",
     "ask": "السؤال قبل الإضافة",

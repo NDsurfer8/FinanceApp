@@ -102,14 +102,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
         type: "button",
         action: () => handleLoginHistory(),
       },
-      {
-        id: "delete-account",
-        title: t("privacy_security.delete_account"),
-        description: t("privacy_security.delete_account_description"),
-        icon: "trash",
-        type: "button",
-        action: () => handleDeleteAccount(),
-      },
     ];
     // A guest has no account to sign back in to: a lock whose way out is
     // signing out would lose their budget for good. Face ID and auto-lock
@@ -378,6 +370,12 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
     );
   };
 
+  // Deleting starts only from Manage account (see startDelete below):
+  // cancelling goes back there.
+  const backIfStarted = () => {
+    if (route?.params?.startDelete) navigation?.goBack();
+  };
+
   const handleDeleteAccount = () => {
     // A guest has no password or Apple ID to confirm with; their way to
     // erase everything is on the Manage account screen.
@@ -389,7 +387,7 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       t("privacy_security.permanent_account_deletion"),
       t("privacy_security.permanent_account_deletion_message"),
       [
-        { text: t("common.cancel"), style: "cancel" },
+        { text: t("common.cancel"), style: "cancel", onPress: backIfStarted },
         {
           text: t("privacy_security.i_understand_delete_everything"),
           style: "destructive",
@@ -401,6 +399,7 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
                 {
                   text: t("privacy_security.cancel_keep_data"),
                   style: "cancel",
+                  onPress: backIfStarted,
                 },
                 {
                   text: t("privacy_security.yes_delete_everything_now"),
@@ -594,7 +593,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <StandardHeader
           title={t("privacy_security.title")}
-          subtitle={t("privacy_security.subtitle")}
         />
 
         {/* Deleting an email account: confirm with the password, here. */}
@@ -623,6 +621,7 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
                 onPress={() => {
                   setAskingPassword(false);
                   setPassword("");
+                  backIfStarted();
                 }}
                 disabled={loading}
                 style={[styles.passwordButton, { backgroundColor: colors.surfaceSecondary }]}
@@ -928,71 +927,6 @@ export const PrivacySecurityScreen: React.FC<PrivacySecurityScreenProps> = ({
             </View>
           </View>
         </View>
-
-        {/* Danger Zone */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("privacy_security.danger_zone")}
-          </Text>
-
-          <View
-            style={[
-              styles.settingItem,
-              styles.dangerItem,
-              {
-                backgroundColor: colors.surface,
-                shadowColor: colors.shadow,
-                borderColor: "#fecaca",
-              },
-            ]}
-          >
-            <View style={styles.settingInfo}>
-              <View
-                style={[
-                  styles.settingIcon,
-                  styles.dangerIcon,
-                  { backgroundColor: "#fef2f2" },
-                ]}
-              >
-                <Ionicons name="trash" size={20} color="#ef4444" />
-              </View>
-              <View style={styles.settingText}>
-                <Text
-                  style={[
-                    styles.settingTitle,
-                    styles.dangerText,
-                    { color: "#ef4444" },
-                  ]}
-                >
-                  {t("privacy_security.delete_account")}
-                </Text>
-                <Text
-                  style={[
-                    styles.settingDescription,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  {t("privacy_security.delete_account_warning")}
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.deleteButton,
-                { backgroundColor: "#fef2f2", borderColor: "#fecaca" },
-              ]}
-              onPress={handleDeleteAccount}
-              disabled={loading}
-            >
-              <Text style={[styles.deleteButtonText, { color: "#ef4444" }]}>
-                {loading
-                  ? t("common.loading")
-                  : t("privacy_security.delete_account")}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -1102,29 +1036,5 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: 12,
     fontWeight: "600",
-  },
-  dangerItem: {
-    borderWidth: 1,
-  },
-  dangerIcon: {
-    backgroundColor: "#fef2f2",
-  },
-  dangerText: {
-    color: "#ef4444",
-  },
-  deleteButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    borderWidth: 2,
-    alignSelf: "center",
-    minWidth: 140,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  deleteButtonText: {
-    fontSize: 16,
-    fontWeight: "700",
-    textAlign: "center",
   },
 });

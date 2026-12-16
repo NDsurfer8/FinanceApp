@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "Editar Perfil",
-    "subtitle": "Actualiza la información de tu perfil",
     "profile_photo": "Foto de Perfil",
     "change_photo": "Cambiar Foto",
     "display_name": "Nombre para Mostrar",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "Ayuda y Soporte",
-    "subtitle": "Obtén ayuda y encuentra respuestas",
     "quick_support": "Soporte Rápido",
     "email_support": "Soporte por Email",
     "email_support_description": "Obtén ayuda por email",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "Configuración de Notificaciones",
-    "subtitle": "Gestiona tus recordatorios financieros",
     "notification_types": "Tipos de Notificaciones",
     "budget_reminders": "Recordatorios de Presupuesto",
     "budget_reminders_description": "Recibe recordatorios para rastrear tus gastos",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "Privacidad y Seguridad",
-    "subtitle": "Gestiona la seguridad de tu cuenta y privacidad de datos",
     "account_security": "Seguridad de Cuenta",
     "account_security_description": "Solo tú, y quien comparta tu presupuesto contigo, puede abrirlo. Viaja por conexiones cifradas.",
     "enabled": "Habilitado",
@@ -342,7 +338,6 @@
     "security_settings": "Configuración de Seguridad",
     "account_management": "Gestión de Cuenta",
     "privacy_legal": "Privacidad y Legal",
-    "danger_zone": "Zona de Peligro",
     "manage": "Gestionar",
     "view": "Ver",
     "biometric_authentication": "Autenticación Biométrica",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "Cómo protegemos y usamos tus datos",
     "terms_of_service": "Términos de Servicio",
     "terms_of_service_description": "Nuestros términos y condiciones",
-    "delete_account_warning": "⚠️ Elimina permanentemente tu cuenta y TODOS los datos (transacciones, presupuesto, ajustes, todo)",
     "biometric_not_available": "Autenticación Biométrica No Disponible",
     "biometric_not_available_message": "Tu dispositivo no soporta autenticación biométrica o no está configurado correctamente.",
     "setup_failed": "Configuración Fallida",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "Registra automáticamente tus compras con Apple Pay sin conectar tu banco.",
     "off": "Desactivado",
     "off_note": "Sin seguimiento. El atajo está desconectado.",
     "ask": "Preguntar antes de añadir",

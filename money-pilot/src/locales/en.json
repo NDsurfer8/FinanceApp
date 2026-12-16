@@ -93,7 +93,6 @@
   },
   "help_support": {
     "title": "Help & Support",
-    "subtitle": "Get help and find answers",
     "quick_support": "Quick Support",
     "email_support": "Email Support",
     "email_support_description": "Get help via email",
@@ -165,7 +164,6 @@
   },
   "edit_profile": {
     "title": "Edit Profile",
-    "subtitle": "Update your profile information",
     "profile_photo": "Profile Photo",
     "change_photo": "Change Photo",
     "display_name": "Display Name",
@@ -262,7 +260,6 @@
   },
   "notification_settings": {
     "title": "Notification Settings",
-    "subtitle": "Manage your financial reminders",
     "notification_types": "Notification Types",
     "budget_reminders": "Budget Reminders",
     "budget_reminders_description": "Get reminded to track your expenses",
@@ -287,7 +284,6 @@
   },
   "privacy_security": {
     "title": "Privacy & Security",
-    "subtitle": "Manage your account security and data privacy",
     "account_security": "Account Security",
     "account_security_description": "Only you, and anyone you share your budget with, can open it. It travels over encrypted connections.",
     "enabled": "Enabled",
@@ -296,7 +292,6 @@
     "security_settings": "Security Settings",
     "account_management": "Account Management",
     "privacy_legal": "Privacy & Legal",
-    "danger_zone": "Danger Zone",
     "manage": "Manage",
     "view": "View",
     "biometric_authentication": "Biometric Authentication",
@@ -313,7 +308,6 @@
     "privacy_policy_description": "How we protect and use your data",
     "terms_of_service": "Terms of Service",
     "terms_of_service_description": "Our terms and conditions",
-    "delete_account_warning": "⚠️ Permanently delete your account and ALL data (transactions, budget, settings, everything)",
     "biometric_not_available": "Biometric Authentication Not Available",
     "biometric_not_available_message": "Your device doesn't support biometric authentication or it's not properly configured.",
     "setup_failed": "Setup Failed",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "Automatically track your Apple Pay purchases without connecting your bank.",
     "off": "Off",
     "off_note": "Not tracked. The shortcut is disconnected.",
     "ask": "Ask before adding",

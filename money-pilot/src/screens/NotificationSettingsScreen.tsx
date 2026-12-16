@@ -463,7 +463,6 @@ export const NotificationSettingsScreen: React.FC<
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <StandardHeader
             title={t("notification_settings.title")}
-            subtitle={t("common.loading")}
             onBack={() => navigation.goBack()}
           />
         </ScrollView>
@@ -479,7 +478,6 @@ export const NotificationSettingsScreen: React.FC<
         {/* Header */}
         <StandardHeader
           title={t("notification_settings.title")}
-          subtitle={t("notification_settings.subtitle")}
           onBack={() => navigation.goBack()}
         />
 

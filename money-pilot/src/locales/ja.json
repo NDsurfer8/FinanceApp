@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "プロフィール編集",
-    "subtitle": "プロフィール情報を更新",
     "profile_photo": "プロフィール写真",
     "change_photo": "写真を変更",
     "display_name": "表示名",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "ヘルプとサポート",
-    "subtitle": "ヘルプを取得し、回答を見つける",
     "quick_support": "クイックサポート",
     "email_support": "メールサポート",
     "email_support_description": "メールでヘルプを取得",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "通知設定",
-    "subtitle": "財務リマインダーを管理",
     "notification_types": "通知タイプ",
     "budget_reminders": "予算リマインダー",
     "budget_reminders_description": "支出を追跡するリマインダーを受け取る",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "プライバシーとセキュリティ",
-    "subtitle": "アカウントのセキュリティとデータのプライバシーを管理",
     "account_security": "アカウントセキュリティ",
     "account_security_description": "予算を開けるのは、あなたと共有相手だけです。暗号化された接続で送信されます。",
     "enabled": "有効",
@@ -342,7 +338,6 @@
     "security_settings": "セキュリティ設定",
     "account_management": "アカウント管理",
     "privacy_legal": "プライバシーと法的",
-    "danger_zone": "危険ゾーン",
     "manage": "管理",
     "view": "表示",
     "biometric_authentication": "生体認証",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "データの保護と使用方法",
     "terms_of_service": "利用規約",
     "terms_of_service_description": "私たちの利用規約",
-    "delete_account_warning": "⚠️ アカウントとすべてのデータ（取引、予算、設定など）を完全に削除します",
     "biometric_not_available": "生体認証が利用できません",
     "biometric_not_available_message": "お使いのデバイスは生体認証をサポートしていないか、正しく設定されていません。",
     "setup_failed": "セットアップに失敗",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "銀行を連携せずに、Apple Payの支払いを自動で記録します。",
     "off": "オフ",
     "off_note": "記録しません。ショートカットは接続解除されています。",
     "ask": "追加前に確認",

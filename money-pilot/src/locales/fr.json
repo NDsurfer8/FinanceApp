@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "Modifier le Profil",
-    "subtitle": "Mettez à jour les informations de votre profil",
     "profile_photo": "Photo de Profil",
     "change_photo": "Changer la Photo",
     "display_name": "Nom d'Affichage",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "Aide et Support",
-    "subtitle": "Obtenez de l'aide et trouvez des réponses",
     "quick_support": "Support Rapide",
     "email_support": "Support par Email",
     "email_support_description": "Obtenez de l'aide par email",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "Paramètres de Notification",
-    "subtitle": "Gérez vos rappels financiers",
     "notification_types": "Types de Notifications",
     "budget_reminders": "Rappels de Budget",
     "budget_reminders_description": "Recevez des rappels pour suivre vos dépenses",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "Confidentialité et Sécurité",
-    "subtitle": "Gérez la sécurité de votre compte et la confidentialité des données",
     "account_security": "Sécurité du Compte",
     "account_security_description": "Seuls vous, et les personnes avec qui vous partagez votre budget, pouvez l’ouvrir. Il circule sur des connexions chiffrées.",
     "enabled": "Activé",
@@ -342,7 +338,6 @@
     "security_settings": "Paramètres de Sécurité",
     "account_management": "Gestion du Compte",
     "privacy_legal": "Confidentialité et Légal",
-    "danger_zone": "Zone de Danger",
     "manage": "Gérer",
     "view": "Voir",
     "biometric_authentication": "Authentification Biométrique",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "Comment nous protégeons et utilisons vos données",
     "terms_of_service": "Conditions d'Utilisation",
     "terms_of_service_description": "Nos termes et conditions",
-    "delete_account_warning": "⚠️ Supprimer définitivement votre compte et TOUTES les données (transactions, budget, réglages, tout)",
     "biometric_not_available": "Authentification Biométrique Non Disponible",
     "biometric_not_available_message": "Votre appareil ne prend pas en charge l'authentification biométrique ou n'est pas configuré correctement.",
     "setup_failed": "Configuration Échouée",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "Suivez automatiquement vos achats Apple Pay sans connecter votre banque.",
     "off": "Désactivé",
     "off_note": "Pas de suivi. Le raccourci est déconnecté.",
     "ask": "Demander avant d’ajouter",

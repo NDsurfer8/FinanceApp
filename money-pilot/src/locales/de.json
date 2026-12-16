@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "Profil Bearbeiten",
-    "subtitle": "Aktualisieren Sie Ihre Profilinformationen",
     "profile_photo": "Profilfoto",
     "change_photo": "Foto Ändern",
     "display_name": "Anzeigename",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "Hilfe & Support",
-    "subtitle": "Hilfe erhalten und Antworten finden",
     "quick_support": "Schneller Support",
     "email_support": "E-Mail-Support",
     "email_support_description": "Hilfe per E-Mail erhalten",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "Benachrichtigungseinstellungen",
-    "subtitle": "Verwalten Sie Ihre finanziellen Erinnerungen",
     "notification_types": "Benachrichtigungstypen",
     "budget_reminders": "Budget-Erinnerungen",
     "budget_reminders_description": "Erhalten Sie Erinnerungen, Ihre Ausgaben zu verfolgen",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "Datenschutz und Sicherheit",
-    "subtitle": "Verwalten Sie Ihre Kontosicherheit und Datenschutz",
     "account_security": "Kontosicherheit",
     "account_security_description": "Nur du und die Personen, mit denen du dein Budget teilst, können es öffnen. Es wird über verschlüsselte Verbindungen übertragen.",
     "enabled": "Aktiviert",
@@ -342,7 +338,6 @@
     "security_settings": "Sicherheitseinstellungen",
     "account_management": "Kontoverwaltung",
     "privacy_legal": "Datenschutz und Rechtliches",
-    "danger_zone": "Gefahrenbereich",
     "manage": "Verwalten",
     "view": "Anzeigen",
     "biometric_authentication": "Biometrische Authentifizierung",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "Wie wir Ihre Daten schützen und verwenden",
     "terms_of_service": "Nutzungsbedingungen",
     "terms_of_service_description": "Unsere Geschäftsbedingungen",
-    "delete_account_warning": "⚠️ Konto und ALLE Daten dauerhaft löschen (Transaktionen, Budget, Einstellungen, alles)",
     "biometric_not_available": "Biometrische Authentifizierung Nicht Verfügbar",
     "biometric_not_available_message": "Ihr Gerät unterstützt keine biometrische Authentifizierung oder ist nicht richtig konfiguriert.",
     "setup_failed": "Einrichtung Fehlgeschlagen",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "Verfolge deine Apple-Pay-Einkäufe automatisch, ohne deine Bank zu verbinden.",
     "off": "Aus",
     "off_note": "Keine Erfassung. Der Kurzbefehl ist getrennt.",
     "ask": "Vor dem Hinzufügen fragen",

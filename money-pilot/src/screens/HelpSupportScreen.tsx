@@ -348,7 +348,6 @@ ${user?.displayName || "Budget Geek User"}`,
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <StandardHeader
           title={t("help_support.title")}
-          subtitle={t("help_support.subtitle")}
         />
 
         {/* Quick Support Options */}

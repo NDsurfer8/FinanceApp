@@ -72,7 +72,6 @@
   },
   "edit_profile": {
     "title": "प्रोफ़ाइल संपादित करें",
-    "subtitle": "अपनी प्रोफ़ाइल जानकारी अपडेट करें",
     "profile_photo": "प्रोफ़ाइल फोटो",
     "change_photo": "फोटो बदलें",
     "display_name": "प्रदर्शन नाम",
@@ -172,7 +171,6 @@
   },
   "help_support": {
     "title": "सहायता और समर्थन",
-    "subtitle": "सहायता प्राप्त करें और उत्तर खोजें",
     "quick_support": "त्वरित सहायता",
     "email_support": "ईमेल सहायता",
     "email_support_description": "ईमेल के माध्यम से सहायता प्राप्त करें",
@@ -308,7 +306,6 @@
   },
   "notification_settings": {
     "title": "अधिसूचना सेटिंग्स",
-    "subtitle": "अपने वित्तीय अनुस्मारक प्रबंधित करें",
     "notification_types": "अधिसूचना प्रकार",
     "budget_reminders": "बजट अनुस्मारक",
     "budget_reminders_description": "अपने खर्चों को ट्रैक करने के लिए अनुस्मारक प्राप्त करें",
@@ -333,7 +330,6 @@
   },
   "privacy_security": {
     "title": "गोपनीयता और सुरक्षा",
-    "subtitle": "अपने खाते की सुरक्षा और डेटा गोपनीयता प्रबंधित करें",
     "account_security": "खाता सुरक्षा",
     "account_security_description": "इसे केवल आप और वे लोग खोल सकते हैं जिनके साथ आप बजट साझा करते हैं। यह एन्क्रिप्टेड कनेक्शन से भेजा जाता है।",
     "enabled": "सक्षम",
@@ -342,7 +338,6 @@
     "security_settings": "सुरक्षा सेटिंग्स",
     "account_management": "खाता प्रबंधन",
     "privacy_legal": "गोपनीयता और कानूनी",
-    "danger_zone": "खतरा क्षेत्र",
     "manage": "प्रबंधित करें",
     "view": "देखें",
     "biometric_authentication": "बायोमेट्रिक प्रमाणीकरण",
@@ -359,7 +354,6 @@
     "privacy_policy_description": "हम आपके डेटा की सुरक्षा और उपयोग कैसे करते हैं",
     "terms_of_service": "सेवा की शर्तें",
     "terms_of_service_description": "हमारी शर्तें और नियम",
-    "delete_account_warning": "⚠️ अपना खाता और सारा डेटा (लेन-देन, बजट, सेटिंग्स, सब कुछ) स्थायी रूप से हटाएँ",
     "biometric_not_available": "बायोमेट्रिक प्रमाणीकरण उपलब्ध नहीं",
     "biometric_not_available_message": "आपका डिवाइस बायोमेट्रिक प्रमाणीकरण का समर्थन नहीं करता या सही तरीके से कॉन्फ़िगर नहीं है।",
     "setup_failed": "सेटअप विफल",
@@ -978,7 +972,6 @@
   },
   "apple_pay": {
     "title": "Apple Pay",
-    "intro": "अपना बैंक जोड़े बिना Apple Pay खरीदारी अपने आप ट्रैक करें।",
     "off": "बंद",
     "off_note": "ट्रैक नहीं होता। शॉर्टकट डिस्कनेक्ट है।",
     "ask": "जोड़ने से पहले पूछें",
