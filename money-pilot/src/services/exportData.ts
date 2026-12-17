@@ -2,8 +2,17 @@
 // money: a summary sheet (totals by month, income by source, spending by
 // category), the categories laid out month by month, and a ledger with one
 // row per entry. No React here, so the figures can be checked on their own.
-import { summarizeMonth, toCents, isRefund } from "./monthSummary";
+import {
+  summarizeMonth,
+  toCents,
+  isCarriedDue,
+  isCorrection,
+  isFromSavings,
+  isRefund,
+  isSavingsMove,
+} from "./monthSummary";
 import { moneyDigits } from "../utils/money";
+import { onTheirDays } from "../utils/dateUtils";
 import {
   isAutoPaid,
   isExpectedIncome,
@@ -11,6 +20,10 @@ import {
   periodDays,
   semiDaysOf,
 } from "./recurring";
+import { isCardEntry, isOlderCardBalance } from "./creditCard";
+import { firstDayOfUse, monthIsTracked } from "./monthResult";
+import { plannedLeft } from "./yearFigures";
+import type { GoalSource, SavingsPlan } from "./savingsPlan";
 import { columnName, excelDay } from "./xlsx";
 import type { Cell, Workbook } from "./xlsx";
 
@@ -26,7 +39,17 @@ export interface ExportLabels {
   month: string;
   income: string;
   expenses: string;
-  net: string;
+  /**
+   * Moves into and out of savings and card payments: neither income nor
+   * spending (D12).
+   */
+  transfers: string;
+  /** Each ended month's result (D12); this month's plan, marked `planned`. */
+  left: string;
+  /** Says this month's Left is its plan (L), not a result yet. */
+  planned: string;
+  /** A card payment's description in the ledger. */
+  cardPayment: string;
   total: string;
   share: string;
   date: string;
@@ -65,6 +88,10 @@ export interface ExportOptions {
   now?: number;
   /** Only this calendar year (for a tax return, say); all years if left out. */
   year?: number;
+  /** The monthly saving, for this month's planned Left (as Today has it). */
+  goal?: SavingsPlan | GoalSource;
+  /** The first month earlier months are counted from (savings), or null. */
+  carryStart?: number | null;
 }
 
 /** The years there is anything to export for, newest first. */
@@ -92,10 +119,12 @@ const MAX_MONTHS = 120;
  * date still to come are left out: the file is a record, not a plan.
  */
 export const entriesToExport = (
-  transactions: any[],
+  entries: any[],
   recurringTransactions: any[],
   now: number = Date.now()
 ): any[] => {
+  // Each entry on the local day it was made for (README §2.2, MR-59).
+  const transactions = onTheirDays(entries);
   const today = new Date(now);
   const tomorrow = new Date(
     today.getFullYear(),
@@ -118,19 +147,46 @@ export const entriesToExport = (
     last - MAX_MONTHS + 1
   );
 
+  // Repeating rows dated before the budget's first day are history: the
+  // opening balance holds them (README §3 rulings). A month that has ended
+  // with nothing entered in it was not being kept, and is left out (D12).
+  const firstUse = firstDayOfUse(transactions, recurringTransactions);
+  const isHistory = (tx: any) => isOccurrence(tx) && firstUse !== null && Number(tx.date) < firstUse;
   const rows: any[] = [];
   for (let month = first; month <= last; month++) {
+    const year = Math.floor(month / 12);
+    const monthIndex = month % 12;
+    if (month < last && !monthIsTracked(transactions, recurringTransactions, year, monthIndex)) continue;
     const { income, expenses } = summarizeMonth(
       transactions,
       recurringTransactions,
-      Math.floor(month / 12),
-      month % 12
+      year,
+      monthIndex,
+      { carriedDue: false }
     );
+    const from = new Date(year, monthIndex, 1).getTime();
+    const until = new Date(year, monthIndex + 1, 1).getTime();
     rows.push(
       // Income that has arrived; pay still expected is not a record yet.
-      ...income.filter((tx) => tx.date < tomorrow && !isExpectedIncome(tx, today)),
+      ...income.filter((tx) => tx.date < tomorrow && !isExpectedIncome(tx, today) && !isHistory(tx)),
       ...expenses.filter(
-        (tx) => tx.date < tomorrow && (!isOccurrence(tx) || isAutoPaid(tx, now))
+        (tx) =>
+          tx.date < tomorrow &&
+          (!isOccurrence(tx) || isAutoPaid(tx, now)) &&
+          !isHistory(tx) &&
+          // Worked out from a card payment or "set" (D15): the payment
+          // itself is the record.
+          !isOlderCardBalance(tx) &&
+          !isCarriedDue(tx)
+      ),
+      // Money paid to the card: a transfer (D12).
+      ...transactions.filter(
+        (tx) =>
+          isCardEntry(tx) &&
+          tx.cardAction === "paid" &&
+          Number(tx.date) >= from &&
+          Number(tx.date) < until &&
+          Number(tx.date) < tomorrow
       )
     );
   }
@@ -153,11 +209,14 @@ const money = (cents: number) => cents / unit();
 
 /** The workbook for the given budget, or null when there is nothing in it. */
 export const buildExport = (
-  transactions: any[],
+  onAnyDay: any[],
   recurringTransactions: any[],
   options: ExportOptions
 ): Workbook | null => {
+  const transactions = onTheirDays(onAnyDay); // on their own days (MR-59)
   const { labels } = options;
+  const nowDate = new Date(options.now ?? Date.now());
+  const nowTomorrow = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + 1).getTime();
   const entries = entriesToExport(
     transactions,
     recurringTransactions,
@@ -193,7 +252,18 @@ export const buildExport = (
     const date = new Date(timestamp);
     return new Date(date.getFullYear(), date.getMonth(), 1, 12).getTime();
   };
-  type MonthSums = { income: number; expenses: number; corrections: number };
+  type MonthSums = {
+    income: number;
+    expenses: number;
+    transfers: number;
+    corrections: number;
+    /** Older card balance paid or set (D15): lowers Left, not spending. */
+    olderCard: number;
+  };
+  const emptySums = (): MonthSums => ({ income: 0, expenses: 0, transfers: 0, corrections: 0, olderCard: 0 });
+  /** A transfer as a signed figure: into savings or to the card minus, out of savings plus. */
+  const isTransfer = (entry: any) => isSavingsMove(entry) || isFromSavings(entry) || isCardEntry(entry);
+  const transferOf = (entry: any) => (isFromSavings(entry) ? centsOf(entry) : -centsOf(entry));
   const months = new Map<number, MonthSums>();
   const categories = new Map<string, number>();
   const sources = new Map<string, number>();
@@ -204,11 +274,13 @@ export const buildExport = (
     entry.type === "income" ? centsOf(entry) : -centsOf(entry);
   entries.forEach((entry) => {
     const key = monthStart(entry.date);
-    const month = months.get(key) || { income: 0, expenses: 0, corrections: 0 };
+    const month = months.get(key) || emptySums();
     months.set(key, month);
     const amount = centsOf(entry);
     if (entry.isAdjustment) {
       month.corrections += correctionOf(entry);
+    } else if (isTransfer(entry)) {
+      month.transfers += transferOf(entry);
     } else if (isRefund(entry)) {
       // Money back for something bought: spending reversed, not income.
       month.expenses -= amount;
@@ -245,11 +317,48 @@ export const buildExport = (
   for (let index = from; index <= to; index++) {
     const key = new Date(Math.floor(index / 12), index % 12, 1, 12).getTime();
     if (!months.has(key)) {
-      months.set(key, { income: 0, expenses: 0, corrections: 0 });
+      months.set(key, emptySums());
     }
   }
   const monthKeys = [...months.keys()].sort((a, b) => a - b);
   const hasCorrections = entries.some((entry) => entry.isAdjustment);
+  const hasTransfers = entries.some(isTransfer);
+
+  // Each ended month's Left is its result (README §3, D12): income less
+  // spending, less any older card balance (not spending, but money gone).
+  // Moves, card payments and corrections are not part of it.
+  monthKeys.forEach((key) => {
+    const date = new Date(key);
+    const month = months.get(key)!;
+    month.olderCard = summarizeMonth(transactions, recurringTransactions, date.getFullYear(), date.getMonth(), {
+      carriedDue: false,
+    })
+      .expenses.filter((tx) => isOlderCardBalance(tx) && tx.date < nowTomorrow)
+      .reduce((sum, tx) => sum + centsOf(tx), 0);
+  });
+  // This month, when it is in the file: Left is its plan, L (as Today
+  // counts it), marked as planned. Earlier months' rollover is in L; the
+  // year's total counts only this month's own part, so nothing twice.
+  const thisMonthKey = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1, 12).getTime();
+  const plan = months.has(thisMonthKey)
+    ? plannedLeft({
+        transactions,
+        recurringTransactions,
+        plan: options.goal ?? 0,
+        carryStart: options.carryStart ?? null,
+        now: nowDate,
+      })
+    : null;
+  const leftOf = (key: number) => {
+    const month = months.get(key)!;
+    return key === thisMonthKey && plan
+      ? Math.round(toCents(plan.left) * unit())
+      : month.income - month.expenses - month.olderCard;
+  };
+  const ownLeftOf = (key: number) =>
+    key === thisMonthKey && plan
+      ? Math.round(toCents(plan.left) * unit()) - Math.round(toCents(plan.rollover) * unit())
+      : leftOf(key);
 
   // --- Ledger: one row per entry -----------------------------------------
   // Its Income, Expenses and Balance corrections columns add up to the
@@ -260,6 +369,7 @@ export const buildExport = (
     { value: labels.category, style: "header" },
     { value: labels.income, style: "headerRight" },
     { value: labels.expenses, style: "headerRight" },
+    ...(hasTransfers ? [{ value: labels.transfers, style: "headerRight" as const }] : []),
     ...(hasCorrections
       ? [{ value: labels.corrections, style: "headerRight" as const }]
       : []),
@@ -271,24 +381,37 @@ export const buildExport = (
     ledgerHeadings,
     ...entries.map((entry): Cell[] => {
       const isCorrection = Boolean(entry.isAdjustment);
+      // A move into or out of savings, or a card payment: a transfer, in a
+      // column of its own (signed), neither income nor spending.
+      const transfer = !isCorrection && isTransfer(entry);
       // A refund is spending reversed, as on the summary: a minus amount
       // in its category's Expenses, not income.
       const refund = isRefund(entry);
       const isIncome = entry.type === "income" && !refund;
       const category = entry.category ? labels.categoryName(entry.category) : "";
       const amount: Cell = { value: amountOf(entry), style: "money" };
+      const plain = !isCorrection && !transfer;
       return [
         { value: excelDay(entry.date), style: "date" },
-        String(entry.description || category || ""),
+        String(entry.description || (isCardEntry(entry) ? labels.cardPayment : category) || ""),
         // Income has no category in the app; the column says what it is.
         // A balance correction is neither, and is named as such.
-        isCorrection ? labels.corrections : isIncome ? labels.income : category,
-        !isCorrection && isIncome ? amount : null,
-        !isCorrection && !isIncome
+        isCorrection
+          ? labels.corrections
+          : transfer
+          ? labels.transfers
+          : isIncome
+          ? labels.income
+          : category,
+        plain && isIncome ? amount : null,
+        plain && !isIncome
           ? refund
             ? ({ value: -amountOf(entry), style: "money" } as Cell)
             : amount
           : null,
+        ...(hasTransfers
+          ? [transfer ? ({ value: money(transferOf(entry)), style: "money" } as Cell) : null]
+          : []),
         ...(hasCorrections
           ? [
               isCorrection
@@ -332,10 +455,11 @@ export const buildExport = (
       { value: labels.month, style: "header" },
       { value: labels.income, style: "headerRight" },
       { value: labels.expenses, style: "headerRight" },
+      ...(hasTransfers ? [{ value: labels.transfers, style: "headerRight" as const }] : []),
       ...(hasCorrections
         ? [{ value: labels.corrections, style: "headerRight" as const }]
         : []),
-      { value: labels.net, style: "headerRight" },
+      { value: labels.left, style: "headerRight" },
     ],
   ];
 
@@ -397,34 +521,45 @@ export const buildExport = (
   monthKeys.forEach((key) => {
     const month = months.get(key)!;
     const row = summary.length + 1;
-    const net = month.income - month.expenses + month.corrections;
+    const planned = key === thisMonthKey && !!plan;
+    // Left = Income − Expenses when nothing else is in the result; a
+    // formula then, so it follows an edited figure.
+    const exact = !planned && month.olderCard === 0;
     summary.push([
       { value: excelDay(key), style: "month" },
       { value: money(month.income), style: "money" },
       { value: money(month.expenses), style: "money" },
+      ...(hasTransfers ? [{ value: money(month.transfers), style: "money" as const }] : []),
       ...(hasCorrections
         ? [{ value: money(month.corrections), style: "money" as const }]
         : []),
-      {
-        value: money(net),
-        style: "money",
-        formula: hasCorrections ? `B${row}-C${row}+D${row}` : `B${row}-C${row}`,
-      },
+      exact
+        ? { value: money(leftOf(key)), style: "money", formula: `B${row}-C${row}` }
+        : { value: money(leftOf(key)), style: "money" },
+      ...(planned ? [{ value: labels.planned, style: "muted" as const }] : []),
     ]);
   });
   const sumOver = (pick: (month: MonthSums) => number) =>
     monthKeys.reduce((sum, key) => sum + pick(months.get(key)!), 0);
   const totalIncome = sumOver((month) => month.income);
   const totalExpenses = sumOver((month) => month.expenses);
+  const totalTransfers = sumOver((month) => month.transfers);
   const totalCorrections = sumOver((month) => month.corrections);
-  summary.push(
-    totalRow(firstMonthRow, summary.length, [
-      totalIncome,
-      totalExpenses,
-      ...(hasCorrections ? [totalCorrections] : []),
-      totalIncome - totalExpenses + totalCorrections,
-    ])
-  );
+  const totalLeft = monthKeys.reduce((sum, key) => sum + ownLeftOf(key), 0);
+  const totals = totalRow(firstMonthRow, summary.length, [
+    totalIncome,
+    totalExpenses,
+    ...(hasTransfers ? [totalTransfers] : []),
+    ...(hasCorrections ? [totalCorrections] : []),
+    totalLeft,
+  ]);
+  // With this month's plan in the column, its total is worked out (this
+  // month's own part only), not a SUM of the cells.
+  if (plan) {
+    const last = totals[totals.length - 1] as { value: number; style: "totalMoney"; formula?: string };
+    totals[totals.length - 1] = { value: last.value, style: last.style };
+  }
+  summary.push(totals);
 
   shareTable(labels.bySource, labels.source, labels.income, sources, totalIncome);
   shareTable(
@@ -491,7 +626,8 @@ export const buildExport = (
     sheets: [
       {
         name: labels.summarySheet,
-        widths: [26, 18, 18, 20, 18],
+        // Month, Income, Expenses, Transfers, Corrections, Left, a note.
+        widths: [26, 18, 18, 18, 20, 18, 14],
         rows: summary,
         rightToLeft: options.rightToLeft,
       },
@@ -520,6 +656,7 @@ export const buildExport = (
           22,
           15,
           15,
+          ...(hasTransfers ? [15] : []),
           ...(hasCorrections ? [20] : []),
           12,
           16,

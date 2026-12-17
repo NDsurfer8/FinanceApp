@@ -9,6 +9,7 @@ import {
   readingOn,
   shortfallOf,
   spendableToday,
+  summarizeMonth,
   toCents,
 } from "../src/services/monthSummary";
 import { planCorrection } from "../src/services/correction";
@@ -231,10 +232,15 @@ test("payday arriving: the month's amount applies from that day, rollover intact
   assert.ok(before.waiting);
   assert.ok(before.perDay <= before.waiting!.inHand + 0.005);
   const payday = monthFigures(txs, rec, 0, clock(16));
-  assert.equal(payday.today!.waiting, null);
-  // 2,900 was the month's money on the 1st... 3,000 less nothing: 96.77 a
-  // day, sixteen days in, 100 spent.
-  near(payday.today!.perDay, (3000 / 31) * 16 - 100);
+  // Protection runs past month end (D2): until the Jan 16 pay.
+  assert.equal(payday.today!.waiting!.until, new Date(2027, 0, 16).getTime());
+  // D13 (README 5.1): the first run (Dec 1-15) had to make the 3,000 last
+  // to the day before Jan 16 (its horizon): 3,000 / 46 a day, so the day
+  // before payday had (3000 / 46) * 15 - 100 left (100 spent). It carries
+  // in whole; the rest of the 2,900 in hand, with the Jan 16 pay, must last
+  // the 62 days to Feb 15 (the new horizon): (4,400 - carried) / 62.
+  const carriedIn = (3000 / 46) * 15 - 100;
+  near(payday.today!.perDay, carriedIn + (4400 - carriedIn) / 62);
   assert.ok(payday.today!.perDay <= payday.left);
 });
 
@@ -245,7 +251,8 @@ test("delayed income: pay moved to a later day stays out of today's amount until
   const a = monthFigures(txs, onTime, 0, clock(18));
   const b = monthFigures(txs, late, 0, clock(18));
   assert.equal(a.left, b.left);
-  assert.equal(a.today!.waiting, null);
+  // Protection runs past month end (D2): until the Jan 16 pay.
+  assert.equal(a.today!.waiting!.until, new Date(2027, 0, 16).getTime());
   assert.ok(b.today!.waiting);
   assert.equal(b.today!.waiting!.inHand, 1000);
   assert.ok(b.today!.perDay <= 1000);
@@ -383,7 +390,10 @@ test("a new month starts afresh: nothing is rolled over from the month before", 
   const pay = repeating("income", 3100, noon(1, 10));
   const txs = [spend(40, 30), spend(10, 31)];
   const december31 = monthFigures(txs, [pay], 0, clock(31));
-  near(december31.today!.perDay, 3100 - 40);
+  // D13 (README 5.1): counted from the 30th, the 3,100 with January's pay
+  // must last to Jan 31 (the horizon): 6,200 / 33 a day; the 30th spent 40
+  // of its share, the rest rolled into the 31st.
+  near(december31.today!.perDay, 2 * (6200 / 33) - 40);
   const january1 = monthFigures(txs, [pay], 0, clock(1, 10, 0, 2027));
   assert.equal(january1.left, 3100);
   near(january1.today!.perDay, 100);
@@ -403,15 +413,17 @@ test("month end and year end: leftovers become savings only once the month is ov
   const nov = 2026 * 12 + 10;
   const dec = nov + 1;
   const jan = dec + 1;
-  // In December: November's 1,500 is saved, December's is still a plan.
-  assert.equal(carryInto(txs, rec, nov, dec, clock(20)), 1500);
-  assert.equal(carryInto(txs, rec, nov, jan, clock(20)), 1500);
-  // In January (a new year): December's 1,300 has joined it, once.
+  // In December: November's 2,500 is carried, December's is still a plan.
+  // (Each month's rent was never ticked: it is still owed, not spent then,
+  // D8; it stays Due in the months after.)
+  assert.equal(carryInto(txs, rec, nov, dec, clock(20)), 2500);
+  assert.equal(carryInto(txs, rec, nov, jan, clock(20)), 2500);
+  // In January (a new year): December's 2,300 has joined it, once.
   const newYear = clock(2, 10, 0, 2027);
-  assert.equal(carryInto(txs, rec, nov, jan, newYear), 2800);
-  assert.equal(carryInto(txs, rec, nov, jan + 1, newYear), 2800);
+  assert.equal(carryInto(txs, rec, nov, jan, newYear), 4800);
+  assert.equal(carryInto(txs, rec, nov, jan + 1, newYear), 4800);
   // Counting from December leaves November out; off means nothing.
-  assert.equal(carryInto(txs, rec, dec, jan, newYear), 1300);
+  assert.equal(carryInto(txs, rec, dec, jan, newYear), 2300);
   assert.equal(carryInto(txs, rec, null, jan, newYear), 0);
 });
 
@@ -421,9 +433,14 @@ test("savings: the monthly saving is not added twice, and debts are not savings"
   // Whatever the saving goal was, November left 1,000: the saving is part
   // of it, not on top of it.
   assert.equal(carryInto(txs, [], nov, nov + 1, clock(5)), 1000);
-  // A bill from that month never ticked as paid is still owed.
+  // A bill from that month never ticked as paid is still owed: not spent
+  // in November, but Due in December (D8).
   const bill = repeating("expense", 400, noon(20, 9));
-  assert.equal(carryInto(txs, [bill], nov, nov + 1, clock(5)), 600);
+  assert.equal(carryInto(txs, [bill], nov, nov + 1, clock(5)), 1000);
+  assert.ok(
+    summarizeMonth(txs, [bill], 2026, 11).expenses.some((tx: any) => tx.carriedDue && tx.amount === 400),
+    "November's unpaid 400 is owed in December"
+  );
   // An overspent month carries over as a negative amount, not as zero.
   const over = [entry("income", 1000, noon(1, 10)), spend(1250, 10, 10)];
   assert.equal(carryInto(over, [], nov, nov + 1, clock(5)), -250);
@@ -508,7 +525,8 @@ test("currency rounding: awkward amounts never create or lose a cent", () => {
     assert.ok(today!.perDay <= left + 0.005);
     const amount = [0.1, 0.2, 33.33, 0.07, 19.99, 1.005][day % 6];
     txs = [...txs, spend(amount, day)];
-    spent += amount;
+    // A typed amount is rounded once, when entered (README §2.1, MR-37).
+    spent += toCents(amount);
   }
   // A third of a cent a day cannot add up to money that is not there.
   const thirds = monthFigures([entry("income", 100, noon(1))], [], 0, clock(31));
@@ -549,7 +567,8 @@ test("past days: each shows the amount it really had, rollover included", () => 
   // Looking back from the 21st, every day reads as it did then.
   const now = monthFigures(txs, rec, 300, clock(21));
   seen.forEach(({ day, perDay, spent, rolled }) => {
-    const then = readingOn(now.month.income, now.month.expenses, now.left, new Date(2026, DEC, day), false, now.saving);
+    // With the months after this one, as the card has them (D2).
+    const then = readingOn(now.month.income, now.month.expenses, now.left, new Date(2026, DEC, day), false, now.saving, 0, now.later);
     near(then.allowance, perDay, `allowance on the ${day}th`);
     near(then.spent, spent, `spent on the ${day}th`);
     near(then.rolledOver, rolled, `carried into the ${day}th`);
@@ -571,19 +590,24 @@ test("the widget's coming days: never more than is left, all of it by the last d
   const { txs: start, rec } = busyMonth();
   const txs = [...start, spend(40, 4), spend(15, 5), spend(90, 6)];
   const now = clock(7);
-  const { month, left, saving, today } = monthFigures(txs, rec, 300, now);
+  const { month, left, saving, today, later } = monthFigures(txs, rec, 300, now);
   // Today's entry is the card's own figure.
-  assert.deepEqual(spendableToday(month.income, month.expenses, left, now, false, saving), today);
+  assert.deepEqual(spendableToday(month.income, month.expenses, left, now, false, saving, 0, later), today);
   let previous = 0;
   for (let day = 7; day <= 31; day++) {
     const at = day === 7 ? now : new Date(2026, DEC, day);
-    const reading = spendableToday(month.income, month.expenses, left, at, false, saving)!;
+    const reading = spendableToday(month.income, month.expenses, left, at, false, saving, 0, later)!;
     assert.ok(reading.perDay <= left + 0.005, `day ${day}`);
     if (reading.waiting) assert.ok(reading.perDay <= reading.waiting.inHand + 0.005, `day ${day}`);
     // With nothing more spent, each day is at least the one before.
     if (day !== 16) assert.ok(reading.perDay >= previous - 0.005, `day ${day}`);
     previous = reading.perDay;
-    if (day === 31) near(reading.perDay, left);
+    // D2 (MR-04): the last pay run is shared to the day before January's
+    // pay, across the 1st; Dec 31 never offers the whole month's leftover.
+    if (day === 31) {
+      assert.equal(reading.waiting!.until, new Date(2027, 0, 16).getTime());
+      assert.ok(reading.perDay < left, `day 31: ${reading.perDay} of ${left}`);
+    }
   }
 });
 
@@ -707,8 +731,13 @@ test("rollover while waiting for pay, with real spending and a bill due first", 
   const txs = [entry("income", 1500, noon(1)), spend(50, 1), spend(20, 2), spend(140, 3)];
   const day4 = monthFigures(txs, rec, 0, clock(4)).today!;
   assert.equal(day4.basis.kind, "hand");
-  near(day4.perDay, 80 * 4 - 210);
-  near(day4.roll!.rolledOver, 30);
+  // D13 (README 5.1): the share checks every deadline to the horizon (Jan
+  // 16), so with January's 300 bill the 2,900 must last 46 days: 63.04 a
+  // day. The 3rd's 140 passed its 119.13, so the 4th re-spreads what is
+  // left kindly (rho = 0): 2,690 over the 43 days to Jan 15 = 62.56, and
+  // nothing rolls over.
+  near(day4.perDay, 2690 / 43);
+  assert.equal(day4.roll, null);
   assert.equal(day4.waiting!.inHand, 990);
   // A day well over: no rollover, what is in hand is spread to payday.
   const over = monthFigures([...txs, spend(400, 4)], rec, 0, clock(5)).today!;
@@ -737,8 +766,9 @@ test("pay every two weeks: never spendable before it arrives", () => {
     const { today, left, month } = monthFigures(txs, [pay], 0, clock(day));
     assert.equal(month.earned, 2400);
     assert.equal(left, 2400);
-    assert.equal(!!today!.waiting, day < 18, `day ${day}`);
-    if (today!.waiting) assert.ok(today!.perDay <= 1200 + 0.005, `day ${day}`);
+    // Protection runs past month end (D2): there is always a next payday.
+    assert.ok(today!.waiting, `day ${day}`);
+    if (day < 18) assert.ok(today!.perDay <= 1200 + 0.005, `day ${day}`);
     assert.ok(today!.perDay <= left + 0.005);
   }
 });
@@ -799,7 +829,9 @@ test("a budget already in use: quiet first days of a new month carry over", () =
   // the days before (see "starting mid-month").
   const fresh = repeating("income", 3100, noon(1), { createdAt: clock(15, 9).getTime() });
   const first = monthFigures([], [fresh], 0, clock(15, 10)).today!;
-  near(first.perDay, 3100 / 17);
+  // D13 (README 5.1): the 3,100 with January's pay must last to Jan 31 (the
+  // horizon): 6,200 over the 48 days from the 15th.
+  near(first.perDay, 6200 / 48);
   assert.equal(first.roll, null);
 });
 
@@ -830,7 +862,8 @@ test("the sample budget is a sound month on any day it is opened", () => {
     assert.ok(card.today, label);
     // Today's amount is never more than the month still had this morning.
     assert.ok(card.today!.perDay <= card.left + card.today!.spentToday + 0.005, label);
-    assert.equal(!!card.today!.waiting, day < 16, label);
+    // Protection runs past month end (D2): there is always a next payday.
+    assert.ok(card.today!.waiting, label);
     near(card.today!.spentToday, 4.75, label);
     // Last month is finished, so its leftover is real savings.
     const thisMonth = year * 12 + month;

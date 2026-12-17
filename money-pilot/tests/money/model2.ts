@@ -18,6 +18,19 @@
 //      its saving share) and taking each unpaid bill and later-dated spending
 //      on its day. A, DueBeforeP and Ahead are read off that walk.
 // All amounts are integer minor units. Shares use exact BigInt arithmetic.
+//
+// Readings settled by hand from the README after the first oracle comparison
+// (2026-12-16), each marked where it is applied:
+//   - a card purchase dated later is spending, so it is in Due (§2.3);
+//   - D7 for ticks: the occurrence's due day is the money date when the tick was
+//     entered after a balance whose moment is after that day (not "pay the rest");
+//   - "pay the rest" always adds up; every plain tick of one pay occurrence is the
+//     same receipt (duplicates count once, the first one entered);
+//   - a take-out larger than the savings total when made is refused;
+//   - Set savings uses the saving held as shown when the user confirmed (D18);
+//   - months before rolloverFrom keep the legacy rule whole, D14 included, and
+//     their savings count as cash (LB) "as they did before" (§10);
+//   - the SaveNow cash cap subtracts U and adds LB, as cash(t) does.
 
 import type { Day, Moment, Numbers, Scenario, Event } from "./types.ts";
 
@@ -183,7 +196,10 @@ interface Inner {
   n: Numbers;
 }
 
-const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): Inner => {
+/** Take-outs refused because they were larger than the savings total when made (§3 rulings). */
+const refusedCache = new WeakMap<Scenario, Map<number, boolean>>();
+
+const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, takeoutCut = Number.POSITIVE_INFINITY): Inner => {
   const today = evalAt.day;
   const M = monthOf(today);
   const know = stamp(knowAt);
@@ -196,7 +212,9 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
   ev.forEach((e, i) => {
     if (visible[i] && e.body.type === "delete") removed.add(e.body.eventIndex);
   });
-  const live = (i: number) => i >= 0 && i < ev.length && visible[i] && !removed.has(i);
+  // takeoutCut: when judging a take-out, take-outs at or after its moment are left out
+  const live = (i: number) =>
+    i >= 0 && i < ev.length && visible[i] && !removed.has(i) && !(ev[i].body.type === "takeFromSavings" && stamp(ev[i].at) >= takeoutCut);
   const liveIdx = ev.map((_, i) => i).filter(live);
 
   // answers
@@ -256,24 +274,62 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
     if (b.type !== "tickPay" && b.type !== "tickBill" && b.type !== "payRest") continue;
     if (b.occurrence < startDay) continue; // history (§3 rulings)
     const key = `${b.templateId}|${b.occurrence}`;
-    const person = b.method === "partner" ? "partner" : "me";
+    // A "pay the rest" is its own payment and always adds up (§3 rulings); only
+    // plain ticks by different people are the same payment (D11).
+    // A paycheck occurrence arrives once: every plain pay tick is the same receipt
+    // (the data carries no person id, and a pay is never received in parts).
+    const person = b.type === "payRest" ? `rest#${i}` : b.type === "tickPay" ? `tick#${i}` : b.method === "partner" ? "partner" : "me";
     if (!ticks.has(key)) ticks.set(key, new Map());
     const per = ticks.get(key)!;
     if (!per.has(person)) per.set(person, []);
-    per.get(person)!.push({ idx: i, at: ev[i].at, entered: ev[i].enteredAt, amount: int(b.amount, "tick amount") });
+    // D7 for ticks: a tick entered after a balance, for an occurrence due before
+    // that balance's moment, uses the occurrence's due day as its money date.
+    let tickAt: Moment = ev[i].at;
+    const occStamp = dayNo(b.occurrence) * 1440;
+    const tEntered = stamp(ev[i].enteredAt);
+    const crosses = (balAt: Moment, balEntered: Moment) =>
+      occStamp < stamp(balAt) && stamp(balEntered) < tEntered;
+    if (b.type !== "payRest" && crosses(s.start, s.start)) tickAt = { day: b.occurrence, minute: 0 };
+    else if (b.type !== "payRest" && liveIdx.some((j) => ev[j].body.type === "updateBalance" && crosses(ev[j].at, ev[j].enteredAt)))
+      tickAt = { day: b.occurrence, minute: 0 };
+    per.get(person)!.push({ idx: i, at: tickAt, entered: ev[i].enteredAt, amount: int(b.amount, "tick amount") });
   }
+  const occAmount = new Map([...payOcc, ...billOcc].map((o) => [o.key, o.amount]));
   const chosenTicks = (key: string, isBill: boolean): Tick[] => {
     const per = ticks.get(key);
     if (!per) return [];
-    const people = [...per.entries()];
+    const rests = [...per.entries()].filter(([who]) => who.startsWith("rest#")).flatMap(([, l]) => l);
+    const people = [...per.entries()].filter(([who]) => !who.startsWith("rest#"));
+    return [...chosenPlain(key, people, isBill), ...rests];
+  };
+  const chosenPlain = (key: string, people: [string, Tick[]][], isBill: boolean): Tick[] => {
+    if (people.length === 0) return [];
+    // A further "paid" tick of an occurrence its person had already fully paid is a
+    // duplicate and counts once (§3 rulings, first round).
+    const expected = isBill ? Infinity : occAmount.get(key) ?? Infinity;
+    people = people.map(([who, list]) => {
+      let sum = 0;
+      const kept: Tick[] = [];
+      for (const t of [...list].sort((x, y) => stamp(x.entered) - stamp(y.entered) || x.idx - y.idx)) {
+        if (sum >= expected) continue;
+        kept.push(t);
+        sum += t.amount;
+      }
+      return [who, kept] as [string, Tick[]];
+    });
     if (people.length === 1) return people[0][1];
     const pick = conflictPick.get(key);
     if (pick !== undefined) for (const [, list] of people) if (list.some((t) => t.idx === pick)) return list;
     const total = (l: Tick[]) => l.reduce((a, t) => a + t.amount, 0);
-    const [a, b] = people.map((p) => p[1]);
-    if (total(a) === total(b)) return stamp(a[0].at) <= stamp(b[0].at) ? a : b;
-    if (isBill) return total(a) > total(b) ? a : b; // cautious: the larger bill payment
-    return total(a) < total(b) ? a : b; // cautious: the smaller pay
+    const lists = people.map((p) => p[1]);
+    // a duplicate counts once: keep the one the app learned first
+    const first = (l: Tick[]) => Math.min(...l.map((t) => stamp(t.entered)));
+    // cautious: the larger bill payment, the smaller pay; equal amounts are one payment
+    return lists.reduce((a, b) => {
+      if (total(a) === total(b)) return first(a) <= first(b) ? a : b;
+      if (isBill) return total(a) > total(b) ? a : b;
+      return total(a) < total(b) ? a : b;
+    });
   };
 
   const postings: Posting[] = [];
@@ -332,6 +388,14 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
       add({ kind: "bill", at: atStamp(o.day), entered: atStamp(o.day), idx: -1, amount: o.amount, user: false }, o.day);
       paid = o.amount;
       any = true;
+    } else if (s.rolloverFrom !== undefined && o.day.slice(0, 7) < s.rolloverFrom && o.day.slice(0, 7) < today.slice(0, 7)) {
+      // §10: an ended legacy month keeps the rule the app had before the
+      // update, which counted a bill left unpaid as spent in its month
+      // ("every existing Savings figure stays exactly as the user sees it
+      // now"); D8 (still owed later) applies from rolloverFrom on.
+      add({ kind: "bill", at: atStamp(o.day), entered: atStamp(o.day), idx: -1, amount: o.amount, user: false }, o.day);
+      paid = o.amount;
+      any = true;
     }
     const settled = paid >= o.amount || (any && billTpl.get(o.tpl)!.amountVaries);
     billState.push({ occ: o, remaining: settled ? 0 : o.amount - paid });
@@ -350,7 +414,9 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
         else add({ ...base, kind: "spend", amount: int(b.amount, "spend") }, e.at.day);
         break;
       case "cardSpend":
-        add({ ...base, kind: e.at.day < CARD_TRACKING_START ? "spend" : "cardSpend", amount: int(b.amount, "card spend") }, e.at.day);
+        // §2.3: a card purchase is spending, so one dated later is in Due until its day
+        if (e.at.day > today) laterSpend.push({ day: e.at.day, amount: int(b.amount, "card spend") });
+        else add({ ...base, kind: e.at.day < CARD_TRACKING_START ? "spend" : "cardSpend", amount: int(b.amount, "card spend") }, e.at.day);
         break;
       case "refund":
         add(
@@ -402,7 +468,17 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
   );
 
   // ---- day-by-day simulation up to today
-  const due = postings.filter((p) => p.day <= today);
+  // §10: an ended legacy month with nothing entered or ticked was not
+  // tracked by the app before the update and added nothing (its automatic
+  // items included); D14 applies from rolloverFrom on.
+  const userMonthsLegacy = new Set(postings.filter((p) => p.user && p.day <= today).map((p) => monthOf(p.day)));
+  const untrackedLegacy = (p: Posting) =>
+    !p.user &&
+    s.rolloverFrom !== undefined &&
+    monthOf(p.day) < s.rolloverFrom &&
+    monthOf(p.day) < monthOf(today) &&
+    !userMonthsLegacy.has(monthOf(p.day));
+  const due = postings.filter((p) => p.day <= today && !untrackedLegacy(p));
   due.sort((a, b) => a.at - b.at || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.idx - b.idx);
   const byDay = new Map<Day, Posting[]>();
   for (const p of due) {
@@ -424,11 +500,15 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
   let R = 0;
   let U = 0;
   let sAtUpdateStart: number | null = null;
+  let sAtMonthStart = 0; // S from finished months, as the current month began
   const RF = s.rolloverFrom;
   // applied postings, for the D7 anchors
   const bankApplied: { p: Posting; delta: number }[] = [];
   const cardApplied: { p: Posting; delta: number }[] = [];
   const counts = (p: Posting, delta: number, anchorEntered: number): boolean => {
+    // An automatic item due on the balance's own day (D6, not asked): the
+    // cautious default is that a deposit is already in, a bill not yet out.
+    if (!p.user && Math.floor(p.at / 1440) === Math.floor(anchorEntered / 1440)) return delta < 0;
     // entered after the anchor: ambiguous. Cautious default: money out is
     // not yet in the balance (keeps counting), money in already is.
     if (p.entered <= anchorEntered) return false;
@@ -443,7 +523,9 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
     const netMoves = k.movesIn - k.takeouts;
     const counted = k.user || balanceDays.some((d) => d > lastOf(m));
     const legacy = RF !== undefined && m < RF;
-    if (!counted) {
+    // §10: months before rolloverFrom keep the legacy rule whole ("every existing
+    // Savings figure stays exactly as the user sees it now"); D14 starts with it.
+    if (!counted && !legacy) {
       const v = result + k.corr - netMoves;
       if (v > 0) U += v;
       else R += v;
@@ -470,6 +552,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
       month = monthOf(day);
     }
     if (RF !== undefined && month === RF && sAtUpdateStart === null) sAtUpdateStart = S;
+    if (n === dayNo(firstDay) || day.endsWith("-01")) sAtMonthStart = S;
     for (const p of byDay.get(day) || []) {
       const k = book(monthOf(day));
       if (p.user) k.user = true;
@@ -520,8 +603,13 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
         }
         case "cardSet": {
           let after = 0;
-          // D7 for a set: an entry entered after it is cautiously not included
-          for (const a of cardApplied) if (a.p.entered > p.entered && inBalance.get(a.p.idx) !== true) after += a.delta;
+          // D7 for a set: a purchase entered after it is cautiously not
+          // included; a payment or refund to the card (money in for the
+          // card) is cautiously already in it, unless answered "no"
+          // (README §3 rulings; D7's cautious reading).
+          for (const a of cardApplied)
+            if (a.p.entered > p.entered && (a.p.kind === "cardSpend" ? inBalance.get(a.p.idx) !== true : inBalance.get(a.p.idx) === false))
+              after += a.delta;
           const known = C - after;
           k.older += p.amount - known;
           C = p.amount + after;
@@ -531,10 +619,22 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
           S += p.amount;
           k.movesIn += p.amount;
           break;
-        case "takeout":
+        case "takeout": {
+          // "A take-out larger than the savings total is refused": judged with what
+          // the app knew when it was made, without the take-out itself.
+          if (!refusedCache.has(s)) refusedCache.set(s, new Map());
+          const cache = refusedCache.get(s)!;
+          if (!cache.has(p.idx)) {
+            const e = ev[p.idx];
+            const when = stamp(e.enteredAt) > stamp(e.at) ? e.enteredAt : e.at;
+            const n0 = compute(s, e.at, when, Number.POSITIVE_INFINITY, stamp(e.at)).n;
+            cache.set(p.idx, p.amount > Math.max(n0.S, 0) + n0.SaveHeld);
+          }
+          if (cache.get(p.idx)) break;
           S -= p.amount;
           k.takeouts += p.amount;
           break;
+        }
         case "balance": {
           let after = 0;
           for (const a of bankApplied) if (counts(a.p, a.delta, p.entered)) after += a.delta;
@@ -544,7 +644,9 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
           break;
         }
         case "setSavings": {
-          const before = compute(s, { day: p.day, minute: p.at % 1440 }, knowAt, p.at).n.SaveNow;
+          // the saving held as the app showed it when the user confirmed (D18)
+          const confirmedAt: Moment = { day: fromNo(Math.floor(p.entered / 1440)), minute: p.entered % 1440 };
+          const before = compute(s, { day: p.day, minute: p.at % 1440 }, confirmedAt, p.at).n.SaveNow;
           const newS = p.amount - before;
           R += S - newS;
           S = newS;
@@ -629,6 +731,8 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
       receivedPayByOcc.set(key, { day: key.split("|")[1], amount: (prevItem?.amount || 0) + p.amount });
     } else if (p.kind === "income") items.push({ day: p.day, pay: false, amount: p.amount, received: true, order: order++, share: 0 });
   }
+  // Pays on the same day: README leaves the order open; model2 takes them in the
+  // order their money moved (reported as a gap in the rules).
   for (const [, v] of receivedPayByOcc) items.push({ day: v.day, pay: true, amount: v.amount, received: true, order: order++, share: 0 });
   const futureShare = new Map<string, number>();
   const expItems: [string, ShareItem][] = expPayOcc.map((x) => [
@@ -674,19 +778,26 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number): I
   const minLater = Math.min(...walk.slice(pIdx).map((w) => w.flow));
   const Ahead = Math.max(0, flowBeforeP - minLater);
 
-  // ---- saving held now
-  const SaveNow = Math.max(
-    0,
-    Math.min(sharesReceived, SaveM + Math.min(L, 0), Math.max(0, B - DueBeforeP - Ahead - Math.max(C, 0) - Math.max(S, 0)))
-  );
-  const SaveHeld = Math.max(0, SaveNow + Math.min(S, 0));
-
   // ---- legacy bridge (§10)
   let LB = 0;
+  // Before the update month every saving is legacy and counted as cash "as it was
+  // before" (§10); LB is listed as 0 only for new budgets and after the bridge ends.
+  if (RF !== undefined && M < RF) LB = Math.max(0, Math.min(S, sAtMonthStart));
   if (RF !== undefined && M === RF) {
     const paidSince = due.some((p) => p.kind === "pay" && p.day >= `${RF}-01`);
     if (!paidSince) LB = Math.max(0, Math.min(S, sAtUpdateStart ?? 0));
   }
+
+  // ---- saving held now
+  // The third cap is the README's B − DueBeforeP − Ahead − max(C,0) − max(S,0), read
+  // with U and LB as in cash(t): the cap exists so the saving "never makes anyone
+  // short", and U is "neither spendable nor savings" (§3). The README formula
+  // leaves both terms out; reported for the text to be fixed.
+  const SaveNow = Math.max(
+    0,
+    Math.min(sharesReceived, SaveM + Math.min(L, 0), Math.max(0, B - DueBeforeP - Ahead - Math.max(C, 0) - Math.max(S, 0) - U + LB))
+  );
+  const SaveHeld = Math.max(0, SaveNow + Math.min(S, 0));
 
   const cash0 = B - SaveHeld - Math.max(C, 0) - Math.max(S, 0) - U + LB;
   const cash = walk.map((w) => ({ day: w.day, amount: cash0 + w.flow }));

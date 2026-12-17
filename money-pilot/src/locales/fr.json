@@ -12,7 +12,9 @@
     "off": "Désactivé",
     "skip": "Ignorer",
     "undo": "Annuler",
-    "back": "Retour"
+    "back": "Retour",
+    "yes": "Oui",
+    "no": "Non"
   },
   "auth": {
     "email": "E-mail",
@@ -302,7 +304,8 @@
     "note": "Note",
     "add_again": "Ajouter à nouveau",
     "repeats_none": "Aucune",
-    "save_changes": "Enregistrer"
+    "save_changes": "Enregistrer",
+    "amount_varies": "Montant variable"
   },
   "notification_settings": {
     "title": "Paramètres de Notification",
@@ -648,7 +651,11 @@
     "catch_up_how_3": "Vous pouvez l’annuler à tout moment et revenir à vos seules saisies.",
     "catch_up_geek_card": "Les {{amount}} sur votre carte sont encore à la banque, mais déjà dépensés : on les retire.",
     "in_account": "Sur mon compte",
-    "card_unseen_debt": "C’est plus de dette de carte que nous le pensions. Mettez à jour votre solde pour que le montant du jour soit juste."
+    "card_unseen_debt": "C’est plus de dette de carte que nous le pensions. Mettez à jour votre solde pour que le montant du jour soit juste.",
+    "card_excess_question": "Vous avez payé {{amount}} de plus que ce que Budget Geek savait que vous deviez. Était-ce un ancien solde, ou est-ce un crédit sur votre carte ?",
+    "card_excess_older": "Ancien solde",
+    "in_balance_question": "Était-ce déjà compris dans le solde que vous avez indiqué le {{date}} ?",
+    "is_this_bill": "Est-ce {{name}} de {{month}} ?"
   },
   "quick": {
     "title": "Ajout rapide",
@@ -677,6 +684,7 @@
     "saved": "{{name}} {{amount}} enregistré",
     "saved_left": "{{name}} {{amount}} · reste {{left}} aujourd’hui",
     "saved_over": "{{name}} {{amount}} · dépassement de {{over}} aujourd’hui",
+    "saved_short": "{{name}} {{amount}} · il manque {{short}} jusqu’au {{date}}",
     "kept_on_phone": "Enregistré sur ce téléphone. La synchronisation se fera au retour de la connexion.",
     "check_photo": "Vérifiez avec votre photo",
     "already_have": "Déjà dans votre budget : {{name}}",
@@ -740,7 +748,8 @@
     "by_source": "Revenus par source",
     "source": "Source",
     "sheet_categories": "Par mois",
-    "corrections": "Corrections de solde"
+    "corrections": "Corrections de solde",
+    "transfers": "Transferts"
   },
   "share": {
     "title": "Partager avec votre partenaire",
@@ -800,7 +809,7 @@
     "payday_plain": "Un revenu de {{amount}} est prévu aujourd’hui et compte désormais dans votre budget. En cas de retard ou de montant différent, modifiez-le dans l’app.",
     "payday_confirm": "{{name}} : {{amount}} est prévu pour aujourd’hui. À son arrivée, cochez-le dans l’app pour qu’il compte dans votre budget.",
     "payday_confirm_plain": "Un revenu de {{amount}} est prévu pour aujourd’hui. À son arrivée, cochez-le dans l’app pour qu’il compte dans votre budget.",
-    "payday_today": "Avec lui, vous pouvez dépenser jusqu’à {{amount}} aujourd’hui.",
+    "payday_today": "Une fois l’argent arrivé, vous pourrez dépenser jusqu’à {{amount}} aujourd’hui.",
     "private_today": "Votre montant à dépenser aujourd’hui est prêt. Ouvrez Budget Geek pour le voir.",
     "private_heads_up": "Votre marge de dépenses se réduit. Vérifiez votre budget avant votre prochain achat.",
     "private_payday": "Une paie est prévue aujourd’hui. Ouvrez Budget Geek pour vérifier."
@@ -824,7 +833,10 @@
     "bill_today": "{{name}} est due aujourd’hui !",
     "bill_amount": "Montant : {{amount}}",
     "weekly_title": "📊 Bilan de la semaine",
-    "weekly": "C’est le moment de faire le point ! Voyez où vous en êtes ce mois-ci."
+    "weekly": "C’est le moment de faire le point ! Voyez où vous en êtes ce mois-ci.",
+    "short_until": "Il vous manque {{amount}} jusqu’au {{date}}.",
+    "bill_overdue_title": "🚨 Facture en retard",
+    "bill_overdue": "{{name}} est en retard."
   },
   "calendar": {
     "title": "Calendrier",
@@ -877,7 +889,8 @@
   "spent": {
     "received": "Reçu",
     "left": "Reste",
-    "left_this_month": "Reste ce mois-ci"
+    "left_this_month": "Reste ce mois-ci",
+    "planned": "Prévu"
   },
   "first": {
     "start": "C’est parti",
@@ -928,13 +941,15 @@
     "days_until": "Réparti sur les {{count}} jours avant la paie.",
     "today": "Aujourd’hui",
     "spent_today": "Dépensé aujourd’hui",
+    "moved_today": "Mis de côté en épargne",
     "left_today": "Reste à dépenser aujourd’hui",
     "rules": "Bon à savoir",
     "rule_bills": "Les factures et votre épargne sont mises de côté en premier.",
     "rule_roll": "Ce que vous ne dépensez pas passe au lendemain.",
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
     "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant.",
-    "bills_later": "Pour les factures après la paie"
+    "bills_later": "Pour les factures après la paie",
+    "runs_out": "L’argent s’épuise"
   },
   "savings": {
     "title": "Épargne",
@@ -967,7 +982,11 @@
     "all_chip": "Tout {{amount}}",
     "history": "Historique",
     "too_little": "Ce montant ne peut pas être inférieur à {{amount}} : cette somme a déjà été retirée de votre pot.",
-    "cant_delete": "Impossible de supprimer"
+    "cant_delete": "Impossible de supprimer",
+    "set_title": "Fixer l’épargne à un montant",
+    "set_desc": "Épargne fixée",
+    "this_month_of": "Ce mois-ci : {{amount}} sur {{goal}}",
+    "set_confirm": "Épargne : {{from}} → {{to}}\nReste à dépenser ce mois-ci : {{leftFrom}} → {{leftTo}}"
   },
   "apple_pay": {
     "title": "Apple Pay",

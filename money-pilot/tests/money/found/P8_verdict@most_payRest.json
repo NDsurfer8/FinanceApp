@@ -1,0 +1,80 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 833,
+ "moment": {
+  "day": "2027-10-08",
+  "minute": 540
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 877930 (most; today's left 220533 shown as today, model most 877930): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 41,
+  "ms": 545,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 833,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-08-19",
+   "minute": 808
+  },
+  "openingBalance": 932338,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 18136,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-08-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-06",
+     "minute": 646
+    },
+    "enteredAt": {
+     "day": "2027-10-06",
+     "minute": 675
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill2",
+     "occurrence": "2027-09-29",
+     "amount": 6030,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-08",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2027-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

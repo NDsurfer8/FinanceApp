@@ -59,8 +59,12 @@
               "userId": { ".validate": "newData.isString() && (newData.val() === auth.uid || newData.val() === $uid || root.child('users').child($uid).child('sharedWith').child(newData.val()).exists())" },
               "recurringTransactionId": { ".validate": "newData.isString() && newData.val().length <= 64" },
               "occurrenceKey": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+              // The local calendar day it was made for (MR-59).
+              "localDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
               "paymentType": { ".validate": "newData.val() === 'debit' || newData.val() === 'credit'" },
               "createdAt": { ".validate": "newData.isNumber()" },
+              // When it reached the budget, by the server's clock (README D7).
+              "savedAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
               "updatedAt": { ".validate": "newData.isNumber()" },
               "isManual": { ".validate": "newData.isBoolean()" },
               "paidByCheck": { ".validate": "newData.isBoolean()" },
@@ -120,6 +124,16 @@
           // Set once, to the server's time, and never changed afterwards.
           "incomeFrom": {
             ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+          },
+          // When the budget began splitting a month's leftover into kept
+          // saving and rollover (README D3, §10). Set once, to the
+          // server's time, like incomeFrom.
+          "rolloverFrom": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+          },
+          // The budget's currency (README §2.1, D11): an ISO 4217 code.
+          "currency": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{3}$/)"
           },
           "$other": { ".validate": false }
         },

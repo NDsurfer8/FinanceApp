@@ -1,0 +1,92 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "lateTickLastMonth",
+ "mr": "MR-07",
+ "why": "last month's occurrence paid or received late, in this month, is dated on its due day in the ended month",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 797,
+ "moment": {
+  "day": "2026-07-16",
+  "minute": 5
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 263356 (most+1; today's left 122796 shown as today, model most 263355): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 34,
+  "tries": 87,
+  "ms": 2273,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 797,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-06-01",
+   "minute": 1121
+  },
+  "openingBalance": 206749,
+  "goal": 22511,
+  "pay": [
+   {
+    "id": "pay3",
+    "name": "Freelance",
+    "amount": 15080,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-06-04"
+    },
+    "directDeposit": true,
+    "from": "2026-06-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Electric",
+    "amount": 12936,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-06-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-06",
+     "minute": 618
+    },
+    "enteredAt": {
+     "day": "2026-07-06",
+     "minute": 631
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2026-06-30",
+     "amount": 12936,
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-07-16",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-07-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

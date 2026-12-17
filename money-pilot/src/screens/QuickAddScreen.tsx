@@ -41,7 +41,7 @@ import {
   saveTransaction,
   updateTransaction,
 } from "../services/userData";
-import { behindOf, keptBack, spendableToday, toCents } from "../services/monthSummary";
+import { behindOf, dayShownOf, keptBack, laterMonthsOf, spendableToday, toCents } from "../services/monthSummary";
 import { useMonthData } from "../hooks/useMonthData";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarryInto } from "../hooks/useCarryOver";
@@ -66,11 +66,17 @@ import { readPaidWith, savePaidWith } from "../utils/paidWith";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { categoryLabel, categoryVisual } from "../utils/categories";
 import {
-  entriesOfMonth,
   findBillMatch,
-  findEarlyBillMatch,
   findEntryForBill,
+  occurrenceDateOf,
 } from "../services/recurring";
+import {
+  billLinkFor,
+  linkFields,
+  withBalanceAnswer,
+  withCardExcessAnswer,
+} from "../services/entryQuestions";
+import { askCardExcess, askInBalance, askIsThisBill } from "../utils/entryAlerts";
 import { showToast } from "../components/Toast";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 import { entryLoggedForReview } from "../services/reviewPrompt";
@@ -431,8 +437,15 @@ const QuickAddForm: React.FC<
   };
 
   // Entries default to today; when another month is open, to that month.
+  // An Apple Pay purchase opened from its notification keeps the day it
+  // was bought on (README §2.2), when that day is not in the future.
+  const purchaseDay: string | null =
+    fromApplePay && typeof route.params?.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(route.params.day)
+      ? route.params.day
+      : null;
   const defaultDate = () => {
     const now = new Date();
+    if (purchaseDay && purchaseDay <= toIsoDate(now)) return purchaseDay;
     if (!selectedMonth) return toIsoDate(now);
     const month = new Date(selectedMonth);
     const sameMonth =
@@ -704,10 +717,8 @@ const QuickAddForm: React.FC<
         type: item.type,
         date,
       };
-      const bill =
-        findBillMatch(recurringTransactions, entriesOfMonth(getTransactions(), date), input)
-          ?.template ??
-        findEarlyBillMatch(recurringTransactions, getTransactions(), input)?.template;
+      // Every entry: a payment may be for last month's bill or next month's.
+      const bill = findBillMatch(recurringTransactions, getTransactions(), input)?.template;
       return bill?.paymentType ?? null;
     });
     const first = methods[0];
@@ -732,7 +743,7 @@ const QuickAddForm: React.FC<
   // This month as it stands before saving, for "left today" afterwards.
   const thisMonth = useMemo(() => new Date(), []);
   const monthNow = useMonthData(thisMonth);
-  const { goal } = useSavingsGoal();
+  const { goal, goalIn } = useSavingsGoal();
   // Money from earlier months, as the Budget card counts it.
   const carriedNow = useCarryInto(thisMonth);
 
@@ -758,27 +769,45 @@ const QuickAddForm: React.FC<
         setAside +
         behindOf(monthNow.income, monthNow.expenses, carriedNow)
     );
-    const before = countsToday
+    // Today as it is with the entry in, worked out as Today works it out:
+    // short before payday, it says "short X until <payday>", as Today does,
+    // never "over by" (README §4.2, MR-60).
+    const all = [...getTransactions().filter((tx) => tx.id !== entry.id), entry];
+    const afterLeft = toCents(left - (Number(entry.amount) || 0));
+    const reading = countsToday
       ? spendableToday(
           monthNow.income,
-          monthNow.expenses,
-          left,
+          [...monthNow.expenses, entry],
+          afterLeft,
           now,
           monthNow.usedBefore,
           setAside,
-          carriedNow
+          carriedNow,
+          // The months after this one, as Today has them (D2).
+          laterMonthsOf(all, recurringTransactions, goalIn, now),
+          // What is owed on the card: a credit is not cash (MR-69).
+          cardOwed(all, recurringTransactions, now).owed
         )
       : null;
+    const shown = reading ? dayShownOf(reading, afterLeft, setAside) : null;
     const values = {
       name: entry.description || entry.category,
       amount: formatCurrency(entry.amount),
     };
-    const after = before ? toCents(before.left - entry.amount) : 0;
-    const said = !before
+    const said = !shown
       ? t("quick.saved", values)
-      : after >= 0
-      ? t("quick.saved_left", { ...values, left: formatCurrency(after) })
-      : t("quick.saved_over", { ...values, over: formatCurrency(-after) });
+      : shown.short
+      ? t("quick.saved_short", {
+          ...values,
+          short: formatCurrency(Math.max(-shown.amount, 0)),
+          date: new Date(shown.until ?? now).toLocaleDateString(i18n.language, {
+            month: "short",
+            day: "numeric",
+          }),
+        })
+      : shown.amount >= 0
+      ? t("quick.saved_left", { ...values, left: formatCurrency(shown.amount) })
+      : t("quick.saved_over", { ...values, over: formatCurrency(-shown.amount) });
     showToast({
       message:
         entry.type === "expense" && pay === "credit"
@@ -871,39 +900,37 @@ const QuickAddForm: React.FC<
             everyDays: template.everyDays,
           });
         } else {
-          // An entry that is one of this month's repeating items (a bill
-          // being paid, a paycheck arriving) settles it instead of being
-          // counted on top of it.
-          const matchInput = {
-            description: item.description,
-            amount: item.amount,
-            type: item.type,
-          };
-          let entryDate = date;
-          const match = findBillMatch(
-            recurringTransactions,
-            entriesOfMonth(getTransactions(), date),
-            { ...matchInput, date }
-          );
-          let bill = match?.template;
-          const occurrenceKey = match?.occurrenceKey;
-          // Paid a few days before the month it is for: filed under that
-          // month, which then shows the bill as paid.
-          if (!bill) {
-            const early = findEarlyBillMatch(
-              recurringTransactions,
-              getTransactions(),
-              { ...matchInput, date }
-            );
-            if (early) {
-              bill = early.template;
-              entryDate = early.date;
-            }
-          }
-          if (bill) settled.push(bill.name);
+          // An entry that is one of the repeating items (a bill being
+          // paid, a paycheck arriving) settles that occurrence instead of
+          // being counted on top of it (D10): linked at once only when
+          // exactly one fits on name, amount and date, otherwise asked, "Is
+          // this Rent for December?". It keeps its own date and names the
+          // occurrence it pays (last month's or next month's included).
+          const entryDate = date;
+          const about = `${item.description} · ${formatCurrency(item.amount)}`;
           // A refund: money back, to the card or to the bank (see
-          // monthSummary.isRefund), never money earned.
+          // monthSummary.isRefund), never money earned: not matched to pay.
           const refund = item.type === "income" && isRefundCategory(item.category);
+          const match = refund ? null : await billLinkFor(
+            recurringTransactions,
+            getTransactions(),
+            {
+              description: item.description,
+              amount: item.amount,
+              type: item.type,
+              date,
+            },
+            (candidate) =>
+              askIsThisBill(
+                t,
+                i18n.language,
+                candidate.template.name || item.description,
+                occurrenceDateOf(candidate),
+                about
+              )
+          );
+          const bill = match?.template;
+          if (bill) settled.push(bill.name);
           // Paying a bill: its own way of paying, unless one was said or
           // picked.
           const method =
@@ -916,12 +943,11 @@ const QuickAddForm: React.FC<
             isCreditCardCategory(item.category) &&
             (method !== "credit" || payTapped.current !== "credit") &&
             cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
-          const transaction: any = cardPayment
+          const made: any = cardPayment
             ? cardEntry("paid", item.amount, new Date(), user.uid, new Date(entryDate))
             : {
             id: `${Date.now()}-${added.length}`,
-            ...(bill ? { recurringTransactionId: bill.id } : {}),
-            ...(occurrenceKey ? { occurrenceKey } : {}),
+            ...linkFields(match),
             description: item.description,
             amount: item.amount,
             category: item.category,
@@ -935,6 +961,20 @@ const QuickAddForm: React.FC<
             ...(refund ? { refund: true } : {}),
             ...(fromApplePay ? { source: "applePay" } : {}),
           };
+          // D15: a card payment above what the app knew was owed is asked
+          // about once (older balance, or a credit on the card).
+          const answered = await withCardExcessAnswer(
+            made,
+            [...getTransactions(), made],
+            recurringTransactions,
+            new Date(),
+            (extra) => askCardExcess(t, formatCurrency(extra))
+          );
+          // D7: dated before a balance given earlier (a receipt or an Apple
+          // Pay purchase added late): was it already in that balance?
+          const transaction: any = await withBalanceAnswer(answered, getTransactions(), (givenAt) =>
+            askInBalance(t, i18n.language, givenAt, about)
+          );
           if (
             cardPayment &&
             showsUnseenDebt(getTransactions(), [...getTransactions(), transaction], recurringTransactions, transaction, new Date())

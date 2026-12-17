@@ -15,6 +15,7 @@
 //     is dropped, and the app is told so it can say so: a stale change
 //     never silently replaces a newer one.
 import type { BudgetPlan, PlanEdit } from "./savingsPlan";
+import { cleanCurrency } from "../utils/budgetCurrency";
 import {
   EMPTY_PLAN,
   SERVER_NOW,
@@ -141,14 +142,31 @@ export const createPlanStore = (storage: PlanStorage) => {
       }
       return next === current ? null : next;
     });
+    // From here on, a finished month's leftover beyond its kept saving stays
+    // available as rollover (README D3, §10). Set once, at the server's time,
+    // in a step of its own: if the budget cannot take it (a database whose
+    // rules do not know it yet), everything else above still stands, and
+    // the figures keep the legacy rule until it is set.
+    let settled = plan;
+    if (settled.rolloverFrom === undefined || settled.rolloverFrom === null) {
+      try {
+        settled = await storage.commit(owner, (current) =>
+          current.rolloverFrom === undefined || current.rolloverFrom === null
+            ? { ...current, rolloverFrom: SERVER_NOW, rev: current.rev + 1 }
+            : null
+        );
+      } catch {
+        // Not taken: tried again next time.
+      }
+    }
     await serially(async () => {
       // Changes made on this phone while that was going on stay unsent.
       const latest = await cacheOf(owner);
       const added = latest.pending.slice(before.pending.length);
       await storage.writeCache(owner, {
-        plan,
+        plan: settled,
         pending: added,
-        baseRev: plan.rev,
+        baseRev: settled.rev,
       });
     });
     if (owner === uid && (legacy.goal !== null || legacy.carry !== null)) {
@@ -275,5 +293,34 @@ export const createPlanStore = (storage: PlanStorage) => {
     await storage.clearRemote(owner);
   };
 
-  return { load, read, receive, save, clear };
+  /**
+   * Stores the budget's currency (README §2.1, D11), so a partner's phone
+   * shows and rounds in the same unit. It only relabels amounts. Sent on
+   * its own, like rolloverFrom, and never queued: a database whose rules
+   * do not know the field yet refuses it without holding up the saving
+   * changes behind it. Returns the plan afterwards, or null when not sent.
+   */
+  const setCurrency = async (
+    owner: string,
+    code: string
+  ): Promise<BudgetPlan | null> => {
+    if (!owner || !cleanCurrency(code)) return null;
+    try {
+      const plan = await storage.commit(owner, (current) =>
+        current.currency === code ? null : { ...current, currency: code, rev: current.rev + 1 }
+      );
+      await serially(async () => {
+        const latest = await cacheOf(owner);
+        // Only when nothing else is waiting on the old revision.
+        if (latest.pending.length === 0) {
+          await storage.writeCache(owner, { ...latest, plan, baseRev: plan.rev });
+        }
+      });
+      return plan;
+    } catch {
+      return null;
+    }
+  };
+
+  return { load, read, receive, save, clear, setCurrency };
 };

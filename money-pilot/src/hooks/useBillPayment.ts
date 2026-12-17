@@ -10,16 +10,36 @@ import {
 } from "../services/userData";
 import {
   atNoon,
+  dayKeyOf,
   isAutoPaid,
   isOccurrence,
+  paidForOf,
+  tickIdOf,
   withAutoPay,
 } from "../services/recurring";
+import { withBalanceAnswer } from "../services/entryQuestions";
+import { askInBalance } from "../utils/entryAlerts";
 import { useRecurring } from "./useRecurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
 
 const monthKey = (date: number) => {
   const value = new Date(date);
   return `${value.getFullYear()}-${value.getMonth()}`;
+};
+
+/**
+ * The month of the occurrence an entry pays: the one it names (`paidFor`,
+ * D10), else the day it was due (a tick made in another month), else its
+ * own date.
+ */
+const occurrenceMonthOf = (item: any) => {
+  const named = paidForOf(item);
+  if (named) {
+    const [year, month] = named.split("-").map(Number);
+    return `${year}-${month - 1}`;
+  }
+  const due = Number(item?.scheduledFor);
+  return monthKey(due > 0 ? due : item.date);
 };
 
 /**
@@ -35,7 +55,7 @@ const monthKey = (date: number) => {
  */
 export const useBillPayment = () => {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { getTransactions, updateTransactionsOptimistically, refreshTransactions } =
     useData();
   const { findTemplate, saveTemplate } = useRecurring();
@@ -96,13 +116,13 @@ export const useBillPayment = () => {
       // An item that comes every week or two has several occurrences in a
       // month; each is ticked on its own, known by its day.
       const day: string | undefined = bill.occurrenceKey;
-      const month = monthKey(bill.date);
+      const month = occurrenceMonthOf(bill);
       const key = `${templateId}-${month}${day ? `-${day}` : ""}`;
       const tempId = `temp-paid-${key}`;
       const inThisSlot = (item: any) =>
         item.recurringTransactionId === templateId &&
-        monthKey(item.date) === month &&
-        (!day || item.occurrenceKey === day);
+        occurrenceMonthOf(item) === month &&
+        (!day || (paidForOf(item) ?? item.occurrenceKey) === day);
 
       const enqueue = (work: () => Promise<void>) => {
         const run = (queues.current.get(key) ?? Promise.resolve())
@@ -119,12 +139,8 @@ export const useBillPayment = () => {
 
       if (isOccurrence(bill)) {
         // Tick: show it paid now, save the payment behind the scenes.
-        const due = new Date(bill.date);
         const now = new Date();
-        const sameMonth =
-          due.getMonth() === now.getMonth() &&
-          due.getFullYear() === now.getFullYear();
-        const entry = {
+        const ticked = {
           description: bill.description,
           amount: bill.amount,
           category: bill.category,
@@ -132,11 +148,17 @@ export const useBillPayment = () => {
             | "income"
             | "expense",
           // Dated the day it was confirmed (paid or received), never moved
-          // to another day: the day it was scheduled for is kept apart.
-          date: sameMonth ? atNoon(now.getTime()) : bill.date,
+          // to another day, also for an occurrence of another month (last
+          // month's bill paid late, D8; next month's pay arrived early,
+          // README §2.3): it names the occurrence it settles (`paidFor`),
+          // and the day it was scheduled for is kept apart (MR-07, MR-30).
+          date: atNoon(now.getTime()),
           scheduledFor: bill.date,
           userId: uid,
           recurringTransactionId: templateId,
+          // The occurrence it pays, by its day (D10), whatever day it is
+          // dated.
+          paidFor: day || dayKeyOf(bill.date),
           ...(day ? { occurrenceKey: day } : {}),
           ...(bill.paymentType ? { paymentType: bill.paymentType } : {}),
           isManual: true,
@@ -144,44 +166,58 @@ export const useBillPayment = () => {
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
-        wanted.current.set(key, true);
-        successFeedback();
-        apply((current) => [
-          ...current.filter((item) => item.id !== tempId),
-          { ...entry, id: tempId },
-        ]);
 
-        enqueue(async () => {
-          // Unticked again before the save began: nothing to write.
-          if (wanted.current.get(key) !== true) return;
-          // Already saved by an earlier tap (for example a refresh briefly
-          // showed it unpaid and it was tapped again): do not save it twice.
-          const saved = getTransactions().find(
-            (item) =>
-              inThisSlot(item) &&
-              item.paidByCheck &&
-              !String(item.id).startsWith("temp-")
-          );
-          if (saved) {
-            apply((current) => current.filter((item) => item.id !== tempId));
-            return;
-          }
-          const id = await saveTransaction(entry);
-          if (wanted.current.get(key) === true) {
-            // Swap the placeholder for the saved entry (or put it back if a
-            // refresh dropped the placeholder in the meantime).
-            apply((current) => [
-              ...current.filter((item) => item.id !== tempId && item.id !== id),
-              { ...entry, id },
-            ]);
-          } else {
-            // Unticked while it was saving: take it back out.
-            apply((current) =>
-              current.filter((item) => item.id !== tempId && item.id !== id)
+        const tick = (entry: typeof ticked & { inBalance?: boolean }) => {
+          wanted.current.set(key, true);
+          successFeedback();
+          apply((current) => [
+            ...current.filter((item) => item.id !== tempId),
+            { ...entry, id: tempId },
+          ]);
+
+          enqueue(async () => {
+            // Unticked again before the save began: nothing to write.
+            if (wanted.current.get(key) !== true) return;
+            // Already saved by an earlier tap (for example a refresh briefly
+            // showed it unpaid and it was tapped again): do not save it twice.
+            const saved = getTransactions().find(
+              (item) =>
+                inThisSlot(item) &&
+                item.paidByCheck &&
+                !String(item.id).startsWith("temp-")
             );
-            await removeTransaction(uid, id);
-          }
-        });
+            if (saved) {
+              apply((current) => current.filter((item) => item.id !== tempId));
+              return;
+            }
+            // One record per occurrence (README D11): two phones ticking it
+            // write the same key, not two payments.
+            const id = await saveTransaction({ ...entry, key: tickIdOf(templateId, entry.paidFor) } as any);
+            if (wanted.current.get(key) === true) {
+              // Swap the placeholder for the saved entry (or put it back if a
+              // refresh dropped the placeholder in the meantime).
+              apply((current) => [
+                ...current.filter((item) => item.id !== tempId && item.id !== id),
+                { ...entry, id },
+              ]);
+            } else {
+              // Unticked while it was saving: take it back out.
+              apply((current) =>
+                current.filter((item) => item.id !== tempId && item.id !== id)
+              );
+              await removeTransaction(uid, id);
+            }
+          });
+        };
+
+        // D7: a bill or pay due before the last balance given, ticked after
+        // it: asked once whether the balance already had it. Until then the
+        // cautious reading holds (a bill is not in it, pay is).
+        withBalanceAnswer(ticked, getTransactions(), (givenAt) =>
+          askInBalance(t, i18n.language, givenAt, bill.description)
+        )
+          .then(tick)
+          .catch(() => tick(ticked));
         return;
       }
 
@@ -218,6 +254,8 @@ export const useBillPayment = () => {
       const {
         recurringTransactionId: _link,
         occurrenceKey: _day,
+        paidFor: _paidFor,
+        paidRest: _rest,
         ...entry
       } = bill;
       apply((current) =>
@@ -230,6 +268,7 @@ export const useBillPayment = () => {
     [
       user?.uid,
       t,
+      i18n.language,
       apply,
       getTransactions,
       refreshTransactions,

@@ -1,0 +1,102 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1735,
+ "moment": {
+  "day": "2028-01-04",
+  "minute": 5
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 1 (todayLeft+1; today's left 0 shown as short, model most 73323): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 19,
+  "ms": 59,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1735,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-31",
+   "minute": 495
+  },
+  "openingBalance": 304560,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 197590,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-01-04"
+    },
+    "directDeposit": false,
+    "from": "2027-12-31"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 223377,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 9
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-31"
+   },
+   {
+    "id": "bill4",
+    "name": "Streaming",
+    "amount": 7860,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-31",
+     "minute": 756
+    },
+    "enteredAt": {
+     "day": "2027-12-31",
+     "minute": 756
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 74719
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-04",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-01; quiet=2028-01",
+  "rolloverFrom": "2028-01"
+ }
+}

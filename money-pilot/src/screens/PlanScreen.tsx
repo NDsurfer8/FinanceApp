@@ -9,16 +9,18 @@ import { SavingsJar } from "../components/ui/SavingsJar";
 import { MonthSwitcher } from "../components/MonthSwitcher";
 import { TransactionRow } from "../components/TransactionRow";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
-import { useCarryOverSetting } from "../hooks/useCarryOver";
+import { useAuth } from "../hooks/useAuth";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useData } from "../contexts/DataContext";
 import { cardDueDate, cardDueDay } from "../services/creditCard";
-import { isAutoPaid, isOccurrence } from "../services/recurring";
+import { atNoon, enteredAhead, isAutoPaid, isOccurrence } from "../services/recurring";
+import { stillToPay } from "../services/planFigures";
+import { updateTransaction } from "../services/userData";
 import { monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
-import { daysUntil } from "../utils/dateUtils";
-import { tapFeedback } from "../utils/feedback";
+import { daysUntil, localDayKey } from "../utils/dateUtils";
+import { successFeedback, tapFeedback } from "../utils/feedback";
 
 /**
  * Plan: one question, what comes in and what goes out this month? The
@@ -29,14 +31,14 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
-  const { transactions } = useData();
+  const { transactions, updateTransactionsOptimistically } = useData();
+  const { user } = useAuth();
   const b = useBudgetMonth();
   const { selectedMonth, isThisMonth, isPastMonth, isPaid, togglePaid, savings, goal } = b;
   // "Save a little every month", only while no amount is set (and not in a
   // month gone by, where it cannot be set).
   const invite = goal <= 0 && !isPastMonth;
   const showSavings = invite || savings < 0;
-  const { setCarryStart } = useCarryOverSetting();
   const deleteTransaction = useDeleteTransaction();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // What has happened this month folds into one row.
@@ -69,31 +71,40 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     navigation.navigate("Card");
   };
 
-  const resetSavings = () =>
-    Alert.alert(
-      `${t(savings < 0 ? "home.savings_behind" : "home.savings")}: ${formatCurrency(
-        Math.abs(savings)
-      )}`,
-      t("home.savings_reset_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("home.savings_reset"),
-          style: "destructive",
-          onPress: () => {
-            // From the month on screen, but never from a month ahead: that
-            // would leave out the months between now and then.
-            const now = new Date();
-            setCarryStart(
-              Math.min(
-                selectedMonth.getFullYear() * 12 + selectedMonth.getMonth(),
-                now.getFullYear() * 12 + now.getMonth()
-              )
-            );
-          },
-        },
-      ]
+  // Earlier months overspent (Behind): kept, never wiped (README D18). The
+  // savings sheet is where savings are set to an amount.
+  const openSavings = () => {
+    tapFeedback();
+    navigation.navigate("Savings");
+  };
+
+  // One-off income entered ahead of its day (a bonus typed before it came)
+  // waits until it is marked received, also after its day (README 2.3, D1).
+  // Ticked here, as pay is: it then counts from the day it arrives (today,
+  // when that is before the day it was entered for). Tapped again, it waits
+  // again.
+  const isAheadIncome = (tx: any) =>
+    tx?.type === "income" && !isOccurrence(tx) && !tx.recurringTransactionId && enteredAhead(tx);
+  const confirmIncome = (tx: any) => {
+    if (!user?.uid) return;
+    const confirm = tx.paidByCheck !== true;
+    const today = atNoon(Date.now());
+    const changed = {
+      ...tx,
+      paidByCheck: confirm,
+      ...(confirm && Number(tx.date) > today ? { date: today, localDate: localDayKey(today) } : {}),
+      updatedAt: Date.now(),
+    };
+    if (confirm) successFeedback();
+    else tapFeedback();
+    (updateTransactionsOptimistically as (change: (current: any[]) => any[]) => void)((current) =>
+      current.map((item) => (item.id === tx.id ? changed : item))
     );
+    updateTransaction({ ...changed, userId: tx.userId || user.uid }).catch((error) => {
+      console.error("Error confirming income:", error);
+      Alert.alert(t("common.error"), t("errors.server_error"));
+    });
+  };
 
   // Ticking pay before its day counts it as money in hand at once, so
   // that is asked about first: a slip here makes today's amount too big.
@@ -147,7 +158,13 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     <TransactionRow
       key={transaction.id || index}
       transaction={transaction}
-      {...(b.isTickable(transaction)
+      {...(isAheadIncome(transaction)
+        ? {
+            paid: transaction.paidByCheck === true,
+            onTogglePaid: () => confirmIncome(transaction),
+            toggleLabel: t("home.received"),
+          }
+        : b.isTickable(transaction)
         ? {
             paid: !isOccurrence(transaction) || isAutoPaid(transaction),
             onTogglePaid: () => tickIncome(transaction),
@@ -191,6 +208,15 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       />
     );
   };
+
+  // Still to pay: Due (bills not paid, overdue included, and spending
+  // entered for a later day), with the Credit card row listed under it
+  // when it is shown, so the total is the sum of the rows (MR-43, MR-61).
+  const stillToPayTotal = stillToPay(
+    b.expenses,
+    new Date(),
+    b.showCard ? b.card : { owed: 0, inUse: false }
+  );
 
   // The credit card sits in the line on its due day, while one is in use.
   const cardDue = cardDueDate(new Date(), cardDueDay(transactions));
@@ -303,7 +329,7 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <View style={[styles.band, bandPane(colors)]}>
           <Text style={styles.caption}>{t("plan.still_to_pay")}</Text>
           <AnimatedAmount
-            value={b.unpaidTotal}
+            value={stillToPayTotal}
             format={formatCurrency}
             style={styles.amount}
             numberOfLines={1}
@@ -348,7 +374,7 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               keeping in sight. What they left over is not listed here. */}
           {savings < 0 && (
             <Pressable
-              onPress={resetSavings}
+              onPress={openSavings}
               accessibilityRole="button"
               style={({ pressed }) => [styles.carryRow, pressed && { opacity: 0.6 }]}
             >

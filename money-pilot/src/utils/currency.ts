@@ -122,7 +122,7 @@ export const formatCurrency = (
     console.error("Currency formatting error:", error);
     // Fallback to simple formatting
     const currency = getCurrencyByCode(currencyCode);
-    return `${currency.symbol}${amount.toFixed(2)}`;
+    return `${currency.symbol}${amount.toFixed(minorDigitsOf(currencyCode))}`;
   }
 };
 

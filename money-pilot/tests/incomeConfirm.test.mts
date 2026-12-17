@@ -148,14 +148,16 @@ test("a delayed paycheck: today's amount stays held to what is really in hand", 
   assert.equal(waiting.received, 1000);
   assert.equal(waiting.inHand, 600, "only the first paycheck, less what was spent");
   assert.ok(late.today!.perDay <= 600 + 0.001, "never more than is in hand");
-  // The earliest it can come now is tomorrow.
-  assert.equal(new Date(waiting.until).getDate(), 21);
+  // Late pay never sets payday (D1): money in hand runs to the next
+  // on-time payday, Jan 1.
+  assert.equal(new Date(waiting.until).getTime(), new Date(2027, 0, 1).getTime());
 
   // Had it simply been assumed to arrive on its day (the old behaviour),
   // the second 1000 would have been called money in hand.
   setIncomeConfirmedFrom(null);
   const assumed = monthFigures([first, spend(400, 10)], [pay], 0, now);
-  assert.equal(assumed.today!.waiting, null);
+  // (Protection then runs to January's first payday, D2.)
+  assert.equal(assumed.today!.waiting!.late, false);
   assert.ok(assumed.today!.perDay > late.today!.perDay);
 });
 
@@ -217,8 +219,9 @@ test("reminders and the widget read the same figures", () => {
   const figures = monthFigures([first, spend(400, 10)], [pay], 0, now);
   const status = budgetStatusOf([first, spend(400, 10)], [pay], 0, now);
   assert.equal(status.untilPayday!.amount, figures.today!.waiting!.inHand);
-  // Late pay is not said to be coming "on" a day that has gone.
-  assert.equal(new Date(status.untilPayday!.date).getDate(), 21);
+  // Late pay is not said to be coming "on" a day that has gone: the
+  // next on-time payday, Jan 1 (D1).
+  assert.equal(new Date(status.untilPayday!.date).getTime(), new Date(2027, 0, 1).getTime());
   assert.equal(status.todayAmount, Math.round(figures.today!.left * 100) / 100);
 });
 

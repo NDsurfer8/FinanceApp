@@ -1,0 +1,87 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "takeout",
+ "mr": "MR-12",
+ "why": "a take-out from savings (D3, D9)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 818,
+ "moment": {
+  "day": "2027-10-25",
+  "minute": 1439
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 1202403 (most+1; today's left 1163472 shown as today, model most 1202402): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 20,
+  "ms": 377,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 818,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-10-01",
+   "minute": 962
+  },
+  "openingBalance": 965830,
+  "goal": 62000,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 296591,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-10-11"
+    },
+    "directDeposit": false,
+    "from": "2027-10-01"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 63806,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-10-04"
+    },
+    "directDeposit": true,
+    "from": "2027-10-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-15",
+     "minute": 781
+    },
+    "enteredAt": {
+     "day": "2027-10-15",
+     "minute": 781
+    },
+    "body": {
+     "type": "takeFromSavings",
+     "amount": 11764
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-25",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=2"
+ }
+}

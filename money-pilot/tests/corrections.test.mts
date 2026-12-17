@@ -180,13 +180,16 @@ test("the monthly saving is kept back once, and changing it later moves what is 
   assert.equal(reading(done.txs, [], 0, now).left, 2700);
 });
 
-test("with no income entered, a balance still gives a month, with the saving taken off once", () => {
+test("with no income entered, a balance still gives a month, with no saving taken from it (D9)", () => {
   const now = clock(9);
   const txs = [entry("expense", 50, at(DEC, 5))];
   const done = setBalance(txs, [], 300, now, 800);
-  assert.equal(done.plan.result, 500);
+  // A balance is not income: no saving is kept back from it (D9, MR-22).
+  assert.equal(done.plan.result, 800);
+  // (This file's `reading` keeps the saving from any income, as the app
+  // did before D9; the app's own figure is read here.)
   const after = reading(done.txs, [], 300, now);
-  assert.equal(after.left, 500);
+  assert.equal(monthFigures(done.txs, [], 300, now).left, 800);
   assert.equal(after.month.earned, 0);
 });
 
@@ -294,7 +297,9 @@ test("late in the month, after the pay has come: nothing is added for pay to com
   const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 25))];
   const txs = [entry("expense", 100, at(DEC, 2))];
   const done = setBalance(txs, rec, 0, now, 2000);
-  assert.equal(done.plan.until, null);
+  // D2: money in hand runs to next month's first payday, Jan 15, as Today
+  // reads it; the January pay is still not counted (result unchanged).
+  assert.equal(done.plan.until, at(0, 15, 2027));
   assert.equal(done.plan.toCome, 0);
   assert.equal(done.plan.result, 1300);
   assert.equal(reading(done.txs, rec, 0, now).left, 1300);
@@ -600,7 +605,7 @@ test("a matching balance after an overspend entered that morning changes nothing
 });
 
 test("setup's bank step: bills and pay dated before today count as paid, so the balance is not double-counted", async () => {
-  const { overdueOf, paymentsFor } = await import("../src/services/correction.ts");
+  const { overdueOf, historyTicksFor } = await import("../src/services/correction.ts");
   // Set up on the 13th: 3,000 pay on the 1st, 1,200 rent on the 1st (not
   // ticked, paid in real life), 80 phone still to come on the 20th. The
   // bank has 1,800: the pay is in and the rent is gone.
@@ -610,14 +615,22 @@ test("setup's bank step: bills and pay dated before today count as paid, so the 
   const now = clock(13, 9);
   const overdue = overdueOf([], [pay, rent, phone], now);
   assert.deepEqual(overdue.map((tx: any) => tx.amount).sort(), [1200], "only the rent is past and unticked");
-  const ticks = paymentsFor(overdue, "u", now.getTime()).map((tx, i) => ({ ...tx, id: `p${i}` }));
+  // Setup ticks them as history (README §3 rulings: the pay and the rent
+  // dated before the first day of use are held by the balance given).
+  const ticks = historyTicksFor([], [pay, rent, phone], "u", now).map((tx, i) => ({ ...tx, id: `p${i}` }));
   const plan = planCorrection({ transactions: ticks, recurringTransactions: [pay, rent, phone], goal: 0, now, balance: 1800, uid: "u" });
-  // The rent ticked as paid: the bank matches the entries, nothing to correct.
-  assert.equal(plan.entry, null);
-  // Without the tick the rent would be taken off twice.
+  // The rent ticked as settled: the balance is the opening balance, the
+  // rent is not owed, and nothing is counted twice: left 1,800 − 80 phone.
+  assert.equal(plan.entry?.type, "income");
+  assert.equal(plan.entry?.amount, 1800);
+  assert.equal(plan.result, 1720);
+  // Without the ticks the result is the same: the balance being given is
+  // the first use, so what came before it is history either way and the
+  // rent is never taken off twice.
   const twice = planCorrection({ transactions: [], recurringTransactions: [pay, rent, phone], goal: 0, now, balance: 1800, uid: "u" });
-  assert.equal(twice.entry?.type, "expense");
-  assert.equal(twice.entry?.amount, 1200);
+  assert.equal(twice.entry?.type, "income");
+  assert.equal(twice.entry?.amount, 1800);
+  assert.equal(twice.result, 1720);
 });
 
 test("setup's bank step: pay due today is asked about, and once marked received it is not counted twice", async () => {

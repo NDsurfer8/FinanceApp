@@ -12,7 +12,9 @@
     "off": "Off",
     "skip": "Skip",
     "undo": "Undo",
-    "back": "Back"
+    "back": "Back",
+    "yes": "Yes",
+    "no": "No"
   },
   "auth": {
     "sign_up": "Sign Up",
@@ -414,7 +416,8 @@
     "note": "Note",
     "add_again": "Add again",
     "repeats_none": "None",
-    "save_changes": "Save changes"
+    "save_changes": "Save changes",
+    "amount_varies": "Amount varies"
   },
   "about": {
     "title": "About",
@@ -648,7 +651,11 @@
     "catch_up_how_3": "You can undo it any time and go back to your entries alone.",
     "catch_up_geek_card": "The {{amount}} on your card is still in the bank, but it’s already spent, so we take it off.",
     "in_account": "In my account",
-    "card_unseen_debt": "That’s more card debt than we knew about. Update your balance so today’s number is right."
+    "card_unseen_debt": "That’s more card debt than we knew about. Update your balance so today’s number is right.",
+    "card_excess_question": "You paid {{amount}} more than Budget Geek knew you owed. Was it an older balance, or is it a credit on your card?",
+    "card_excess_older": "Older balance",
+    "in_balance_question": "Was this already in the balance you gave on {{date}}?",
+    "is_this_bill": "Is this {{name}} for {{month}}?"
   },
   "quick": {
     "title": "Quick add",
@@ -677,6 +684,7 @@
     "saved": "{{name}} {{amount}} saved",
     "saved_left": "{{name}} {{amount}} · {{left}} left today",
     "saved_over": "{{name}} {{amount}} · over today by {{over}}",
+    "saved_short": "{{name}} {{amount}} · {{short}} short until {{date}}",
     "kept_on_phone": "Saved on this phone. It will sync when you're back online.",
     "check_photo": "Check this against your photo",
     "already_have": "Already in your budget: {{name}}",
@@ -740,7 +748,8 @@
     "by_source": "Income by source",
     "source": "Source",
     "sheet_categories": "By month",
-    "corrections": "Balance corrections"
+    "corrections": "Balance corrections",
+    "transfers": "Transfers"
   },
   "share": {
     "title": "Share with a partner",
@@ -800,7 +809,7 @@
     "payday_plain": "Your pay of {{amount}} is due today and now counts in your budget. If it’s late or a different amount, update it in the app.",
     "payday_confirm": "{{name}} ({{amount}}) should arrive today. Once it’s in, mark it as received in the app so it counts in your budget.",
     "payday_confirm_plain": "Your pay of {{amount}} should arrive today. Once it’s in, mark it as received in the app so it counts in your budget.",
-    "payday_today": "With it, you can spend up to {{amount}} today.",
+    "payday_today": "When it arrives, you can spend up to {{amount}} today.",
     "private_today": "Your spending amount for today is ready. Open Budget Geek to see it.",
     "private_heads_up": "Money is getting tight. Check your budget before your next purchase.",
     "private_payday": "Your pay is due today. Open Budget Geek to check it."
@@ -824,7 +833,10 @@
     "bill_today": "{{name}} is due today.",
     "bill_amount": "Amount: {{amount}}",
     "weekly_title": "Weekly check 📊",
-    "weekly": "Take a minute to see how this month is going."
+    "weekly": "Take a minute to see how this month is going.",
+    "short_until": "You’re {{amount}} short until {{date}}.",
+    "bill_overdue_title": "Bill overdue 📅",
+    "bill_overdue": "{{name}} is overdue."
   },
   "calendar": {
     "title": "Calendar",
@@ -877,7 +889,8 @@
   "spent": {
     "received": "Received",
     "left": "Left",
-    "left_this_month": "Left this month"
+    "left_this_month": "Left this month",
+    "planned": "Planned"
   },
   "first": {
     "start": "Let’s go",
@@ -928,13 +941,15 @@
     "days_until": "Shared over the {{count}} days until payday.",
     "today": "Today",
     "spent_today": "Spent today",
+    "moved_today": "Moved to savings",
     "left_today": "Left to spend today",
     "rules": "Good to know",
     "rule_bills": "Bills and your saving are set aside first.",
     "rule_roll": "What you don't spend rolls into tomorrow.",
     "rule_over": "If you go over, it's shared out over the days left.",
     "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now.",
-    "bills_later": "For bills after payday"
+    "bills_later": "For bills after payday",
+    "runs_out": "Money runs out"
   },
   "savings": {
     "title": "Savings",
@@ -967,7 +982,11 @@
     "all_chip": "All of it {{amount}}",
     "history": "History",
     "too_little": "This can’t be lower than {{amount}}: that much was already taken out of your jar.",
-    "cant_delete": "Can’t delete this"
+    "cant_delete": "Can’t delete this",
+    "set_title": "Set savings to an amount",
+    "set_desc": "Savings set",
+    "this_month_of": "This month: {{amount}} of {{goal}}",
+    "set_confirm": "Savings: {{from}} → {{to}}\nLeft to spend this month: {{leftFrom}} → {{leftTo}}"
   },
   "apple_pay": {
     "title": "Apple Pay",

@@ -53,7 +53,6 @@ import {
   isByDays,
   slotKeyOf,
   stoppedAfter,
-  entriesOfMonth,
   findBillMatch,
   isOccurrence,
   stoppedBefore,
@@ -61,9 +60,19 @@ import {
   atNoon,
   withAutoPay,
   dayKeyOf,
-  findEarlyBillMatch,
   findEntryForBill,
+  occurrenceDateOf,
+  paidForOf,
 } from "../services/recurring";
+import {
+  billLinkFor,
+  isUnlinkedImport,
+  linkFields,
+  withBalanceAnswer,
+  withCardExcessAnswer,
+} from "../services/entryQuestions";
+import { askCardExcess, askInBalance, askIsThisBill } from "../utils/entryAlerts";
+import { localDayKey } from "../utils/dateUtils";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
@@ -109,6 +118,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // Blocks a second save while one is running (a fast double tap would
   // otherwise save the entry twice).
   const savingRef = useRef(false);
+  // The D7 answer given for the entry being edited, when asked on opening.
+  const balanceAnswer = useRef<boolean | null>(null);
+  const askedOnOpen = useRef(false);
+  // The bill an Apple Pay purchase was linked to when it was opened (D10).
+  const linkOnOpen = useRef<{ recurringTransactionId: string; paidFor: string; occurrenceKey?: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
   const deleteTransaction = useDeleteTransaction();
@@ -224,6 +238,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       : seriesFrequency,
     // A bill the bank pays by itself: it counts as paid once its day comes.
     autoPay: !!(editMode && template?.autoPay),
+    // A bill whose amount changes month to month (electricity): a payment
+    // of another amount settles it in full, never leaving "the rest" due
+    // (D10).
+    amountVaries: !!(editMode && template?.amountVaries),
     // How an expense is paid. A label only: it does not change the sums.
     paymentType: ((editMode && transaction?.paymentType) || "debit") as
       | "debit"
@@ -293,11 +311,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       type: "expense" as const,
       date,
     };
-    return (
-      findBillMatch(recurringTransactions, entriesOfMonth(transactions, date), input)?.template ??
-      findEarlyBillMatch(recurringTransactions, transactions, input)?.template ??
-      null
-    );
+    // Every entry: a payment may be for last month's bill or next month's.
+    return findBillMatch(recurringTransactions, transactions, input)?.template ?? null;
   }, [editMode, formState.type, formState.isRecurring, formState.amount, formState.date, formState.description, recurringTransactions, transactions]);
   const shownPayment: "debit" | "credit" =
     !paymentChosen && likelyBill?.paymentType
@@ -437,6 +452,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     // For a bill, autopay; for income, direct deposit: either way it
     // happens on its day without anyone ticking it.
     const autoPayField = { autoPay: !!formData.autoPay };
+    // Only bills: pay always settles at the amount received.
+    const variesOn = formData.type === "expense" && !!formData.amountVaries;
     const noteField = canNote ? { note: note.trim() || null } : {};
 
     if (!user) {
@@ -525,6 +542,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ...(template.autoPayPeriods
               ? { autoPayPeriods: template.autoPayPeriods }
               : {}),
+            ...(variesOn ? { amountVaries: true } : {}),
           };
           const fresh = TransactionActionsService.createRecurringTemplate(
             {
@@ -633,7 +651,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             formData.type === "expense"
               ? withPaymentType(moved, formData.paymentType, Date.now())
               : moved;
-          await saveTemplate(withAutoPay(labelled, !!formData.autoPay, Date.now()));
+          await saveTemplate({
+            ...withAutoPay(labelled, !!formData.autoPay, Date.now()),
+            // Off is written as a removal.
+            amountVaries: variesOn ? true : null,
+          });
           remindAgain();
 
           successFeedback();
@@ -661,7 +683,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // money back and show the bill as still to pay.
           const result =
             await TransactionBusinessService.createNewRecurringTransaction(
-              template
+              variesOn ? ({ ...template, amountVaries: true } as typeof template) : template
             );
 
           if (result.success) {
@@ -673,6 +695,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               category: formData.category,
               type: formData.type as "income" | "expense",
               date: atNoon(formData.date),
+              localDate: localDayKey(formData.date),
               updatedAt: Date.now(),
               ...noteField,
               ...paymentField,
@@ -717,25 +740,47 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             category: formData.category,
             type: formData.type as "income" | "expense",
             date: atNoon(formData.date),
+            // The day picked is the day it belongs to (MR-59).
+            localDate: localDayKey(formData.date),
             updatedAt: Date.now(),
             ...noteField,
             ...paymentField,
             ...refundField,
           };
+          // Linked to a bill when it was opened (an Apple Pay purchase, D10).
+          if (linkOnOpen.current && !updatedTransaction.recurringTransactionId) {
+            Object.assign(updatedTransaction, linkOnOpen.current);
+          }
           // A payment moved into another month no longer settles the bill
           // of the month it was made for. Left linked, it would mark the new
           // month paid while the old month went back to unpaid, counting the
-          // bill twice. It becomes an ordinary entry instead.
+          // bill twice. It becomes an ordinary entry instead. One that names
+          // the occurrence it pays (D10) keeps paying it while it stays
+          // within a month of it, as payments made late or early do.
           const before = new Date(transaction.date);
           const after = new Date(updatedTransaction.date);
+          const named = paidForOf(transaction);
+          const namedMonth = named
+            ? Number(named.slice(0, 4)) * 12 + Number(named.slice(5, 7)) - 1
+            : null;
+          const keepsLink =
+            namedMonth !== null &&
+            Math.abs(after.getFullYear() * 12 + after.getMonth() - namedMonth) <= 1;
           if (
             updatedTransaction.recurringTransactionId &&
             (before.getFullYear() !== after.getFullYear() ||
-              before.getMonth() !== after.getMonth())
+              before.getMonth() !== after.getMonth()) &&
+            !keepsLink
           ) {
             delete updatedTransaction.recurringTransactionId;
             delete updatedTransaction.occurrenceKey;
+            delete (updatedTransaction as any).paidFor;
+            delete (updatedTransaction as any).paidRest;
             delete updatedTransaction.paidByCheck;
+          }
+          // The D7 answer given when it was opened (see below).
+          if (balanceAnswer.current !== null) {
+            (updatedTransaction as any).inBalance = balanceAnswer.current;
           }
 
           // An Apple Pay purchase has now been looked at. A category put
@@ -776,10 +821,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           if (updatedTransaction.description !== transaction.description) {
             changes.name = updatedTransaction.description;
           }
+          // Compared in the currency's own unit (3 decimals for KWD: MR-53).
           if (
-            Math.abs(
-              updatedTransaction.amount - (Number(transaction.amount) || 0)
-            ) >= 0.005
+            toCents(updatedTransaction.amount) !==
+            toCents(Number(transaction.amount) || 0)
           ) {
             changes.amount = updatedTransaction.amount;
           }
@@ -847,7 +892,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
         const result =
           await TransactionBusinessService.createNewRecurringTransaction(
-            template
+            variesOn ? ({ ...template, amountVaries: true } as typeof template) : template
           );
 
         if (result.success) {
@@ -886,42 +931,45 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         }
       } else {
         // Create transaction (regular or recurring)
-        // An entry that is one of this month's repeating items (a bill being
-        // paid, a paycheck arriving) settles it instead of being counted on
-        // top of it. A description left blank is not used for matching.
-        const matchInput = {
-          description: formState.description.trim(),
-          amount: parseFloat(removeCommas(formData.amount)),
-          type: formData.type as "income" | "expense",
-        };
-        let entryDate = atNoon(formData.date);
-        const match = findBillMatch(
+        // An entry that is one of the repeating items (a bill being paid, a
+        // paycheck arriving) settles that occurrence instead of being
+        // counted on top of it (D10): linked at once only when exactly one
+        // fits on name, amount and date; otherwise asked, "Is this Rent for
+        // December?". A description left blank is not used for matching.
+        // The entry keeps its own date (a payment for last month's or next
+        // month's occurrence counts on the day it was made) and names the
+        // occurrence it pays.
+        const entryDate = atNoon(formData.date);
+        const shownAmount = formatCurrency(parseFloat(removeCommas(formData.amount)));
+        // A refund is money back, never pay or a bill: not matched.
+        const match = isRefundEntry ? null : await billLinkFor(
           recurringTransactions,
-          entriesOfMonth(getTransactions(), entryDate),
-          { ...matchInput, date: entryDate }
+          getTransactions(),
+          {
+            description: formState.description.trim(),
+            amount: parseFloat(removeCommas(formData.amount)),
+            type: formData.type as "income" | "expense",
+            date: entryDate,
+          },
+          (candidate) =>
+            askIsThisBill(
+              t,
+              i18n.language,
+              candidate.template.name || formData.description,
+              occurrenceDateOf(candidate),
+              `${formData.description} · ${shownAmount}`
+            )
         );
-        let bill = match?.template;
-        // Which payday or due day it settles, for items every week or two.
-        const occurrenceKey = match?.occurrenceKey;
-        // Paid a few days before the month it is for (rent due on the 1st,
-        // paid on the 30th): filed under that month, which then shows paid.
-        let paidEarlyFor: number | null = null;
-        if (!bill) {
-          const early = findEarlyBillMatch(
-            recurringTransactions,
-            getTransactions(),
-            { ...matchInput, date: entryDate }
-          );
-          if (early) {
-            bill = early.template;
-            entryDate = early.date;
-            paidEarlyFor = early.date;
-          }
-        }
+        const bill = match?.template;
+        // Paid in another month than the one it is for (rent due on the 1st
+        // paid on the 30th, or last month's paid late): said in the toast.
+        const paidForOther =
+          match && dayKeyOf(entryDate).slice(0, 7) !== match.paidFor.slice(0, 7)
+            ? occurrenceDateOf(match)
+            : null;
         const newTransaction = {
           id: Date.now().toString(),
-          ...(bill ? { recurringTransactionId: bill.id } : {}),
-          ...(occurrenceKey ? { occurrenceKey } : {}),
+          ...linkFields(match),
           description: formData.description,
           amount: parseFloat(removeCommas(formData.amount)),
           category: formData.category,
@@ -954,9 +1002,23 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // purchase: only Credit picked here for this entry does.
           ((newTransaction as any).paymentType !== "credit" || !paymentChosen) &&
           cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
-        const toSave: any = cardPayment
+        const made: any = cardPayment
           ? cardEntry("paid", newTransaction.amount, new Date(), user.uid, new Date(newTransaction.date))
           : newTransaction;
+        // D15: a card payment above what the app knew was owed is asked
+        // about once (older balance, or a credit on the card).
+        const answered = await withCardExcessAnswer(
+          made,
+          [...getTransactions(), made],
+          recurringTransactions,
+          new Date(),
+          (extra) => askCardExcess(t, formatCurrency(extra))
+        );
+        // D7: made after a balance was given but dated before it: was it
+        // already in that balance?
+        const toSave: any = await withBalanceAnswer(answered, getTransactions(), (givenAt) =>
+          askInBalance(t, i18n.language, givenAt, `${formData.description} · ${shownAmount}`)
+        );
         const unseen =
           cardPayment &&
           showsUnseenDebt(getTransactions(), [...getTransactions(), toSave], recurringTransactions, toSave, new Date());
@@ -1001,10 +1063,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           showToast({ message: t("home.card_saved_as_payment") });
         } else if (bill) {
           showToast({
-            message: paidEarlyFor
+            message: paidForOther
               ? t("home.marked_paid_for", {
                   name: bill.name || formData.description,
-                  month: new Date(paidEarlyFor).toLocaleDateString(
+                  month: new Date(paidForOther).toLocaleDateString(
                     i18n.language,
                     { month: "long" }
                   ),
@@ -1124,15 +1186,60 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
   // An Apple Pay purchase opened here has been looked at: its "check this"
   // dot on Spent goes, whether or not anything is changed.
+  //
+  // D7: an entry that reached the budget after a balance was given but is
+  // dated before it (an Apple Pay purchase added late, a partner's entry
+  // that synced later, or one whose question was dismissed) is asked about
+  // when it is opened, once: "Was this already in the balance you gave on
+  // <date>?". Until then the cautious reading holds.
   useEffect(() => {
     const opened: any = editMode ? transaction : null;
-    if (!opened || opened.source !== "applePay" || opened.unconfirmed !== true || !user?.uid) return;
-    const { unconfirmed: _seen, ...looked } = opened;
-    updateDataOptimistically({
-      transactions: (current) =>
-        current.map((item) => (item.id === opened.id ? looked : item)),
-    });
-    updateTransaction(looked).catch(() => {});
+    if (!opened || !user?.uid || isOccurrence(opened) || String(opened.id || "").startsWith("temp-")) return;
+    // Once, even if the effect runs twice.
+    if (askedOnOpen.current) return;
+    askedOnOpen.current = true;
+    const unseen = opened.source === "applePay" && opened.unconfirmed === true;
+    const about = `${opened.description || opened.category} · ${formatCurrency(Number(opened.amount) || 0)}`;
+    // D10: an Apple Pay purchase added automatically may be a bill being
+    // paid. Exactly one fitting occurrence was linked when it came (see
+    // ImportLinker); otherwise it is asked here, once: "Is this Rent for
+    // December?". It keeps its own date.
+    const linked = isUnlinkedImport(opened)
+      ? billLinkFor(
+          recurringTransactions,
+          getTransactions().filter((item: any) => item.id !== opened.id),
+          {
+            description: opened.description || "",
+            amount: Number(opened.amount) || 0,
+            type: "expense",
+            date: Number(opened.date) || 0,
+          },
+          (candidate) =>
+            askIsThisBill(t, i18n.language, candidate.template.name || opened.description, occurrenceDateOf(candidate), about)
+        ).then((match) => (match ? { ...opened, ...linkFields(match) } : opened))
+      : Promise.resolve(opened);
+    linked
+      .then((withLink: any) => {
+        if (withLink !== opened) {
+          // Linked now: an edit then saved keeps the link.
+          const { recurringTransactionId, paidFor, occurrenceKey } = withLink;
+          linkOnOpen.current = { recurringTransactionId, paidFor, ...(occurrenceKey ? { occurrenceKey } : {}) };
+        }
+        return withBalanceAnswer(withLink, getTransactions(), (givenAt) => askInBalance(t, i18n.language, givenAt, about));
+      })
+      .then((answered: any) => {
+        if (typeof answered.inBalance === "boolean" && answered.inBalance !== opened.inBalance) {
+          balanceAnswer.current = answered.inBalance;
+        }
+        if (!unseen && answered === opened) return;
+        const { unconfirmed: _seen, ...looked } = answered;
+        updateDataOptimistically({
+          transactions: (current) =>
+            current.map((item) => (item.id === opened.id ? looked : item)),
+        });
+        updateTransaction(looked).catch(() => {});
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Android: the Repeats choices, open in the form (see the Repeats row).
@@ -1509,6 +1616,29 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               onValueChange={(value) => {
                 tapFeedback();
                 setFormData((prev) => ({ ...prev, autoPay: value }));
+              }}
+              trackColor={{ false: colors.border, true: switchOn }}
+            />
+          </View>
+        )}
+
+        {/* Amount varies, for a repeating bill (electricity): a payment of
+            another amount settles it in full (D10). */}
+        {!isPayment && formData.isRecurring && !isIncome && (
+          <View style={[styles.row, styles.divider]}>
+            {rowIcon("swap-vertical-outline")}
+            <Text
+              style={[styles.rowLabel, styles.switchLabel]}
+              numberOfLines={2}
+            >
+              {t("add_transaction.amount_varies")}
+            </Text>
+            <Switch
+              style={styles.switch}
+              value={!!formData.amountVaries}
+              onValueChange={(value) => {
+                tapFeedback();
+                setFormData((prev) => ({ ...prev, amountVaries: value }));
               }}
               trackColor={{ false: colors.border, true: switchOn }}
             />

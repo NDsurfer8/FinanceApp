@@ -89,7 +89,7 @@ const tick = (template: any, due: number, on: number, amount = template.amount) 
 // and sums are exact. After a switch to a currency with fewer decimals the
 // entries are shown rounded one by one (0.50 shows as ¥1), so the month's
 // total must be the sum of those rows, as the export already adds them.
-test("MR-37: after a switch to yen, the month's total is the sum of the rows as shown (3 × ¥1 = ¥3, not ¥2)", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-37: not fixed yet" }, () => {
+test("MR-37: after a switch to yen, the month's total is the sum of the rows as shown (3 × ¥1 = ¥3, not ¥2)", () => {
   const txs = [
     entry("expense", 0.5, noon(2)),
     entry("expense", 0.5, noon(3)),
@@ -110,7 +110,7 @@ test("MR-37: after a switch to yen, the month's total is the sum of the rows as 
 // figure to the typed balance. Two phones that each save a balance before
 // seeing the other's must not add their corrections together: the newest
 // balance of the month (by createdAt) is the one that counts.
-test("MR-38: two partners typing the same balance at once give that balance, not twice the correction", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-38: not fixed yet" }, () => {
+test("MR-38: two partners typing the same balance at once give that balance, not twice the correction", () => {
   const pay = entry("income", 2500, noon(1), { description: "Pay" });
   // Each phone sees only the pay: entries say 2,500, the bank says 2,400,
   // so each saves a −100 "Spending not tracked".
@@ -138,7 +138,7 @@ test("MR-38: two partners typing the same balance at once give that balance, not
 // leftover is taken out, and then a forgotten November expense is entered,
 // so the take-out was bigger than savings turned out to be. The bank holds
 // 2,000 and nothing more is coming: today's money must not be more.
-test("MR-39: a take-out that savings could not cover (back-dated expense) is not spendable: Dec 31 offers the 2,000 in the bank, not 2,500", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-39: not fixed yet" }, () => {
+test("MR-39: a take-out that savings could not cover (back-dated expense) is not spendable: Dec 31 offers the 2,000 in the bank, not 2,500", () => {
   const plan = { [String(2026 * 12 + NOV)]: { amount: 500, seq: 1 }, [String(2026 * 12 + DEC)]: { amount: 0, seq: 2 } };
   const txs = [
     entry("income", 3000, noon(1, NOV)),
@@ -167,7 +167,7 @@ test("MR-39: a take-out that savings could not cover (back-dated expense) is not
 
 // README §6: most = max(0, min(L, A)) exactly, in minor units. A price of
 // exactly `most` is "Yes, if you go easier" (it leaves 0 a day).
-test("MR-40: Can I afford it's 'most' is exactly what is left (2,100.00, not 2,099.70)", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-40: not fixed yet" }, () => {
+test("MR-40: Can I afford it's 'most' is exactly what is left (2,100.00, not 2,099.70)", () => {
   const txs = [entry("income", 3100, noon(1), { description: "Pay" })];
   const rent = repeating("rent", "expense", 1000, "Rent", noon(1), { createdAt: at(1, 8).getTime() });
   const now = at(1, 10);
@@ -190,7 +190,7 @@ test("MR-40: Can I afford it's 'most' is exactly what is left (2,100.00, not 2,0
 // Ticked as Pay A, Today is 279 + 4,800 ÷ 14 = 621.86. Typed as a new income
 // with Pay A left open, Today must never be more than that: the month plan's
 // rollover, built from pay that never arrived, must not be released at once.
-test("MR-41: 4,800 typed by hand on a late payday doesn't release built-up rollover: Today ≤ 621.86 (the ticked figure)", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-41: not fixed yet" }, () => {
+test("MR-41: 4,800 typed by hand on a late payday doesn't release built-up rollover: Today ≤ 621.86 (the ticked figure)", () => {
   setIncomeConfirmedFrom(noon(20, NOV));
   const setUp = at(10, 9).getTime();
   const payA = repeating("payA", "income", 1400, "Pay A", noon(16), { createdAt: setUp });
@@ -224,7 +224,7 @@ test("MR-41: 4,800 typed by hand on a late payday doesn't release built-up rollo
 // README §5.5: past days are frozen as shown. Pay B (3,000) is due Dec 15
 // and is only ticked on Dec 17. The calendar's Dec 15 must keep what Today
 // showed on Dec 15, so a day won then is not turned into a day lost later.
-test("MR-42: ticking late pay later doesn't rewrite the calendar's day it was due (Dec 15 stays as Today showed it)", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-42: not fixed yet" }, () => {
+test("MR-42: ticking late pay later doesn't rewrite the calendar's day it was due (Dec 15 stays as Today showed it)", () => {
   setIncomeConfirmedFrom(noon(20, NOV));
   const payA = repeating("payA", "income", 1000, "Pay A", noon(1, NOV), { createdAt: noon(1, NOV) });
   const payB = repeating("payB", "income", 3000, "Pay B", noon(15, NOV), { createdAt: noon(1, NOV) });
@@ -255,7 +255,7 @@ test("MR-42: ticking late pay later doesn't rewrite the calendar's day it was du
 //   stillToPay(expenses: any[], now: Date, card: { owed: number; inUse: boolean }): number
 // = billsStillDue(expenses, now) + (card.inUse ? max(card.owed, 0) : 0),
 // for Plan to show instead of useBudgetMonth's unpaidTotal.
-test("MR-43: Plan's 'Still to pay' total includes the Credit card row listed under it (1,500 + 120 = 1,620)", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-43: not fixed yet" }, async () => {
+test("MR-43: Plan's 'Still to pay' total includes the Credit card row listed under it (1,500 + 120 = 1,620)", async () => {
   // Starts in December, so no November rent is owed (D8) to muddy the sum.
   const rent = repeating("rent", "expense", 1500, "Rent", noon(20), { createdAt: noon(1) });
   const txs = [
@@ -280,7 +280,7 @@ test("MR-43: Plan's 'Still to pay' total includes the Credit card row listed und
 // lines must show it apart from spending, as Spent does.
 // Expects explainToday(...).today to carry the move as its own field,
 // `moved` (50 here), with `spent` holding spending only.
-test("MR-44: a move into savings shows as 'Moved to savings' in How Today, not as 'Spent today'", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-44: not fixed yet" }, () => {
+test("MR-44: a move into savings shows as 'Moved to savings' in How Today, not as 'Spent today'", () => {
   const now = at(16, 15);
   const txs = [
     entry("income", 3000, noon(1), { description: "Pay" }),

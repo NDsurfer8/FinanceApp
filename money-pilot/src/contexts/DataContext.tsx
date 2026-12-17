@@ -22,6 +22,7 @@ import {
   tempIdOf,
 } from "../services/outbox";
 import revenueCatService from "../services/revenueCat";
+import { onTheirDays } from "../utils/dateUtils";
 import { loadBudgetPlan } from "../services/savingsPlanSync";
 import { EMPTY_PLAN } from "../services/savingsPlan";
 import {
@@ -120,7 +121,17 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const { user } = useAuth();
 
   // State for user data
-  const [transactions, setTransactions] = useState<any[]>([]);
+  const [transactions, setTransactionsAsGiven] = useState<any[]>([]);
+  // Every entry is kept on the day it was made for (README §2.2, MR-59):
+  // one made in another time zone, or by a partner abroad, is not moved to
+  // another day or month on this phone (utils/dateUtils, onItsDay).
+  const setTransactions = useCallback(
+    (next: any[] | ((current: any[]) => any[])) =>
+      setTransactionsAsGiven((current) =>
+        onTheirDays(typeof next === "function" ? next(current) : next)
+      ),
+    []
+  );
   const [recurringTransactions, setRecurringTransactions] = useState<any[]>([]);
   const [budgetPlan, setBudgetPlan] = useState<BudgetPlan>(EMPTY_PLAN);
 
@@ -356,8 +367,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   const updateTransactionsOptimistically = useCallback(
     (update: ListUpdate) => {
-      const next =
-        typeof update === "function" ? update(transactionsRef.current) : update;
+      const next = onTheirDays(
+        typeof update === "function" ? update(transactionsRef.current) : update
+      );
       transactionsRef.current = next;
       setTransactions(next);
     },

@@ -103,7 +103,7 @@ const base = () => {
 
 // ---------------------------------------------------------------- MR-64
 
-test("MR-64: a refund beyond today's spending is new money from today on, never handed to past days", { todo: todo("MR-64") }, () => {
+test("MR-64: a refund beyond today's spending is new money from today on, never handed to past days", () => {
   // E24. Base budget; Dec 16 11:00 lunch 30 (debit); 13:00 refund 50 to the bank.
   // D16 / README 5.2 rule 5: the refund first cancels today's 3000 of
   // spending (spent today = 0); the other 2000 is new money shared over
@@ -129,7 +129,7 @@ test("MR-64: a refund beyond today's spending is new money from today on, never 
 
 // ---------------------------------------------------------------- MR-65
 
-test("MR-65: How Today's total is the money until payday (A) whenever it is below the month figure (L)", { todo: todo("MR-65") }, () => {
+test("MR-65: How Today's total is the money until payday (A) whenever it is below the month figure (L)", () => {
   // Base budget, Dec 16 evening: L = 188000, A = 120000 (see `base`).
   // D4 / README 6: How Today shows min(A, L) = 120000, headed "until <P>"
   // (kind "hand"), so it matches "Can I afford it?". Today's code takes
@@ -153,7 +153,7 @@ test("MR-65: How Today's total is the money until payday (A) whenever it is belo
 
 // ---------------------------------------------------------------- MR-66
 
-test("MR-66: Update balance's 'until' date is P, the same date Today shows, never a late paycheck's own day", { todo: todo("MR-66") }, () => {
+test("MR-66: Update balance's 'until' date is P, the same date Today shows, never a late paycheck's own day", () => {
   // Pay 2,000 on the 1st and the 15th: Dec 1 ticked, Dec 15 not ticked
   // (late). Rent 1,200 on the 1st (ticked), a 300 bill on Dec 22. Read Dec 17.
   // README 4.2: P is the first day after today with repeating pay that is
@@ -178,7 +178,7 @@ test("MR-66: Update balance's 'until' date is P, the same date Today shows, neve
 
 // ---------------------------------------------------------------- MR-67
 
-test("MR-67: one-off income entered ahead of its date stays expected after its date until ticked", { todo: todo("MR-67") }, () => {
+test("MR-67: one-off income entered ahead of its date stays expected after its date until ticked", () => {
   // E6 on Dec 23. Balance 650 typed Dec 1; gigs 1,000 (Dec 1) and 600
   // (Dec 12) typed on their days; phone 30 on autopay Dec 8; 420 spent;
   // rent 900 ticked Dec 20. On Dec 16 a promised 400 gig dated Dec 22 is
@@ -209,7 +209,7 @@ test("MR-67: one-off income entered ahead of its date stays expected after its d
 
 // ---------------------------------------------------------------- MR-68
 
-test("MR-68: expected one-off income does not lower the saving held now", { todo: todo("MR-68") }, () => {
+test("MR-68: expected one-off income does not lower the saving held now", () => {
   // Base budget plus a promised 400 gig dated Dec 22, entered Dec 16 09:00.
   // README 3: share(x) = SaveM x x / (Rcv + expected REPEATING pay); expected
   // one-off income funds no saving until it arrives.
@@ -226,7 +226,7 @@ test("MR-68: expected one-off income does not lower the saving held now", { todo
 
 // ---------------------------------------------------------------- MR-69
 
-test("MR-69: a credit on the card is not cash for bank bills", { todo: todo("MR-69") }, () => {
+test("MR-69: a credit on the card is not cash for bank bills", () => {
   // E25 variant. Base budget, nothing owed on the card; Dec 16 13:00 a
   // refund of 40 to the card, so C = -4000 (a credit).
   // README 4.2: A = B - DueBeforeP - Ahead - SaveHeld - max(C, 0) - max(S, 0)
@@ -241,7 +241,7 @@ test("MR-69: a credit on the card is not cash for bank bills", { todo: todo("MR-
 
 // ---------------------------------------------------------------- MR-70
 
-test("MR-70: a bill already taken by autopay is paid, not still due before payday", { todo: todo("MR-70") }, () => {
+test("MR-70: a bill already taken by autopay is paid, not still due before payday", () => {
   // Base budget plus Internet 60 on autopay, Dec 10 (taken by the bank).
   // README 2.3: an autopay bill on or after its day is paid; DueBeforeP is
   // only bills not yet paid.
@@ -258,7 +258,7 @@ test("MR-70: a bill already taken by autopay is paid, not still due before payda
 
 // ---------------------------------------------------------------- MR-71
 
-test("MR-71: bill reminders include an overdue bill (once) and the credit card's due date", { todo: todo("MR-71") }, async () => {
+test("MR-71: bill reminders include an overdue bill (once) and the credit card's due date", async () => {
   // Expects a new pure function: src/services/billReminderPlan.ts, export
   // billsToRemind(transactions, recurringTransactions, now) returning
   // { name: string; due: number; amount: number; overdue?: boolean }[],
@@ -290,7 +290,7 @@ test("MR-71: bill reminders include an overdue bill (once) and the credit card's
 
 // ---------------------------------------------------------------- MR-72
 
-test("MR-72: the payday notification says the 'with it' amount depends on the pay arriving", { todo: todo("MR-72") }, () => {
+test("MR-72: the payday notification says the 'with it' amount depends on the pay arriving", () => {
   // checkIn.ts adds words.paydayToday(amount) to a payday morning, written
   // ahead from today's entries on the assumption the pay arrives. The words
   // (checkin.payday_today) read today "With it, you can spend up to X

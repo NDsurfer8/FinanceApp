@@ -59,7 +59,8 @@ test("more than the month has left: no, and the most that would fit", () => {
   const now = clock(1);
   const answer = affordCheck(budget(), [rent], 0, now, 5000) as any;
   assert.equal(answer.kind, "no");
-  assert.ok(answer.most > 2000 && answer.most < 2100, String(answer.most));
+  // README §6 (MR-40): most = max(0, min(L, A)) exactly: 2,100.00.
+  assert.equal(answer.most, 2100);
   // The most that fits really does fit, and a cent more does not.
   assert.notEqual(affordCheck(budget(), [rent], 0, now, answer.most)?.kind, "no");
   assert.equal(affordCheck(budget(), [rent], 0, now, answer.most + 0.01)?.kind, "no");
@@ -100,13 +101,15 @@ test("pay not arrived yet is not money to spend", () => {
   const answer = affordCheck(budget(), [rent, pay], 0, now, 3000) as any;
   setIncomeConfirmedFrom(null);
   // $2,100 is in hand until the 20th; $3,000 does not fit before then.
+  // README §6 (MR-40): most = min(L 4,100, A 2,100) = 2,100.00 exactly.
   assert.equal(answer.kind, "no");
-  assert.ok(answer.most < 2100, String(answer.most));
+  assert.equal(answer.most, 2100);
 });
 
-test("nothing to check: no amount, or no budget", () => {
+test("nothing to check: no amount; no budget: nothing fits yet", () => {
   assert.equal(affordCheck(budget(), [rent], 0, clock(1), 0), null);
-  assert.equal(affordCheck([], [rent], 0, clock(1), 10), null);
+  // README §6: never blank. With no money there is nothing that fits.
+  assert.deepEqual(affordCheck([], [rent], 0, clock(1), 10), { kind: "no", most: 0 });
 });
 
 test("the day before payday: no, if buying it leaves anything short until the pay", () => {

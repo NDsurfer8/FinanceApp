@@ -6,7 +6,7 @@
 //
 //   users/{budget owner}/budgetPlan:
 //     { rev, base, saving: { {month}: { amount (encrypted), seq, by } },
-//       carry, incomeFrom }
+//       carry, incomeFrom, rolloverFrom, currency }
 //
 // `base` is the revision a write was worked out from. The database rules
 // accept a write only when `base` is the revision stored at that moment,
@@ -31,6 +31,8 @@ import {
   applyEdits,
   cleanPlan,
   monthIndexOf,
+  rolloverFromOf,
+  setRolloverFrom,
 } from "./savingsPlan";
 import {
   createPlanStore,
@@ -97,7 +99,25 @@ const encode = async (plan: BudgetPlan, base: number) => {
             plan.incomeFrom === SERVER_NOW ? serverTimestamp() : plan.incomeFrom,
         }
       : {}),
+    ...(typeof plan.rolloverFrom === "number"
+      ? {
+          rolloverFrom:
+            plan.rolloverFrom === SERVER_NOW ? serverTimestamp() : plan.rolloverFrom,
+        }
+      : {}),
+    ...(plan.currency ? { currency: plan.currency } : {}),
   };
+};
+
+/**
+ * Every plan read from here also sets from when the figures split a month's
+ * result into kept saving and rollover (savingsPlan.setRolloverFrom), as
+ * incomeFrom sets when income waits to be confirmed: reminders and widgets
+ * that run before any screen get the same rule.
+ */
+const noted = (plan: BudgetPlan): BudgetPlan => {
+  setRolloverFrom(rolloverFromOf(plan));
+  return plan;
 };
 
 const fetchRemote = async (owner: string) =>
@@ -177,6 +197,8 @@ const samplePlan = (): BudgetPlan => {
   return {
     ...applyEdits(EMPTY_PLAN, [{ kind: "saving", month, amount: SAMPLE_GOAL }]),
     carry: month,
+    // The sample is a new budget: the D3 rule from its first month.
+    rolloverFrom: new Date(Math.floor(month / 12), month % 12, 1).getTime(),
   };
 };
 let sample: BudgetPlan | null = null;
@@ -185,14 +207,17 @@ let sample: BudgetPlan | null = null;
  * The budget's plan, for the person `uid` (on their own budget or a
  * partner's). Offline, the phone's copy is used.
  */
-export const loadBudgetPlan = async (uid: string): Promise<PlanResult> =>
-  SAMPLE_BUDGET
+export const loadBudgetPlan = async (uid: string): Promise<PlanResult> => {
+  const result = SAMPLE_BUDGET
     ? { plan: (sample ??= samplePlan()), conflict: false, online: true }
-    : store.load(uid, budgetUid(uid));
+    : await store.load(uid, budgetUid(uid));
+  noted(result.plan);
+  return result;
+};
 
 /** The plan as last known, without sending anything (for reminders). */
 export const readBudgetPlan = async (uid: string): Promise<BudgetPlan> =>
-  SAMPLE_BUDGET ? (sample ??= samplePlan()) : store.read(uid, budgetUid(uid));
+  noted(SAMPLE_BUDGET ? (sample ??= samplePlan()) : await store.read(uid, budgetUid(uid)));
 
 /** Makes one change to the plan. */
 export const saveBudgetPlanEdit = async (
@@ -201,9 +226,29 @@ export const saveBudgetPlanEdit = async (
 ): Promise<PlanResult> => {
   if (SAMPLE_BUDGET) {
     sample = applyEdits((sample ??= samplePlan()), [edit], uid);
-    return { plan: sample, conflict: false, online: true };
+    return { plan: noted(sample), conflict: false, online: true };
   }
-  return store.save(uid, budgetUid(uid), edit);
+  const result = await store.save(uid, budgetUid(uid), edit);
+  noted(result.plan);
+  return result;
+};
+
+/**
+ * Stores the budget's currency (README §2.1, D11): every phone on the
+ * budget then shows and rounds in it. Relabels only. Returns the plan
+ * afterwards, or null when it could not be stored (offline, or a database
+ * whose rules do not take it yet); the phone keeps its own choice then.
+ */
+export const saveBudgetCurrency = async (
+  uid: string,
+  code: string
+): Promise<BudgetPlan | null> => {
+  if (SAMPLE_BUDGET) {
+    sample = { ...(sample ??= samplePlan()), currency: code };
+    return noted(sample);
+  }
+  const plan = await store.setCurrency(budgetUid(uid), code);
+  return plan ? noted(plan) : null;
 };
 
 /**
@@ -224,7 +269,7 @@ export const watchBudgetPlan = (
       decode(snapshot.val())
         .then((remote) => store.receive(uid, owner, remote))
         .then((plan) => {
-          if (!stopped) listener(plan);
+          if (!stopped) listener(noted(plan));
         })
         .catch(() => {});
     },

@@ -261,7 +261,9 @@ test("weekly pay, four and five paychecks", () => {
   assert.equal(feb.waiting!.saving, 100); // two of four paid
   const five = [every(7, 700, noon(1)), rent()]; // Dec: 1, 8, 15, 22, 29
   const dec = monthFigures([], five, 250, clock(9, 12)).today!;
-  assert.equal(dec.waiting!.saving, 100); // two of five paid
+  // Two of five paid, 50 each; but the Dec 1 pay (700) can't cover its own
+  // period's 900 rent, so its share is 0: bills come before saving (D9).
+  assert.equal(dec.waiting!.saving, 50);
   wholeMonth([], five, 250, "weekly x5");
 });
 
@@ -310,7 +312,10 @@ test("a paycheck that is late: its day counts it as come, so no saving is taken 
   const reading = monthFigures([], rec, 200, clock(20, 12));
   // All pay counts as received once its day has come (as for the rest of
   // the budget), so the whole saving is in the month's figure, once.
-  assert.equal(reading.today!.waiting, null);
+  // Protection runs past month end (D2): money in hand counts to the next
+  // payday, Jan 1, with the whole saving held once.
+  assert.equal(reading.today!.waiting!.until, new Date(2027, 0, 1).getTime());
+  assert.equal(reading.today!.waiting!.saving, 200);
   assert.equal(reading.left, toCents(4000 - 900 - 200));
   // Moved to a later day instead (edited to when it really comes): the
   // share follows it.
@@ -345,7 +350,8 @@ test("odd amounts: shares are whole cents and add up to the saving", () => {
   }
   // Once all of the month's pay is in, the whole saving is kept back.
   const end = monthFigures([], rec, 100.01, clock(30, 12));
-  assert.equal(end.today!.waiting, null);
+  // Protection runs to January's first payday (D2).
+  assert.equal(end.today!.waiting!.until, new Date(2027, 0, 5).getTime());
   assert.equal(end.saving, 100.01);
 });
 
@@ -384,7 +390,13 @@ test("reminders, corrections and the card agree when the saving changes by month
   // December reads December's saving, January January's.
   const dec = clock(10, 12);
   const jan = clock(10, 12, 0, 2027);
-  assert.deepEqual(monthFigures([], rec, plan, dec), monthFigures([], rec, 200, dec));
+  // December's own figures read December's saving. (The months after it,
+  // seen for protection past month end (D2), carry their own goal.)
+  const { later: decLater, ...decFigures } = monthFigures([], rec, plan, dec);
+  const { later: decLater200, ...decFigures200 } = monthFigures([], rec, 200, dec);
+  assert.deepEqual(decFigures, decFigures200);
+  assert.equal(decLater[0].goal, 500);
+  assert.equal(decLater200[0].goal, 200);
   assert.deepEqual(monthFigures([], rec, plan, jan), monthFigures([], rec, 500, jan));
   assert.deepEqual(budgetStatusOf([], rec, plan, jan), budgetStatusOf([], rec, 500, jan));
   const options = { transactions: [], recurringTransactions: rec, now: dec, balance: 1500, uid: "u" };
@@ -400,7 +412,8 @@ test("planned saving is not counted as savings until the month is over", () => {
   // During December, nothing has been saved yet.
   assert.equal(carryInto(txs, rec, DEC_2026, DEC_2026, clock(15)), 0);
   // Once it is over, what was left over (the saving included) counts once.
-  assert.equal(carryInto(txs, rec, DEC_2026, DEC_2026 + 1, clock(5, 10, 0, 2027)), 2100);
+  // Its rent was never ticked: still owed, not spent then (D8).
+  assert.equal(carryInto(txs, rec, DEC_2026, DEC_2026 + 1, clock(5, 10, 0, 2027)), 3000);
 });
 
 test("month numbers", () => {

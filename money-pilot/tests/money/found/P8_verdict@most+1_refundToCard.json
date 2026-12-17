@@ -1,0 +1,115 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "refundToCard",
+ "mr": "MR-69",
+ "why": "a refund to the card (D16)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 371,
+ "moment": {
+  "day": "2027-09-04",
+  "minute": 5
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 306357 (most+1; today's left 22030 shown as today, model most 306356): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 21,
+  "tries": 65,
+  "ms": 723,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 371,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-07-04",
+   "minute": 1107
+  },
+  "openingBalance": 368087,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-07-22",
+     "minute": 615
+    },
+    "enteredAt": {
+     "day": "2027-07-22",
+     "minute": 635
+    },
+    "body": {
+     "type": "refund",
+     "amount": 2200,
+     "to": "card",
+     "name": "Refund",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-07-19",
+     "minute": 791
+    },
+    "enteredAt": {
+     "day": "2027-07-22",
+     "minute": 670
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 2063,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-07-24",
+     "minute": 1058
+    },
+    "enteredAt": {
+     "day": "2027-07-24",
+     "minute": 1068
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 23249
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-02",
+     "minute": 592
+    },
+    "enteredAt": {
+     "day": "2027-09-02",
+     "minute": 601
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 38619,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-09-04",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-09-30; card=yes; olderDebt=80545; setupAutoItems=in-opening-balance; typos=3"
+ }
+}

@@ -3,9 +3,10 @@
 // worked out here from the same sums as the Budget card. No React and no
 // device APIs, so it can be tested.
 import type { GoalSource } from "./savingsPlan";
-import { budgetStatusOf } from "./budgetStatus";
+import { budgetStatusOf, shortUntilText } from "./budgetStatus";
 import type { BudgetStatus } from "./budgetStatus";
 import { summarizeMonth } from "./monthSummary";
+import type { Carried } from "./monthSummary";
 import { isOccurrence } from "./recurring";
 
 /** How many mornings ahead are written each time. */
@@ -28,6 +29,12 @@ export type CheckInWords = {
    */
   estimate: (amount: string) => string;
   untilPayday: (amount: string, day: string) => string;
+  /**
+   * Short of the bills due before payday: "You’re $X short until Dec 20."
+   * Optional: without it the notification words (notify.short_until) are
+   * used.
+   */
+  shortUntil?: (amount: string, day: string) => string;
   nothingToday: string;
   over: (amount: string) => string;
   intoSavings: (amount: string) => string;
@@ -99,7 +106,7 @@ const payOn = (transactions: any[], recurring: any[], at: Date) => {
 
 /** True when the morning is a warning, not an amount to spend. */
 const isTight = (status: BudgetStatus) =>
-  !!status.shortfall || status.todayAmount < 0.01;
+  !!status.shortfall || (status.untilPayday?.short ?? 0) > 0 || !(status.todayAmount > 0);
 
 /** What the morning says about the budget itself. */
 export const checkInBody = (
@@ -110,13 +117,22 @@ export const checkInBody = (
   if (options.hideAmounts) {
     return isTight(status) ? words.privateHeadsUp : words.privateToday;
   }
+  // Short until payday: how far short, never "nothing to spend" or $0
+  // (README §4.2). While pay is still to come this is the deeper of the
+  // two when the month is over as well.
+  const short = status.untilPayday?.short ?? 0;
+  if (short > 0 && status.untilPayday) {
+    return words.shortUntil
+      ? words.shortUntil(words.money(short), words.day(status.untilPayday.date))
+      : shortUntilText(short, status.untilPayday.date);
+  }
   if (status.shortfall) {
     const amount = words.money(status.shortfall.amount);
     return status.shortfall.intoSavings
       ? words.intoSavings(amount)
       : words.over(amount);
   }
-  if (status.todayAmount < 0.01) return words.nothingToday;
+  if (!(status.todayAmount > 0)) return words.nothingToday;
   const amount = words.money(status.todayAmount);
   if (options.estimate) return words.estimate(amount);
   if (status.untilPayday) {
@@ -125,7 +141,7 @@ export const checkInBody = (
       words.day(status.untilPayday.date)
     )} ${words.today(amount)}`;
   }
-  return status.rolledOver >= 0.01 && status.todayAmount >= status.rolledOver
+  return status.rolledOver > 0 && status.todayAmount >= status.rolledOver
     ? words.todayCarried(amount, words.money(status.rolledOver))
     : words.today(amount);
 };
@@ -141,7 +157,7 @@ export const planCheckIns = (options: {
   goal: GoalSource;
   now: Date;
   /** Money from earlier months for a morning's month (see cashInHand). */
-  carriedFor?: (at: Date) => number;
+  carriedFor?: (at: Date) => Carried;
   hour: number;
   minute: number;
   /** A notification every morning. */

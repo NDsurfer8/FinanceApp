@@ -1,0 +1,93 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 47,
+ "moment": {
+  "day": "2026-10-18",
+  "minute": 1439
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 288788 (most; today's left 80219 shown as today, model most 288788): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 49,
+  "ms": 650,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 47,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-15",
+   "minute": 464
+  },
+  "openingBalance": 202305,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 44966,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-08-16"
+    },
+    "directDeposit": true,
+    "from": "2026-08-15"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-10-14",
+     "minute": 895
+    },
+    "enteredAt": {
+     "day": "2026-10-14",
+     "minute": 895
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 243822
+    }
+   },
+   {
+    "at": {
+     "day": "2026-10-11",
+     "minute": 0
+    },
+    "enteredAt": {
+     "day": "2026-10-15",
+     "minute": 1191
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-10-11",
+     "amount": 46817,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-10-18",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-10-31; card=yes; olderDebt=43288; setupAutoItems=in-opening-balance; typos=2; ddDifferent=1"
+ }
+}

@@ -49,17 +49,19 @@ test("paying what the app knew was owed changes nothing to spend", () => {
   assert.deepEqual(after([pay, bought, paid(200, 10)], 800), { toSpend: 800, afterUpdate: 800, owed: 0 });
 });
 
-test("paying older debt too: Update balance takes it off what can be spent", () => {
-  // The statement was 500: 200 the app knew about, 300 from before.
+test("paying older debt too: it comes off what can be spent at once, and Update balance agrees", () => {
+  // The statement was 500: 200 the app knew about, 300 from before. D15:
+  // the 300 is "Older card balance paid" on the payment day (MR-29).
   const txs = [pay, bought, paid(500, 10)];
-  assert.deepEqual(after(txs, 500), { toSpend: 800, afterUpdate: 500, owed: 0 });
+  assert.deepEqual(after(txs, 500), { toSpend: 500, afterUpdate: 500, owed: 0 });
   // And the next purchase is owed in full, not "already paid".
   const next = [...txs, entry("expense", 100, 12, { paymentType: "credit" })];
   assert.equal(cardOwed(next, [], now).owed, 100);
 });
 
-test("setting what is owed higher: Update balance takes the difference off", () => {
-  assert.deepEqual(after([pay, bought, set(500, 10)], 1000), { toSpend: 800, afterUpdate: 500, owed: 500 });
+test("setting what is owed higher: the difference comes off at once, and Update balance agrees", () => {
+  // README §3 ruling: a set above what the app knew is older card debt (MR-29).
+  assert.deepEqual(after([pay, bought, set(500, 10)], 1000), { toSpend: 500, afterUpdate: 500, owed: 500 });
 });
 
 test("a purchase entered late, before Update balance, makes it 'bought', not 'older debt'", () => {
@@ -69,8 +71,9 @@ test("a purchase entered late, before Update balance, makes it 'bought', not 'ol
   const txs = [pay, bought, paid(500, 10), groceries];
   assert.equal(cardOwed(txs, [], now).owed, 0);
   assert.equal(cardOwed(txs, [], now).beyond, 200, "only 200 is older debt now");
-  // Update balance with the real 500 takes only that 200 off.
-  assert.deepEqual(after(txs, 500), { toSpend: 700, afterUpdate: 500, owed: 0 });
+  // Only that 200 is taken off as older card balance (D15), and Update
+  // balance with the real 500 agrees.
+  assert.deepEqual(after(txs, 500), { toSpend: 500, afterUpdate: 500, owed: 0 });
 });
 
 test("entered after Update balance, it counts once more, as any purchase does; updating again puts it right", () => {

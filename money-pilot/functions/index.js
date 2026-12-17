@@ -49,6 +49,25 @@ const entitlements = createEntitlements({
 // exactly what this function asks it.
 const { MODEL, ENTRY_SCHEMA, SYSTEM_PROMPT, userText } = require("./prompt");
 
+// Each currency's smallest unit (ISO 4217), the same table as the app's
+// src/utils/money.ts (minorDigitsOf): no decimals for yen or won, three for
+// the dinars below, two for the rest. An amount the model read is rounded
+// to it once, half away from zero, so 1.005 KWD stays 1.005.
+const NO_DECIMALS = new Set([
+  "JPY", "KRW", "HUF", "CLP", "COP", "LBP", "UGX", "XOF", "XAF",
+]);
+const THREE_DECIMALS = new Set(["KWD", "BHD", "OMR", "JOD", "TND", "LYD"]);
+const minorDigitsOf = (code) =>
+  NO_DECIMALS.has(code) ? 0 : THREE_DECIMALS.has(code) ? 3 : 2;
+const roundToUnit = (value, digits) => {
+  const factor = 10 ** digits;
+  return (
+    (Math.sign(value) *
+      Math.round(Number((Math.abs(value) * factor).toFixed(6)))) /
+      factor || 0
+  );
+};
+
 // --- Measuring -----------------------------------------------------------
 // One line is logged per request with how long each step took and how many
 // tokens were used. Nothing a person typed, no amounts and no user id are
@@ -311,9 +330,12 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
     });
     const quotaMs = Date.now() - startedAt;
 
+    const currency =
+      typeof data.currency === "string" ? data.currency.slice(0, 8) : "USD";
+    const digits = minorDigitsOf(currency.toUpperCase());
     const context = JSON.stringify({
       today,
-      currency: typeof data.currency === "string" ? data.currency.slice(0, 8) : "USD",
+      currency,
       expense_categories: expenseCategories,
       income_categories: incomeCategories,
       estimate_calories: wantsCalories,
@@ -426,7 +448,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
       .slice(0, MAX_ITEMS)
       .map((item) => ({
         type: item.type,
-        amount: Math.round(item.amount * 100) / 100,
+        amount: roundToUnit(item.amount, digits),
         description: String(item.description || "").trim().slice(0, 80),
         category: matchCategory(
           item.category,

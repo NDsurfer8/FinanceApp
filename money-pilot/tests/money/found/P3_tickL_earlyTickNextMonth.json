@@ -1,0 +1,382 @@
+{
+ "property": "P3",
+ "field": "tickL",
+ "cause": "earlyTickNextMonth",
+ "mr": "MR-30",
+ "why": "next month's occurrence paid or received early is dated on its due day",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4454,
+ "moment": {
+  "day": "2028-04-26",
+  "minute": 1080
+ },
+ "expected": 239429,
+ "actual": 241948,
+ "message": "ticking a bill at its amount (4423) leaves L unchanged",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 30,
+  "ms": 4035,
+  "timedOut": true,
+  "events": 11,
+  "checkDays": 16
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4454,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-29",
+   "minute": 1023
+  },
+  "openingBalance": 310139,
+  "goal": 34300,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 83963,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-03-05"
+    },
+    "directDeposit": false,
+    "from": "2028-02-29"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 144236,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-02-29"
+   },
+   {
+    "id": "bill2",
+    "name": "Car loan",
+    "amount": 24579,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 11
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-02-29"
+   },
+   {
+    "id": "bill3",
+    "name": "Gym",
+    "amount": 4730,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-03"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Streaming",
+    "amount": 6942,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 11
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-29"
+   },
+   {
+    "id": "bill5",
+    "name": "Electric",
+    "amount": 11124,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 26
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-29"
+   },
+   {
+    "id": "bill6",
+    "name": "Water",
+    "amount": 18607,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-03",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1023
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-03",
+     "amount": 4730,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-10",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1023
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-10",
+     "amount": 4730,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-17",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1023
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-17",
+     "amount": 4730,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-24",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1023
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-24",
+     "amount": 4730,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1023
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill6",
+     "occurrence": "2028-02-01",
+     "amount": 18607,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-30",
+     "minute": 514
+    },
+    "enteredAt": {
+     "day": "2028-03-30",
+     "minute": 519
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill6",
+     "occurrence": "2028-04-01",
+     "amount": 18607,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-03",
+     "minute": 611
+    },
+    "enteredAt": {
+     "day": "2028-04-03",
+     "minute": 625
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-04-03",
+     "amount": 144236,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-04",
+     "minute": 604
+    },
+    "enteredAt": {
+     "day": "2028-04-04",
+     "minute": 624
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1236,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-06",
+     "minute": 623
+    },
+    "enteredAt": {
+     "day": "2028-04-06",
+     "minute": 638
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-04-06",
+     "amount": 4730,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-10",
+     "minute": 1054
+    },
+    "enteredAt": {
+     "day": "2028-04-10",
+     "minute": 1061
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1443,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-11",
+     "minute": 809
+    },
+    "enteredAt": {
+     "day": "2028-04-11",
+     "minute": 812
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2028-04-11",
+     "amount": 2519,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 1026
+   },
+   {
+    "day": "2028-03-01",
+    "minute": 810
+   },
+   {
+    "day": "2028-03-02",
+    "minute": 1439
+   },
+   {
+    "day": "2028-03-11",
+    "minute": 540
+   },
+   {
+    "day": "2028-03-12",
+    "minute": 5
+   },
+   {
+    "day": "2028-03-19",
+    "minute": 1080
+   },
+   {
+    "day": "2028-03-25",
+    "minute": 540
+   },
+   {
+    "day": "2028-03-27",
+    "minute": 810
+   },
+   {
+    "day": "2028-03-31",
+    "minute": 1080
+   },
+   {
+    "day": "2028-04-01",
+    "minute": 1080
+   },
+   {
+    "day": "2028-04-12",
+    "minute": 810
+   },
+   {
+    "day": "2028-04-16",
+    "minute": 5
+   },
+   {
+    "day": "2028-04-24",
+    "minute": 810
+   },
+   {
+    "day": "2028-04-26",
+    "minute": 1080
+   },
+   {
+    "day": "2028-04-27",
+    "minute": 1439
+   },
+   {
+    "day": "2028-04-30",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

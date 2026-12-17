@@ -1,0 +1,120 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "cardSet",
+ "mr": "MR-28",
+ "why": "the card's balance set by hand (D17)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1135,
+ "moment": {
+  "day": "2028-03-01",
+  "minute": 1439
+ },
+ "expected": "<= -4991",
+ "actual": 0,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 23,
+  "ms": 198,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1135,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-15",
+   "minute": 716
+  },
+  "openingBalance": 311749,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 121278,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-15"
+   },
+   {
+    "id": "bill3",
+    "name": "Gym",
+    "amount": 22955,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 2
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-02",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-15",
+     "minute": 716
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-02",
+     "amount": 22955,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-20",
+     "minute": 524
+    },
+    "enteredAt": {
+     "day": "2028-02-20",
+     "minute": 524
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": -33831
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-22",
+     "minute": 773
+    },
+    "enteredAt": {
+     "day": "2028-02-22",
+     "minute": 773
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 139242
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-03-31; card=yes; olderDebt=128631; setupAutoItems=in-opening-balance; quiet=2028-03"
+ }
+}

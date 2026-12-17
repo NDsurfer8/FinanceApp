@@ -109,36 +109,48 @@
 //   today's displayed amount: TodayScreen.tsx:347-470 + useBudgetMonth.ts:107-117
 //   graph path: TodayScreen.tsx:101-131 (pathWith)
 //
+// THE CANONICAL SOURCE (README §4.2, D2): P, H, DueBeforeP, Ahead, A,
+// Short, cash(t) and the run-out day are read from
+// monthFigures(...).today.waiting (until, horizon, dueFirst, ahead,
+// available, short, cash, runsOut), which passes on cashInHand's figures
+// with the months after this one (`later`), so protection runs past month
+// end. When Today has no `waiting` (the month is over and not short) the
+// same cashInHand call spendableToday makes is read directly.
+//
 // NUMBERS THE APP CANNOT PRODUCE TODAY (NaN or "n/a"):
-//   H        no horizon (cashInHand looks to the month's end)          -> "n/a"
-//   cash     no per-day cash series                                     -> []
-//   runOut   no run-out day                                            -> "n/a"
-//   P, DueBeforeP, Ahead when no pay is still to come this month (no
-//            cashInHand)                                                -> "n/a"/NaN
+//   P, H, DueBeforeP, Ahead, cash, runOut when no repeating pay is waiting
+//            at all (cashInHand returns null; README §4.2 would use the 1st
+//            of next month)                         -> "n/a" / NaN / [] / "n/a"
+//   U        no unconfirmed-month figure (D14 not built: every automatic
+//            month counts in the app)                                   -> NaN
+//   LB       no legacy-bridge figure (§10 not built: old savings count as
+//            cash through cashInHand, MR-11)                            -> NaN
 //   most     when affordCheck returns null (no income / nothing left)   -> NaN
+// READ FROM THE APP UNDER ITS OWN (OLDER) RULES, compared as they are:
+//   R        = behindOf: the app has no rollover (D3 not built), only
+//              "Behind"; positive leftovers are all savings in the app
+//   S        = the Savings jar total (savingsJar): no D3/D18 split yet
 // DERIVED (no app figure; the rules' identity applied to app figures):
-//   U, LB    = 0 (the app has no unconfirmed-month or legacy-bridge figure:
-//              every automatic month counts, and old savings count as cash
-//              through cashInHand, MR-11)
 //   SaveHeld = max(0, SaveNow + min(S, 0))
-//   R        = behindOf (the legacy rule: the app has no rollover, only
-//              "Behind"; positive leftovers are all savings in the app)
-//   A        = Update balance's "left to spend" (planCorrection().result,
-//              with the app's own balance typed back): until payday when
-//              pay is still to come, else the month
-//   Short    = waiting.short (Today), else the month's shortfall
+//   A        when cashInHand is null: Update balance's "left to spend"
+//            (planCorrection().result, with the app's own balance typed
+//            back), which is then the month
+//   Short    when cashInHand is null: the month's shortfall
 // ---------------------------------------------------------------------------
 import type { Day, Event, EventBody, Moment, Numbers, Scenario } from "./types.ts";
 import { cmpDay, cmpMoment, dayNum, localDate, localDayOf, localNoon, monthIndexOfDay, rhythmDays, addDays, ymd } from "./days.ts";
 import { parseNoise, parsedText } from "./gen.ts";
 import { setActiveCurrency } from "../../src/utils/money.ts";
+import { localDayKey, stampLocalDate } from "../../src/utils/dateUtils.ts";
 import {
   atNoon,
+  billLinkOf,
+  dayKeyOf,
   editedFrom,
   entriesOfMonth,
-  findBillMatch,
-  findEarlyBillMatch,
   isByDays,
+  isOccurrence,
+  linkFieldsOf,
   isExpectedIncome,
   occurrencesForMonth,
   setIncomeConfirmedFrom,
@@ -148,21 +160,23 @@ import {
   withoutSkippedMonth,
 } from "../../src/services/recurring.ts";
 import {
-  behindOf,
   billsStillDue,
   cashInHand,
-  daysAhead,
+  graphDays,
   isCorrection,
   isFromSavings,
   isRefund,
   monthFigures,
   shortfallOf,
+  summarizeMonth,
   toCents,
 } from "../../src/services/monthSummary.ts";
-import { overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
-import { cardEntry, cardOwed } from "../../src/services/creditCard.ts";
-import { carryInto, savingsJar } from "../../src/services/savings.ts";
-import { applyEdit, carryStartOf, goalFor, monthIndexOf } from "../../src/services/savingsPlan.ts";
+import type { Carry } from "../../src/services/monthSummary.ts";
+import { answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, planCorrection } from "../../src/services/correction.ts";
+import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
+import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
+import { applyEdit, carryStartOf, goalFor, monthIndexOf, setRolloverFrom } from "../../src/services/savingsPlan.ts";
+import { monthMoney } from "../../src/services/monthResult.ts";
 import type { BudgetPlan } from "../../src/services/savingsPlan.ts";
 import { affordCheck } from "../../src/services/afford.ts";
 import { TransactionActionsService } from "../../src/services/TransactionActionsService.ts";
@@ -172,14 +186,8 @@ const PARTNER = "partner";
 
 /** Events the app has no feature for yet, and how the adapter stores them instead (see the header). */
 export const APP_NO_FEATURE: Record<string, string> = {
-  wasInBalance: "D7 question does not exist: nothing stored",
-  cardExcessIs: "D15 question does not exist: nothing stored",
   tickConflictIs: "D11 question does not exist: the other tick deleted by hand",
-  setSavings: "only Reset exists: Reset and a move of the amount into the jar",
-  payRest: "no link to a partly paid occurrence: typed with the bill's name",
-  confirmIncome: "no confirmation of income entered ahead: the entry edited",
   datedMove: "the jar has no date: a move or take-out dated a later day is saved at the start of its day",
-  rolloverFrom: "no D3 split: every month follows the legacy rule",
 };
 
 /**
@@ -188,6 +196,12 @@ export const APP_NO_FEATURE: Record<string, string> = {
  * day, since a dated entry counts for its whole day (README §2.2-2.3). A
  * move dated later the same day is saved when it is entered.
  */
+/**
+ * When a partner made an entry on their phone: its own moment, or when it
+ * was entered if that was earlier (an entry made ahead for a later day).
+ */
+const madeAtOf = (e: Event): Moment => (cmpMoment(e.at, e.enteredAt) <= 0 ? e.at : e.enteredAt);
+
 export const appMomentOf = (e: Event): Moment => {
   if ((e.body.type !== "moveToSavings" && e.body.type !== "takeFromSavings") || cmpDay(e.at.day, e.enteredAt.day) <= 0) return e.enteredAt;
   return { day: e.at.day, minute: 0 };
@@ -213,6 +227,17 @@ export const minorOf = (major: number, digits: number) =>
 export const prepareApp = (s: Scenario) => {
   setActiveCurrency(s.currency.code, "en-US");
   setIncomeConfirmedFrom(incomeFromOf(s));
+  // README §10: a legacy budget splits months from its update month on (the
+  // server's moment, taken as the start of that month); a new one from the
+  // start (no moment).
+  setRolloverFrom(rolloverMomentOf(s));
+};
+
+/** The moment the app was updated for a legacy budget (README §10), or null for a new budget. */
+const rolloverMomentOf = (s: Scenario) => {
+  if (!s.rolloverFrom) return null;
+  const [y, m] = s.rolloverFrom.split("-").map(Number);
+  return new Date(y, m - 1, 1).getTime();
 };
 
 /** When the budget began asking for pay to be confirmed: set by the server on first run. */
@@ -263,6 +288,8 @@ const templatesOf = (s: Scenario, setupMs: number) => {
       },
       ME
     );
+    // The bill editor's "Amount varies" switch (D10): a lower payment settles it.
+    if (type === "expense" && (t as any).amountVaries) template = { ...template, amountVaries: true };
     // A day the first month lacks (29-31): the day is kept for later months.
     if (rhythm.kind === "monthly") {
       const { y, m, d } = ymd(first);
@@ -292,6 +319,8 @@ export class AppReplay {
   skipped = new Map<number, { id: string; key: string }>();
   /** The goal each setGoal event replaced (to set it back when the change is deleted). */
   goalBefore = new Map<number, { month: number; amount: number }>();
+  /** Autopay occurrences answered "already paid" (D6), by `template|day`. */
+  autopayPaid = new Set<string>();
   /** Events deleted before the app took them (a jar move dated later). */
   cancelled = new Set<number>();
   /** Entries made within one minute, so each gets its own instant inside it. */
@@ -311,15 +340,37 @@ export class AppReplay {
     this.plan = { rev: 2, saving: {}, carry: startIdx - 1, incomeFrom: incomeFromOf(s) };
     if (s.goal > 0) this.plan = applyEdit(this.plan, { kind: "saving", month: startIdx, amount: majorOf(s.goal, this.digits) }, ME);
     this.recurring = templatesOf(s, startMs);
-    // Setup's balance step: overdue bills and pay (pay due today too) are
-    // ticked, then the balance is saved.
+    // Setup's balance step (SetupScreen.balanceAnswers): what was due before
+    // today is ticked as history (historyTicksFor); what is due today is
+    // asked about (D6). Automatic items due today are in the opening
+    // balance (gen: setupAutoItems=in-opening-balance); another item due
+    // today is marked when the scenario ticks it at setup.
     const now = new Date(startMs);
-    const paid = paymentsFor(overdueOf(this.transactions, this.recurring, now, true), ME, startMs).map((tx, i) => ({
+    const atSetup = new Set(
+      s.events
+        .filter((e) => (e.body.type === "tickPay" || e.body.type === "tickBill") && cmpMoment(e.enteredAt, s.start) <= 0)
+        .map((e) => {
+          const b = e.body as Extract<EventBody, { type: "tickPay" | "tickBill" }>;
+          return `${b.templateId}|${b.occurrence}`;
+        })
+    );
+    const dueToday = overdueOf(this.transactions, this.recurring, now).filter((item: any) => isDueToday(item, now));
+    const asked = answersOf(
+      dueToday,
+      (item: any) => isAutomatic(item) || atSetup.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`),
+      ME,
+      startMs
+    );
+    // Autopay due today is in the opening balance: answered "paid" (D6), so a
+    // later Update balance the same day keeps it out of notInBalance too.
+    for (const item of dueToday) {
+      if (isAutomatic(item) && item.type === "expense") this.autopayPaid.add(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
+    }
+    const paid = [...historyTicksFor(this.transactions, this.recurring, ME, now), ...asked.payments].map((tx, i) => ({
       ...tx,
       id: `setup-tick-${i}`,
     }));
-    this.saveBalance(s.openingBalance, now, paid, "setup-balance");
-    if (s.rolloverFrom) this.notes.push(`no-feature:rolloverFrom ${s.rolloverFrom}: ${APP_NO_FEATURE.rolloverFrom}`);
+    this.saveBalance(s.openingBalance, now, paid, "setup-balance", asked.notInBalance);
     this.order = s.events
       .map((e, i) => ({ e, i }))
       .sort((a, b) => cmpMoment(appMomentOf(a.e), appMomentOf(b.e)) || a.i - b.i)
@@ -334,22 +385,34 @@ export class AppReplay {
     return base + n * 10;
   }
 
+  /** When an event's entry reached the budget (the server's savedAt), by event index. */
+  private arrived = new Map<number, number>();
+
   private add(eventIndex: number, tx: any) {
     const id = tx.id ?? `e${eventIndex}-${(this.made.get(eventIndex)?.length ?? 0) + 1}`;
-    const entry = { ...tx, id };
+    // saveTransaction stamps when it reached the budget (savedAt, server
+    // time): a partner's entry, made at `at`, arrives when it syncs.
+    let savedAt = Number(tx.createdAt);
+    if (tx.userId === PARTNER && eventIndex >= 0 && this.s.events[eventIndex]) {
+      if (!this.arrived.has(eventIndex)) this.arrived.set(eventIndex, this.stamp(this.s.events[eventIndex].enteredAt));
+      savedAt = Math.max(savedAt, this.arrived.get(eventIndex)!);
+    }
+    // Saved with the local day it was made for, as saveTransaction does (MR-59).
+    const entry = stampLocalDate({ ...tx, id, ...(savedAt > 0 ? { savedAt } : {}) });
     this.transactions = [...this.transactions, entry];
     this.made.set(eventIndex, [...(this.made.get(eventIndex) ?? []), id]);
     return entry;
   }
 
   /** useSaveBalance.saveBalance: one correction (or pin) for the difference. */
-  private saveBalance(typedMinor: number, now: Date, payments: any[], id: string) {
+  private saveBalance(typedMinor: number, now: Date, payments: any[], id: string, notInBalance?: string[]) {
     const balance = majorOf(typedMinor, this.digits);
     const withPayments = [...this.transactions, ...payments];
     const thisIdx = monthIndexOf(now);
     const carryStart = carryStartOf(this.plan, now);
-    const carried = carryInto(withPayments, this.recurring, carryStart, thisIdx, now);
-    const { entry, pin, replaced } = planCorrection({
+    // useSaveBalance: the split, as Today has it.
+    const carried = carryOf(withPayments, this.recurring, this.plan.saving, carryStart, thisIdx, now);
+    const { entry, pin } = planCorrection({
       transactions: withPayments,
       recurringTransactions: this.recurring,
       goal: goalFor(this.plan.saving, thisIdx),
@@ -357,46 +420,51 @@ export class AppReplay {
       balance,
       carried,
       uid: ME,
+      notInBalance,
       date: atNoon(now.getTime()),
       labels: { less: "Spending not tracked", more: "Balance adjustment" },
     });
     const kept = entry ?? pin;
-    this.transactions = [
-      ...withPayments.filter((tx) => !replaced.includes(tx)),
-      ...(kept ? [{ ...kept, id }] : []),
-    ];
+    // Earlier balances of the month stay (only the newest counts).
+    // saveTransaction stamps savedAt (server time) on each.
+    const arrived = (tx: any) => (tx.savedAt ? tx : { ...tx, savedAt: Number(tx.createdAt) || now.getTime() });
+    this.transactions = [...this.transactions, ...payments.map(arrived), ...(kept ? [arrived({ ...kept, id })] : [])];
     return kept ? id : null;
   }
 
-  /** The typed entry a screen saves, with the app's own bill matching. */
+  /**
+   * The typed entry a screen saves, with the app's own D10 linking
+   * (entryQuestions.billLinkFor): linked with no question when exactly one
+   * open occurrence fits on name, amount and date; otherwise "Is this Rent
+   * for December?" for each candidate, answered yes only for the occurrence
+   * the event is for (`forOcc`). The entry keeps its own date.
+   */
   private typed(
     eventIndex: number,
     method: "manual" | "quickAdd" | "receipt" | "partner",
     f: { description: string; amountMinor: number; category: string; type: "income" | "expense"; day: Day; paymentType?: "debit" | "credit"; refund?: boolean; chosen?: boolean; noise?: number },
-    createdAt: number
+    createdAt: number,
+    forOcc?: { templateId: string; occurrence: Day }
   ) {
     // Quick add and receipts save the parsed text rounded once
     // (QuickAddScreen.tsx:822-825); a manual entry is typed exactly.
     const parsed = (method === "quickAdd" || method === "receipt") && f.noise;
     const amount = parsed ? toCents(parseFloat(parsedText(f.amountMinor, this.digits, f.noise!))) : majorOf(f.amountMinor, this.digits);
-    const matchInput = { description: f.description, amount, type: f.type };
-    let entryDate = localNoon(f.day);
-    const match = findBillMatch(this.recurring, entriesOfMonth(this.transactions, entryDate), { ...matchInput, date: entryDate });
-    let bill = match?.template;
-    const occurrenceKey = match?.occurrenceKey;
-    if (!bill) {
-      const early = findEarlyBillMatch(this.recurring, this.transactions, { ...matchInput, date: entryDate });
-      if (early) {
-        bill = early.template;
-        entryDate = early.date;
-      }
-    }
+    const entryDate = localNoon(f.day);
+    // Refunds are never matched (AddTransactionScreen / QuickAddScreen).
+    const found = f.refund
+      ? { ask: [] as any[] }
+      : billLinkOf(this.recurring, this.transactions, { description: f.description, amount, type: f.type, date: entryDate });
+    const match =
+      found.link ??
+      found.ask.find((c: any) => !!forOcc && c.template.id === forOcc.templateId && c.paidFor === forOcc.occurrence) ??
+      null;
+    const bill = match?.template;
     const pay = f.paymentType ?? "debit";
     const paymentType = bill && !f.chosen && bill.paymentType && f.type === "expense" ? bill.paymentType : pay;
     const userId = method === "partner" ? PARTNER : ME;
     const base = {
-      ...(bill ? { recurringTransactionId: bill.id } : {}),
-      ...(occurrenceKey ? { occurrenceKey } : {}),
+      ...(match ? linkFieldsOf(match) : {}),
       description: f.description,
       amount,
       category: f.category,
@@ -412,8 +480,35 @@ export class AppReplay {
     return this.add(eventIndex, base);
   }
 
-  /** functions/applePay.js addEntry: an automatic Apple Pay import. */
-  private applePay(eventIndex: number, f: { description: string; amountMinor: number; category: string; day: Day; credit: boolean }, createdAt: number) {
+  /**
+   * functions/applePay.js addEntry: an automatic Apple Pay import. When it
+   * comes, the app links it to a bill when exactly one open occurrence fits
+   * (ImportLinker, entryQuestions.importsToLink); otherwise, opened from its
+   * "check this" dot, it asks "Is this Rent for December?"
+   * (AddTransactionScreen), answered yes only for the occurrence the event
+   * is for (`forOcc`).
+   */
+  private applePay(
+    eventIndex: number,
+    f: { description: string; amountMinor: number; category: string; day: Day; credit: boolean; at?: Moment },
+    createdAt: number,
+    forOcc?: { templateId: string; occurrence: Day }
+  ) {
+    const entry = this.addImport(eventIndex, f, createdAt);
+    if (f.credit) return entry;
+    const others = this.transactions.filter((tx) => tx.id !== entry.id);
+    const found = billLinkOf(this.recurring, others, { description: entry.description, amount: Number(entry.amount), type: "expense", date: Number(entry.date) });
+    const match =
+      found.link ??
+      found.ask.find((c: any) => !!forOcc && c.template.id === forOcc.templateId && c.paidFor === forOcc.occurrence) ??
+      null;
+    if (!match) return entry;
+    const linked = { ...entry, ...linkFieldsOf(match) };
+    this.transactions = this.transactions.map((tx) => (tx.id === entry.id ? linked : tx));
+    return linked;
+  }
+
+  private addImport(eventIndex: number, f: { description: string; amountMinor: number; category: string; day: Day; credit: boolean; at?: Moment }, createdAt: number) {
     return this.add(eventIndex, {
       type: "expense",
       amount: majorOf(f.amountMinor, this.digits),
@@ -429,6 +524,8 @@ export class AppReplay {
       paymentType: f.credit ? "credit" : "debit",
       source: "applePay",
       unconfirmed: true,
+      // functions/applePay.js: Wallet's own purchase time.
+      ...(f.at ? { purchasedAt: localDate(f.at).getTime() } : {}),
     });
   }
 
@@ -438,9 +535,15 @@ export class AppReplay {
 
   /** The app's open row for an occurrence day of a template, if it has one. */
   private rowFor(template: any, day: Day, ignoreEntries = false) {
-    const noon = localNoon(day);
     const { y, m } = ymd(day);
-    const rows = occurrencesForMonth([template], ignoreEntries ? [] : entriesOfMonth(this.transactions, noon), y, m - 1);
+    // The month as the app lists it: a payment made in a neighbouring month
+    // that names the occurrence settles it (summarizeMonth, MR-07/MR-30).
+    const rows = ignoreEntries
+      ? occurrencesForMonth([template], [], y, m - 1)
+      : (() => {
+          const month = summarizeMonth(this.transactions, [template], y, m - 1, { carriedDue: false });
+          return [...month.income, ...month.expenses].filter((row: any) => isOccurrence(row));
+        })();
     return rows.find((row: any) => localDayOf(row.date) === day);
   }
 
@@ -451,13 +554,30 @@ export class AppReplay {
       return;
     }
     if (body.type === "tickBill" && template.autoPay) {
-      // The D6 answer "this autopay is already paid": the app asks nothing
-      // and already counts autopay from midnight on its day (MR-06).
-      this.notes.push(`event ${i}: autopay ${template.id} ${body.occurrence} confirmed paid (D6): nothing to enter in the app`);
-      return;
+      const auto = this.rowFor(template, body.occurrence, true);
+      if (!auto || minorOf(Number(auto.amount), this.digits) === body.amount) {
+        // The D6 answer "this autopay is already paid": given on Update
+        // balance (CatchUpScreen), where it keeps the autopay out of
+        // notInBalance; the app counts autopay from midnight on its day.
+        this.autopayPaid.add(`${template.id}|${body.occurrence}`);
+        return;
+      }
+      // Autopay took another amount: the circle cannot say so (it offers to
+      // switch autopay off), so the real amount is typed with the bill's
+      // name, and D10 links it to the occurrence.
     }
     const partner = body.method === "partner";
     const row = this.rowFor(template, body.occurrence, partner);
+    if ((body.method === "manual" || partner) && !this.rowFor(template, body.occurrence)) {
+      // Plan already shows it ticked (by the other partner, or earlier):
+      // the circle is done, so nothing more is entered (D11: one record per
+      // occurrence; the read side keeps the cautious amount).
+      const settledByOther = this.rowFor(template, body.occurrence, true);
+      if (settledByOther) {
+        this.notes.push(`event ${i}: ${template.id} ${body.occurrence} already ticked on Plan: nothing entered`);
+        return;
+      }
+    }
     const expected = row ? minorOf(Number(row.amount), this.digits) : NaN;
     const type = template.type === "income" ? "income" : "expense";
     // A tick made ahead of its day is typed with a date: the circle on Plan
@@ -466,19 +586,21 @@ export class AppReplay {
     const circle = (body.method === "manual" || partner) && row && expected === body.amount && !ahead;
     if (circle) {
       // useBillPayment.togglePaid, on this phone or the partner's.
-      const nowMs = partner ? this.stamp(e.at) : this.stamp(e.enteredAt);
+      const nowMs = partner ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt);
       const now = new Date(nowMs);
-      const due = new Date(row.date);
-      const sameMonth = due.getMonth() === now.getMonth() && due.getFullYear() === now.getFullYear();
       this.add(i, {
         description: row.description,
         amount: row.amount,
         category: row.category,
         type,
-        date: sameMonth ? atNoon(now.getTime()) : row.date,
+        // Dated the day it was confirmed, whatever month the occurrence is
+        // in (it names it in paidFor).
+        date: atNoon(now.getTime()),
         scheduledFor: row.date,
         userId: partner ? PARTNER : ME,
         recurringTransactionId: template.id,
+        // The occurrence it pays (D10).
+        paidFor: row.occurrenceKey || dayKeyOf(row.date),
         ...(row.occurrenceKey ? { occurrenceKey: row.occurrenceKey } : {}),
         ...(row.paymentType ? { paymentType: row.paymentType } : {}),
         isManual: true,
@@ -492,7 +614,7 @@ export class AppReplay {
     // Typed by hand (or Quick add, a receipt, Apple Pay) with the item's name.
     if (body.method === "applePay") {
       if (type === "expense") {
-        this.applePay(i, { description: template.name, amountMinor: body.amount, category: template.category, day: e.at.day, credit: false }, this.stamp(e.enteredAt));
+        this.applePay(i, { description: template.name, amountMinor: body.amount, category: template.category, day: e.at.day, credit: false, at: e.at }, this.stamp(e.enteredAt), { templateId: template.id, occurrence: body.occurrence });
         return;
       }
       this.notes.push(`event ${i}: Apple Pay cannot bring income; saved through Quick add`);
@@ -502,7 +624,8 @@ export class AppReplay {
       i,
       method,
       { description: template.name, amountMinor: body.amount, category: template.category, type, day: e.at.day, noise: parseNoise(e) },
-      method === "partner" ? this.stamp(e.at) : this.stamp(e.enteredAt)
+      method === "partner" ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt),
+      { templateId: template.id, occurrence: body.occurrence }
     );
   }
 
@@ -515,6 +638,18 @@ export class AppReplay {
       if ((b.type === "tickPay" || b.type === "tickBill") && b.templateId === templateId && b.occurrence === occurrence) out.push(j);
     });
     return out;
+  }
+
+  /** The card payment entered last before event `i` (in the app's order), as saved. */
+  private lastCardPayment(i: number) {
+    for (let k = this.next - 1; k >= 0; k--) {
+      const j = this.order[k];
+      if (j === i) continue;
+      if (this.s.events[j].body.type !== "cardPayment") continue;
+      const ids = this.made.get(j) ?? [];
+      return this.transactions.find((tx) => ids.includes(String(tx.id)));
+    }
+    return undefined;
   }
 
   /** Applies scenario event `i` (its own index in s.events). */
@@ -530,14 +665,14 @@ export class AppReplay {
       case "cardSpend": {
         const credit = body.type === "cardSpend";
         if (body.method === "applePay") {
-          this.applePay(i, { description: body.name, amountMinor: body.amount, category: body.category, day: e.at.day, credit }, this.stamp(e.enteredAt));
+          this.applePay(i, { description: body.name, amountMinor: body.amount, category: body.category, day: e.at.day, credit, at: e.at }, this.stamp(e.enteredAt));
           return;
         }
         this.typed(
           i,
           body.method,
           { description: body.name, amountMinor: body.amount, category: body.category, type: "expense", day: e.at.day, paymentType: credit ? "credit" : "debit", chosen: credit, noise: parseNoise(e) },
-          body.method === "partner" ? this.stamp(e.at) : this.stamp(e.enteredAt)
+          body.method === "partner" ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt)
         );
         return;
       }
@@ -562,7 +697,7 @@ export class AppReplay {
             paymentType: refund && body.to === "card" ? "credit" : "debit",
             noise: method === body.method ? parseNoise(e) : 0,
           },
-          method === "partner" ? this.stamp(e.at) : this.stamp(e.enteredAt)
+          method === "partner" ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt)
         );
         return;
       }
@@ -592,9 +727,19 @@ export class AppReplay {
         this.add(i, { ...cardEntry("set", majorOf(body.owed, this.digits), n, ME), id: undefined });
         return;
       }
-      case "cardExcessIs":
-        this.notes.push(`event ${i}: no-feature:cardExcessIs ${APP_NO_FEATURE.cardExcessIs}`);
+      case "cardExcessIs": {
+        // D15 (CardScreen / entryQuestions.withCardExcessAnswer): asked once,
+        // when the card payment entered just before is saved, only when it
+        // is above what was owed and not answered yet.
+        const last = this.lastCardPayment(i);
+        if (!last) return;
+        const n = now();
+        if (last.cardExcess) return;
+        if (!(paymentExcess(this.transactions, this.recurring, last, n) > 0)) return;
+        const answer = body.answer === "credit" ? "credit" : "older";
+        this.transactions = this.transactions.map((tx) => (tx.id === last.id ? { ...tx, cardExcess: answer } : tx));
         return;
+      }
       case "moveToSavings":
       case "takeFromSavings": {
         const deferred = cmpDay(e.at.day, e.enteredAt.day) > 0;
@@ -616,33 +761,37 @@ export class AppReplay {
         return;
       }
       case "updateBalance": {
-        const id = this.saveBalance(body.typed, now(), [], `bal-${i}`);
+        // CatchUpScreen asks about today's autopay and direct deposit (D6):
+        // direct deposit starts as in the balance; autopay is in it when
+        // answered "paid".
+        const n = now();
+        const dueToday = overdueOf(this.transactions, this.recurring, n).filter((item: any) => isDueToday(item, n) && isAutomatic(item));
+        const { notInBalance } = answersOf(
+          dueToday,
+          (item: any) => item.type === "income" || this.autopayPaid.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`),
+          ME,
+          n.getTime()
+        );
+        const id = this.saveBalance(body.typed, n, [], `bal-${i}`, notInBalance);
         if (id) this.made.set(i, [id]);
         return;
       }
-      case "wasInBalance":
-        this.notes.push(`event ${i}: no-feature:wasInBalance ${APP_NO_FEATURE.wasInBalance}`);
+      case "wasInBalance": {
+        // D7 (entryQuestions.withBalanceAnswer): the answer saved on the
+        // entry as `inBalance`.
+        const ids = this.made.get(body.eventIndex) ?? [];
+        this.transactions = this.transactions.map((tx) => (ids.includes(String(tx.id)) ? { ...tx, inBalance: body.answer } : tx));
         return;
+      }
       case "setSavings": {
+        // D18 (SavingsScreen, savings.savingsSetEntry): the difference to
+        // the savings total as a move in or a take-out.
         const n = now();
-        this.plan = applyEdit(this.plan, { kind: "carry", value: monthIndexOf(n) }, ME);
-        if (body.amount !== 0) {
-          // Closest today: Reset, then the amount moved into the jar.
-          this.notes.push(`event ${i}: no-feature:setSavings(${body.amount}) ${APP_NO_FEATURE.setSavings}`);
-          const ms = this.stamp(e.enteredAt);
-          this.add(i, {
-            description: "Moved to savings",
-            amount: toCents(majorOf(body.amount, this.digits)),
-            category: "Savings",
-            type: "expense",
-            date: ms,
-            userId: ME,
-            createdAt: ms,
-            updatedAt: ms,
-            isManual: true,
-            toSavings: true,
-          });
-        }
+        const idx = monthIndexOf(n);
+        const carried = carryOf(this.transactions, this.recurring, this.plan.saving, carryStartOf(this.plan, n), idx, n);
+        const total = monthFigures(this.transactions, this.recurring, this.plan.saving, n, carried).savingsTotal;
+        const made = savingsSetEntry(total, majorOf(body.amount, this.digits), n, ME);
+        if (made) this.add(i, { ...made, description: made.type === "income" ? "Taken from savings" : "Moved to savings" });
         return;
       }
       case "setGoal": {
@@ -653,9 +802,10 @@ export class AppReplay {
         return;
       }
       case "confirmIncome": {
-        // The app has no confirmation: the person edits the entry to what
-        // arrived and when (AddTransactionScreen.tsx:713-723).
-        this.notes.push(`event ${i}: no-feature:confirmIncome ${APP_NO_FEATURE.confirmIncome}`);
+        // Plan's "Received" circle (PlanScreen.confirmIncome): paidByCheck,
+        // dated today when it came before the day it was entered for. A
+        // different amount is put right on the entry first
+        // (AddTransactionScreen), dated the day it arrived.
         const ids = this.made.get(body.eventIndex) ?? [];
         if (!ids.length) {
           this.notes.push(`event ${i}: confirmIncome of event ${body.eventIndex} found no entry`);
@@ -663,25 +813,35 @@ export class AppReplay {
         }
         const nowMs = this.stamp(e.enteredAt);
         const amount = majorOf(body.amount, this.digits);
+        const arrived = atNoon(localNoon(e.at.day));
         this.transactions = this.transactions.map((tx) =>
-          ids.includes(String(tx.id)) ? { ...tx, amount, date: atNoon(localNoon(e.at.day)), updatedAt: nowMs } : tx
+          ids.includes(String(tx.id))
+            ? {
+                ...tx,
+                amount,
+                paidByCheck: true,
+                ...(Number(tx.date) > arrived ? { date: arrived, localDate: localDayKey(arrived) } : {}),
+                updatedAt: nowMs,
+              }
+            : tx
         );
         return;
       }
       case "payRest": {
-        // No link to the partly paid occurrence: typed with the bill's name.
-        this.notes.push(`event ${i}: no-feature:payRest ${APP_NO_FEATURE.payRest}`);
+        // The rest of a partly paid bill, typed with its name: D10 asks "Is
+        // this Rent for December?" and the answer links it.
         const template = this.template(body.templateId);
         if (!template) return;
         if (body.method === "applePay") {
-          this.applePay(i, { description: template.name, amountMinor: body.amount, category: template.category, day: e.at.day, credit: false }, this.stamp(e.enteredAt));
+          this.applePay(i, { description: template.name, amountMinor: body.amount, category: template.category, day: e.at.day, credit: false, at: e.at }, this.stamp(e.enteredAt), { templateId: template.id, occurrence: body.occurrence });
           return;
         }
         this.typed(
           i,
           body.method,
           { description: template.name, amountMinor: body.amount, category: template.category, type: "expense", day: e.at.day, noise: parseNoise(e) },
-          body.method === "partner" ? this.stamp(e.at) : this.stamp(e.enteredAt)
+          body.method === "partner" ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt),
+          { templateId: template.id, occurrence: body.occurrence }
         );
         return;
       }
@@ -692,18 +852,10 @@ export class AppReplay {
           this.notes.push(`event ${i}: reimport of event ${body.eventIndex}, which is not a saved Apple Pay import: nothing`);
           return;
         }
-        // functions/applePay.js:880-899: the same amount, merchant and card
-        // within SAME_PURCHASE_MS (120 s) of the first add is a duplicate:
-        // the shortcut asks instead of adding, and the person (who knows it
-        // is the same purchase) adds nothing. Later, it is added again.
-        const firstMs = Number(this.transactions.find((tx) => ids.includes(String(tx.id)))?.createdAt);
-        const againMs = this.stamp(e.enteredAt);
-        if (Number.isFinite(firstMs) && againMs - firstMs < 120_000) {
-          this.notes.push(`event ${i}: reimport within 120 s: asked, nothing added`);
-          return;
-        }
-        const b = first.body as Extract<EventBody, { type: "spend" | "cardSpend" }>;
-        this.applePay(i, { description: b.name, amountMinor: b.amount, category: b.category, day: first.at.day, credit: b.type === "cardSpend" }, againMs);
+        // functions/applePay.js (dedupeKey with the purchase's own time
+        // `at`, kept 31 days, claimed atomically): the same purchase sent
+        // again at any later time is the same one, and nothing is added.
+        this.notes.push(`event ${i}: reimport of an Apple Pay purchase: the same purchase, nothing added`);
         return;
       }
       case "editTemplate": {
@@ -852,7 +1004,8 @@ const buildAppStatesUncached = (s: Scenario, moments: Moment[]): AppSnapshot[] =
 
 interface Read {
   now: Date;
-  carried: number;
+  /** Money from earlier months, split (savings.carryOf), as useCarry gives it. */
+  carried: Carry;
   carryStart: number;
   figures: ReturnType<typeof monthFigures>;
 }
@@ -878,7 +1031,7 @@ const read = (st: AppSnapshot, at: Moment): Read => {
 const readUncached = (st: AppSnapshot, at: Moment): Read => {
   const now = new Date(readTime(at));
   const carryStart = carryStartOf(st.plan, now);
-  const carried = carryInto(st.transactions, st.recurringTransactions, carryStart, monthIndexOf(now), now);
+  const carried = carryOf(st.transactions, st.recurringTransactions, st.plan.saving, carryStart, monthIndexOf(now), now);
   const figures = monthFigures(st.transactions, st.recurringTransactions, st.plan.saving, now, carried);
   return { now, carried, carryStart, figures };
 };
@@ -904,82 +1057,78 @@ export const appNumbersAt = (st: AppSnapshot, at: Moment, options: AppNumberOpti
 const appNumbersAtUncached = (st: AppSnapshot, at: Moment, options: AppNumberOptions): Numbers => {
   const digits = st.scenario.currency.digits;
   const m = (x: number) => minorOf(x, digits);
-  const { now, carried, carryStart, figures } = read(st, at);
+  const { now, carried, figures } = read(st, at);
   const { month, saving, left, today } = figures;
   const tx = st.transactions;
   const rec = st.recurringTransactions;
   const thisIdx = monthIndexOf(now);
+  // B: Update balance's own figure for the bank (planCorrection.appBalance,
+  // with the split carry as useSaveBalance passes it).
   const pc = planCorrection({ transactions: tx, recurringTransactions: rec, goal: goalFor(st.plan.saving, thisIdx), now, carried });
-  // ExpensesScreen.tsx:83-93
-  const received = toCents(
-    month.income
-      .filter((t: any) => !isCorrection(t) && !isRefund(t) && !isFromSavings(t) && !isExpectedIncome(t, now))
-      .reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0)
-  );
-  // useBudgetMonth.ts:150-182 (this month)
+  // Rcv: Spent's "Received" (ExpensesScreen, monthResult.monthMoney), this month to today.
+  const received = monthMoney(tx, rec, now.getFullYear(), now.getMonth(), now).received;
+  // useBudgetMonth.ts (`pendingIncome`, this month)
   const pending = toCents(
     month.income.filter((t: any) => isExpectedIncome(t, now)).reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0)
   );
   const due = billsStillDue(month.expenses, now);
-  const owed = cardOwed(tx, rec, now).owed;
-  const jar = savingsJar(tx, rec, carryStart, 0, now).total;
-  const used = Math.min(Math.max(-left, 0), saving);
-  const saveNow = today?.waiting ? today.waiting.saving : toCents(saving - used);
-  const cash = cashInHand(month.income, month.expenses, now, carried);
-  // Update balance's "left to spend", as it stands: planCorrection without
-  // a balance previews the entries without this month's correction, so the
-  // app's own balance is typed back (which, by the app's design, changes
-  // nothing) and the result read off that.
-  const asIs = planCorrection({
-    transactions: tx,
-    recurringTransactions: rec,
-    goal: goalFor(st.plan.saving, thisIdx),
-    now,
-    carried,
-    balance: pc.appBalance,
-  });
-  const A = m(asIs.result);
-  const shortfall = shortfallOf(left, saving);
-  const short = today?.waiting ? m(today.waiting.short) : shortfall ? m(shortfall.amount) : 0;
-  let most = NaN;
-  if (options.most !== false) {
-    const bound = Math.max(Math.abs(left), Math.abs(pc.appBalance), Math.abs(today?.left ?? 0), 1);
-    const price = toCents(bound * 2 + 1);
-    const answer = affordCheck(tx, rec, st.plan.saving, now, price, carried);
-    most = answer && answer.kind === "no" ? m(answer.most) : NaN;
-  }
-  const S = m(jar);
-  const SaveNow = m(saveNow);
+  // P, H, DueBeforeP, Ahead, cash(t), run-out: Today's `waiting` (see the
+  // header); without it, the same cashInHand call spendableToday makes.
+  const hand = handOf(figures, now, carried);
+  // A, signed, and most: monthFigures (README §4.2, §6), as Today, Spent,
+  // How Today and "Can I afford it?" read them.
+  const A = m(figures.available);
+  const short = hand ? m(hand.short) : Math.max(0, -A);
   return {
     B: m(pc.appBalance),
     Rcv: m(received),
     Exp: m(pending),
     Due: m(due),
-    C: m(owed),
+    C: m(figures.card),
     SaveM: m(saving),
-    SaveNow,
-    SaveHeld: Math.max(0, SaveNow + Math.min(S, 0)),
-    S,
-    R: m(behindOf(month.income, month.expenses, carried)),
+    SaveNow: m(figures.savingNow),
+    SaveHeld: m(figures.savingHeld),
+    S: m(figures.savings),
+    R: m(figures.rollover),
     L: m(left),
-    P: cash ? localDayOf(cash.payday) : "n/a",
-    H: "n/a",
-    DueBeforeP: cash ? m(cash.dueFirst) : NaN,
-    Ahead: cash ? m(cash.ahead) : NaN,
+    P: hand ? localDayOf(hand.until) : "n/a",
+    H: hand ? localDayOf(hand.horizon) : "n/a",
+    DueBeforeP: hand ? m(hand.dueFirst) : NaN,
+    Ahead: hand ? m(hand.ahead) : NaN,
     A,
     Short: short,
-    cash: [],
-    most,
-    runOut: "n/a",
-    U: 0,
-    LB: 0,
+    cash: hand ? hand.cash.map((c) => ({ day: localDayOf(c.day), amount: m(c.amount) })) : [],
+    most: options.most === false ? NaN : m(figures.most),
+    runOut: !hand ? "n/a" : hand.runsOut === null ? null : hand.runsOut.overdrawn ? "overdrawn" : localDayOf(hand.runsOut.date),
+    U: m(figures.unconfirmed),
+    LB: m(figures.bridge),
   };
 };
 
+/**
+ * README §4.2's figures as the app works them out: Today's `waiting`
+ * (monthFigures(...).today.waiting) when it is there, else the very
+ * cashInHand call spendableToday makes (same income, expenses, saving, L,
+ * later months and card). Null when no repeating pay is waiting at all.
+ */
+const handOf = (figures: ReturnType<typeof monthFigures>, now: Date, carried: Carry) => {
+  const w = figures.today?.waiting;
+  if (w)
+    return { until: w.until, horizon: w.horizon, dueFirst: w.dueFirst, ahead: w.ahead, available: w.available, short: w.short, cash: w.cash, runsOut: w.runsOut };
+  const c = cashInHand(figures.month.income, figures.month.expenses, now, carried, {
+    saving: figures.saving,
+    left: figures.left,
+    later: figures.later,
+    card: figures.card,
+  });
+  if (!c) return null;
+  return { until: c.payday, horizon: c.horizon, dueFirst: c.dueFirst, ahead: c.ahead, available: c.available, short: c.short, cash: c.cash, runsOut: c.runsOut };
+};
+
 /** Fields the app cannot produce (always NaN / "n/a" / []), for P2. */
-export const APP_UNAVAILABLE: (keyof Numbers)[] = ["H", "cash", "runOut"];
-/** Fields that are derived from other app figures, not read (see header). */
-export const APP_DERIVED: (keyof Numbers)[] = ["SaveHeld", "R", "A", "Short", "U", "LB"];
+export const APP_UNAVAILABLE: (keyof Numbers)[] = [];
+/** Fields that are derived from other app figures, not read (see header): Short when cashInHand is null. */
+export const APP_DERIVED: (keyof Numbers)[] = ["Short"];
 
 export interface TodayShown {
   /** none: no income (no number); today: today's amount; short: short until payday; month: another view (over by / left). */
@@ -997,7 +1146,8 @@ export const appTodayAmount = (st: AppSnapshot, at: Moment): TodayShown => {
   const digits = st.scenario.currency.digits;
   const { figures } = read(st, at);
   const { month, left, saving, today } = figures;
-  if (month.totalIncome <= 0) return { kind: "none", amount: NaN, short: false, basis: "none" };
+  // TodayScreen's `nothingYet`: no income, nothing short, nothing left.
+  if (month.totalIncome <= 0 && !shortfallOf(left, saving) && left <= 0) return { kind: "none", amount: NaN, short: false, basis: "none" };
   if (today) {
     const tight = !!today.waiting && today.waiting.inHand <= 0;
     if (tight) {
@@ -1025,26 +1175,23 @@ export interface GraphDay {
 export const appTriedSpend = (st: AppSnapshot, at: Moment, tried?: { ahead: number; amount: number }): GraphDay[] | null => {
   const digits = st.scenario.currency.digits;
   const { now, carried, figures } = read(st, at);
-  const { month, left, saving, today } = figures;
-  if (month.totalIncome <= 0 || !today) return null;
-  if (today.waiting && today.waiting.inHand <= 0) return null;
-  const pretend = tried ? { index: tried.ahead, amount: majorOf(tried.amount, digits) } : undefined;
-  const onToday = pretend?.index === 0 && pretend.amount > 0 ? toCents(pretend.amount) : 0;
-  const days = [
-    { day: at.day, amount: minorOf(toCents(today.left - onToday), digits), short: false },
-    ...daysAhead(
-      month.income,
-      month.expenses,
-      left,
-      now,
-      month.usedBefore,
-      saving,
-      carried,
-      31,
-      pretend && { ahead: pretend.index, amount: pretend.amount }
-    ).map((d) => ({ day: localDayOf(d.date), amount: minorOf(d.amount, digits), short: d.short })),
-  ];
-  return days;
+  const { month, left, saving } = figures;
+  // TodayScreen's pathWith: no graph only when there is nothing yet.
+  if (month.totalIncome <= 0 && !shortfallOf(left, saving) && left <= 0) return null;
+  const pretend = tried ? { ahead: tried.ahead, amount: majorOf(tried.amount, digits) } : undefined;
+  return graphDays(
+    month.income,
+    month.expenses,
+    left,
+    now,
+    month.usedBefore,
+    saving,
+    carried,
+    31,
+    pretend,
+    figures.later,
+    (day: Date) => cardOwed(st.transactions, st.recurringTransactions, day).owed
+  ).map((d) => ({ day: localDayOf(d.date), amount: minorOf(d.amount, digits), short: d.short }));
 };
 
 export type Verdict = "today" | "spread" | "no" | "none";
@@ -1083,12 +1230,17 @@ export const withBillTicked = (st: AppSnapshot, at: Moment): { state: AppSnapsho
   prepareApp(st.scenario);
   const now = new Date(readTime(at));
   const { y, m } = ymd(at.day);
-  const rows = occurrencesForMonth(
+  // Open bills of this month as the app lists them (Plan's circles).
+  const rows = summarizeMonth(
+    st.transactions,
     st.recurringTransactions.filter((t) => t.type === "expense"),
-    entriesOfMonth(st.transactions, localNoon(at.day)),
     y,
-    m - 1
-  ).filter((row: any) => !row.autoPay || row.date >= localNoon(addDays(at.day, 1)));
+    m - 1,
+    { carriedDue: false }
+  ).expenses
+    .filter((row: any) => isOccurrence(row) && row.recurringTransactionId)
+    .filter((row: any) => !row.autoPay || row.date >= localNoon(addDays(at.day, 1)))
+    .sort((a: any, b: any) => a.date - b.date);
   const row = rows[0];
   if (!row) return null;
   const nowMs = now.getTime();

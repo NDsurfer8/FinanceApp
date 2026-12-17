@@ -17,6 +17,8 @@ export type RootStackParamList = {
         text?: string;
         pay?: string;
         mk?: string;
+        /** The day it was bought ("YYYY-MM-DD"). */
+        day?: string;
       }
     | undefined;
   CatchUp: undefined;

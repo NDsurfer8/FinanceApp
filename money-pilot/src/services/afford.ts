@@ -3,6 +3,7 @@
 // purchase as if it were spent now. Nothing is saved.
 
 import { monthFigures, toCents } from "./monthSummary";
+import type { Carried } from "./monthSummary";
 import { moneyDigits } from "../utils/money";
 import type { GoalSource } from "./savingsPlan";
 
@@ -16,14 +17,14 @@ export type AffordAnswer =
   | {
       /** It fits if the coming days get a little less each. */
       kind: "spread";
-      /** Tomorrow's amount without it, and with it. */
-      before: number;
-      after: number;
+      /** Tomorrow's amount without it, and with it (null when tomorrow is in a new month). */
+      before: number | null;
+      after: number | null;
     }
   | {
-      /** It does not fit before the money runs out or pay arrives. */
+      /** It does not fit in what is left (README §6). */
       kind: "no";
-      /** The most that would fit now (0 when nothing does). */
+      /** The most that fits now, max(0, min(L, A)) (0 when nothing does). */
       most: number;
     };
 
@@ -40,8 +41,14 @@ const purchase = (amount: number, now: Date) => ({
 });
 
 /**
- * What spending `price` now would do. Null when there is nothing to work
- * from (no income this month, or nothing left: the card already says so).
+ * What spending `price` now would do (README §6), from the same figures as
+ * Today (monthFigures):
+ *   most = max(0, min(L, A)), exactly, in the currency's minor units;
+ *   "Yes" when the price fits in what is left today (never above most);
+ *   "Yes, if you go easier" when it fits in most;
+ *   "Not right now" otherwise, with most (0: nothing fits until more money
+ *   comes in).
+ * Null only for a price that is not above zero.
  */
 export const affordCheck = (
   transactions: any[],
@@ -50,65 +57,28 @@ export const affordCheck = (
   now: Date,
   price: number,
   /** Money from earlier months, as the card counts it (see cashInHand). */
-  carried = 0
+  carried: Carried = 0
 ): AffordAnswer | null => {
-  const amount = toCents(price);
-  if (!(amount > 0)) return null;
-  const before = monthFigures(transactions, recurringTransactions, goal, now, carried);
-  if (!before.today) return null;
-
-  const verdict = (cost: number): AffordAnswer => {
-    if (toCents(before.today!.left - cost) >= 0) {
-      return { kind: "today", leftToday: toCents(before.today!.left - cost) };
-    }
-    // Spread over the days after today, which must stay in this month and,
-    // while pay is on its way, must not leave anything short before it.
-    const tomorrow = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1,
-      9
-    );
-    if (tomorrow.getMonth() !== now.getMonth()) return { kind: "no", most: 0 };
-    const withIt = [...transactions, purchase(cost, now)];
-    // Not if buying it today leaves anything short before the next pay
-    // arrives, however good the days after payday look.
-    const nowAfter = monthFigures(withIt, recurringTransactions, goal, now, carried).today;
-    if (!nowAfter || (nowAfter.waiting && nowAfter.waiting.short > 0)) {
-      return { kind: "no", most: 0 };
-    }
-    const after = monthFigures(withIt, recurringTransactions, goal, tomorrow, carried).today;
-    const plain = monthFigures(transactions, recurringTransactions, goal, tomorrow, carried)
-      .today;
-    if (
-      after &&
-      plain &&
-      after.perDay >= 0.01 &&
-      !(after.waiting && after.waiting.short > 0)
-    ) {
-      return {
-        kind: "spread",
-        before: toCents(plain.perDay),
-        after: toCents(after.perDay),
-      };
-    }
-    return { kind: "no", most: 0 };
-  };
-
-  const answer = verdict(amount);
-  if (answer.kind !== "no") return answer;
-
-  // The most that still fits, to the cent: the answer only gets worse as
-  // the price goes up, so halve the gap until it closes.
-  // In the currency's smallest units: cents, whole yen, or a thousandth.
   const unit = 10 ** moneyDigits();
-  let low = 0;
-  let high = Math.round(amount * unit);
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2);
-    if (verdict(middle / unit).kind === "no") high = middle;
-    else low = middle;
-  }
-  return { kind: "no", most: low / unit };
+  const units = (value: number) => Math.round(toCents(value) * unit);
+  const cost = units(price);
+  if (!(cost > 0)) return null;
+  const before = monthFigures(transactions, recurringTransactions, goal, now, carried);
+  const most = Math.max(units(before.most), 0);
+  const leftToday = before.today ? Math.min(Math.max(units(before.today.left), 0), most) : 0;
+  if (cost <= leftToday) return { kind: "today", leftToday: toCents((leftToday - cost) / unit) };
+  if (cost > most) return { kind: "no", most: toCents(most / unit) };
+  // It fits if the coming days get a little less each: tomorrow's amount
+  // without it, and with it (as if it were spent now). Tomorrow in a new
+  // month has figures of its own (money carried from this one): not shown.
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9);
+  if (tomorrow.getMonth() !== now.getMonth()) return { kind: "spread", before: null, after: null };
+  const withIt = [...transactions, purchase(toCents(cost / unit), now)];
+  const plain = monthFigures(transactions, recurringTransactions, goal, tomorrow, carried).today;
+  const after = monthFigures(withIt, recurringTransactions, goal, tomorrow, carried).today;
+  return {
+    kind: "spread",
+    before: toCents(Math.max(plain?.perDay ?? 0, 0)),
+    after: toCents(Math.max(after?.perDay ?? 0, 0)),
+  };
 };
-

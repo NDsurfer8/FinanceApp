@@ -2,6 +2,7 @@
 // card. No React and no device APIs here, so it can be tested.
 import type { GoalSource } from "./savingsPlan";
 import { monthFigures, shortfallOf } from "./monthSummary";
+import type { Carried } from "./monthSummary";
 import { formatMoney, roundMoney } from "../utils/money";
 import { say, shortDay } from "./notifyText";
 
@@ -20,8 +21,12 @@ export type BudgetStatus = {
   todayAmount: number;
   /** Set when the month has nothing left: over, or into the saving. */
   shortfall: { intoSavings: boolean; amount: number } | null;
-  /** Set while pay is still to come: what is in hand until that day. */
-  untilPayday: { amount: number; date: number } | null;
+  /**
+   * Set while pay is still to come: what is in hand until that day (P), or
+   * how far short of it the money is (README §4.2 Short: never shown as
+   * $0 to last).
+   */
+  untilPayday: { amount: number; date: number; short: number } | null;
   /** The part of today's amount carried over from earlier days, if any. */
   rolledOver: number;
 };
@@ -32,7 +37,7 @@ export const budgetStatusOf = (
   goal: GoalSource,
   now: Date,
   /** Money from earlier months in the budget's history (see cashInHand). */
-  carried = 0
+  carried: Carried = 0
 ): BudgetStatus => {
   const { month, left, saving, today } = monthFigures(
     transactions,
@@ -53,13 +58,24 @@ export const budgetStatusOf = (
     untilPayday: today?.waiting
       ? // Late pay is not expected "on" a day that has gone: the figure
         // runs to the day the money in hand is counted up to.
-        { amount: today.waiting.inHand, date: today.waiting.until }
+        {
+          amount: today.waiting.inHand,
+          date: today.waiting.until,
+          short: Math.max(roundMoney(today.waiting.short), 0),
+        }
       : null,
     rolledOver: today?.roll
       ? Math.max(roundMoney(today.roll.rolledOver), 0)
       : 0,
   };
 };
+
+/** "You’re $X short until <date>." (notify.short_until). */
+export const shortUntilText = (short: number, date: number) =>
+  say("short_until", "You’re {{amount}} short until {{date}}.", {
+    amount: formatMoney(Math.abs(short)),
+    date: shortDay(date),
+  });
 
 /**
  * The words of a budget reminder. They follow the figures, not the kind of
@@ -73,7 +89,7 @@ export const budgetMessage = (
   hideAmounts = false
 ): { title: string; body: string } => {
   if (hideAmounts) {
-    return status.shortfall
+    return status.shortfall || (status.untilPayday?.short ?? 0) > 0
       ? {
           title: say("alert_title", "Budget alert ⚠️"),
           body: say(
@@ -87,6 +103,15 @@ export const budgetMessage = (
         };
   }
   const money = (value: number) => formatMoney(Math.abs(value));
+  // Short of the bills due before payday (README §4.2): said as it is, as
+  // Today and the widget say it, before anything else. While pay is still
+  // to come this is also the deeper of the two when the month is over.
+  if (status.untilPayday && status.untilPayday.short > 0) {
+    return {
+      title: say("alert_title", "Budget alert ⚠️"),
+      body: shortUntilText(status.untilPayday.short, status.untilPayday.date),
+    };
+  }
   if (status.shortfall) {
     return status.shortfall.intoSavings
       ? {

@@ -68,7 +68,6 @@ const withCurrency = async (code: string, locale: string, work: () => unknown) =
 
 test(
   "MR-46: a year that nets exactly zero reads 'Left over $0.00', never 'Over by $0.00'",
-  { todo: todo("MR-46") },
   async () => {
     // Expects a new pure module src/services/yearSummary.ts exporting
     // yearSummary(transactions, recurringTransactions, plan, year, now)
@@ -101,7 +100,6 @@ test(
 
 test(
   "MR-47: pay twice a month on the 30th and 31st comes 24 times a year; in February the earlier moves to the day before",
-  { todo: todo("MR-47") },
   () => {
     // README §2.2: a twice-monthly item always gives two dates a month; if
     // both land on the same day, the earlier one moves to the day before.
@@ -142,7 +140,6 @@ test(
 
 test(
   "MR-48: 22 balances typed on 22 different days of a month each keep their own day and amount",
-  { todo: todo("MR-48") },
   () => {
     // A balance typed on each of Dec 1..22 at 09:00, each changing the
     // bank by +(100 + d) cents, d = day (so the steps are told apart). The
@@ -177,7 +174,6 @@ test(
 
 test(
   "MR-49: an entry edited while its first send was under way, then the app closed, is saved once (with the edit)",
-  { todo: todo("MR-49") },
   async () => {
     const uid = "u-mr49";
     // A database that writes with set() at the entry's own key when it
@@ -246,7 +242,6 @@ test(
 
 test(
   "MR-50: pay set up minutes before the changeover moment still waits for a tick (Dec 4 pay not in the bank)",
-  { todo: todo("MR-50") },
   () => {
     // The server's changeover is Dec 16 10:00; the phone's clock was behind,
     // so the pay template was stamped 09:55, five minutes before it. It was
@@ -283,7 +278,6 @@ test(
 
 test(
   "MR-51: a move into savings stamped minutes ahead today is in the jar, so typing the true balance corrects nothing",
-  { todo: todo("MR-51") },
   () => {
     // Dec 16, 15:00. Pay 300000 on Dec 1, shopping 50000 on Dec 5: the bank
     // shows 250000. A partner whose clock runs fast moved 10000 into
@@ -319,7 +313,6 @@ test(
 
 test(
   "MR-52: an entry made on Dec 31 evening in Los Angeles is filed under December, the month the partner's watcher reads",
-  { todo: todo("MR-52") },
   async () => {
     // Expects src/services/liveMerge.ts to export filedMonthOf(timestamp):
     // the "YYYY-MM" path saveTransaction (userData.ts, which imports
@@ -342,7 +335,6 @@ test(
 
 test(
   "MR-53: in dinars (3 decimals) a bill edited from 10.000 to 10.004 is saved, and 10.004 is not an exact match for 10.000",
-  { todo: todo("MR-53") },
   async () => {
     // README §2.1: every "at least one unit" check uses one minor unit of
     // the active currency. In KWD that is 1 fil (0.001); 10.004 - 10.000 =
@@ -381,7 +373,6 @@ test(
 
 test(
   "MR-54: the monthly saving is rounded to the currency's own unit, and Left + saving = income exactly",
-  { todo: todo("MR-54") },
   async () => {
     const now = new Date(at(16));
     // Dinars: a saving of 10.125 KWD (10125 fils) stays 10.125; today it

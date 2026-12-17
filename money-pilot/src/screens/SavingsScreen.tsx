@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useMemo, useRef } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -13,20 +13,22 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
-import { useCarryInto, useCarryOverSetting } from "../hooks/useCarryOver";
+import { useCarry, useCarryOverSetting } from "../hooks/useCarryOver";
 import { useToday } from "../hooks/useToday";
 import { monthFigures, toCents } from "../services/monthSummary";
-import { JarEntry, savingsJar } from "../services/savings";
+import { JarEntry, previewSavingsSet, savingsJar } from "../services/savings";
 import { monthIndexOf } from "../services/savingsPlan";
 import { seeThrough } from "../utils/color";
 import { tapFeedback } from "../utils/feedback";
+import { readTyped, showTyped } from "../utils/amountTyping";
 import { useSavingsJar } from "../hooks/useSavingsJar";
 
 /**
  * The savings jar: one jar that keeps filling up. Money moved in from
- * Today, what each month left over (the monthly saving goes in on its own
- * when a month ends), and this month's saving so far, newest first. The
- * sums are in services/savings (savingsJar).
+ * Today, each finished month's kept saving (README D3: what a month leaves
+ * beyond it stays to spend), and this month's saving held so far, newest
+ * first. Only the total can be taken out (D9), and it can be set to what
+ * the savings really are (D18). The sums are in services/savings.
  */
 export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { colors, glass } = useTheme();
@@ -35,29 +37,70 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { transactions, recurringTransactions } = useData();
   const { plan, goal } = useSavingsGoal();
-  const { carryStart, setCarryStart } = useCarryOverSetting();
+  const { carryStart } = useCarryOverSetting();
   const todayKey = useToday();
-  const { remove } = useSavingsJar();
-  const carriedNow = useCarryInto(new Date());
+  const { remove, setTo } = useSavingsJar();
+  const carry = useCarry(new Date());
+  // "Set savings to an amount" (D18): the amount being typed (plain, as the
+  // Add and Take out sheet keeps it), while open.
+  const [setting, setSetting] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t("savings.title") });
   }, [navigation, t]);
 
-  // This month as Today has it: its saving (less any of it spending has had
-  // to use), and what is left today, which can be moved into the jar.
+  // This month as Today has it: its saving held so far (SaveHeld: from pay
+  // received, never once spent), and what is left today, which can be moved
+  // into the jar.
   const month = useMemo(
-    () => monthFigures(transactions, recurringTransactions, plan ?? 0, new Date(), carriedNow),
+    () => monthFigures(transactions, recurringTransactions, plan ?? 0, new Date(), carry),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transactions, recurringTransactions, plan, carriedNow, todayKey]
+    [transactions, recurringTransactions, plan, carry, todayKey]
   );
   const leftToday =
     month.today && !(month.today.waiting && month.today.waiting.inHand <= 0) ? toCents(month.today.left) : 0;
-  const jar = useMemo(() => {
-    const used = Math.min(Math.max(-month.left, 0), month.saving);
-    return savingsJar(transactions, recurringTransactions, carryStart, toCents(month.saving - used), new Date());
+  const jar = useMemo(
+    () => savingsJar(transactions, recurringTransactions, carryStart, month.savingHeld, new Date(), plan ?? 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, recurringTransactions, carryStart, month, todayKey]);
+    [transactions, recurringTransactions, carryStart, month, plan, todayKey]
+  );
+
+  // D18: what setting savings to the typed amount would do, shown before
+  // anything changes ("Savings: X → Y. Left to spend this month: A → B").
+  const confirmSet = () => {
+    const amount = parseFloat(setting ?? "");
+    if (setting === null || !Number.isFinite(amount) || amount < 0) return;
+    const preview = previewSavingsSet({
+      transactions,
+      recurringTransactions,
+      goal: plan ?? 0,
+      carryStart,
+      now: new Date(),
+      amount,
+    });
+    if (!preview.entry) {
+      setSetting(null);
+      return;
+    }
+    Alert.alert(
+      t("savings.set_title"),
+      t("savings.set_confirm", {
+        from: money(preview.savings.from),
+        to: money(preview.savings.to),
+        leftFrom: money(preview.left.from),
+        leftTo: money(preview.left.to),
+      }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.save"),
+          onPress: () => {
+            if (setTo(amount, preview.savings.from)) setSetting(null);
+          },
+        },
+      ]
+    );
+  };
 
   const money = (value: number, signed = false) =>
     value < 0 ? `−${formatCurrency(-value)}` : `${signed ? "+" : ""}${formatCurrency(value)}`;
@@ -80,7 +123,7 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         return {
           icon: entry.kind === "move" ? ("arrow-down" as const) : ("arrow-up" as const),
           tint: entry.kind === "move" ? colors.success : colors.warning,
-          title: t(entry.kind === "move" ? "savings.moved" : "savings.taken"),
+          title: entry.set ? t("savings.set_desc") : t(entry.kind === "move" ? "savings.moved" : "savings.taken"),
           note: new Date(entry.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
         };
       case "month":
@@ -172,9 +215,17 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         <View style={[styles.icon, { backgroundColor: seeThrough(colors.primary, 0.14) }]}>
           <Ionicons name="repeat" size={18} color={colors.primary} />
         </View>
-        <Text style={styles.monthlyText}>
-          {goal > 0 ? t("savings.monthly", { amount: formatCurrency(goal) }) : t("savings.set_monthly")}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.monthlyText}>
+            {goal > 0 ? t("savings.monthly", { amount: formatCurrency(goal) }) : t("savings.set_monthly")}
+          </Text>
+          {/* What of it is held so far (D9): from pay received only. */}
+          {goal > 0 && (
+            <Text style={styles.rowNote}>
+              {t("savings.this_month_of", { amount: formatCurrency(month.savingHeld), goal: formatCurrency(goal) })}
+            </Text>
+          )}
+        </View>
         <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
       </PressableScale>
 
@@ -241,30 +292,39 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         );
       })}
 
-      {/* Months' leftovers are worked out from what was entered; if those
-          months weren't kept up to date, they can be off. Counting can start
-          again from this month (rarely needed, so kept quiet). */}
-      {jar.entries.some((entry) => entry.kind === "month") && (
+      {/* Savings set to what they really are (D18), rarely needed, so kept
+          quiet: the difference moves to or from what is left to spend, and
+          a confirmation shows both before anything changes. */}
+      {setting === null ? (
         <Pressable
-          onPress={() =>
-            Alert.alert(t("home.savings_reset"), t("home.savings_reset_message"), [
-              { text: t("common.cancel"), style: "cancel" },
-              {
-                text: t("home.savings_reset"),
-                style: "destructive",
-                onPress: () => {
-                  const now = new Date();
-                  setCarryStart(now.getFullYear() * 12 + now.getMonth());
-                },
-              },
-            ])
-          }
+          onPress={() => setSetting(String(toCents(Math.max(jar.total, 0))))}
           accessibilityRole="button"
           hitSlop={8}
           style={({ pressed }) => [styles.reset, pressed && { opacity: 0.6 }]}
         >
-          <Text style={styles.resetText}>{t("home.savings_reset")}</Text>
+          <Text style={styles.resetText}>{t("savings.set_title")}</Text>
         </Pressable>
+      ) : (
+        <View style={styles.setRow}>
+          <TextInput
+            value={showTyped(setting)}
+            onChangeText={(value) => setSetting(readTyped(value, setting))}
+            keyboardType="decimal-pad"
+            autoFocus
+            selectTextOnFocus
+            accessibilityLabel={t("savings.set_title")}
+            placeholder={formatCurrency(Math.max(jar.total, 0))}
+            placeholderTextColor={colors.textTertiary}
+            onSubmitEditing={confirmSet}
+            style={styles.setInput}
+          />
+          <PressableScale haptic onPress={confirmSet} style={styles.setButton}>
+            <Text style={styles.actionText}>{t("common.save")}</Text>
+          </PressableScale>
+          <Pressable onPress={() => setSetting(null)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.resetText}>{t("common.cancel")}</Text>
+          </Pressable>
+        </View>
       )}
     </ScrollView>
   );
@@ -366,6 +426,23 @@ const makeStyles = (colors: ThemeColors) =>
     rowTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
     rowNote: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
     reset: { alignSelf: "center", marginTop: 24, padding: 8 },
+    setRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 24 },
+    setInput: {
+      flex: 1,
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+      paddingVertical: 10,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    setButton: {
+      borderRadius: 14,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      backgroundColor: seeThrough(colors.primary, 0.12),
+    },
     resetText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     amount: { fontSize: 16, fontWeight: "800", color: colors.text, fontVariant: ["tabular-nums"] },
   });

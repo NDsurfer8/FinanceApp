@@ -127,7 +127,7 @@ test("MR-01: Update balance asks about pay and bills due today, so they are not 
 
 // ---------------------------------------------------------------- MR-02
 
-test("MR-02: before payday the jar holds none of this month's saving, so it cannot be taken out as cash", strict("MR-02"), async () => {
+test("MR-02: before payday the jar holds none of this month's saving, so it cannot be taken out as cash", async () => {
   // Expects a new pure function: src/services/savings.ts export
   //   savedThisMonth(transactions, recurringTransactions, goal, now, carried)
   // returning SaveHeld (README §3), the jar's "This month" line; the Savings
@@ -159,7 +159,7 @@ test("MR-02: before payday the jar holds none of this month's saving, so it cann
 
 // ---------------------------------------------------------------- MR-03
 
-test("MR-03: a late paycheck is not counted as arriving tomorrow; bills before the next on-time payday are held", strict("MR-03"), () => {
+test("MR-03: a late paycheck is not counted as arriving tomorrow; bills before the next on-time payday are held", () => {
   // examples.md E8. Pay 2,000 every other Tuesday: Dec 1 ticked, Dec 15 late
   // (not ticked), Dec 29 to come, then Jan 12. Phone 60 autopay Dec 10, rent
   // 1,200 Dec 20, internet 80 Dec 26. Saving 300. Spent 160 Dec 5 and Dec 12.
@@ -194,7 +194,7 @@ test("MR-03: a late paycheck is not counted as arriving tomorrow; bills before t
 
 // ---------------------------------------------------------------- MR-04
 
-test("MR-04: payday protection crosses month end, holding pay back for the Jan 1 rent", strict("MR-04"), () => {
+test("MR-04: payday protection crosses month end, holding pay back for the Jan 1 rent", () => {
   // examples.md E61. First used Dec 15. Pay 2,000 by direct deposit on the
   // 15th and the last day; rent 2,400 by autopay on the 1st, first one Jan 1.
   // No saving, no card.
@@ -227,7 +227,7 @@ test("MR-04: payday protection crosses month end, holding pay back for the Jan 1
 
 // ---------------------------------------------------------------- MR-05
 
-test("MR-05: reminders say how short the money is until payday, never $0.00 to last", strict("MR-05"), () => {
+test("MR-05: reminders say how short the money is until payday, never $0.00 to last", () => {
   // examples.md E41. Dec 1: set up, balance typed 600. Rent 1,500 on the
   // 10th, pay 2,400 on the 15th (waits for a tick). Dec 5, 15:00.
   payWaitsForTicks();
@@ -282,7 +282,7 @@ test("MR-06: autopay and direct deposit due today are asked about, and Setup tic
 
 // ---------------------------------------------------------------- MR-07
 
-test("MR-07: last month's bill paid late settles last month's bill, not this month's", strict("MR-07"), () => {
+test("MR-07: last month's bill paid late settles last month's bill, not this month's", () => {
   // Rent 1,200 on the 1st (not autopay). December's rent was never ticked;
   // it is paid on Jan 3, and January's on Jan 10.
   const rent = repeating("rent", "expense", "Rent", 1200, noon(1, 10));
@@ -309,7 +309,7 @@ test("MR-07: last month's bill paid late settles last month's bill, not this mon
 
 // ---------------------------------------------------------------- MR-08
 
-test("MR-08: a payment named like a bill or pay but of a different amount is linked to it, not counted on top", strict("MR-08"), () => {
+test("MR-08: a payment named like a bill or pay but of a different amount is linked to it, not counted on top", () => {
   // D10: one open occurrence fits by name but not amount, so the app asks
   // "Is this Rent for December?". findBillMatch must offer it; the user says yes.
   payWaitsForTicks();
@@ -344,7 +344,7 @@ test("MR-08: a payment named like a bill or pay but of a different amount is lin
 
 // ---------------------------------------------------------------- MR-09
 
-test("MR-09: a refund first makes up money that ran below zero; only what is left can be spent", strict("MR-09"), () => {
+test("MR-09: a refund first makes up money that ran below zero; only what is left can be spent", () => {
   payWaitsForTicks();
   // (a) Pay 600 ticked Dec 5; a one-time bill of 650 due Dec 20, unpaid;
   // a 60 refund to the bank on Dec 8. Thu Dec 10.

@@ -96,7 +96,13 @@ const typeBalance = (txs: any[], rec: any[], now: Date, balance: number, carried
 
 test(
   "MR-28: card debt from before card tracking (Dec 1) is asked about once, so a typed balance does not turn it into spending money",
-  { todo: todo("MR-28") },
+  {
+    // Its last line reads November's 800 as savings (S 800, the rule before
+    // D3). README §3/D3 with a saving of 0 makes it rollover R: then typing
+    // 4,000 books +200 and L = 3,800 (check M: B 4,000 = L 3,800 + C 200).
+    // See docs/money-rules/test-changes.md (stage E2).
+    todo: process.env.REGRESSION_STRICT ? undefined : "MR-28: last line assumes the rule before D3 (S 800); D3 gives R 800, L 3,800",
+  },
   async () => {
     // expects src/services/creditCard.ts export needsCardBalance(transactions, recurringTransactions, now): boolean
     // D17: on first card use, or the first balance after tracking began,
@@ -133,7 +139,6 @@ test(
 
 test(
   "MR-29: a card payment above what the app knows is owed lowers the bank figure and Left to spend at once",
-  { todo: todo("MR-29") },
   () => {
     // Pay 3,000 on Dec 1. Dec 10: 400 paid to the card; the app knows of no
     // card debt. D15 (until answered, and for "older balance"): the money
@@ -161,7 +166,6 @@ test(
 
 test(
   "MR-30: a bill paid early in the last week of a month keeps its real date and settles next month's bill; a bonus is not taken for pay 17 days away",
-  { todo: todo("MR-30") },
   () => {
     // Fix (bugs.md MR-30, also MR-07/MR-24): the entry keeps its real date
     // and records which occurrence it pays in `paidFor` (the occurrence
@@ -200,7 +204,6 @@ test(
 
 test(
   "MR-31: an unnamed entry whose amount fits two items' open occurrences is offered as a choice between them, not counted on top of both",
-  { todo: todo("MR-31") },
   async () => {
     // expects src/services/recurring.ts export findBillMatches(templates, monthEntries, entry): { template, occurrenceKey? }[]
     // README D10 (wins over the register's "link to the nearest"): link
@@ -241,7 +244,6 @@ test(
 
 test(
   "MR-32: a card autopay bill dated before the day it was added is owed on the card, not taken from the bank",
-  { todo: todo("MR-32") },
   () => {
     // Gym 20 on the card, autopay, day 5, added to the app on Dec 10.
     // Pay 3,000 on Dec 1. Real bank Dec 16 = 3,000 (the card has not been
@@ -266,7 +268,6 @@ test(
 
 test(
   "MR-33: a refund to the card before the card is paid leaves a credit on the card, not unseen debt",
-  { todo: todo("MR-33") },
   () => {
     // Pay 3,000 Dec 1. Dec 2: 100 on the card. Dec 5: 30 refunded to the
     // card. Dec 8: card paid 100.
@@ -295,7 +296,6 @@ test(
 
 test(
   "MR-34: setting savings to an amount keeps an earlier overspend and never changes the bank figure",
-  { todo: todo("MR-34") },
   async () => {
     // expects src/services/savings.ts export previewSavingsSet({ transactions,
     //   recurringTransactions, goal, carryStart, now, amount }):
@@ -345,7 +345,6 @@ test(
 
 test(
   "MR-35: the export counts moves into and out of savings as neither income nor spending",
-  { todo: todo("MR-35") },
   () => {
     // Dec: pay 3,000, groceries 500, 400 moved into savings, 100 taken out,
     // shoes 200 on the card. D12: moves to savings are transfers.
@@ -389,7 +388,6 @@ test(
 
 test(
   "MR-36: the currency belongs to the budget, so a partner's phone set to another currency uses the budget's",
-  { todo: todo("MR-36") },
   async () => {
     // expects src/services/savingsPlan.ts: BudgetPlan.currency kept by cleanPlan,
     // and export budgetCurrency(plan: BudgetPlan, phoneCurrency: string): string

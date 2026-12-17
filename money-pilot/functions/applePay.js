@@ -26,7 +26,10 @@
  *                                     so the shortcut can say why it no longer works
  *   applePayKeysByUser/{uid}/{hash}   true, for the keys still in use
  *   applePayUsage/{uid}/{YYYY-MM-DD}  imports that day (rate limit)
- *   applePayRecent/{uid}/{dedupeKey}  { at, result }, the last day's adds
+ *   applePayRecent/{uid}/{dedupeKey}  { at, result, timed? }: recent adds, so
+ *                                     the same purchase is never added twice
+ *                                     (a day; a month for one sent with its
+ *                                     own purchase time)
  *   users/{uid}/applePay              the person's settings (the app writes
  *                                     them; see firebase-database-rules.json)
  */
@@ -49,6 +52,9 @@ const MAX_AMOUNT = 100000;
 const DAILY_IMPORTS = 200;
 const SAME_PURCHASE_MS = 120 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+// A purchase sent with its own time ("at") is the same purchase whenever it
+// comes again (a delayed or repeated send): its key is kept this long.
+const SAME_TIMED_PURCHASE_MS = 31 * DAY_MS;
 // A purchase time further from now than this is the phone's clock or a
 // made-up value: the time it arrived is used instead.
 const AT_PAST_MS = 7 * DAY_MS;
@@ -220,11 +226,27 @@ const merchantKeyOf = (merchant) => {
   return plain ? sha256(plain).slice(0, 16) : null;
 };
 
-/** What makes two taps "the same purchase". */
-const dedupeKey = (uid, amount, merchant, cardId) =>
+/**
+ * What makes two taps "the same purchase": the amount, the merchant and the
+ * card, and, when the shortcut sends it, the purchase's own moment (`at`, in
+ * ms). With a moment, a purchase sent again at any later time is the same
+ * one; without one, only a repeat within SAME_PURCHASE_MS is.
+ */
+const dedupeKey = (uid, amount, merchant, cardId, at = null) =>
   sha256(
-    `${uid}|${Math.round(amount * 100)}|${normalizeMerchant(merchant)}|${cardId || ""}`
+    `${uid}|${Math.round(amount * 100)}|${normalizeMerchant(merchant)}|${cardId || ""}${
+      Number.isFinite(at) ? `|${at}` : ""
+    }`
   ).slice(0, 24);
+
+/**
+ * Whether a key already taken (`held`, as stored under applePayRecent) makes
+ * a purchase at `now` a repeat: within a month for one with its own moment,
+ * within SAME_PURCHASE_MS otherwise.
+ */
+const isRepeat = (held, now) =>
+  !!held &&
+  Number(held.at) > now - (held.timed ? SAME_TIMED_PURCHASE_MS : SAME_PURCHASE_MS);
 
 const hashKey = (key) => sha256(key);
 
@@ -242,6 +264,35 @@ const AT_PATTERN =
  * Returns { date (ms), day ("YYYY-MM-DD") }, or null when `at` is missing,
  * not a real time, or too far from `now` to be believed.
  */
+/**
+ * The moment `at` names (ms), or null when it is not a real time. Unlike
+ * localNoon it is not checked against now: it only tells one purchase from
+ * another.
+ */
+const purchaseMoment = (at) => {
+  if (typeof at !== "string") return null;
+  const m = at.trim().match(AT_PATTERN);
+  if (!m) return null;
+  const [year, month, day, hour, minute, second] = [1, 2, 3, 4, 5, 6].map((i) =>
+    Number(m[i] || 0)
+  );
+  const offsetMinutes =
+    m[7] === "Z" ? 0 : (m[8] === "-" ? -1 : 1) * (Number(m[9]) * 60 + Number(m[10]));
+  if (Math.abs(offsetMinutes) > 14 * 60 || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  const midnight = Date.UTC(year, month - 1, day);
+  const check = new Date(midnight);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return Date.UTC(year, month - 1, day, hour, minute, second) - offsetMinutes * 60000;
+};
+
 const localNoon = (at, now) => {
   if (typeof at !== "string") return null;
   const m = at.trim().match(AT_PATTERN);
@@ -393,7 +444,7 @@ const decide = ({ mode, forceAsk, amount, cardMethod, premium, duplicate }) => {
  * The link the shortcut opens to add the purchase by hand: Quick add with
  * it typed in, and what is known about the card and merchant.
  */
-const buildAskUrl = ({ merchant, amount, cardId, method, merchantKey }) => {
+const buildAskUrl = ({ merchant, amount, cardId, method, merchantKey, day }) => {
   const text = [merchant || "Apple Pay", amount != null ? amount.toFixed(2) : ""]
     .filter(Boolean)
     .join(" ");
@@ -401,6 +452,9 @@ const buildAskUrl = ({ merchant, amount, cardId, method, merchantKey }) => {
   if (cardId) query.push(["card", cardId]);
   if (method === "debit" || method === "credit") query.push(["pay", method]);
   if (merchantKey) query.push(["mk", merchantKey]);
+  // The day it was bought, so a notification opened days later is still
+  // dated that day (README §2.2: an entry belongs to the day it was made for).
+  if (typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) query.push(["day", day]);
   query.push(["src", "applepay"]);
   return `budgetgeek://quick-add?${query
     .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
@@ -643,7 +697,7 @@ const createApplePay = ({
   };
 
   /** Writes the entry to the budget. Returns the category it went to. */
-  const addEntry = async ({ db, uid, fields, settings, cardMethod, merchantKey, recent, dupKey }) => {
+  const addEntry = async ({ db, uid, fields, settings, cardMethod, merchantKey, recent, dupKey, timed }) => {
     const at = now();
     const owner = await budgetOwner(db, uid);
     const [keyring, storedCategories] = await Promise.all([
@@ -685,6 +739,15 @@ const createApplePay = ({
       description,
       category,
       date,
+      // The day it was bought on the person's own calendar, so it stays on
+      // that day on a phone in any time zone (MR-59). Unknown without `at`:
+      // the app then reads the moment on the phone.
+      ...(when ? { localDate: when.day } : {}),
+      // The moment it was bought (Wallet's own time), when it is known: a
+      // purchase that arrives after a card payment made later the same day
+      // is still counted before it (README D7: delayed imports carry their
+      // own purchase time).
+      ...(purchaseMoment(fields.at) !== null ? { purchasedAt: purchaseMoment(fields.at) } : {}),
       userId: uid,
       createdAt: at,
       updatedAt: at,
@@ -707,11 +770,12 @@ const createApplePay = ({
     const changes = {
       [`users/${owner}/transactions/${month}/${id}`]: entry,
       [`users/${uid}/applePay/lastImportAt`]: at,
-      [`applePayRecent/${uid}/${dupKey}`]: { at, result: "added" },
+      [`applePayRecent/${uid}/${dupKey}`]: { at, result: "added", ...(timed ? { timed: true } : {}) },
     };
-    // Adds older than a day are no longer needed to spot a repeat.
+    // Adds no longer needed to spot a repeat: a day old, or a month for
+    // one with its own moment.
     for (const [key, value] of Object.entries(recent || {})) {
-      if (key !== dupKey && !(Number(value?.at) > at - DAY_MS)) {
+      if (key !== dupKey && !(Number(value?.at) > at - (value?.timed ? SAME_TIMED_PURCHASE_MS : DAY_MS))) {
         changes[`applePayRecent/${uid}/${key}`] = null;
       }
     }
@@ -806,11 +870,20 @@ const createApplePay = ({
     let cardMethod = null;
     let merchantKey = null;
     const askUrl = () =>
-      buildAskUrl({ merchant: fields.merchant, amount: fields.amount, cardId, method: cardMethod, merchantKey });
+      buildAskUrl({
+        merchant: fields.merchant,
+        amount: fields.amount,
+        cardId,
+        method: cardMethod,
+        merchantKey,
+        day: localNoon(fields.at, Date.now())?.day,
+      });
 
     // Bookkeeping that must not hold up or break the answer: started as it
     // comes up, waited for (and its failures ignored) before replying.
     const pending = [];
+    // The purchase's key while this request holds it and has not added it.
+    let claimed = null;
     const finish = async (result) => {
       await Promise.allSettled(pending);
       return result;
@@ -878,10 +951,23 @@ const createApplePay = ({
       let recent = null;
       let dupKey = null;
       let duplicate = false;
+      const moment = purchaseMoment(fields.at);
+      const timed = moment !== null;
       if (wouldAdd && premium) {
-        dupKey = dedupeKey(uid, fields.amount, fields.merchant, cardId);
+        dupKey = dedupeKey(uid, fields.amount, fields.merchant, cardId, moment);
         recent = (await db.ref(`applePayRecent/${uid}`).get()).val() || {};
-        duplicate = Number(recent[dupKey]?.at) > startedAt - SAME_PURCHASE_MS;
+        // Taken in one step, so two sends of one purchase arriving together
+        // (the shortcut trying again) cannot both add it: the second finds
+        // the first's claim. Given back below if the add fails.
+        const claim = await db
+          .ref(`applePayRecent/${uid}/${dupKey}`)
+          .transaction((held) =>
+            isRepeat(held, startedAt)
+              ? undefined
+              : { at: startedAt, result: "adding", ...(timed ? { timed: true } : {}) }
+          );
+        duplicate = !claim.committed;
+        if (!duplicate) claimed = `applePayRecent/${uid}/${dupKey}`;
       }
 
       const decision = decide({
@@ -915,7 +1001,9 @@ const createApplePay = ({
         merchantKey,
         recent,
         dupKey,
+        timed,
       });
+      claimed = null;
       return finish(
         // categoryFrom says how the category was chosen ("learned", "ai",
         // "ai-failed", ...), never which one it is.
@@ -928,6 +1016,9 @@ const createApplePay = ({
       // Nothing is lost: the shortcut offers to add it by hand. The kind of
       // error only: its message could quote what was sent.
       logger.warn("apple_pay_import_failed", { error: error?.name || "Error" });
+      // Not added: the key is given back, so adding it by hand or the
+      // shortcut trying again is not taken for a repeat.
+      if (claimed) pending.push(database().ref(claimed).set(null));
       return finish(
         reply(200, { ok: false, action: "ask", message: MESSAGES.failed, url: askUrl() }, "error")
       );
@@ -945,6 +1036,8 @@ module.exports = {
   normalizeMerchant,
   merchantKeyOf,
   dedupeKey,
+  isRepeat,
+  purchaseMoment,
   hashKey,
   localNoon,
   monthPath,

@@ -1,0 +1,97 @@
+{
+ "property": "P3",
+ "field": "tickL",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4868,
+ "moment": {
+  "day": "2028-04-20",
+  "minute": 810
+ },
+ "expected": 3845293,
+ "actual": 3846754,
+ "message": "ticking a bill at its amount (1561) leaves L unchanged",
+ "shrinkInfo": {
+  "steps": 19,
+  "tries": 42,
+  "ms": 1618,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4868,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-29",
+   "minute": 497
+  },
+  "openingBalance": 3886540,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Car loan",
+    "amount": 4583,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-03-02"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-29"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-04-07",
+     "minute": 1125
+    },
+    "enteredAt": {
+     "day": "2028-04-07",
+     "minute": 1130
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill2",
+     "occurrence": "2028-04-06",
+     "amount": 3022,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-06",
+     "minute": 985
+    },
+    "enteredAt": {
+     "day": "2028-04-10",
+     "minute": 449
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-04-06",
+     "amount": 1561,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-04-20",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

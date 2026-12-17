@@ -9,7 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";
 import { EMPTY_PLAN, carryStartOf } from "./savingsPlan";
-import { carryInto } from "./savings";
+import { carryOf } from "./savings";
 import { setIncomeConfirmedFrom } from "./recurring";
 import { say } from "./notifyText";
 
@@ -412,10 +412,12 @@ export class BudgetReminderService {
         recurringTransactions,
         savingsPlan,
         at,
-        // Money from earlier months, as the card counts it.
-        carryInto(
+        // Money from earlier months, split as the card counts it
+        // (rollover, savings, U and the legacy bridge: README §3, D3).
+        carryOf(
           transactions,
           recurringTransactions,
+          savingsPlan,
           carryStart,
           at.getFullYear() * 12 + at.getMonth(),
           at

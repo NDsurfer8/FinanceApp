@@ -116,7 +116,7 @@ const newExport = async (path: string, name: string) => {
 
 // ---------------------------------------------------------------- MR-55
 
-test("MR-55: export money cells use the currency's own decimals (3 for KWD, none for JPY)", { todo: todo("MR-55") }, () => {
+test("MR-55: export money cells use the currency's own decimals (3 for KWD, none for JPY)", () => {
   // README §2.1: amounts are in the currency's smallest unit. KWD 1.005
   // (1,005 fils) must read 1.005, not 1.01; JPY 1,500 must read 1,500, not 1,500.00.
   const formatOf = (code: string, symbol: string) => {
@@ -137,7 +137,7 @@ test("MR-55: export money cells use the currency's own decimals (3 for KWD, none
   assert.deepEqual([...new Set(jpy)], ["#,##0"], "JPY cells show no decimals");
 });
 
-test("MR-55: AI Quick add keeps a 3-decimal amount (1.005 KD stays 1.005)", { todo: todo("MR-55") }, async () => {
+test("MR-55: AI Quick add keeps a 3-decimal amount (1.005 KD stays 1.005)", async () => {
   // The server rounds what the model read to the budget currency's unit:
   // 1.005 KWD = 1,005 fils, already whole, so it stays 1.005 (today it is
   // Math.round(100.4999…)/100 = 1.00, 5 fils lost).
@@ -207,7 +207,7 @@ test("MR-55: AI Quick add keeps a 3-decimal amount (1.005 KD stays 1.005)", { to
 
 // ---------------------------------------------------------------- MR-56
 
-test("MR-56: a gift dated later is not payday and does not change today's amount", { todo: todo("MR-56") }, () => {
+test("MR-56: a gift dated later is not payday and does not change today's amount", () => {
   // Dec 10. Pay 1,500 every other Friday: Dec 4 ticked, Dec 18 to come.
   // Phone 600 due Dec 15. No saving. Nothing spent since Dec 1.
   // A 200 gift is entered on Dec 10 for Dec 12.
@@ -234,7 +234,7 @@ test("MR-56: a gift dated later is not payday and does not change today's amount
 
 // ---------------------------------------------------------------- MR-57
 
-test("MR-57: a later paycheck that can't cover its own bills holds no saving share now (E3)", { todo: todo("MR-57") }, () => {
+test("MR-57: a later paycheck that can't cover its own bills holds no saving share now (E3)", () => {
   // examples.md E3, Dec 16. Balance typed 260 on Dec 1. Pay 1,500 every other
   // Friday (Dec 4 ticked, Dec 18 to come). Rent 1,700 Dec 20, phone 60 autopay
   // Dec 10, car insurance 60 Dec 17. Saving 200. Spent 40 a day Dec 1–15 (600).
@@ -266,7 +266,7 @@ test("MR-57: a later paycheck that can't cover its own bills holds no saving sha
 
 // ---------------------------------------------------------------- MR-58
 
-test("MR-58: a short day says when the money runs out (Dec 10, Rent) or that it is already overdrawn", { todo: todo("MR-58") }, () => {
+test("MR-58: a short day says when the money runs out (Dec 10, Rent) or that it is already overdrawn", () => {
   // Expects a new field on Today's figures: today.waiting.runsOut =
   // { date, overdrawn, name } (README §4.2: the first t with cash(t) < 0, or
   // "already overdrawn" when B < 0). How Today shows it.
@@ -303,7 +303,7 @@ test("MR-58: a short day says when the money runs out (Dec 10, Rent) or that it 
 
 // ---------------------------------------------------------------- MR-59
 
-test("MR-59: an entry stays on the local day it was made for when the phone's time zone changes", { todo: todo("MR-59") }, () => {
+test("MR-59: an entry stays on the local day it was made for when the phone's time zone changes", () => {
   // Expects entries to carry their local calendar date, `localDate`
   // ("YYYY-MM-DD"), and days and months to be read from it (README §2.2).
   // A 40 dinner saved at noon Dec 31 in New York = 17:00 UTC = 06:00 Jan 1 in
@@ -333,7 +333,7 @@ test("MR-59: an entry stays on the local day it was made for when the phone's ti
 
 // ---------------------------------------------------------------- MR-60
 
-test("MR-60: on a short day the calendar cell shows Today's \"short X until P\", not allowance − spent", { todo: todo("MR-60") }, () => {
+test("MR-60: on a short day the calendar cell shows Today's \"short X until P\", not allowance − spent", () => {
   // Expects DayFigures (services/monthDays) to carry the day's short state:
   // `short` (amount, 0 when not short) and `until` (P), the same as Today's
   // waiting.short / waiting.until. The Quick add toast should read the same
@@ -360,7 +360,7 @@ test("MR-60: on a short day the calendar cell shows Today's \"short X until P\",
 
 // ---------------------------------------------------------------- MR-61
 
-test("MR-61: Plan's \"Still to pay\" includes spending entered ahead for a later day (= Due)", { todo: todo("MR-61") }, async () => {
+test("MR-61: Plan's \"Still to pay\" includes spending entered ahead for a later day (= Due)", async () => {
   // Expects src/services/monthSummary.ts export planStillToPay(expenses, now,
   // cardOwed) = billsStillDue(expenses, now) + max(cardOwed, 0) (README §3 Due;
   // the card part is MR-43). Plan's band shows it.
@@ -378,7 +378,7 @@ test("MR-61: Plan's \"Still to pay\" includes spending entered ahead for a later
 
 // ---------------------------------------------------------------- MR-62
 
-test("MR-62: Year shows each ended month's result (savings moves are transfers) and this month's L with Behind", { todo: todo("MR-62") }, async () => {
+test("MR-62: Year shows each ended month's result (savings moves are transfers) and this month's L with Behind", async () => {
   // Expects src/services/yearFigures.ts export yearFigures(source: DaysSource,
   // year) → 12 months of { monthIndex, moneyIn, moneyOut, left } (D12).
   // Savings counted from November (carryStart). Saving 300 a month from December.
@@ -415,7 +415,7 @@ test("MR-62: Year shows each ended month's result (savings moves are transfers) 
 
 // ---------------------------------------------------------------- MR-63
 
-test("MR-63: the saving screen's \"more than this month has left (X)\" is L before saving, with Behind, rounded", { todo: todo("MR-63") }, async () => {
+test("MR-63: the saving screen's \"more than this month has left (X)\" is L before saving, with Behind, rounded", async () => {
   // Expects src/services/monthSummary.ts export leftBeforeSaving(transactions,
   // recurringTransactions, month, now, carried): L (README §4.1) with no saving
   // kept back, to the currency's unit. SavingsGoalScreen shows it as X.

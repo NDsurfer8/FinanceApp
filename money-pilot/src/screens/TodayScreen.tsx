@@ -26,12 +26,14 @@ import { askForNotificationsOnce } from "../services/notificationPrompt";
 // Days in a row kept within their amount: a crown on the glasses (see extra).
 import { streakOf, yesterdayOf } from "../services/monthDays";
 import { isOccurrence } from "../services/recurring";
+import { cardOwed } from "../services/creditCard";
 import { showToast } from "../components/Toast";
 import {
   behindOf,
-  daysAhead,
+  graphDays,
   isCorrection,
   keptBack,
+  laterMonthsOf,
   shortfallOf,
   toCents,
 } from "../services/monthSummary";
@@ -54,6 +56,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency, selectedCurrency } = useCurrency();
   const b = useBudgetMonth();
+  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
   const { month, today, tight, payday, left } = b;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // Getting started: pay, bills, debit or credit, the bank, as slides (see
@@ -92,6 +95,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // A month that is over, said the way the widget and reminders say it:
   // into the saving, or over (earlier months' shortfall included).
   const short = shortfallOf(left, b.setAside);
+  // Nothing to work from yet: no income this month, nothing short and
+  // nothing left over. A month without income that is short (bills, an
+  // earlier overspend) shows its shortfall instead: it is never hidden
+  // (README §4.2, P5). One with rollover or a balance given shows what it
+  // has (README D3).
+  const nothingYet = b.totalIncome <= 0 && !short && left <= 0;
 
   // Where the money is heading (see DayPath): today's short sum, and the
   // rest of the month as it stands if nothing more is spent, with pay to
@@ -99,38 +108,30 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // `pretend` is a spend tried out by dragging a day down on the chart: the
   // days are worked out as if it had been entered on that day (today is 0).
   // Nothing is saved.
+  // Every day is what Today shows or will show on it (README §5.5,
+  // monthSummary.graphDays): short or over days sit below zero.
   const pathWith = useCallback(
     (pretend?: { index: number; amount: number }) => {
-      if (!today || tight || !b.isThisMonth) return null;
-      const now = new Date();
-      const onToday = pretend?.index === 0 && pretend.amount > 0 ? toCents(pretend.amount) : 0;
-      // Below zero when earlier days went over (see daysAhead).
-      const fromEarlier = toCents(toCents(today.perDay) - toCents(today.share));
-      return [
-        {
-          date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),
-          amount: toCents(today.left - onToday),
-          share: toCents(toCents(today.perDay) - fromEarlier),
-          fromEarlier,
-          spent: toCents(today.spentToday + onToday),
-          isToday: true,
-        },
-        ...daysAhead(
-          b.income,
-          b.expenses,
-          left,
-          now,
-          b.month.usedBefore,
-          b.setAside,
-          b.carriedNow,
-          // The rest of the month: the chart scrolls through it.
-          31,
-          pretend && { ahead: pretend.index, amount: pretend.amount }
-        ),
-      ];
+      if (nothingYet || !b.isThisMonth) return null;
+      return graphDays(
+        b.income,
+        b.expenses,
+        left,
+        new Date(),
+        b.month.usedBefore,
+        b.setAside,
+        b.carriedNow,
+        // The rest of the month: the chart scrolls through it.
+        31,
+        pretend && { ahead: pretend.index, amount: pretend.amount },
+        // The months after this one: protection runs past month end (D2).
+        b.later,
+        // What is owed on the card on each day, as Today will hold it (MR-69).
+        (day: Date) => cardOwed(transactions, recurringTransactions, day).owed
+      );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, tight, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey]
+    [nothingYet, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey, b.later, transactions, recurringTransactions]
   );
   const path = useMemo(() => pathWith(), [pathWith]);
   // The page holds still while a day on the chart is being dragged.
@@ -139,11 +140,10 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   // The home-screen widget shows the same number, from the same figures.
   // It always follows the current month, whichever month is on screen.
-  const { plan: savingsPlan } = useSavingsGoal();
+  const { plan: savingsPlan, goalIn } = useSavingsGoal();
 
   // The day as a game: days in a row kept within their amount, and how
   // yesterday went. Read from the same day figures as the calendar.
-  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
   const { carryStart } = useCarryOverSetting();
   const source = useMemo(
     () => ({ transactions, recurringTransactions, plan: savingsPlan, carryStart, now: new Date() }),
@@ -184,21 +184,30 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const current = useMonthData(thisMonthDate);
   const widgetMonth = useMemo(() => {
     const kept = keptBack(goalFor(savingsPlan, monthIndexOf(thisMonthDate)), current.savingBase);
+    const monthLeft = toCents(
+      current.totalIncome -
+        current.totalExpenses -
+        kept +
+        behindOf(current.income, current.expenses, b.carriedNow)
+    );
     return {
       income: current.income,
       expenses: current.expenses,
-      left: toCents(
-        current.totalIncome -
-          current.totalExpenses -
-          kept +
-          behindOf(current.income, current.expenses, b.carriedNow)
-      ),
+      left: monthLeft,
       saving: kept,
       usedBefore: current.usedBefore,
-      hasIncome: current.totalIncome > 0,
+      // Something to show, as on Today: income, money left from before
+      // (D3), or a shortfall (never hidden).
+      hasIncome: current.totalIncome > 0 || monthLeft > 0 || !!shortfallOf(monthLeft, kept),
+      card: b.card.owed,
       carried: b.carriedNow,
+      // The months after this one, as Today has them (D2).
+      later: b.isThisMonth
+        ? b.later
+        : laterMonthsOf(transactions, recurringTransactions, goalIn, thisMonthDate),
     };
-  }, [current, savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency, b.isThisMonth, b.later, transactions, recurringTransactions, goalIn, b.card.owed]);
   useTodayWidget(widgetMonth, String(b.todayKey));
 
   // The one line under the number: whatever matters most right now.
@@ -231,9 +240,11 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       : today.waiting &&
         today.waiting.short > 0 &&
         !today.waiting.correction &&
-        !today.waiting.carried
+        !today.waiting.carried &&
+        !(b.savingsNow > 0)
       ? // Short only because nothing is known about money from before
-        // this month: say how to tell the app.
+        // this month (no balance, no rollover, no savings): say how to
+        // tell the app.
         { text: t("home.balance_hint"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
       : urgentBill
       ? {
@@ -345,7 +356,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <Text style={styles.buttonText}>{t("setup.continue")}</Text>
             </PressableScale>
           </View>
-        ) : b.totalIncome <= 0 ? (
+        ) : nothingYet ? (
           // Nothing to work from yet: one clear first step.
           <PressableScale haptic onPress={() => addTransaction("income")} style={styles.start}>
             <View style={styles.startIcon}>
@@ -514,7 +525,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       </ScrollView>
 
       {/* Logging what is spent is the one thing done every day. */}
-      {!b.isNew && b.totalIncome > 0 && (
+      {!b.isNew && !nothingYet && (
         <AddButton
           onPress={() =>
             navigation.navigate("QuickAdd", { selectedMonth: b.selectedMonth.getTime() })
@@ -526,7 +537,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       {/* The dock: two things to do with the number, floating at the bottom
           beside the +, within reach of a thumb. Check a purchase first, or
           put the number right from the bank balance. */}
-      {!b.isNew && !checklist.active && b.totalIncome > 0 && b.isThisMonth && (
+      {!b.isNew && !checklist.active && !nothingYet && b.isThisMonth && (
         <View pointerEvents="box-none" style={[styles.dock, { bottom: dockBottom }]}>
           {[
             { icon: "pricetag" as const, label: t("home.afford_button"), to: "Afford" },

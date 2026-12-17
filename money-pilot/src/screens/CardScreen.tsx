@@ -16,8 +16,11 @@ import {
   cardEntry,
   cardHistory,
   cardOwed,
+  needsCardBalance,
   showsUnseenDebt,
 } from "../services/creditCard";
+import { withCardExcessAnswer } from "../services/entryQuestions";
+import { askCardExcess } from "../utils/entryAlerts";
 import { hasEnded, itemKey } from "../services/quickAddRules";
 import {
   removeTransaction,
@@ -59,12 +62,18 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const history = useMemo(() => cardHistory(transactions), [transactions]);
   const dueDay = useMemo(() => cardDueDay(transactions), [transactions]);
 
-  const [mode, setMode] = useState<Mode>("pay");
+  // D17: the first time, the card's balance is asked for (once given, it
+  // is never asked again), so card debt from before is counted.
+  const [mode, setMode] = useState<Mode>(() =>
+    needsCardBalance(transactions, recurringTransactions, new Date()) ? "set" : "pay"
+  );
   // An entry from the history being corrected, or null for a new one.
   const [editing, setEditing] = useState<any | null>(null);
-  const [amount, setAmount] = useState(owed > 0 ? String(owed) : "");
+  const [amount, setAmount] = useState(
+    mode === "pay" && owed > 0 ? String(owed) : mode === "set" ? String(Math.abs(owed)) : ""
+  );
   // Setting what is owed: true when the card app shows a credit instead.
-  const [asCredit, setAsCredit] = useState(false);
+  const [asCredit, setAsCredit] = useState(mode === "set" && owed < 0);
   const [dayText, setDayText] = useState(dueDay ? String(dueDay) : "");
   const [saving, setSaving] = useState(false);
   const parsed = parseFloat(amount);
@@ -130,6 +139,15 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     Alert.alert(t("common.error"), t("errors.server_error"));
   };
 
+  // D15: a payment above what the app knew was owed. Asked once, before it
+  // is saved: an older balance (booked as "Older card balance paid", not
+  // spending) or a credit on the card. Not answered (Android's back
+  // button): the cautious reading, an older balance not yet confirmed.
+  const withExcessAnswer = (entry: any, list: any[]) =>
+    withCardExcessAnswer(entry, list, recurringTransactions, new Date(), (extra) =>
+      askCardExcess(t, formatCurrency(extra))
+    );
+
   const save = async () => {
     if (!canSave || !user?.uid || busy.current) return;
     busy.current = true;
@@ -138,12 +156,16 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
     // Correcting an entry in the history: the same entry, a new amount.
     if (editing) {
-      const changed = {
+      const edited = {
         ...editing,
         amount: value,
         ...(editing.cardAction === "set" ? { cardCredit: asCredit && value > 0 ? true : null } : {}),
         updatedAt: Date.now(),
       };
+      const changed = await withExcessAnswer(
+        edited,
+        transactions.map((item) => (item.id === editing.id ? edited : item))
+      );
       updateTransactionsOptimistically((current) =>
         current.map((item) => (item.id === editing.id ? changed : item))
       );
@@ -169,7 +191,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     }
 
     // Interest or a fee: spending, charged to the card.
-    const entry =
+    const made =
       mode === "fee"
         ? {
             id: `fee-${Date.now()}`,
@@ -190,6 +212,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             new Date(),
             uid
           );
+    const entry = await withExcessAnswer(made, [...transactions, made]);
     const unseen = showsUnseenDebt(
       transactions,
       [...transactions, entry],
@@ -200,8 +223,9 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const waitingId = send(uid, entry);
     successFeedback();
     navigation.goBack();
-    // More card debt than the app knew of: today's number needs the bank
-    // balance again (the entry can still be undone from the card's list).
+    // More card debt than the app knew of and not answered as above (a
+    // higher amount owed, or the question dismissed): today's number needs
+    // the bank balance again (the entry can still be undone from the list).
     if (unseen) {
       askForBalance(t);
       return;

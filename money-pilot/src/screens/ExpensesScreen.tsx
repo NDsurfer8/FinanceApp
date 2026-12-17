@@ -10,12 +10,18 @@ import { AddButton } from "../components/AddButton";
 import { bandPane } from "../components/ui/Card";
 import { TransactionRow } from "../components/TransactionRow";
 import { useMonthData } from "../hooks/useMonthData";
-import { balanceByEntries, isCorrection, isFromSavings, isRefund, isSavingsMove, toCents } from "../services/monthSummary";
+import { isCarriedDue, isFromSavings, isRefund, isSavingsMove } from "../services/monthSummary";
+import { isCardEntry, isOlderCardBalance } from "../services/creditCard";
+import { firstDayOfUse, monthEndOf, monthMoney } from "../services/monthResult";
+import { leftToSpendHeadline } from "../services/spentLeft";
+import { yearMonth } from "../services/yearFigures";
+import { useCarry, useCarryOverSetting } from "../hooks/useCarryOver";
+import { moneyDigits } from "../utils/money";
 import { useData } from "../contexts/DataContext";
 import { entriesToExport } from "../services/exportData";
 import { tapFeedback } from "../utils/feedback";
 import { categoryLabel } from "../utils/categories";
-import { isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
+import { isAutoPaid, isOccurrence } from "../services/recurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -47,22 +53,38 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const { formatCurrency } = useCurrency();
   const { selectedMonth } = useSelectedMonth();
   const month = useMonthData(selectedMonth);
+  const { transactions, recurringTransactions, savingsPlan } = useData();
+  const { carryStart } = useCarryOverSetting();
+  // Money from earlier months, split as Today counts it (see useCarry).
+  const carryNow = useCarry(new Date());
   // Changes at midnight: "Today" headings and bills paid by autopay today.
   const todayKey = useToday();
+  const year = selectedMonth.getFullYear();
+  const monthIndex = selectedMonth.getMonth();
+  // Repeating rows dated before the budget's first day are history: the
+  // opening balance already holds them (README §3 rulings).
+  const firstUse = useMemo(
+    () => firstDayOfUse(transactions || [], recurringTransactions || []),
+    [transactions, recurringTransactions]
+  );
   // Money that has gone out: everyday spending and bills that have been
-  // paid, so "Spent" here is the same figure as on the Budget card. Bills
-  // still to pay live on Budget.
+  // paid, so "Spent" here is the same figure as on the Year screen and in
+  // the export (see monthResult). Bills still to pay live on Plan.
   //
   // A correction ("I really have this much", from Update balance) is not
   // spending and is not listed here: it is seen and changed where it was
-  // made. It still counts in every figure. Money moved into the savings
-  // jar is not spending either (it is listed in the jar, on Plan), but it
-  // does come off what is left.
+  // made. Money moved into the savings jar is not spending either (it is
+  // listed in the jar), nor is an older card balance paid (D15).
   const expenses = useMemo(
     () =>
       [
         ...month.expenses.filter(
-          (tx) => !tx.isAdjustment && !isSavingsMove(tx) && (!isOccurrence(tx) || isAutoPaid(tx))
+          (tx) =>
+            !tx.isAdjustment &&
+            !isSavingsMove(tx) &&
+            !isOlderCardBalance(tx) &&
+            !isCarriedDue(tx) &&
+            (!isOccurrence(tx) || (isAutoPaid(tx) && !(firstUse !== null && Number(tx.date) < firstUse)))
         ),
         // Refunds: money back for something bought, listed with the
         // spending they reverse and taken off it.
@@ -73,43 +95,62 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
           (b.createdAt || 0) - (a.createdAt || 0)
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [month.expenses, month.income, todayKey]
+    [month.expenses, month.income, todayKey, firstUse]
   );
-  // Income that has arrived this month (pay still on its way is not
-  // counted until it comes; refunds are spending taken back, already in
-  // Spent; a correction is neither, and neither is money taken out of the
-  // savings jar), and what of it is left after what was spent: plain money
-  // in, less money out.
-  const received = useMemo(() => {
+  // Income that has arrived and money spent, by today (or by the month's
+  // end, for one gone by): the same sums as Year and the export, each row
+  // rounded first (monthResult.monthMoney).
+  const money = useMemo(() => {
     const now = new Date();
-    return toCents(
-      month.income
-        .filter(
-          (tx) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx) && !isExpectedIncome(tx, now)
-        )
-        .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
-    );
+    const end = monthEndOf(year, monthIndex);
+    return monthMoney(transactions || [], recurringTransactions || [], year, monthIndex, end < now ? end : now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month.income, todayKey]);
-  // What has gone out by today: something entered for a later day (rent
-  // entered ahead for the 28th) is listed on its day but not spent yet, as
-  // pay still to come is not received yet.
-  const endOfToday = new Date(new Date().setHours(24, 0, 0, 0)).getTime();
-  const totalExpenses = expenses
-    .filter((tx) => !tx.isAdjustment && Number(tx.date) < endOfToday)
-    .reduce(
-      (total, tx) => total + (isRefund(tx) ? -1 : 1) * (Number(tx.amount) || 0),
-      0
-    );
-  // Left this month: money in, less money out, with the balance as last
-  // given and the savings jar's moves. The same figure Update balance
-  // starts from (see correction.ts, bankParts), worked out in one place.
-  const left = balanceByEntries(month.income, month.expenses, new Date());
+  }, [transactions, recurringTransactions, year, monthIndex, todayKey]);
+  const received = money.received;
+  const totalExpenses = money.spent;
+  // "Left": this month, the one "Left to spend" How Today shows (D5): the
+  // smaller of what is in hand until payday and the month's plan, with the
+  // same words. A month gone by: its result; one ahead: its plan (D12, as
+  // on the Year screen).
+  const current = isThisMonth(selectedMonth.getTime());
+  const headline = useMemo(
+    () =>
+      current
+        ? leftToSpendHeadline(transactions || [], recurringTransactions || [], savingsPlan ?? 0, new Date(), carryNow)
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [current, transactions, recurringTransactions, savingsPlan, carryNow, todayKey]
+  );
+  const otherMonth = useMemo(
+    () =>
+      current
+        ? null
+        : yearMonth(
+            {
+              transactions: transactions || [],
+              recurringTransactions: recurringTransactions || [],
+              plan: savingsPlan,
+              carryStart,
+              now: new Date(),
+            },
+            year,
+            monthIndex
+          ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [current, transactions, recurringTransactions, savingsPlan, carryStart, year, monthIndex, todayKey]
+  );
+  const left = headline ? headline.amount : otherMonth?.left ?? 0;
+  const leftLabel = headline
+    ? headline.until !== null
+      ? t("how.have_until", {
+          date: new Date(headline.until).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
+        })
+      : t("how.have_month")
+    : t("spent.left");
 
   // Search looks through everything that has happened, in every month:
   // names, categories, notes and amounts.
   const [query, setQuery] = useState("");
-  const { transactions, recurringTransactions } = useData();
   const needle = query.trim().toLowerCase();
   const found = useMemo(() => {
     if (!needle) return [];
@@ -117,14 +158,16 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       // Corrections are not something spent or received, and nor is money
       // moved into or out of the savings jar (it is seen and changed in
       // the jar): not searched.
-      .filter((entry) => !entry.isAdjustment && !isSavingsMove(entry) && !isFromSavings(entry))
+      .filter(
+        (entry) => !entry.isAdjustment && !isSavingsMove(entry) && !isFromSavings(entry) && !isCardEntry(entry)
+      )
       .filter((entry) =>
         [
           entry.description,
           entry.category,
           entry.category ? categoryLabel(entry.category, t) : "",
           entry.note,
-          (Number(entry.amount) || 0).toFixed(2),
+          (Number(entry.amount) || 0).toFixed(moneyDigits()),
         ].some((text) => String(text || "").toLowerCase().includes(needle))
       )
       .reverse();
@@ -237,9 +280,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 </Text>
               </View>
               <View style={[styles.flow, styles.flowDivider]}>
-                {/* The same words as on Update balance, for the same figure. */}
-                <Text style={styles.flowLabel}>
-                  {t(isThisMonth(selectedMonth.getTime()) ? "spent.left_this_month" : "spent.left")}
+                {/* The same words as How Today, for the same figure (D5). */}
+                <Text style={styles.flowLabel} numberOfLines={1}>
+                  {leftLabel}
                 </Text>
                 <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
                   {left < 0 ? `−${formatCurrency(-left)}` : formatCurrency(left)}

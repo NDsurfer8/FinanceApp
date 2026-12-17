@@ -87,14 +87,21 @@ export const FirstNumber: React.FC<{
       b.month.usedBefore,
       b.setAside,
       b.carriedNow,
-      31
+      31,
+      undefined,
+      // The months after this one: protection runs past month end (D2).
+      b.later,
+      // The card owed, held as Today holds it (MR-69).
+      b.card.owed
     );
     const payday = ahead.find((day) => (day.pay ?? 0) > 0 && !day.short);
     // Its own share: what each day from then gets, not counting what the
     // days before it might leave unspent.
     return payday ? { date: payday.date, amount: Math.max(payday.share, 0) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow]);
+  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow, b.later, b.card.owed]);
+  const runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
+    b.today?.waiting?.runsOut ?? null;
   const shortDate = (time: number) =>
     new Date(time).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
   // The Geek says it in one go, with the real figures.
@@ -145,6 +152,7 @@ export const FirstNumber: React.FC<{
   const look = (key: string): { icon: keyof typeof Ionicons.glyphMap; color: string } => {
     switch (key) {
       case "how.received":
+      case "add_transaction.income_categories.refund":
         return { icon: "cash", color: colors.success };
       case "how.to_come":
         return { icon: "time", color: colors.info };
@@ -163,6 +171,7 @@ export const FirstNumber: React.FC<{
         return { icon: "leaf", color: colors.primary };
       case "home.card_owed":
       case "home.card_credit":
+      case "home.card_excess_older":
         return { icon: "card", color: colors.warning };
       default:
         return { icon: "cart", color: colors.error };
@@ -228,6 +237,20 @@ export const FirstNumber: React.FC<{
                 {money(how.have.total)}
               </Text>
             </Animated.View>
+            {/* Short: the day the money runs out (README §4.2). */}
+            {outcome === "short" && runsOut && (
+              <Animated.View
+                entering={FadeIn.delay(200 + lines.length * ROW_MS).duration(320)}
+                style={styles.totalRow}
+              >
+                <Text style={styles.totalLabel}>{t("how.runs_out")}</Text>
+                <Text style={[styles.totalValue, { color: colors.warning }]}>
+                  {runsOut.overdrawn
+                    ? t("home.overdrawn")
+                    : [shortDate(runsOut.date), runsOut.name].filter(Boolean).join(" · ")}
+                </Text>
+              </Animated.View>
+            )}
 
             {/* That money, one slice a day, each with its amount; today's
                 is the first. */}

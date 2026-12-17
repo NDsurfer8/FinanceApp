@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { shortfallOf, spendableToday } from "../services/monthSummary";
+import type { LaterMonth } from "../services/monthSummary";
 
 /**
  * Keeps the home-screen widget in step with the Budget tab.
@@ -30,6 +31,10 @@ export const useTodayWidget = (
     hasIncome: boolean;
     /** Money from earlier months (see monthSummary.cashInHand). */
     carried?: number;
+    /** The months after this one (see monthSummary.laterMonthsOf). */
+    later?: LaterMonth[];
+    /** What is owed on the card now: held, and a credit is not cash (MR-69). */
+    card?: number;
   } | null,
   todayKey: string
 ) => {
@@ -89,7 +94,9 @@ export const useTodayWidget = (
           at,
           month.usedBefore,
           month.saving,
-          month.carried ?? 0
+          month.carried ?? 0,
+          month.later,
+          month.card ?? 0
         );
         const waiting = reading?.waiting;
         // The day the money in hand is counted up to, as on the card: for
@@ -143,10 +150,13 @@ export const useTodayWidget = (
             // The warning colour whenever the number is money you do not have.
             warn,
             // Short until payday: the caption and the amount say it all.
+            // Beside it, the one "Left to spend" (README D4, D5): the
+            // smaller of what is in hand until payday (A) and the month's
+            // plan (L), as Spent and How Today show it.
             detail: tight || overMonth
               ? ""
-              : waiting
-              ? second(waiting.inHand, t("home.until_date", { date: payday }))
+              : waiting && waiting.available < month.left
+              ? second(Math.max(waiting.available, 0), t("home.until_date", { date: payday }))
               : second(Math.max(month.left, 0), t("home.this_month")),
             // Today's amount used so far; full when there is none to use.
             progress,

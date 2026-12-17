@@ -25,7 +25,7 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
-import { answersOf, overdueOf, paymentsFor, setupTicksOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
+import { answersOf, historyTicksFor, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
 import { isDueToday } from "../services/correction";
 import { useAuth } from "../hooks/useAuth";
 import { isCorrection, summarizeMonth, toCents } from "../services/monthSummary";
@@ -172,7 +172,8 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const now = new Date();
     const asked = answersOf(dueToday, marked, uid, now.getTime());
     return {
-      paid: [...paymentsFor(setupTicksOf(transactions, recurringTransactions, now), uid, now.getTime()), ...asked.payments],
+      // What was due before today is history, held by the balance given.
+      paid: [...historyTicksFor(transactions, recurringTransactions, uid, now), ...asked.payments],
       notInBalance: asked.notInBalance,
     };
   };

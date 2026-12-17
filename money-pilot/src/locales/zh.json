@@ -12,7 +12,9 @@
     "off": "关闭",
     "skip": "跳过",
     "undo": "撤销",
-    "back": "返回"
+    "back": "返回",
+    "yes": "是",
+    "no": "否"
   },
   "auth": {
     "email": "邮箱",
@@ -302,7 +304,8 @@
     "note": "备注",
     "add_again": "再记一笔",
     "repeats_none": "不重复",
-    "save_changes": "保存更改"
+    "save_changes": "保存更改",
+    "amount_varies": "金额不固定"
   },
   "notification_settings": {
     "title": "通知设置",
@@ -648,7 +651,11 @@
     "catch_up_how_3": "你可以随时撤销，回到只按你的记录来算。",
     "catch_up_geek_card": "卡上的 {{amount}} 还在银行里，但已经花掉了，所以我们把它扣掉。",
     "in_account": "有余额",
-    "card_unseen_debt": "信用卡欠款比我们知道的多。请更新余额，让今天的数字准确。"
+    "card_unseen_debt": "信用卡欠款比我们知道的多。请更新余额，让今天的数字准确。",
+    "card_excess_question": "你比 Budget Geek 知道的欠款多付了 {{amount}}。这是之前的欠款，还是卡上的余额（贷方）？",
+    "card_excess_older": "之前的欠款",
+    "in_balance_question": "这笔是否已包含在你 {{date}} 填写的余额中？",
+    "is_this_bill": "这是{{month}}的{{name}}吗？"
   },
   "quick": {
     "title": "快速添加",
@@ -677,6 +684,7 @@
     "saved": "已保存 {{name}} {{amount}}",
     "saved_left": "{{name}} {{amount}} · 今天还剩 {{left}}",
     "saved_over": "{{name}} {{amount}} · 今天超支 {{over}}",
+    "saved_short": "{{name}} {{amount}} · 到 {{date}} 前还差 {{short}}",
     "kept_on_phone": "已保存在此手机上，恢复联网后会同步。",
     "check_photo": "请对照照片核对",
     "already_have": "预算中已有：{{name}}",
@@ -740,7 +748,8 @@
     "by_source": "按来源统计收入",
     "source": "来源",
     "sheet_categories": "按月",
-    "corrections": "余额修正"
+    "corrections": "余额修正",
+    "transfers": "转账"
   },
   "share": {
     "title": "与伴侣共享",
@@ -800,7 +809,7 @@
     "payday_plain": "一笔 {{amount}} 的收入预定今天到账，现已计入预算。如果延迟或金额不同，请在应用中修改。",
     "payday_confirm": "{{name}}：{{amount}} 计划今天到账。到账后请在应用中勾选，这样才会计入预算。",
     "payday_confirm_plain": "{{amount}} 的收入计划今天到账。到账后请在应用中勾选，这样才会计入预算。",
-    "payday_today": "计入后，今天最多可以花 {{amount}}。",
+    "payday_today": "到账后，今天最多可以花 {{amount}}。",
     "private_today": "今天的可花金额已准备好。打开 Budget Geek 查看。",
     "private_heads_up": "你的可花余地越来越紧。下次消费前请查看预算。",
     "private_payday": "今天有一笔预定收入。打开 Budget Geek 查看。"
@@ -824,7 +833,10 @@
     "bill_today": "{{name}} 今天到期！",
     "bill_amount": "金额：{{amount}}",
     "weekly_title": "📊 每周预算检查",
-    "weekly": "该看看预算了！看看本月的进展。"
+    "weekly": "该看看预算了！看看本月的进展。",
+    "short_until": "到 {{date}} 前还差 {{amount}}。",
+    "bill_overdue_title": "🚨 账单已逾期",
+    "bill_overdue": "{{name}} 已逾期。"
   },
   "calendar": {
     "title": "日历",
@@ -877,7 +889,8 @@
   "spent": {
     "received": "已收到",
     "left": "剩余",
-    "left_this_month": "本月剩余"
+    "left_this_month": "本月剩余",
+    "planned": "计划"
   },
   "first": {
     "start": "开始吧",
@@ -928,13 +941,15 @@
     "days_until": "分摊到距发薪日的 {{count}} 天。",
     "today": "今天",
     "spent_today": "今天已花",
+    "moved_today": "转入储蓄",
     "left_today": "今天可支配",
     "rules": "小贴士",
     "rule_bills": "账单和储蓄会先预留出来。",
     "rule_roll": "没花完的钱会转到明天。",
     "rule_over": "如果超支，会分摊到剩下的日子里。",
     "rule_pay": "待到账的收入计入本月，但今天可花的钱不会超过你现在手头的钱。",
-    "bills_later": "留给发薪日之后的账单"
+    "bills_later": "留给发薪日之后的账单",
+    "runs_out": "钱将用完"
   },
   "savings": {
     "title": "储蓄",
@@ -967,7 +982,11 @@
     "all_chip": "全部 {{amount}}",
     "history": "记录",
     "too_little": "不能低于 {{amount}}：这笔钱已经从储蓄罐里取出了。",
-    "cant_delete": "无法删除"
+    "cant_delete": "无法删除",
+    "set_title": "将储蓄设为指定金额",
+    "set_desc": "已设定储蓄",
+    "this_month_of": "本月：{{amount}} / {{goal}}",
+    "set_confirm": "储蓄：{{from}} → {{to}}\n本月可支配金额：{{leftFrom}} → {{leftTo}}"
   },
   "apple_pay": {
     "title": "Apple Pay",

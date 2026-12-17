@@ -12,7 +12,9 @@
     "off": "Desligado",
     "skip": "Pular",
     "undo": "Desfazer",
-    "back": "Voltar"
+    "back": "Voltar",
+    "yes": "Sim",
+    "no": "Não"
   },
   "auth": {
     "email": "E-mail",
@@ -302,7 +304,8 @@
     "note": "Nota",
     "add_again": "Adicionar de novo",
     "repeats_none": "Nenhuma",
-    "save_changes": "Salvar alterações"
+    "save_changes": "Salvar alterações",
+    "amount_varies": "Valor varia"
   },
   "notification_settings": {
     "title": "Configurações de Notificação",
@@ -648,7 +651,11 @@
     "catch_up_how_3": "Você pode desfazer isso quando quiser e voltar só ao que anotou.",
     "catch_up_geek_card": "Os {{amount}} do cartão ainda estão no banco, mas já foram gastos, então nós descontamos.",
     "in_account": "Na minha conta",
-    "card_unseen_debt": "É mais dívida do cartão do que sabíamos. Atualize seu saldo para que o valor de hoje fique certo."
+    "card_unseen_debt": "É mais dívida do cartão do que sabíamos. Atualize seu saldo para que o valor de hoje fique certo.",
+    "card_excess_question": "Você pagou {{amount}} a mais do que o Budget Geek sabia que você devia. Era um saldo antigo ou é crédito no seu cartão?",
+    "card_excess_older": "Saldo antigo",
+    "in_balance_question": "Isso já estava no saldo que você informou em {{date}}?",
+    "is_this_bill": "Isso é {{name}} de {{month}}?"
   },
   "quick": {
     "title": "Adição rápida",
@@ -677,6 +684,7 @@
     "saved": "{{name}} {{amount}} salvo",
     "saved_left": "{{name}} {{amount}} · restam {{left}} hoje",
     "saved_over": "{{name}} {{amount}} · hoje passou em {{over}}",
+    "saved_short": "{{name}} {{amount}} · faltam {{short}} até {{date}}",
     "kept_on_phone": "Salvo neste telefone. Será sincronizado quando você voltar a ficar online.",
     "check_photo": "Confira com a sua foto",
     "already_have": "Já está no seu orçamento: {{name}}",
@@ -740,7 +748,8 @@
     "by_source": "Receitas por origem",
     "source": "Origem",
     "sheet_categories": "Por mês",
-    "corrections": "Correções de saldo"
+    "corrections": "Correções de saldo",
+    "transfers": "Transferências"
   },
   "share": {
     "title": "Compartilhar com parceiro(a)",
@@ -800,7 +809,7 @@
     "payday_plain": "Um pagamento de {{amount}} está previsto para hoje e já conta no seu orçamento. Se atrasar ou o valor for diferente, atualize no app.",
     "payday_confirm": "{{name}}: {{amount}} está previsto para hoje. Quando chegar, marque-o na app para contar no seu orçamento.",
     "payday_confirm_plain": "Um rendimento de {{amount}} está previsto para hoje. Quando chegar, marque-o na app para contar no seu orçamento.",
-    "payday_today": "Com ele, você pode gastar até {{amount}} hoje.",
+    "payday_today": "Quando ele chegar, você pode gastar até {{amount}} hoje.",
     "private_today": "Seu valor para gastar hoje está pronto. Abra o Budget Geek para ver.",
     "private_heads_up": "Sua margem de gastos está ficando apertada. Confira seu orçamento antes da próxima compra.",
     "private_payday": "Há um pagamento previsto para hoje. Abra o Budget Geek para conferir."
@@ -824,7 +833,10 @@
     "bill_today": "{{name}} vence hoje!",
     "bill_amount": "Valor: {{amount}}",
     "weekly_title": "📊 Revisão semanal",
-    "weekly": "Hora de revisar seu orçamento! Veja como está indo este mês."
+    "weekly": "Hora de revisar seu orçamento! Veja como está indo este mês.",
+    "short_until": "Faltam {{amount}} até {{date}}.",
+    "bill_overdue_title": "🚨 Conta atrasada",
+    "bill_overdue": "{{name}} está atrasada."
   },
   "calendar": {
     "title": "Calendário",
@@ -877,7 +889,8 @@
   "spent": {
     "received": "Recebido",
     "left": "Resta",
-    "left_this_month": "Resta este mês"
+    "left_this_month": "Resta este mês",
+    "planned": "Previsto"
   },
   "first": {
     "start": "Vamos lá",
@@ -928,13 +941,15 @@
     "days_until": "Dividido pelos {{count}} dias até o pagamento.",
     "today": "Hoje",
     "spent_today": "Gasto hoje",
+    "moved_today": "Passado para a poupança",
     "left_today": "Disponível para gastar hoje",
     "rules": "Bom saber",
     "rule_bills": "Contas e sua poupança são reservadas primeiro.",
     "rule_roll": "O que você não gasta passa para amanhã.",
     "rule_over": "Se passar do limite, isso é dividido pelos dias restantes.",
     "rule_pay": "O pagamento a receber conta para o mês, mas o número de hoje nunca passa do que você tem agora.",
-    "bills_later": "Para contas depois do pagamento"
+    "bills_later": "Para contas depois do pagamento",
+    "runs_out": "O dinheiro acaba"
   },
   "savings": {
     "title": "Poupança",
@@ -967,7 +982,11 @@
     "all_chip": "Tudo {{amount}}",
     "history": "Histórico",
     "too_little": "Não pode ser menor que {{amount}}: esse valor já foi tirado do seu pote.",
-    "cant_delete": "Não é possível excluir"
+    "cant_delete": "Não é possível excluir",
+    "set_title": "Definir a poupança para um valor",
+    "set_desc": "Poupança definida",
+    "this_month_of": "Este mês: {{amount}} de {{goal}}",
+    "set_confirm": "Poupança: {{from}} → {{to}}\nDisponível para gastar este mês: {{leftFrom}} → {{leftTo}}"
   },
   "apple_pay": {
     "title": "Apple Pay",

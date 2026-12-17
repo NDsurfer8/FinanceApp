@@ -1,0 +1,77 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 196,
+ "moment": {
+  "day": "2027-11-01",
+  "minute": 1439
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 9433317 (most; today's left 273742 shown as today, model most 9433317): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 39,
+  "ms": 359,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 196,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-10-23",
+   "minute": 519
+  },
+  "openingBalance": 42804957,
+  "goal": 1221048,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 9433317,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "directDeposit": true,
+    "from": "2027-10-23"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-29",
+     "minute": 1169
+    },
+    "enteredAt": {
+     "day": "2027-10-29",
+     "minute": 1169
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-11",
+  "rolloverFrom": "2027-11"
+ }
+}

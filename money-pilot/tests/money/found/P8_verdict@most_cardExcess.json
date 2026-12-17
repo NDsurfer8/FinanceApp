@@ -1,0 +1,123 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2042,
+ "moment": {
+  "day": "2028-01-29",
+  "minute": 1439
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 208763 (most; today's left 194284 shown as today, model most 208763): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 28,
+  "tries": 62,
+  "ms": 789,
+  "timedOut": false,
+  "events": 5,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2042,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-01",
+   "minute": 651
+  },
+  "openingBalance": 214444,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-21",
+     "minute": 1331
+    },
+    "enteredAt": {
+     "day": "2028-01-16",
+     "minute": 698
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 5681
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-20",
+     "minute": 754
+    },
+    "enteredAt": {
+     "day": "2028-01-20",
+     "minute": 754
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 2290
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-20",
+     "minute": 812
+    },
+    "enteredAt": {
+     "day": "2028-01-20",
+     "minute": 812
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-21",
+     "minute": 1332
+    },
+    "enteredAt": {
+     "day": "2028-01-21",
+     "minute": 1332
+    },
+    "body": {
+     "type": "cardExcessIs",
+     "answer": "credit"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-22",
+     "minute": 811
+    },
+    "enteredAt": {
+     "day": "2028-01-22",
+     "minute": 811
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 644,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-29",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

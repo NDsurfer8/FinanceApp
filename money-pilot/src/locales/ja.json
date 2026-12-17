@@ -12,7 +12,9 @@
     "off": "オフ",
     "skip": "スキップ",
     "undo": "元に戻す",
-    "back": "戻る"
+    "back": "戻る",
+    "yes": "はい",
+    "no": "いいえ"
   },
   "auth": {
     "email": "メール",
@@ -302,7 +304,8 @@
     "note": "メモ",
     "add_again": "もう一度追加",
     "repeats_none": "なし",
-    "save_changes": "変更を保存"
+    "save_changes": "変更を保存",
+    "amount_varies": "金額が変動"
   },
   "notification_settings": {
     "title": "通知設定",
@@ -648,7 +651,11 @@
     "catch_up_how_3": "いつでも取り消して、入力した内容だけに戻せます。",
     "catch_up_geek_card": "カードの{{amount}}はまだ口座にありますが、もう使ったお金なので差し引きます。",
     "in_account": "プラス残高",
-    "card_unseen_debt": "把握していたよりカードの残高が多いようです。今日の金額が正しくなるよう、残高を更新してください。"
+    "card_unseen_debt": "把握していたよりカードの残高が多いようです。今日の金額が正しくなるよう、残高を更新してください。",
+    "card_excess_question": "Budget Geek が把握していた未払い額より {{amount}} 多く支払いました。以前からの残高ですか、それともカードの過払い残高ですか？",
+    "card_excess_older": "以前からの残高",
+    "in_balance_question": "これは {{date}} に入力した残高にすでに含まれていましたか？",
+    "is_this_bill": "これは{{month}}分の{{name}}ですか？"
   },
   "quick": {
     "title": "クイック追加",
@@ -677,6 +684,7 @@
     "saved": "{{name}} {{amount}} を保存しました",
     "saved_left": "{{name}} {{amount}} · 今日の残り {{left}}",
     "saved_over": "{{name}} {{amount}} · 今日は {{over}} 超過",
+    "saved_short": "{{name}} {{amount}} · {{date}} まで {{short}} 不足",
     "kept_on_phone": "この端末に保存しました。オンラインに戻ると同期されます。",
     "check_photo": "写真と照らして確認",
     "already_have": "すでに予算にあります：{{name}}",
@@ -740,7 +748,8 @@
     "by_source": "収入（入金元別）",
     "source": "入金元",
     "sheet_categories": "月別",
-    "corrections": "残高の修正"
+    "corrections": "残高の修正",
+    "transfers": "振替"
   },
   "share": {
     "title": "パートナーと共有",
@@ -800,7 +809,7 @@
     "payday_plain": "{{amount}} の収入が今日の予定で、予算に計上されました。遅れている場合や金額が違う場合は、アプリで修正してください。",
     "payday_confirm": "{{name}}：{{amount}} は今日の予定です。入金されたらアプリでチェックすると、予算に計上されます。",
     "payday_confirm_plain": "{{amount}} の収入は今日の予定です。入金されたらアプリでチェックすると、予算に計上されます。",
-    "payday_today": "これを含め、今日は最大 {{amount}} 使えます。",
+    "payday_today": "入金されたら、今日は最大 {{amount}} 使えます。",
     "private_today": "今日使える金額の準備ができました。Budget Geek を開いて確認してください。",
     "private_heads_up": "使えるお金の余裕が少なくなっています。次の買い物の前に予算を確認してください。",
     "private_payday": "今日は収入の予定日です。Budget Geek を開いて確認してください。"
@@ -824,7 +833,10 @@
     "bill_today": "{{name}} は今日が期限です！",
     "bill_amount": "金額：{{amount}}",
     "weekly_title": "📊 週の予算チェック",
-    "weekly": "予算を見直しましょう！今月の状況を確認してください。"
+    "weekly": "予算を見直しましょう！今月の状況を確認してください。",
+    "short_until": "{{date}} まで {{amount}} 足りません。",
+    "bill_overdue_title": "🚨 支払い期限切れ",
+    "bill_overdue": "{{name}} は期限を過ぎています。"
   },
   "calendar": {
     "title": "カレンダー",
@@ -877,7 +889,8 @@
   "spent": {
     "received": "受取済み",
     "left": "残り",
-    "left_this_month": "今月の残り"
+    "left_this_month": "今月の残り",
+    "planned": "予定"
   },
   "first": {
     "start": "はじめる",
@@ -928,13 +941,15 @@
     "days_until": "給料日までの{{count}}日に分けています。",
     "today": "今日",
     "spent_today": "今日使った金額",
+    "moved_today": "貯金に移動",
     "left_today": "今日使えるお金",
     "rules": "知っておきたいこと",
     "rule_bills": "支払いと貯金は先に取り分けています。",
     "rule_roll": "使わなかった分は明日に持ち越されます。",
     "rule_over": "使いすぎた分は残りの日に分けて調整されます。",
     "rule_pay": "これから入る給料も今月分に含めますが、今日使える額が今の手持ちを超えることはありません。",
-    "bills_later": "給料日後の支払い用"
+    "bills_later": "給料日後の支払い用",
+    "runs_out": "お金が尽きる日"
   },
   "savings": {
     "title": "貯金",
@@ -967,7 +982,11 @@
     "all_chip": "全部 {{amount}}",
     "history": "履歴",
     "too_little": "{{amount}}より少なくはできません。その分はすでに貯金箱から取り出しています。",
-    "cant_delete": "削除できません"
+    "cant_delete": "削除できません",
+    "set_title": "貯金を金額で設定",
+    "set_desc": "貯金を設定",
+    "this_month_of": "今月：{{goal}}のうち{{amount}}",
+    "set_confirm": "貯金：{{from}} → {{to}}\n今月使えるお金：{{leftFrom}} → {{leftTo}}"
   },
   "apple_pay": {
     "title": "Apple Pay",

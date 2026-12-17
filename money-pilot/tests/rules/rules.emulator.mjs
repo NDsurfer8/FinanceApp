@@ -348,6 +348,28 @@ test("when income began to need confirming is set once, by the server's clock", 
   await allowed(put(at, PARTNER, plan(1, 2, { incomeFrom: stored })), "keeping it");
 });
 
+test("when months began to split into saving and rollover is set once, by the server's clock (README §10)", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  await refused(put(at, OWNER, plan(0, 1, { rolloverFrom: 1 })), "a date of the phone's choosing");
+  await allowed(put(at, OWNER, plan(0, 1, { rolloverFrom: NOW })), "the server's time");
+  const stored = (await read(at, OWNER)).value.rolloverFrom;
+  assert.ok(Math.abs(stored - Date.now()) < 60000, "rolloverFrom is the server's time");
+  await new Promise((done) => setTimeout(done, 20));
+  await refused(put(at, PARTNER, plan(1, 2, { rolloverFrom: NOW })), "setting it again");
+  await refused(put(at, PARTNER, plan(1, 2, { rolloverFrom: stored - 1000 })), "moving it");
+  await allowed(put(at, PARTNER, plan(1, 2, { rolloverFrom: stored })), "keeping it");
+});
+
+test("the budget's currency is a currency code, and either person may change it (README §2.1, D11)", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  await allowed(put(at, OWNER, plan(0, 1, { currency: "USD" })), "the owner sets it");
+  await allowed(put(at, PARTNER, plan(1, 2, { currency: "KWD" })), "a partner changes it");
+  assert.equal((await read(at, OWNER)).value.currency, "KWD");
+  await refused(put(at, OWNER, plan(2, 3, { currency: "usd" })), "not a code");
+  await refused(put(at, OWNER, plan(2, 3, { currency: "DOLLAR" })), "too long");
+  await refused(put(at, OWNER, plan(2, 3, { currency: 840 })), "a number");
+});
+
 test("the plan's contents must be well formed", async () => {
   const at = `users/${OWNER}/budgetPlan`;
   const bad = async (extra, what) => refused(put(at, OWNER, plan(0, 1, extra)), what);

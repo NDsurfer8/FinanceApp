@@ -1,0 +1,91 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "balanceDayAutoItem",
+ "mr": "MR-01",
+ "why": "a balance typed on an autopay or direct-deposit day, not asked about (D6)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 694,
+ "moment": {
+  "day": "2028-06-18",
+  "minute": 1080
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 299792 (most; today's left 129674 shown as today, model most 299792): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 38,
+  "ms": 638,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 694,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-05-07",
+   "minute": 553
+  },
+  "openingBalance": 154900,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 63297,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-05-05"
+    },
+    "directDeposit": true,
+    "from": "2028-05-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-06-09",
+     "minute": 600
+    },
+    "enteredAt": {
+     "day": "2028-06-09",
+     "minute": 600
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 236495
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-13",
+     "minute": 800
+    },
+    "enteredAt": {
+     "day": "2028-06-13",
+     "minute": 800
+    },
+    "body": {
+     "type": "skip",
+     "templateId": "pay1",
+     "occurrence": "2028-06-09"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-06-18",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

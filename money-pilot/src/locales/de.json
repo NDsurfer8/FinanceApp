@@ -12,7 +12,9 @@
     "off": "Aus",
     "skip": "Überspringen",
     "undo": "Rückgängig",
-    "back": "Zurück"
+    "back": "Zurück",
+    "yes": "Ja",
+    "no": "Nein"
   },
   "auth": {
     "email": "E-Mail",
@@ -302,7 +304,8 @@
     "note": "Notiz",
     "add_again": "Nochmal hinzufügen",
     "repeats_none": "Keine",
-    "save_changes": "Änderungen speichern"
+    "save_changes": "Änderungen speichern",
+    "amount_varies": "Betrag schwankt"
   },
   "notification_settings": {
     "title": "Benachrichtigungseinstellungen",
@@ -648,7 +651,11 @@
     "catch_up_how_3": "Du kannst das jederzeit zurücknehmen und nur mit deinen Einträgen weitermachen.",
     "catch_up_geek_card": "Die {{amount}} auf deiner Karte sind noch auf dem Konto, aber schon ausgegeben, also ziehen wir sie ab.",
     "in_account": "Im Plus",
-    "card_unseen_debt": "Das ist mehr Kartenschuld, als wir wussten. Aktualisiere deinen Kontostand, damit der heutige Betrag stimmt."
+    "card_unseen_debt": "Das ist mehr Kartenschuld, als wir wussten. Aktualisiere deinen Kontostand, damit der heutige Betrag stimmt.",
+    "card_excess_question": "Du hast {{amount}} mehr bezahlt, als Budget Geek als offen kannte. War das ein älterer Saldo oder ist es Guthaben auf deiner Karte?",
+    "card_excess_older": "Älterer Saldo",
+    "in_balance_question": "War das schon im Kontostand enthalten, den du am {{date}} angegeben hast?",
+    "is_this_bill": "Ist das {{name}} für {{month}}?"
   },
   "quick": {
     "title": "Schnell hinzufügen",
@@ -677,6 +684,7 @@
     "saved": "{{name}} {{amount}} gespeichert",
     "saved_left": "{{name}} {{amount}} · heute noch {{left}}",
     "saved_over": "{{name}} {{amount}} · heute {{over}} drüber",
+    "saved_short": "{{name}} {{amount}} · bis {{date}} fehlen {{short}}",
     "kept_on_phone": "Auf diesem Telefon gespeichert. Wird synchronisiert, sobald du wieder online bist.",
     "check_photo": "Mit deinem Foto vergleichen",
     "already_have": "Schon in deinem Budget: {{name}}",
@@ -740,7 +748,8 @@
     "by_source": "Einnahmen nach Quelle",
     "source": "Quelle",
     "sheet_categories": "Nach Monat",
-    "corrections": "Saldokorrekturen"
+    "corrections": "Saldokorrekturen",
+    "transfers": "Umbuchungen"
   },
   "share": {
     "title": "Mit Partner teilen",
@@ -800,7 +809,7 @@
     "payday_plain": "Ein Einkommen von {{amount}} ist für heute geplant und zählt jetzt in deinem Budget. Wenn es später kommt oder der Betrag abweicht, ändere es in der App.",
     "payday_confirm": "{{name}}: {{amount}} ist für heute geplant. Hake es in der App ab, sobald es da ist, damit es in deinem Budget zählt.",
     "payday_confirm_plain": "Ein Einkommen von {{amount}} ist für heute geplant. Hake es in der App ab, sobald es da ist, damit es in deinem Budget zählt.",
-    "payday_today": "Damit kannst du heute bis zu {{amount}} ausgeben.",
+    "payday_today": "Sobald es da ist, kannst du heute bis zu {{amount}} ausgeben.",
     "private_today": "Dein Betrag für heute steht bereit. Öffne Budget Geek, um ihn zu sehen.",
     "private_heads_up": "Dein Spielraum wird knapp. Prüfe dein Budget vor dem nächsten Einkauf.",
     "private_payday": "Für heute ist ein Gehalt geplant. Öffne Budget Geek, um es zu prüfen."
@@ -824,7 +833,10 @@
     "bill_today": "{{name}} ist heute fällig!",
     "bill_amount": "Betrag: {{amount}}",
     "weekly_title": "📊 Wochen-Check",
-    "weekly": "Zeit für einen Blick aufs Budget! Sieh nach, wie es diesen Monat läuft."
+    "weekly": "Zeit für einen Blick aufs Budget! Sieh nach, wie es diesen Monat läuft.",
+    "short_until": "Dir fehlen {{amount}} bis zum {{date}}.",
+    "bill_overdue_title": "🚨 Rechnung überfällig",
+    "bill_overdue": "{{name}} ist überfällig."
   },
   "calendar": {
     "title": "Kalender",
@@ -877,7 +889,8 @@
   "spent": {
     "received": "Erhalten",
     "left": "Übrig",
-    "left_this_month": "Übrig diesen Monat"
+    "left_this_month": "Übrig diesen Monat",
+    "planned": "Geplant"
   },
   "first": {
     "start": "Los geht’s",
@@ -928,13 +941,15 @@
     "days_until": "Verteilt auf die {{count}} Tage bis zum Zahltag.",
     "today": "Heute",
     "spent_today": "Heute ausgegeben",
+    "moved_today": "In die Ersparnisse verschoben",
     "left_today": "Heute zum Ausgeben übrig",
     "rules": "Gut zu wissen",
     "rule_bills": "Rechnungen und dein Sparbetrag werden zuerst zurückgelegt.",
     "rule_roll": "Was du nicht ausgibst, geht auf morgen über.",
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
     "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast.",
-    "bills_later": "Für Rechnungen nach dem Zahltag"
+    "bills_later": "Für Rechnungen nach dem Zahltag",
+    "runs_out": "Geld geht aus"
   },
   "savings": {
     "title": "Ersparnisse",
@@ -967,7 +982,11 @@
     "all_chip": "Alles {{amount}}",
     "history": "Verlauf",
     "too_little": "Das kann nicht unter {{amount}} liegen: So viel wurde schon aus deinem Glas genommen.",
-    "cant_delete": "Kann nicht gelöscht werden"
+    "cant_delete": "Kann nicht gelöscht werden",
+    "set_title": "Ersparnisse auf einen Betrag setzen",
+    "set_desc": "Ersparnisse gesetzt",
+    "this_month_of": "Diesen Monat: {{amount}} von {{goal}}",
+    "set_confirm": "Ersparnisse: {{from}} → {{to}}\nZum Ausgeben übrig diesen Monat: {{leftFrom}} → {{leftTo}}"
   },
   "apple_pay": {
     "title": "Apple Pay",

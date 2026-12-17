@@ -3,11 +3,11 @@ import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
 import { useSavingsGoal } from "./useSavingsGoal";
-import { carryInto, useCarryOverSetting } from "./useCarryOver";
+import { carryOf, useCarryOverSetting } from "./useCarryOver";
 import { useToday } from "./useToday";
 import { useData } from "../contexts/DataContext";
 import { planCorrection } from "../services/correction";
-export { answersOf, overdueOf, paymentsFor, setupTicksOf, startsTicked } from "../services/correction";
+export { answersOf, historyTicksFor, overdueOf, paymentsFor, setupTicksOf, startsTicked } from "../services/correction";
 import { removeTransaction, saveTransaction } from "../services/userData";
 import { atNoon } from "../services/recurring";
 import { successFeedback, warningFeedback } from "../utils/feedback";
@@ -27,7 +27,7 @@ const live = new Set<string>();
 export const useSaveBalance = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { transactions, recurringTransactions, updateTransactionsOptimistically, refreshTransactions } =
+  const { transactions, recurringTransactions, savingsPlan, updateTransactionsOptimistically, refreshTransactions } =
     useData();
   const { goal } = useSavingsGoal();
   // What earlier months left over is in the bank balance too: for the
@@ -36,12 +36,14 @@ export const useSaveBalance = () => {
   // the month just ended for a difference to correct).
   const { carryStart } = useCarryOverSetting();
   const today = useToday();
+  // Split as Today has it (rollover, savings, U and LB: README D3, §10), so
+  // the figures shown here are Today's.
   const carriedAt = (now: Date) =>
-    carryInto(transactions, recurringTransactions, carryStart, now.getFullYear() * 12 + now.getMonth(), now);
+    carryOf(transactions, recurringTransactions, savingsPlan, carryStart, now.getFullYear() * 12 + now.getMonth(), now);
   const carried = useMemo(
     () => carriedAt(new Date()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transactions, recurringTransactions, carryStart, today]
+    [transactions, recurringTransactions, savingsPlan, carryStart, today]
   );
   const busy = useRef(false);
 
@@ -78,7 +80,7 @@ export const useSaveBalance = () => {
     ];
     // One reading of the clock for all of it: which corrections are
     // replaced and the month the new one belongs to cannot disagree.
-    const { entry: changed, pin, replaced: old } = planCorrection({
+    const { entry: changed, pin } = planCorrection({
       transactions: withPayments,
       recurringTransactions,
       goal,
@@ -97,10 +99,11 @@ export const useSaveBalance = () => {
     // Nothing to correct still keeps the balance given (see correction.ts).
     const entry = changed ?? pin;
     const tempId = `temp-catchup-${Date.now()}`;
-    const toRemove = savedIds(old);
+    // Earlier balances of the month stay: only the newest counts
+    // (countedBalances), so deleting this one brings the last one back.
     const paidTemps = payments.map((_, index) => `temp-paid-catchup-${tempId}-${index}`);
     updateTransactionsOptimistically((current) => [
-      ...current.filter((tx) => !old.includes(tx)),
+      ...current,
       ...payments.map((payment, index) => ({ ...payment, id: paidTemps[index] })),
       ...(entry ? [{ ...entry, id: tempId }] : []),
     ]);
@@ -108,9 +111,6 @@ export const useSaveBalance = () => {
 
     pending = pending
       .then(async () => {
-        // Corrections saved by one still running when this one was given
-        // are removed too, so only one is ever left.
-        const ids = [...new Set([...toRemove, ...live])];
         // Bills marked as already paid are ticked first: the correction was
         // worked out with them paid.
         for (let index = 0; index < payments.length; index++) {
@@ -119,16 +119,11 @@ export const useSaveBalance = () => {
             current.map((tx) => (tx.id === paidTemps[index] ? { ...payments[index], id: paidId } : tx))
           );
         }
-        // The new one is saved before the old ones are removed, so a save
-        // that fails leaves the earlier correction in place, not none.
         const id = entry ? await saveTransaction(entry) : null;
         live.clear();
         if (id) live.add(id);
-        await Promise.all(ids.map((oldId) => removeIfThere(uid, oldId)));
-        updateTransactionsOptimistically((current) => current.filter((tx) => !ids.includes(String(tx.id))));
         if (!id) return;
-        // Swap the placeholder for the saved entry, unless a newer one has
-        // already replaced it (that one removes this entry in its turn).
+        // Swap the placeholder for the saved entry.
         updateTransactionsOptimistically((current) =>
           current.some((tx) => tx.id === tempId)
             ? current.map((tx) => (tx.id === tempId ? { ...entry, id } : tx))

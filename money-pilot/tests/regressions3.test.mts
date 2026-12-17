@@ -64,7 +64,6 @@ const plainMode = () => setIncomeConfirmedFrom(null);
 
 test(
   "MR-19: Spent's 'Left to spend' is the same number as How Today's: min(A, L), until payday",
-  todo("MR-19"),
   async () => {
     // Expects src/services/spentLeft.ts export
     //   leftToSpendHeadline(transactions, recurringTransactions, goal, now, carried?)
@@ -102,7 +101,6 @@ test(
 
 test(
   "MR-20: How Today's until-payday lines include refunds and jar take-outs and add up to the money in hand",
-  todo("MR-20"),
   () => {
     confirmMode();
     try {
@@ -147,7 +145,6 @@ test(
 
 test(
   "MR-21: the graph's coming days show what Today will show then, short days below zero",
-  todo("MR-21"),
   () => {
     // E46/E47 (examples.md): trying 700 today with 600 in hand.
     confirmMode();
@@ -192,7 +189,6 @@ test(
 
 test(
   "MR-22: a typed balance is not income for the monthly saving",
-  todo("MR-22"),
   () => {
     // No pay entered; the starting balance 279 is typed; saving goal 500.
     const now = at(16, 10);
@@ -211,7 +207,6 @@ test(
 
 test(
   "MR-23: Can I afford it answers 'Not right now', most 0, when the month has nothing left",
-  todo("MR-23"),
   () => {
     // E45 (examples.md): pay 2,400 on Dec 1 (ticked), bills 1,800 (Dec 5),
     // 500 (Dec 15), 300 (Dec 25); read on Dec 2.
@@ -237,7 +232,6 @@ test(
 
 test(
   "MR-24: a bill left unticked in an ended month stays owed: asked about, not counted as paid",
-  todo("MR-24"),
   () => {
     // November: 3,000 income typed on Nov 1; rent 1,000 due Nov 20, never
     // ticked. The real bank on Dec 5 is 3,000 (the rent never left it).
@@ -267,7 +261,6 @@ test(
 
 test(
   "MR-25: an earlier-dated purchase confirmed as already in a typed balance is not taken off twice",
-  todo("MR-25"),
   () => {
     // E43 (examples.md). Pay 3,000 ticked Dec 1; groceries 200 on Dec 5;
     // lunch 50 on Dec 6 not entered. Dec 9 10:00: balance typed, 2,750.
@@ -310,7 +303,6 @@ test(
 
 test(
   "MR-26: an earlier month's overspend is not also taken out of the savings jar",
-  todo("MR-26"),
   () => {
     // November: 700 in, 1,000 spent → result −300 (Behind, inside L).
     // December: 1,000 in on Dec 1, 300 spent on Dec 5, saving goal 500.
@@ -344,7 +336,6 @@ test(
 
 test(
   "MR-27: credit purchases in the months before card tracking make the card 'in use'",
-  todo("MR-27"),
   () => {
     // 600 bought on credit in November (before CARD_TRACKING_START, Dec 1).
     // In December "Credit card" 600 paid from the bank must be saved as a

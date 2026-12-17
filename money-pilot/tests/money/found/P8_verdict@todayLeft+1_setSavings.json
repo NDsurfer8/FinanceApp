@@ -1,0 +1,65 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4554,
+ "moment": {
+  "day": "2027-02-08",
+  "minute": 1439
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 1 (todayLeft+1; today's left 0 shown as none, model most 444957): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 28,
+  "tries": 66,
+  "ms": 3621,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4554,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-18",
+   "minute": 1000
+  },
+  "openingBalance": 460312,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-27",
+     "minute": 573
+    },
+    "enteredAt": {
+     "day": "2027-01-27",
+     "minute": 573
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 15355
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-08",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-02; typos=1",
+  "rolloverFrom": "2027-02"
+ }
+}

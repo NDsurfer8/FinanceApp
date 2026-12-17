@@ -49,6 +49,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { CurrencyProvider } from "../contexts/CurrencyContext";
+import { BudgetCurrencyLink } from "./BudgetCurrencyLink";
+import { ImportLinker } from "./ImportLinker";
 import { ScreenSkeleton } from "./ui/Skeleton";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
@@ -411,6 +413,8 @@ export const MainApp: React.FC = () => {
         <UserProvider>
           <SubscriptionProvider>
             <DataProvider>
+              <BudgetCurrencyLink />
+              <ImportLinker />
               <SelectedMonthProvider>
                   {statusBar}
                   <DataPreloader>
@@ -609,6 +613,7 @@ const WidgetLinks: React.FC = () => {
                 text: params.get("text") ?? "",
                 pay: params.get("pay") ?? undefined,
                 mk: params.get("mk") ?? undefined,
+                day: params.get("day") ?? undefined,
               }
             : { instant: true }
         );

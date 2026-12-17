@@ -1,0 +1,79 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 335,
+ "moment": {
+  "day": "2027-02-24",
+  "minute": 540
+ },
+ "expected": "<= -168687",
+ "actual": 0,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 20,
+  "tries": 45,
+  "ms": 742,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 335,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-01-27",
+   "minute": 832
+  },
+  "openingBalance": 450447,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 309567,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-01-27"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-02-22",
+     "minute": 731
+    },
+    "enteredAt": {
+     "day": "2027-02-20",
+     "minute": 716
+    },
+    "body": {
+     "type": "income",
+     "amount": 235852,
+     "name": "Sold bike",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-24",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

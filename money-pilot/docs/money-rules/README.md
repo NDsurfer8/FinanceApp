@@ -97,12 +97,9 @@ The list is `minorDigitsOf` in [src/utils/money.ts](../../src/utils/money.ts).
   - the D13 horizon share: an exact limit on `s`.
 - Every "at least one unit" check uses **one minor unit** of the active currency, never a fixed 0.01 or 0.005.
 
-**Today in the code.**
-- The code works in floating point and rounds totals with `roundMoney`.
-- Ordinary sums showed no drift.
-- One case did: a year that nets exactly 0 reads "Over by $0.00" ([bugs.md](bugs.md) MR-46).
-- Several thresholds are fixed in major units (MR-40, MR-53, MR-54, MR-55).
-- The automatic checks in step 2 compare the app against an integer model.
+**In the code (status 2026-12-16).**
+- The code stores major units as floats and rounds each typed amount once, with `roundMoney`; month totals add the rows in whole minor units (MR-37), and every threshold is one minor unit of the active currency (MR-40, MR-46, MR-53, MR-54, MR-55 fixed).
+- The automatic checks compare the app against two independent integer models ([validation-report.md](validation-report.md)).
 
 **Currency belongs to the budget, not the phone.**
 - Partners always see the same unit (D11).
@@ -114,7 +111,7 @@ The list is `minorDigitsOf` in [src/utils/money.ts](../../src/utils/money.ts).
 
 ### 2.2 Dates
 
-- `today` is the phone's local calendar day. An entry belongs to the local calendar date it was made for. Today the code stores a moment in time instead, so an entry can move day or month when the phone's time zone changes (MR-59).
+- `today` is the phone's local calendar day. An entry belongs to the local calendar date it was made for. New entries store that day (`localDate`, MR-59 fixed); repeating items still store their start as a moment (see [validation-report.md](validation-report.md), remaining risks).
 - A day the month doesn't have (the 29th–31st) falls on the month's last day. A yearly Feb 29 item falls on Feb 28 in common years.
 - Weekly and every-two-weeks items count whole calendar days, so daylight-saving changes never move them.
 - A twice-monthly item always gives two dates a month. If both land on the same day, the earlier one moves to the day before (MR-47).

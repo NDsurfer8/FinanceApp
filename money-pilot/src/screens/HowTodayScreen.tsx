@@ -7,6 +7,7 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { explainToday } from "../services/explainToday";
+import { shortfallOf } from "../services/monthSummary";
 import { tapFeedback } from "../utils/feedback";
 
 /**
@@ -17,7 +18,7 @@ import { tapFeedback } from "../utils/feedback";
  */
 export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // The two numbers first; every line behind them only when asked for.
@@ -37,6 +38,9 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     owed: b.card.owed,
     held: b.held,
   });
+  const monthShort = !b.today && b.isThisMonth ? shortfallOf(b.left, b.setAside) : null;
+  const runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
+    b.today?.waiting?.runsOut ?? null;
   const money = (value: number, signed = false) =>
     value < 0
       ? `−${formatCurrency(-value)}`
@@ -54,7 +58,16 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{t("how.title")}</Text>
-      {!how ? (
+      {!how && monthShort ? (
+        // The month is over: no daily number, and the shortfall is never
+        // hidden (README §4.1, §4.2).
+        <Row
+          label={t(monthShort.intoSavings ? "home.into_savings" : "home.over_by")}
+          value={money(monthShort.amount)}
+          bold
+          warn
+        />
+      ) : !how ? (
         <Text style={styles.note}>{t("how.none")}</Text>
       ) : (
         <>
@@ -67,6 +80,23 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               <Row key={line.key} label={t(line.key)} value={money(line.amount, true)} />
             ))}
           <Row label={t("how.total")} value={money(how.have.total)} bold warn={how.have.total < 0} />
+          {/* Short: the day the money runs out, or already overdrawn (README §4.2). */}
+          {how.have.total < 0 && runsOut && (
+            <Row
+              label={t("how.runs_out")}
+              value={
+                runsOut.overdrawn
+                  ? t("home.overdrawn")
+                  : [
+                      new Date(runsOut.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
+                      runsOut.name,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+              }
+              warn
+            />
+          )}
           {how.have.days > 0 && (
             <Text style={styles.note}>
               {t(how.have.kind === "hand" ? "how.days_until" : "how.days_month", { count: how.have.days })}
@@ -82,6 +112,8 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 <Row label={t("calendar.from_before")} value={money(how.today.fromEarlier, true)} />
               )}
               {how.today.spent > 0 && <Row label={t("how.spent_today")} value={money(-how.today.spent)} />}
+              {/* A move into savings comes out of the day too, never as "Spent" (README §5.2, MR-44). */}
+              {how.today.moved > 0 && <Row label={t("how.moved_today")} value={money(-how.today.moved)} />}
             </>
           )}
           <Row label={t("how.left_today")} value={money(how.today.left)} bold warn={how.today.left < 0} />

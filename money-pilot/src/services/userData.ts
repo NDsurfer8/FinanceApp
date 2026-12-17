@@ -5,6 +5,7 @@ import {
   push as sendPush,
   update as sendUpdate,
   remove as sendRemove,
+  serverTimestamp,
 } from "firebase/database";
 import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
 import {
@@ -16,6 +17,8 @@ import {
   sentIdOf,
 } from "./outbox";
 import { budgetUid } from "./sharedBudget";
+import { onTheirDays, stampLocalDate } from "../utils/dateUtils";
+import { filedMonthOf } from "./liveMerge";
 import { db } from "./firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -74,6 +77,10 @@ export interface Transaction {
   category: string;
   description: string;
   date: number;
+  /** The local calendar day it was made for, "YYYY-MM-DD" (README §2.2,
+   * MR-59). Missing on entries saved before it was stored: their day is
+   * the moment read on the phone (utils/dateUtils, dayOfEntry). */
+  localDate?: string;
   userId: string;
   recurringTransactionId?: string; // Reference to the recurring transaction that created this
   isRecurring?: boolean; // Flag to indicate if this is a recurring transaction
@@ -124,31 +131,46 @@ export interface RecurringTransaction {
 
 // Save transaction (new date-based structure)
 export const saveTransaction = async (
-  transaction: Transaction
+  entry: Transaction
 ): Promise<string> => {
+  // Saved with the day it was made for, so it stays on it in any time zone.
+  const transaction = stampLocalDate(entry);
   if (SAMPLE_BUDGET) return sample.saveTransaction(transaction);
   try {
     const { encryptTransaction } = await import("./encryption");
     const encryptedTransaction = await encryptTransaction(transaction);
 
-    // Determine the month for this transaction
-    const transactionDate = new Date(transaction.date);
-    const month = transactionDate.toISOString().slice(0, 7); // YYYY-MM format
+    // Filed under the local month of its day, the month the partner's live
+    // watcher reads (MR-52), not the UTC month.
+    const month = filedMonthOf(Number(transaction.date));
 
     const transactionsRef = ref(
       db,
       `users/${budgetUid(transaction.userId)}/transactions/${month}`
     );
-    const newTransactionRef = push(transactionsRef);
+    // An entry that already has its key (queued in the outbox, MR-49; a tick
+    // of one occurrence, so two phones write one record, D11) is written
+    // there, so sending it again never makes a second copy.
+    const ownKey =
+      typeof (transaction as any).key === "string" && /^[A-Za-z0-9_-]{1,64}$/.test((transaction as any).key)
+        ? ((transaction as any).key as string)
+        : null;
+    const newTransactionRef = ownKey ? ref(db, `users/${budgetUid(transaction.userId)}/transactions/${month}/${ownKey}`) : push(transactionsRef);
     const transactionId = newTransactionRef.key;
 
     if (!transactionId) {
       throw new Error("Failed to generate transaction ID");
     }
 
+    const { key: _key, ...fields } = encryptedTransaction as any;
     await set(newTransactionRef, {
-      ...encryptedTransaction,
+      ...fields,
       id: transactionId,
+      // When it reached the budget, by the server's clock: an entry made
+      // on another phone (a partner's, or one sent from the outbox later)
+      // can arrive after a balance was given, though made before it. D7
+      // asks about those (README §8 D7; balanceMoment.isAfterBalance).
+      savedAt: serverTimestamp(),
       // Manually entered transactions are recorded as already paid
       ...(transaction.isManual && { status: "paid", matchedAt: Date.now() }),
     });
@@ -213,8 +235,8 @@ export const getUserTransactions = async (
           transactions.push(childSnapshot.val());
         });
 
-        // Decrypt all transactions
-        const decryptedTransactions = await decryptTransactions(transactions);
+        // Decrypt all transactions, each on the day it belongs to
+        const decryptedTransactions = onTheirDays(await decryptTransactions(transactions));
         return decryptedTransactions.sort((a, b) => b.date - a.date);
       }
       return [];
@@ -234,8 +256,8 @@ export const getUserTransactions = async (
         });
 
         // Decrypt all transactions
-        const decryptedTransactions = await decryptTransactions(
-          allTransactions
+        const decryptedTransactions = onTheirDays(
+          await decryptTransactions(allTransactions)
         );
         return decryptedTransactions.sort((a, b) => b.date - a.date);
       }
@@ -313,8 +335,11 @@ export const removeTransaction = async (
 
 // Update transaction
 export const updateTransaction = async (
-  transaction: Transaction
+  entry: Transaction
 ): Promise<void> => {
+  // Keeps the day it was made for (an edit that moves it says its new
+  // day); one saved before days were stored gets the day it shows here.
+  const transaction = stampLocalDate(entry);
   if (SAMPLE_BUDGET) return sample.updateTransaction(transaction);
   // Still waiting to be sent: the waiting copy is changed, and is sent so.
   // If the send had already started with the old copy, or had finished,
@@ -343,6 +368,8 @@ export const updateTransaction = async (
 
     let transactionFound = false;
     let monthPath = "";
+    // When it first reached the budget (server time): kept on every edit.
+    let savedAt: unknown = undefined;
 
     // Search through all months to find the transaction
     snapshot.forEach((monthSnapshot) => {
@@ -353,6 +380,7 @@ export const updateTransaction = async (
       ) {
         monthPath = `users/${budgetUid(transaction.userId)}/transactions/${monthSnapshot.key}/${transaction.id}`;
         transactionFound = true;
+        savedAt = monthSnapshot.child(transaction.id).child("savedAt").val();
       }
     });
 
@@ -363,6 +391,7 @@ export const updateTransaction = async (
     const transactionRef = ref(db, monthPath);
     await set(transactionRef, {
       ...encryptedTransaction,
+      ...(typeof savedAt === "number" ? { savedAt } : {}),
       updatedAt: Date.now(),
     });
 

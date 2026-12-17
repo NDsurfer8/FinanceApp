@@ -21,6 +21,7 @@
 //                         with a suspected cause (report JSON: causes,
 //                         causeExamples). Default 0
 //   MONEY_COVERAGE        1: print how many scenarios hit each coverage item
+//   MONEY_TZ              the main run's time zone (default America/New_York)
 //
 // The main run is in America/New_York; one more shard (a tenth of the
 // scenarios, the same indices) runs in Pacific/Auckland. While the app has
@@ -29,7 +30,9 @@
 // moment, field, expected vs actual, and the shrunk scenario.
 //
 // Run: node --no-warnings --import ./tests/ts-loader.mjs --test tests/moneyProperties.test.mts
-process.env.TZ = "America/New_York";
+// MONEY_TZ: the main run's time zone (default America/New_York).
+const MAIN_TZ = process.env.MONEY_TZ || "America/New_York";
+process.env.TZ = MAIN_TZ;
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -51,7 +54,7 @@ const CAUSE_SAMPLE = Number(process.env.MONEY_CAUSE_SAMPLE || 0);
 
 // The run happens before the tests are declared, so each property test can
 // be declared a todo (node:test's { todo } option) when it is known to fail.
-const main = await runScenarios({ count: COUNT, seed: SEED, tz: "America/New_York", shards: SHARDS, shrink: SHRINK, fieldExamples: FIELD_EXAMPLES, saveFailures: SAVE, causeSample: CAUSE_SAMPLE });
+const main = await runScenarios({ count: COUNT, seed: SEED, tz: MAIN_TZ, shards: SHARDS, shrink: SHRINK, fieldExamples: FIELD_EXAMPLES, saveFailures: SAVE, causeSample: CAUSE_SAMPLE });
 const auckland = await runScenarios({
   count: Math.max(1, Math.ceil(COUNT / 10)),
   seed: SEED,
@@ -85,7 +88,7 @@ console.log(
 
 test("harness: no worker crashed and the time zones were applied", () => {
   assert.deepEqual(report.errors, []);
-  assert.ok(report.tzSeen.includes("America/New_York"), `zones seen: ${report.tzSeen}`);
+  assert.ok(report.tzSeen.includes(MAIN_TZ), `zones seen: ${report.tzSeen}`);
   assert.ok(report.tzSeen.includes("Pacific/Auckland"), `zones seen: ${report.tzSeen}`);
 });
 

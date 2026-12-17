@@ -24,11 +24,16 @@ export type PathDay = {
   /** Its own share, and what the days before it left (below zero: took). */
   share: number;
   fromEarlier: number;
-  /** Spent on it so far (today), or a spend tried on it. */
+  /** Spent on it: entered for it (today: so far), or a spend tried on it. */
   spent?: number;
   /** Pay due on it (see monthSummary.daysAhead). */
   pay?: number;
   isToday?: boolean;
+  /** Short before payday (`amount` is below zero by the shortfall), until `until`. */
+  short?: boolean;
+  until?: number;
+  /** The month has nothing left (`amount` is below zero by how far over). */
+  over?: boolean;
 };
 
 // A little bounce: it overshoots once and settles.
@@ -69,13 +74,15 @@ const DIP = 36;
  * line is pulled down into it and climbs back out.
  *
  * Dragging a day down tries out a spend on it: the bubble shows the spend,
- * and the days after it are worked out again as if it had been entered
- * (by `tryOn`), live. Letting go springs everything back; nothing is saved.
+ * and every day is worked out again as if it had been entered (by `tryOn`,
+ * monthSummary.graphDays), live. A day short before payday, or with the
+ * month over, sits below zero by that much, as Today will show it then.
+ * Letting go springs everything back; nothing is saved.
  * Each day is a bubble on the line with its name and amount; tapping one
  * springs it open to show how that amount is made up.
  *
  * Every figure comes from the same sums as today's amount (see
- * monthSummary.spendableToday and daysAhead); this only draws them. The
+ * monthSummary.spendableToday and graphDays); this only draws them. The
  * first days are drawn at once and the rest of the month just after, so
  * the chart appears straight away and swiping is seamless.
  */
@@ -537,7 +544,37 @@ const BubbleView: React.FC<{
           >
             {tried ? money(-tried) : label}
           </Text>
-          {open && (
+          {open && (day.short || day.over) && (
+            // Short or over: nothing to share out that day, only what Today
+            // will say then (README 4.2): short until payday, or over.
+            <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
+              {!!day.pay && (
+                <>
+                  <Text style={styles.small}>{t("calendar.payday")}</Text>
+                  <Text style={[styles.part, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit>
+                    +{formatCurrency(day.pay)}
+                  </Text>
+                </>
+              )}
+              {!!day.spent && (
+                <Text style={[styles.part, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
+                  −{formatCurrency(day.spent)}
+                </Text>
+              )}
+              <Text style={styles.small} numberOfLines={2} adjustsFontSizeToFit>
+                {day.short
+                  ? t("home.short_until", {
+                      date: new Date(day.until ?? day.date).toLocaleDateString(i18n.language, {
+                        month: "short",
+                        day: "numeric",
+                      }),
+                    })
+                  : t("home.over_by")}
+              </Text>
+              <View style={styles.rule} />
+            </Animated.View>
+          )}
+          {open && !day.short && !day.over && (
             <Animated.View entering={FadeIn.delay(80).duration(160)} style={styles.sum}>
               {!!day.pay && (
                 <>

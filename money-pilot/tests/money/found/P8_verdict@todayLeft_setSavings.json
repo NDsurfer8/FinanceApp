@@ -1,0 +1,90 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4098,
+ "moment": {
+  "day": "2029-01-08",
+  "minute": 540
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 26602 (todayLeft; today's left 26602 shown as today, model most 0): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 46,
+  "ms": 503,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4098,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-12-12",
+   "minute": 686
+  },
+  "openingBalance": 1219067,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 218705,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 17
+    },
+    "directDeposit": true,
+    "from": "2028-12-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 115622,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-12-12"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-17",
+     "minute": 1024
+    },
+    "enteredAt": {
+     "day": "2028-12-17",
+     "minute": 1024
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 104663
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2029-01-08",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2029-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2029-03",
+  "rolloverFrom": "2029-03"
+ }
+}

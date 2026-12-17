@@ -485,9 +485,9 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
    * record, and differing amounts count the smaller until answered.
    * A skip entered after every tick wins.
    */
-  const resolveTicks = (k: string, isPay: boolean, before?: Live): { skipped: true } | Ticked | null => {
+  const resolveTicks = (k: string, isPay: boolean, before?: Live, movedBy?: Moment): { skipped: true } | Ticked | null => {
     const inTime = (t: Live) => !before || laterFirst(t, before) < 0;
-    const ticks = (ticksOf.get(k) ?? []).filter(inTime);
+    const ticks = (ticksOf.get(k) ?? []).filter((t) => inTime(t) && (!movedBy || cmpMoment(t.event.at, movedBy) <= 0));
     const lastSkip = (skipsOf.get(k) ?? []).filter(inTime).at(-1);
     const considered = lastSkip ? ticks.filter((t) => laterFirst(t, lastSkip) > 0) : ticks;
     if (considered.length === 0) return lastSkip ? { skipped: true } : null;
@@ -538,15 +538,17 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   // before the edit's day; a bill paid in full (paid ≥ its amount then, or any
   // payment when the amount varies) or autopaid by the edit's day. A partly
   // paid bill is not settled: the edit applies and the rest is worked from
-  // the new amount.
+  // the new amount. A tick or payment entered before the edit but dated after
+  // it has not moved money yet, so it settles nothing (cautious: a bill's new
+  // amount applies).
   const edits = byEntered.filter((x) => x.event.body.type === "editTemplate");
   const settledAt = (t: PayTemplate | BillTemplate, isPay: boolean, d: Day, amount: number, edit: Live): boolean => {
     const k = `${t.id}|${d}`;
-    const r = resolveTicks(k, isPay, edit);
+    const r = resolveTicks(k, isPay, edit, edit.event.enteredAt);
     if (r && "skipped" in r) return true;
     const editDay = edit.event.enteredAt.day;
     if (isPay) return r !== null || ((t as PayTemplate).directDeposit && d <= editDay);
-    const rests = (restsOf.get(k) ?? []).filter((x) => laterFirst(x, edit) < 0);
+    const rests = (restsOf.get(k) ?? []).filter((x) => laterFirst(x, edit) < 0 && cmpMoment(x.event.at, edit.event.enteredAt) <= 0);
     const paid = (r ? r.amount : 0) + sum(rests.map((x) => (x.event.body as Body<"payRest">).amount));
     if (paid === 0) return (t as BillTemplate).autoPay && d <= editDay;
     return (t as BillTemplate).amountVaries || paid >= amount;
@@ -596,7 +598,10 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       const mm = tickMoney(x, b.occurrence);
       if (mm.day <= today) userMonths.add(acctMonth(mm.day));
     } else if (b.type === "skip") {
-      userMonths.add(acctMonth(b.occurrence));
+      // AMBIGUITY (cautious): a skip says an item did not happen; it is not
+      // an entry of money and confirms none of the month's automatic
+      // entries, so it never makes a month counted (D14).
+      continue;
     } else if (b.type === "income") {
       if (x.event.at.day <= today) userMonths.add(acctMonth(x.event.at.day));
     } else {
@@ -719,6 +724,27 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           month: acctMonth(d), templateId: t.id, occurrence: d,
         });
       }
+      // §10 (README: "Finished months before rolloverFrom keep the legacy
+      // rule", "every existing Savings figure stays exactly as the user sees
+      // it now"; second-round ruling: legacy v is counted "as the app counted
+      // them before"): the app before the update counted a bill of an ended
+      // month as spent in that month whether it was ticked or not. So in an
+      // ended legacy month a bill left unpaid is spent on its day there, and
+      // D8 (still owed later) applies only from rolloverFrom on. Hand check,
+      // seed 20261216 #50: opening 351.82 on Oct 26, Electric 164.25 due
+      // Oct 30 never ticked, update in December, read Nov 1: the app before
+      // the update showed savings 351.82 − 164.25 = 187.57 and nothing owed;
+      // §10 keeps exactly that (S 187.57, Due 0 for October, B 187.57).
+      if (o.status === "unpaid" && monthOf(d) < rolloverFrom && monthOf(d) < M) {
+        o.status = "paid";
+        o.paid = amount;
+        o.money = { day: d, minute: 0 };
+        movements.push({
+          id: `legacy:${t.id}:${d}`, kind: "billTick", amount, bank: -amount,
+          money: o.money, created: o.money, eventIndex: null, auto: true,
+          month: acctMonth(d), templateId: t.id, occurrence: d,
+        });
+      }
       // D10: a partial payment leaves the rest due unless the amount varies.
       if (o.status === "skipped") o.remaining = 0;
       else if (o.status === "paid") o.remaining = t.amountVaries ? 0 : pos(amount - o.paid);
@@ -818,6 +844,19 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         // reimport: the same Apple Pay transaction again counts once (a no-op).
         break;
     }
+  }
+
+  // §10: an ended legacy month nothing was entered or ticked in was not
+  // tracked by the app before the update, so it added nothing then (its
+  // direct deposits and autopay included) and adds nothing now: "every
+  // existing Savings figure stays exactly as the user sees it now". D14
+  // applies only from rolloverFrom on. Hand check, seed 20261216 #36: set
+  // up Dec 31 with 3,502.89 (yen 350,289), direct-deposit salary every two
+  // weeks, nothing entered in January, update in February: the app before
+  // the update had January untracked, savings 350,289; §10 keeps that.
+  for (let i = movements.length - 1; i >= 0; i--) {
+    const x = movements[i];
+    if (x.auto && x.month < rolloverFrom && x.month < M && !userMonths.has(x.month)) movements.splice(i, 1);
   }
 
   // --- the card (C), D15, D17 and the card "set" -------------------------
@@ -1061,22 +1100,35 @@ function runCard(
     return { C, olderPaid, setAdjust, excess };
   };
 
-  // An answer belongs to the last excess payment entered before it. Which
-  // payments are excess can depend on earlier answers, so iterate.
+  // D15 binding. The app asks once, when a payment above what it knows is
+  // owed is entered, so an answer belongs to the card payment entered last
+  // before it (types.ts: "the last card payment above what was owed"). It
+  // applies only if that payment is above what was owed and not answered
+  // yet; otherwise it applies to nothing. AMBIGUITY (cautious): an answer is
+  // never carried back to an older payment - neither one already answered
+  // (it would re-book a "credit" as an older balance) nor an older one left
+  // unanswered (a stray "credit" would raise L). Which payments are excess
+  // can depend on earlier answers, so iterate.
+  const payments = live
+    .filter((x) => x.event.body.type === "cardPayment")
+    .sort((a, b) => cmpMoment(a.event.enteredAt, b.event.enteredAt) || a.index - b.index);
+  const askedFor = (a: Live): Live | undefined => {
+    let last: Live | undefined;
+    for (const p of payments) {
+      const c = cmpMoment(p.event.enteredAt, a.event.enteredAt);
+      if (c < 0 || (c === 0 && p.index < a.index)) last = p;
+    }
+    return last;
+  };
   let answerOf = new Map<number, "olderBalance" | "credit">();
   for (let i = 0; i < 10; i++) {
     const st = run(answerOf);
     const next = new Map<number, "olderBalance" | "credit">();
     for (const a of answers) {
       if (a.event.body.type !== "cardExcessIs") continue;
-      let target: Live | undefined;
-      for (const e of st.excess) {
-        const p = ops.find((o) => o.index === e.eventIndex)!;
-        if (cmpMoment(p.event.enteredAt, a.event.enteredAt) > 0) continue;
-        if (!target || cmpMoment(p.event.enteredAt, target.event.enteredAt) > 0 ||
-          (cmpMoment(p.event.enteredAt, target.event.enteredAt) === 0 && p.index > target.index)) target = p;
-      }
-      if (target) next.set(target.index, a.event.body.answer);
+      const p = askedFor(a);
+      if (!p || next.has(p.index) || !st.excess.some((e) => e.eventIndex === p.index)) continue;
+      next.set(p.index, a.event.body.answer);
     }
     const same = next.size === answerOf.size && [...next].every(([k, v]) => answerOf.get(k) === v);
     answerOf = next;
@@ -1194,7 +1246,10 @@ export function numbersFrom(st: LedgerState): Numbers {
    * come before saving: a repeating paycheck's share is at most what its own
    * pay period's bills leave of it. Order (ruling): money date, pay by its
    * occurrence day, one-off income by arrival, pay first on the same day.
-   * AMBIGUITY: remaining ties are broken by key.
+   * AMBIGUITY: remaining ties follow the money date down to the minute:
+   * income received comes before pay still expected (its money has moved),
+   * and received income on the same day goes in the order its money moved
+   * (then by entry). Only then by key.
    */
   const sharesOf = (m: Month): Map<string, number> => {
     const hit = sharesCache.get(m);
@@ -1206,13 +1261,19 @@ export function numbersFrom(st: LedgerState): Numbers {
     const expOne = sum(st.expectedIncome.filter((x) => monthOf(x.day) === m).map((x) => x.amount));
     const saveM = m === M ? SaveM : Math.min(st.goalOf(m), rcv + expRep + expOne);
     const den = rcv + expRep;
+    const NEVER = { day: "9999-12-31", minute: 0 };
     const items = [
       ...received.map((x) => {
         const rep = isRepeating(x);
-        return { key: x.id, day: rep ? x.occurrence! : x.money.day, rank: rep ? 0 : 1, amount: x.amount, cap: rep ? Math.min(x.amount, pos(x.amount - billsOfPeriod(x.occurrence!))) : x.amount };
+        return {
+          key: x.id, day: rep ? x.occurrence! : x.money.day, rank: rep ? 0 : 1, money: x.money, entry: x.eventIndex ?? -1,
+          amount: x.amount, cap: rep ? Math.min(x.amount, pos(x.amount - billsOfPeriod(x.occurrence!))) : x.amount,
+        };
       }),
-      ...openM.map((o) => ({ key: openKey(o), day: o.day, rank: 0, amount: o.expected, cap: pos(o.expected - billsOfPeriod(o.day)) })),
-    ].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)));
+      ...openM.map((o) => ({ key: openKey(o), day: o.day, rank: 0, money: NEVER, entry: -1, amount: o.expected, cap: pos(o.expected - billsOfPeriod(o.day)) })),
+    ].sort((a, b) =>
+      (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) || a.rank - b.rank || cmpMoment(a.money, b.money) || a.entry - b.entry ||
+      (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     const out = new Map<string, number>();
     let cum = 0n;
     let prev = 0;

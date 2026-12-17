@@ -183,15 +183,21 @@ const compareKeys = (a: number[], b: number[]) => {
  * Where an event falls: its day; within the day, when it was entered if
  * that was the same day. An entry typed on a later day for this one has no
  * known time: a purchase or refund is put at the start of the day and a
- * payment at the end, so a purchase entered the next morning for the day
- * of a payment is not turned into older debt (MR-15).
+ * payment or a "set" at the end, so a purchase entered the next morning
+ * for the day of a payment is not turned into older debt (MR-15), and a
+ * set holds what was entered for its day before it (one entered after it
+ * is moved after it below, D7).
  */
 const baseKey = (tx: any, kind: Kind, made: number) => {
   const day = startOfDay(Number(tx?.date) || 0);
+  // An Apple Pay purchase knows when it was bought (`purchasedAt`): it is
+  // placed there, even when it reached the budget later (README D7).
+  const bought = Number(tx?.purchasedAt);
+  const moment = bought > 0 && startOfDay(bought) === day ? bought : made;
   const inner =
-    made > 0 && startOfDay(made) === day
-      ? made
-      : kind === "paid"
+    moment > 0 && startOfDay(moment) === day
+      ? moment
+      : kind === "paid" || kind === "set"
       ? Number.MAX_SAFE_INTEGER
       : Number.MIN_SAFE_INTEGER;
   return [day, inner, RANK[kind], made];
@@ -440,7 +446,11 @@ export const cardOwed = (
 
 // Worked out once per list of entries and month (the month's sums ask for
 // it again and again).
-const olderCache = new WeakMap<any[], { recurring: any[]; byMonth: Map<string, any[]> }>();
+// The length is checked too, so a list added to in place is not read stale.
+const olderCache = new WeakMap<
+  any[],
+  { recurring: any[]; length: number; byMonth: Map<string, any[]> }
+>();
 
 /**
  * The older card balance of a month, as expense lines for the month's sums
@@ -476,8 +486,12 @@ export const olderCardEntries = (
     return [];
   }
   let cached = olderCache.get(transactions);
-  if (!cached || cached.recurring !== recurringTransactions) {
-    cached = { recurring: recurringTransactions, byMonth: new Map() };
+  if (
+    !cached ||
+    cached.recurring !== recurringTransactions ||
+    cached.length !== transactions.length
+  ) {
+    cached = { recurring: recurringTransactions, length: transactions.length, byMonth: new Map() };
     olderCache.set(transactions, cached);
   }
   const cacheKey = `${year}-${monthIndex}-${trackedFrom}`;

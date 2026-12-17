@@ -21,21 +21,33 @@ import {
   carriedOf,
   billsStillDue,
   cashInHand,
+  isCarry,
   isCorrection,
   jarHeld,
   jarHeldBefore,
   jarHeldNow,
   keptBack,
+  laterMonthsOf,
   shortfallOf,
   spendableToday,
   summarizeMonth,
   toCents,
 } from "./monthSummary";
-import { atNoon, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
+import type { Carried } from "./monthSummary";
+import { atNoon, dayKeyOf, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
 export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMoment";
 import { cardOwed } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
+
+/** The newest of a month's balances (by when it was made, then id), as countedBalances picks it. */
+const newestOf = (balances: any[]) =>
+  balances.reduce<any>((kept, tx) => {
+    if (!kept) return tx;
+    const a = Number(tx.createdAt) || Number(tx.date) || 0;
+    const b = Number(kept.createdAt) || Number(kept.date) || 0;
+    return a > b || (a === b && String(tx.id) > String(kept.id)) ? tx : kept;
+  }, null);
 
 const inMonthOf = (now: Date) => (tx: any) => {
   const date = new Date(tx.date);
@@ -57,8 +69,8 @@ const figures = (
   recurringTransactions: any[],
   goal: GoalSource,
   now: Date,
-  /** Money from earlier months (see cashInHand). */
-  carried = 0
+  /** Money from earlier months (see cashInHand): the split (savings.carryOf), as Today has it. */
+  carried: Carried = 0
 ) => {
   const month = summarizeMonth(
     transactions,
@@ -69,7 +81,20 @@ const figures = (
   // The monthly saving is not spending money, as on the Budget screen.
   const amount = goalIn(goal, now);
   const saving = keptBack(amount, month.savingBase);
-  const cash = cashInHand(month.income, month.expenses, now, carried);
+  // Earlier months overspent come off the month, as on the card.
+  const left = toCents(
+    month.totalIncome -
+      month.totalExpenses -
+      saving +
+      behindOf(month.income, month.expenses, carried)
+  );
+  // The months after this one, so payday protection runs past month end
+  // (D2), exactly as Today reads it.
+  const later = laterMonthsOf(transactions, recurringTransactions, (date) => goalIn(goal, date), now);
+  // What is owed on the card is held, and a credit on it is not cash
+  // (MR-69), as on Today.
+  const card = cardOwed(transactions, recurringTransactions, now).owed;
+  const cash = cashInHand(month.income, month.expenses, now, carried, { saving, left, later, card });
   const toCome = toCents(
     month.income
       .filter((tx) => isExpectedIncome(tx, now))
@@ -80,16 +105,21 @@ const figures = (
     saving,
     cash,
     toCome,
-    // Earlier months overspent come off the month, as on the card.
-    left: toCents(
-      month.totalIncome -
-        month.totalExpenses -
-        saving +
-        behindOf(month.income, month.expenses, carried)
-    ),
+    left,
+    later,
+    card,
     balance: balanceByEntries(month.income, month.expenses, now),
   };
 };
+
+/**
+ * Money from earlier months that is in the bank, as a number: rollover and
+ * savings together, and what automatic-only months left that no balance
+ * has confirmed yet (U, D14): it is in the bank too, so a balance that
+ * confirms it must not turn it into a difference.
+ */
+const inBankFromBefore = (carried: Carried) =>
+  isCarry(carried) ? toCents(carried.total + carried.unconfirmed) : toCents(Number(carried) || 0);
 
 /**
  * What saving a correction to `balance` would do: the entry (null when the
@@ -109,7 +139,7 @@ export const planCorrection = (options: {
    * balance is compared with this month's entries. Without this, savings
    * would be counted twice: once as savings, once as this month's money.
    */
-  carried?: number;
+  carried?: Carried;
   uid?: string;
   date?: number;
   labels?: { less: string; more: string };
@@ -124,8 +154,20 @@ export const planCorrection = (options: {
   const { transactions, recurringTransactions, goal, now } = options;
   const replaced = correctionsThisMonth(transactions, now);
   const rest = transactions.filter((tx: any) => !replaced.includes(tx));
-  const carried = toCents(options.carried ?? 0);
-  const clean = figures(rest, recurringTransactions, goal, now, carried);
+  // The split goes to the figures (rollover in L, savings never cash:
+  // README D3), the bank's part of it to the comparison.
+  const split: Carried = options.carried ?? 0;
+  const carried = inBankFromBefore(split);
+  // A balance given now is a use of the budget now: pay and bills dated
+  // before the first day of use are history (README §3 rulings), also while
+  // this balance is worked out (at setup, before anything else exists).
+  // The balances it replaces were uses too (the first may be the setup).
+  const usedFrom = Math.min(
+    now.getTime(),
+    ...replaced.map((tx: any) => Math.min(Number(tx.createdAt) || Infinity, Number(tx.date) || Infinity))
+  );
+  const inUse = { id: "balance-given-now", type: "use", createdAt: usedFrom, date: usedFrom };
+  const clean = figures([...rest, inUse], recurringTransactions, goal, now, split);
   // What is owed on credit cards is still in the bank (it leaves when the
   // card is paid), but it was counted as spent when it was bought. So it
   // is taken off the balance before comparing; otherwise it would come
@@ -142,12 +184,16 @@ export const planCorrection = (options: {
   // entries with the balance given (if any), earlier months' leftover, and
   // card purchases not yet paid off (still in the bank). Right after a
   // balance is given it is exactly that balance.
-  const current = figures(transactions, recurringTransactions, goal, now, carried);
+  const current = figures(transactions, recurringTransactions, goal, now, split);
   // The same, line by line, so it can be shown how it adds up: `month` is
   // the "Left this month" on Spent (see balanceByEntries).
   const bankParts = {
     month: current.balance,
-    earlier: carriedOf(current.month.income, current.month.expenses, carried),
+    // What earlier months left (as this month's balance pinned it, with
+    // what came for them after it, D7), and U.
+    earlier: toCents(
+      carriedOf(current.month.income, current.month.expenses, split) + (isCarry(split) ? split.unconfirmed : 0)
+    ),
     jar: jarHeldNow(transactions, current.month.income, current.month.expenses, now),
     card: toCents(owed),
   };
@@ -155,12 +201,17 @@ export const planCorrection = (options: {
     bankParts.month + bankParts.earlier + bankParts.card + bankParts.jar
   );
 
-  // The balances this one replaces, as the steps they were given in: kept
-  // with it, so each stays on its own day (see balanceStepsOf) and only
-  // what is new falls on today. Typing the balance the app already shows
-  // then changes nothing, however many times it is given in a month.
+  // The balance this one replaces (the newest of the month: it already
+  // carries the steps of those before it), as the steps they were given
+  // in: kept with it, so each stays on its own day (see balanceStepsOf)
+  // and only what is new falls on today. Typing the balance the app
+  // already shows then changes nothing, however many times it is given in
+  // a month. The earlier balances themselves are kept: only the newest of
+  // a month counts (balanceMoment.countedBalances), so deleting this one
+  // brings the one before it back exactly (add-then-delete leaves no trace).
+  const latest = newestOf(replaced);
   const earlierSteps = writeBalanceSteps(
-    replaced.flatMap(balanceStepsOf).sort((a, b) => a.at - b.at)
+    (latest ? balanceStepsOf(latest) : []).sort((a, b) => a.at - b.at)
   );
 
   let entry: any = null;
@@ -225,14 +276,14 @@ export const planCorrection = (options: {
     options.balance === undefined
       ? clean
       : figures(
-          entry ? [...rest, { ...entry, id: "preview" }] : rest,
+          entry ? [...rest, inUse, { ...entry, id: "preview" }] : [...rest, inUse],
           recurringTransactions,
           goal,
           now,
-          carried
+          split
         );
-  const read = leftToSpend(after, now, carried);
-  const before = leftToSpend(clean, now, carried);
+  const read = leftToSpend(after, now, split);
+  const before = leftToSpend(clean, now, split);
   const { cash, shortfall, savingNow, until } = read;
   const bills = billsStillDue(
     after.month.expenses,
@@ -293,7 +344,7 @@ export const planCorrection = (options: {
  * (README 4.2). The date is P, the payday Today counts to (README 4.2: every
  * "until <date>" is the engine's P).
  */
-const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: number) => {
+const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: Carried) => {
   const shortfall = shortfallOf(fig.left, fig.saving);
   // While pay is on its way, the card keeps back this paycheck's share of
   // the saving from what is in hand: taken off here too, read from the same
@@ -305,7 +356,9 @@ const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: number
     now,
     fig.month.usedBefore,
     fig.saving,
-    carried
+    carried,
+    fig.later,
+    fig.card
   );
   const savingNow = fig.cash ? today?.waiting?.saving ?? 0 : 0;
   const inHand = fig.cash ? toCents(fig.cash.untilPayday - savingNow) : null;
@@ -417,6 +470,27 @@ export const setupTicksOf = (
     (item: any) => !isDueToday(item, now) && !isAutomatic(item)
   );
 
+/**
+ * Setup's ticks for what was due before the budget's first day of use
+ * (setupTicksOf): they settle those occurrences so nothing from before
+ * shows as late or overdue, and they are marked `history` (README §3
+ * rulings): the opening balance already holds them, so they are not
+ * income received, not bills paid and fund no saving.
+ */
+export const historyTicksFor = (
+  transactions: any[],
+  recurringTransactions: any[],
+  uid: string,
+  now = new Date()
+) =>
+  paymentsFor(setupTicksOf(transactions, recurringTransactions, now), uid, now.getTime()).map((tick) => ({
+    ...tick,
+    history: true,
+  }));
+
+/** A tick of an occurrence from before the budget's first day of use (see historyTicksFor). */
+export const isHistoryTick = (tx: any) => tx?.history === true;
+
 /** Ticks for those of `overdue` marked as paid (or received). */
 export const paymentsFor = (overdue: any[], uid: string, now: number = Date.now()) =>
   overdue.map((bill: any) => ({
@@ -430,6 +504,8 @@ export const paymentsFor = (overdue: any[], uid: string, now: number = Date.now(
     scheduledFor: bill.date,
     userId: uid,
     recurringTransactionId: bill.recurringTransactionId,
+    // The occurrence it pays, by its day (D10), whatever day it is dated.
+    paidFor: bill.occurrenceKey || dayKeyOf(Number(bill.date)),
     ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
     ...(bill.type !== "income" && bill.paymentType ? { paymentType: bill.paymentType } : {}),
     isManual: true,

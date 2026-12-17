@@ -1,0 +1,953 @@
+{
+ "property": "P3",
+ "field": "cardPayL",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "Pacific/Auckland",
+ "seed": 20261216,
+ "index": 216,
+ "moment": {
+  "day": "2026-12-23",
+  "minute": 5
+ },
+ "expected": 242838,
+ "actual": 243541,
+ "message": "a card payment of 703, 703 above what was owed, lowers L by 703 (D15)",
+ "shrinkInfo": {
+  "steps": 1,
+  "tries": 3,
+  "ms": 4118,
+  "timedOut": true,
+  "events": 46,
+  "checkDays": 6
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 216,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-01",
+   "minute": 1093
+  },
+  "openingBalance": 135721,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 86319,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      11,
+      21
+     ]
+    },
+    "directDeposit": true,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 17114,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-12-02"
+    },
+    "directDeposit": false,
+    "from": "2026-12-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 100110,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 19
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill2",
+    "name": "Daycare",
+    "amount": 1244,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill3",
+    "name": "Car loan",
+    "amount": 13086,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Phone",
+    "amount": 22019,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 16
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill5",
+    "name": "Gym",
+    "amount": 16031,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 12
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill6",
+    "name": "Streaming",
+    "amount": 3159,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 2
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill7",
+    "name": "Electric",
+    "amount": 16943,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 8
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill8",
+    "name": "Internet",
+    "amount": 16822,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 18
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 1173
+    },
+    "enteredAt": {
+     "day": "2026-12-01",
+     "minute": 1175
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-12-01",
+     "amount": 1244,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 1403
+    },
+    "enteredAt": {
+     "day": "2026-12-01",
+     "minute": 1403
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 121391
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 1098
+    },
+    "enteredAt": {
+     "day": "2026-12-01",
+     "minute": 1416
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2026-12-01",
+     "amount": 13086,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-02",
+     "minute": 742
+    },
+    "enteredAt": {
+     "day": "2026-12-02",
+     "minute": 743
+    },
+    "body": {
+     "type": "spend",
+     "amount": 480,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-02",
+     "minute": 569
+    },
+    "enteredAt": {
+     "day": "2026-12-02",
+     "minute": 816
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-12-02",
+     "amount": 17114,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-02",
+     "minute": 1199
+    },
+    "enteredAt": {
+     "day": "2026-12-02",
+     "minute": 1217
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 2059,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-03",
+     "minute": 629
+    },
+    "enteredAt": {
+     "day": "2026-12-03",
+     "minute": 635
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1359,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-04",
+     "minute": 438
+    },
+    "enteredAt": {
+     "day": "2026-12-04",
+     "minute": 440
+    },
+    "body": {
+     "type": "spend",
+     "amount": 251,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-02",
+     "minute": 1190
+    },
+    "enteredAt": {
+     "day": "2026-12-04",
+     "minute": 641
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill6",
+     "occurrence": "2026-12-02",
+     "amount": 3159,
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-05",
+     "minute": 1068
+    },
+    "enteredAt": {
+     "day": "2026-12-05",
+     "minute": 1069
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1033,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-06",
+     "minute": 481
+    },
+    "enteredAt": {
+     "day": "2026-12-06",
+     "minute": 481
+    },
+    "body": {
+     "type": "spend",
+     "amount": 654,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-06",
+     "minute": 923
+    },
+    "enteredAt": {
+     "day": "2026-12-06",
+     "minute": 942
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1589,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-06",
+     "minute": 1042
+    },
+    "enteredAt": {
+     "day": "2026-12-06",
+     "minute": 1055
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1858,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-07",
+     "minute": 517
+    },
+    "enteredAt": {
+     "day": "2026-12-07",
+     "minute": 542
+    },
+    "body": {
+     "type": "income",
+     "amount": 25548,
+     "name": "Side gig",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-07",
+     "minute": 1055
+    },
+    "enteredAt": {
+     "day": "2026-12-07",
+     "minute": 1055
+    },
+    "body": {
+     "type": "setGoal",
+     "amount": 0
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-08",
+     "minute": 925
+    },
+    "enteredAt": {
+     "day": "2026-12-08",
+     "minute": 931
+    },
+    "body": {
+     "type": "spend",
+     "amount": 493,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-09",
+     "minute": 458
+    },
+    "enteredAt": {
+     "day": "2026-12-09",
+     "minute": 574
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-12-09",
+     "amount": 17114,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-09",
+     "minute": 1073
+    },
+    "enteredAt": {
+     "day": "2026-12-09",
+     "minute": 1074
+    },
+    "body": {
+     "type": "spend",
+     "amount": 277,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-09",
+     "minute": 1304
+    },
+    "enteredAt": {
+     "day": "2026-12-09",
+     "minute": 1304
+    },
+    "body": {
+     "type": "skip",
+     "templateId": "bill7",
+     "occurrence": "2026-12-08"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-09",
+     "minute": 1087
+    },
+    "enteredAt": {
+     "day": "2026-12-09",
+     "minute": 1341
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 1139,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-11",
+     "minute": 447
+    },
+    "enteredAt": {
+     "day": "2026-12-11",
+     "minute": 448
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 477,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-12",
+     "minute": 844
+    },
+    "enteredAt": {
+     "day": "2026-12-12",
+     "minute": 844
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 1113,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-12",
+     "minute": 867
+    },
+    "enteredAt": {
+     "day": "2026-12-12",
+     "minute": 872
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1443,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-13",
+     "minute": 739
+    },
+    "enteredAt": {
+     "day": "2026-12-13",
+     "minute": 748
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1712,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-16",
+     "minute": 492
+    },
+    "enteredAt": {
+     "day": "2026-12-13",
+     "minute": 916
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 689,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-14",
+     "minute": 955
+    },
+    "enteredAt": {
+     "day": "2026-12-14",
+     "minute": 971
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1755,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-15",
+     "minute": 956
+    },
+    "enteredAt": {
+     "day": "2026-12-15",
+     "minute": 969
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1019,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-16",
+     "minute": 434
+    },
+    "enteredAt": {
+     "day": "2026-12-16",
+     "minute": 821
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-12-16",
+     "amount": 17114,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-16",
+     "minute": 1083
+    },
+    "enteredAt": {
+     "day": "2026-12-16",
+     "minute": 1086
+    },
+    "body": {
+     "type": "refund",
+     "amount": 1421,
+     "to": "card",
+     "name": "Refund",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-19",
+     "minute": 819
+    },
+    "enteredAt": {
+     "day": "2026-12-19",
+     "minute": 836
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 4056
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-19",
+     "minute": 0
+    },
+    "enteredAt": {
+     "day": "2026-12-19",
+     "minute": 885
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2026-12-19",
+     "amount": 100110,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-19",
+     "minute": 886
+    },
+    "enteredAt": {
+     "day": "2026-12-19",
+     "minute": 886
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 124511
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-20",
+     "minute": 928
+    },
+    "enteredAt": {
+     "day": "2026-12-20",
+     "minute": 943
+    },
+    "body": {
+     "type": "income",
+     "amount": 15864,
+     "name": "Sold bike",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-21",
+     "minute": 0
+    },
+    "enteredAt": {
+     "day": "2026-12-21",
+     "minute": 835
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2026-12-21",
+     "amount": 86319,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-21",
+     "minute": 1177
+    },
+    "enteredAt": {
+     "day": "2026-12-21",
+     "minute": 1187
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1350,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 757
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 771
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 1290,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 547
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 1124
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-12-23",
+     "amount": 17114,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 1337
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 1338
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1031,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 433
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 435
+    },
+    "body": {
+     "type": "spend",
+     "amount": 889,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 1204
+    },
+    "enteredAt": {
+     "day": "2026-12-26",
+     "minute": 91
+    },
+    "body": {
+     "type": "spend",
+     "amount": 13770,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 1021
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 1021
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 226768
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 750
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 768
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 1984,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 1097
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 1097
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-12-30",
+     "amount": 17114,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 1154
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 1154
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 42
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 490
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 954
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-12-30",
+     "amount": 16912,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 1288
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 1292
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1944,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-01",
+    "minute": 1096
+   },
+   {
+    "day": "2026-12-11",
+    "minute": 5
+   },
+   {
+    "day": "2026-12-16",
+    "minute": 540
+   },
+   {
+    "day": "2026-12-23",
+    "minute": 5
+   },
+   {
+    "day": "2026-12-30",
+    "minute": 1080
+   },
+   {
+    "day": "2026-12-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

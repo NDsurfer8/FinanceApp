@@ -8,13 +8,16 @@ import {
   isCorrection,
   isRefund,
   keptBack,
+  laterMonthsOf,
   readingOn,
   summarizeMonth,
   toCents,
 } from "./monthSummary";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
-import { carryInto } from "./savings";
+import { carryOf } from "./savings";
+import { cardOwed } from "./creditCard";
 import { goalFor } from "./savingsPlan";
+import { onTheirDays } from "../utils/dateUtils";
 import type { SavingsPlan } from "./savingsPlan";
 
 export interface DaysSource {
@@ -44,6 +47,11 @@ export interface DayFigures {
   /** What the day left: above zero it rolls into the next day; below zero
    * it was overspent, and comes off the days ahead. Null for days to come. */
   leftover: number | null;
+  /** Short before payday that day, as Today showed it: "short X until P"
+   * (README §4.2, MR-60). 0 when not short, and for days to come. */
+  short: number;
+  /** P, the payday it was short until; null when not short. */
+  until: number | null;
 }
 
 export interface MonthDay extends DayFigures {
@@ -68,19 +76,31 @@ const sameDay = (value: number, day: Date) =>
  * end of that day (see monthSummary.readingOn).
  */
 export const dayReader = (source: DaysSource) => {
-  const { transactions, recurringTransactions, plan, carryStart, now } = source;
+  const { recurringTransactions, plan, carryStart, now } = source;
+  // Each entry on the local day it was made for (README §2.2, MR-59).
+  const transactions = onTheirDays(source.transactions);
   const months = new Map<number, ReturnType<typeof monthOf>>();
   function monthOf(year: number, monthIndex: number) {
     const key = year * 12 + monthIndex;
-    const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex);
+    const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex, { now });
     // The saving was kept back on those days too, at that month's amount.
     const kept = keptBack(goalFor(plan, key), summary.savingBase);
-    // Money from earlier months, as that month's card counted it.
-    const carried = carryInto(transactions, recurringTransactions, carryStart, key, now);
+    // Money from earlier months, as that month's card counted it: rollover
+    // and protected savings kept apart (D3), as Today has them.
+    const carried = carryOf(transactions, recurringTransactions, plan ?? 0, carryStart, key, now);
+    // The months after it, so payday protection runs past its end (D2), as
+    // Today's did.
+    const later = laterMonthsOf(
+      transactions,
+      recurringTransactions,
+      (date) => goalFor(plan, date.getFullYear() * 12 + date.getMonth()),
+      new Date(year, monthIndex, 1)
+    );
     return {
       summary,
       kept,
       carried,
+      later,
       left: toCents(
         summary.totalIncome -
           summary.totalExpenses -
@@ -112,6 +132,8 @@ export const dayReader = (source: DaysSource) => {
         logged: false,
         rolledOver: 0,
         leftover: null,
+        short: 0,
+        until: null,
       };
     }
     const info = month(day);
@@ -122,7 +144,10 @@ export const dayReader = (source: DaysSource) => {
       day,
       info.summary.usedBefore,
       info.kept,
-      info.carried
+      info.carried,
+      info.later,
+      // What was owed on the card that day: a credit is not cash (MR-69).
+      cardOwed(transactions, recurringTransactions, new Date(start)).owed
     );
     return {
       date,
@@ -132,6 +157,8 @@ export const dayReader = (source: DaysSource) => {
       logged: reading.logged,
       rolledOver: toCents(reading.rolledOver),
       leftover: toCents(toCents(reading.allowance) - reading.spent),
+      short: reading.short,
+      until: reading.until,
     };
   };
 

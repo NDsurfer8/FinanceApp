@@ -6,14 +6,14 @@
 // day. Where they disagree, at least one of them misreads the rules.
 //
 // Every disagreement prints its seed, index, check moment, field and both
-// values. While any remain, the comparison test is a todo so npm test stays
-// green; MONEY_STRICT=1 makes it fail.
+// values, and the comparison test fails: the two oracles must agree (strict
+// by default since 2026-12-16; every earlier disagreement was worked out by
+// hand from the README, see docs/money-rules/fixlog-FW.md).
 //
 // Env:
 //   MONEY_ORACLE_SCENARIOS  scenarios to generate (default 500)
 //   MONEY_SEED              the seed (default 20261216)
 //   MONEY_ORACLE_PRINT      disagreement lines to print (default 200; "all" for every one)
-//   MONEY_STRICT=1          fail instead of todo
 //
 // Run: node --no-warnings --import ./tests/ts-loader.mjs --test tests/moneyOracles.test.mts
 process.env.TZ = "America/New_York";
@@ -28,7 +28,6 @@ import type { Numbers } from "./money/types.ts";
 const COUNT = Number(process.env.MONEY_ORACLE_SCENARIOS || 500);
 const SEED = Number(process.env.MONEY_SEED || 20261216);
 const PRINT = process.env.MONEY_ORACLE_PRINT === "all" ? Infinity : Number(process.env.MONEY_ORACLE_PRINT || 200);
-const STRICT = process.env.MONEY_STRICT === "1";
 
 const FIELDS: (keyof Numbers)[] = [
   "B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L",
@@ -121,6 +120,4 @@ test("model2 keeps both balance checks (M and H) exactly", () => {
   assert.deepEqual(selfCheck.slice(0, 20), []);
 });
 
-const agree = () => assert.equal(rows.length, 0, summary);
-if (rows.length === 0 || STRICT) test("model.ts and model2.ts give the same numbers at every check day", agree);
-else test(`model.ts and model2.ts give the same numbers at every check day (${rows.length} disagreements)`, { todo: true }, agree);
+test("model.ts and model2.ts give the same numbers at every check day", () => assert.equal(rows.length, 0, summary));

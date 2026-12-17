@@ -9,10 +9,9 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { Card } from "../components/ui/Card";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
-import { summarizeMonth } from "../hooks/useMonthData";
-import { keptBack } from "../services/monthSummary";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
-import { goalFor, monthIndexOf } from "../services/savingsPlan";
+import { useCarryOverSetting } from "../hooks/useCarryOver";
+import { yearSummary } from "../services/yearFigures";
 import { tapFeedback } from "../utils/feedback";
 
 interface YearScreenProps {
@@ -45,45 +44,38 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
   const gainColor = colors.primary;
   const lossColor = isDark ? "#dc2626" : "#b91c1c";
 
-  // Each month stands on its own: what a month leaves over is savings, not
-  // income for the next one.
+  // The year's figures (README D12, services/yearFigures): a month that
+  // has ended shows what came in, what was spent and its result; this
+  // month its plan, Left to spend (L), marked "planned"; months ahead their
+  // plan. A month nothing was entered in is empty. Moves into savings and
+  // card payments are neither in nor out.
+  const { carryStart } = useCarryOverSetting();
+  const today = new Date();
+  const todayKey = today.getFullYear() * 10000 + today.getMonth() * 100 + today.getDate();
+  const summary = useMemo(
+    () => yearSummary(transactions, recurringTransactions, plan, year, new Date(), carryStart),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, plan, year, carryStart, todayKey]
+  );
   const months = useMemo(
     () =>
-      Array.from({ length: 12 }, (_, monthIndex) => {
-        const { totalIncome, totalExpenses, earned, spent, savingBase } = summarizeMonth(
-          transactions,
-          recurringTransactions,
-          year,
-          monthIndex
-        );
-        const date = new Date(year, monthIndex, 1);
-        // This month and the ones ahead keep the monthly saving back, as
-        // the Budget card does; months gone by are shown as they were.
-        const index = monthIndexOf(date);
-        const goal =
-          index >= monthIndexOf(new Date())
-            ? keptBack(goalFor(plan, index), savingBase)
-            : 0;
+      summary.months.map((month) => {
+        const date = new Date(year, month.monthIndex, 1);
         return {
-          monthIndex,
+          ...month,
           name: date.toLocaleDateString(i18n.language, { month: "short" }),
-          initial: date
-            .toLocaleDateString(i18n.language, { month: "narrow" })
-            .toUpperCase(),
-          // Corrections are neither earned nor spent; they still count in
-          // what the month left over.
-          moneyIn: earned,
-          moneyOut: spent,
-          left: totalIncome - totalExpenses - goal,
-          empty: totalIncome === 0 && totalExpenses === 0,
+          initial: date.toLocaleDateString(i18n.language, { month: "narrow" }).toUpperCase(),
         };
       }),
-    [transactions, recurringTransactions, plan, year, i18n.language]
+    [summary, year, i18n.language]
   );
 
-  const totalIn = months.reduce((sum, month) => sum + month.moneyIn, 0);
-  const totalOut = months.reduce((sum, month) => sum + month.moneyOut, 0);
-  const yearLeft = months.reduce((sum, month) => sum + month.left, 0);
+  const totalIn = summary.totalIn;
+  const totalOut = summary.totalOut;
+  // Each month's own figure, added in whole units: this month without what
+  // earlier months hand on, so nothing is counted twice. Exactly 0 reads
+  // "Left over", never "Over by $0.00" (MR-46).
+  const yearLeft = summary.left;
 
   // Chart scale: the space above and below the line is shared out in
   // proportion to the best and the worst month.
@@ -205,7 +197,7 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel={`${month.name} ${formatCurrency(
                   month.left
-                )}`}
+                )}${month.when === "now" ? ` ${t("spent.planned")}` : ""}`}
                 style={({ pressed }) => [
                   styles.column,
                   pressed && { opacity: 0.5 },
@@ -275,6 +267,12 @@ export const YearScreen: React.FC<YearScreenProps> = ({ navigation }) => {
                 </Text>
                 {current && <View style={styles.nowDot} />}
               </View>
+              {/* This month's figure is its plan, not a result yet (D12). */}
+              {month.when === "now" && (
+                <Text style={styles.tilePlanned} numberOfLines={1}>
+                  {t("spent.planned")}
+                </Text>
+              )}
               {month.empty ? (
                 <Text style={[styles.tileAmount, styles.tileEmpty]}>—</Text>
               ) : (
@@ -426,6 +424,7 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     tileEmpty: { color: colors.textTertiary, marginTop: 6 },
+    tilePlanned: { fontSize: 12, fontWeight: "600", color: colors.textTertiary, marginTop: 2 },
     meter: {
       height: 4,
       borderRadius: 2,

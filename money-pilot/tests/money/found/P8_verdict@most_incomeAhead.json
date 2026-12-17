@@ -1,0 +1,81 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 236,
+ "moment": {
+  "day": "2027-03-23",
+  "minute": 5
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 104971 (most; today's left 65587 shown as today, model most 104971): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 20,
+  "tries": 44,
+  "ms": 1182,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 236,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-02-11",
+   "minute": 962
+  },
+  "openingBalance": 248119,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-02-28",
+     "minute": 486
+    },
+    "enteredAt": {
+     "day": "2027-02-22",
+     "minute": 506
+    },
+    "body": {
+     "type": "income",
+     "amount": 8520,
+     "name": "Bonus",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-07",
+     "minute": 781
+    },
+    "enteredAt": {
+     "day": "2027-03-07",
+     "minute": 781
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 353090
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-03-23",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-04; typos=1; ddMissing=1; ddDifferent=2",
+  "rolloverFrom": "2027-04"
+ }
+}

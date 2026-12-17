@@ -106,7 +106,7 @@ test("an autopay bill charged to the card is owed from its day", () => {
   assert.equal(cardOwed([], [gym], clock(10)).owed, 40);
 });
 
-test("card entries never change the month's income, spending or today's amount", () => {
+test("card entries never change the month's income or spending; a set above what was known is older card balance", () => {
   const income = {
     id: "in",
     type: "income",
@@ -121,9 +121,13 @@ test("card entries never change the month's income, spending or today's amount",
   const a = monthFigures(base, [], 0, clock(10));
   const b = monthFigures(withCard, [], 0, clock(10));
   assert.equal(b.month.totalIncome, a.month.totalIncome);
-  assert.equal(b.month.totalExpenses, a.month.totalExpenses);
-  assert.equal(b.left, a.left);
-  assert.equal(b.today?.left, a.today?.left);
+  assert.equal(b.month.spent, a.month.spent);
+  // The 100 paid was known; the set of 400 on the 6th, with nothing owed
+  // then, is 400 of older card balance (README §3 ruling, D15, MR-29): it
+  // lowers the month and today (off rollover first), but is not spending.
+  assert.equal(b.month.totalExpenses, a.month.totalExpenses + 400);
+  assert.equal(b.left, a.left - 400);
+  assert.equal(b.today?.left, a.today!.left - 400);
 });
 
 import { planCorrection } from "../src/services/correction.ts";

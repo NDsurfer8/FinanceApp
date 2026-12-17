@@ -82,7 +82,6 @@ const tick = (template: any, due: number, made: number, extra: any = {}) =>
 
 test(
   "MR-10: when the month is over AND cash runs out before payday, the deeper shortfall (short until payday) is shown",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-10: not fixed yet" },
   () => {
     // New budget, set up Dec 1. Pay 3,000 on Dec 20 (expected). Bills this
     // month only: 500 on Dec 15 and 2,700 on Dec 25. On Dec 10 the person
@@ -141,7 +140,6 @@ const savedNovember = () => {
 
 test(
   "MR-11: protected savings are never counted as cash before payday (no silent loan from savings)",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-11: not fixed yet" },
   () => {
     const { templates, november } = savedNovember();
     const txs = [...november, entry("expense", 10, noon(2), { paymentType: "debit" })];
@@ -182,7 +180,6 @@ test(
 
 test(
   "MR-12: taking money out of savings moves it from S to spendable once, never counting it twice",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-12: not fixed yet" },
   () => {
     // November as in MR-11: S = 1,000 kept, bank 1,000. On Dec 5 at 9:00
     // 500 is taken out of savings. Nothing else in December yet.
@@ -220,7 +217,6 @@ test(
 
 test(
   "MR-13: a balance given in December still anchors the history after month end (an absorbed older entry is not subtracted twice)",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-13: not fixed yet" },
   () => {
     // Budget begun in November, no monthly saving (all leftover is R).
     // November: income 3,000, groceries 1,000, and a 300 purchase forgotten.
@@ -273,7 +269,6 @@ test(
 
 test(
   "MR-14: a month with only direct-deposit pay and autopay bills counts once a later balance reconciles it",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-14: not fixed yet" },
   () => {
     // Budget begun Nov 1: pay 3,000 by direct deposit on the 15th, rent
     // 1,000 on autopay on the 1st. Nothing was typed or ticked in November.
@@ -315,7 +310,6 @@ test(
 
 test(
   "MR-15: a card purchase entered late for the day of a card payment is applied that day, not after the payment",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-15: not fixed yet" },
   () => {
     // Dec 10: buy 300 on the card and pay the card 300 (entered 15:00).
     // The purchase is entered the next morning, dated Dec 10.
@@ -335,7 +329,6 @@ test(
 
 test(
   "MR-16: Export and Year do not invent income for months before the budget existed",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-16: not fixed yet" },
   async () => {
     // Budget set up Dec 2 (its incomeFrom). A pay of 3,000 is added that day
     // with a start date of Nov 20; rent 1,200 from Dec 1. Groceries 50 on
@@ -371,7 +364,6 @@ test(
 
 test(
   "MR-17: a past month's result (Year, past-month view) leaves out pay that never came, as savings does",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-17: not fixed yet" },
   async () => {
     // November: pay A 2,000 (Nov 5, ticked), pay B 2,000 (Nov 20, never
     // confirmed), rent 1,000 (Nov 1, ticked), spending 360.
@@ -407,7 +399,6 @@ test(
 
 test(
   "MR-18: shared budget: two partners ticking the same paycheck and bill count each once",
-  { todo: process.env.REGRESSION_STRICT ? undefined : "MR-18: not fixed yet" },
   () => {
     // In use since October. Pay 3,000 and rent 1,500, both monthly on the
     // 1st. On Dec 1 partner A ticks both at 12:00; partner B, offline, ticks

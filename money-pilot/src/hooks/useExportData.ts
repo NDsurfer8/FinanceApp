@@ -9,6 +9,7 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { buildExport, exportYears } from "../services/exportData";
 import { buildWorkbook } from "../services/xlsx";
 import { categoryLabel } from "../utils/categories";
+import { useCarryOverSetting } from "./useCarryOver";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -41,7 +42,9 @@ const SHEET_CLOSE_MS = 450;
  */
 export const useExportData = () => {
   const { t, i18n } = useTranslation();
-  const { transactions, recurringTransactions } = useData();
+  const { transactions, recurringTransactions, savingsPlan } = useData();
+  // This month's Left is its plan, as Today counts it (D12).
+  const { carryStart } = useCarryOverSetting();
   const { selectedCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
   const [busy, setBusy] = useState(false);
@@ -69,6 +72,8 @@ export const useExportData = () => {
         });
       const book = buildExport(transactions || [], recurringTransactions || [], {
         year,
+        goal: savingsPlan,
+        carryStart,
         currencySymbol: getCurrencySymbol(),
         symbolAfter: isCurrencySymbolAfter(),
         rightToLeft: i18n.dir() === "rtl",
@@ -83,7 +88,10 @@ export const useExportData = () => {
           month: t("export.month"),
           income: t("export.income"),
           expenses: t("export.expenses"),
-          net: t("export.net"),
+          transfers: t("export.transfers"),
+          left: t("spent.left"),
+          planned: t("spent.planned"),
+          cardPayment: t("home.card_pay_title"),
           total: t("export.total"),
           share: t("export.share"),
           date: t("export.date"),
@@ -157,6 +165,8 @@ export const useExportData = () => {
     i18n,
     transactions,
     recurringTransactions,
+    savingsPlan,
+    carryStart,
     selectedCurrency,
     getCurrencySymbol,
     isCurrencySymbolAfter,

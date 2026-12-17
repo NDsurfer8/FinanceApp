@@ -3,7 +3,10 @@
 // model call is guarded: a throw becomes a failure, never a crash.
 //
 //   P1 model self-check      checks M and H (and A, Short, most, SaveHeld
-//                            identities) hold in the model
+//                            identities) hold in the model; L equals its
+//                            README §4.1 definition worked from the ledger
+//                            (checkL) and the README §6 identity for L − A
+//                            holds (checkSixIdentity)
 //   P2 app vs model          every Numbers field, exact, at every check moment
 //   P3 app-only invariants   M and H with the app's own numbers; Update
 //                            balance to X gives B = X; a purchase of x lowers L
@@ -50,6 +53,14 @@ export interface ModelApi {
    * with a numeric `gap`.
    */
   checkH?: (...args: any[]) => any;
+  /**
+   * The numbers at a moment together with the model's checkL (L against its
+   * README §4.1 definition, from one replay), when the model exports
+   * replay, numbersFrom and checkL. The gap is 0 when it holds.
+   */
+  numbersAndCheckL?: (s: Scenario, at: Moment) => { numbers: Numbers; checkL: number };
+  /** README §6: L − A against its terms, as a gap (0 = holds), when the model exports checkSixIdentity. */
+  checkSixIdentity?: (n: Numbers) => number;
 }
 
 let modelError: string | null = null;
@@ -59,7 +70,18 @@ export const loadModel = async (): Promise<ModelApi | null> => {
   try {
     const mod: any = await import(path);
     const checkH = [mod.checkHIndependent, mod.checkH].find((f) => typeof f === "function");
-    if (typeof mod.numbersAt === "function") return { numbersAt: mod.numbersAt, ...(checkH ? { checkH } : {}) };
+    const withL =
+      typeof mod.replay === "function" && typeof mod.numbersFrom === "function" && typeof mod.checkL === "function"
+        ? {
+            numbersAndCheckL: (s: Scenario, at: Moment) => {
+              const st = mod.replay(s, at);
+              const numbers: Numbers = mod.numbersFrom(st);
+              return { numbers, checkL: Number(mod.checkL(numbers, st)) };
+            },
+          }
+        : {};
+    const six = typeof mod.checkSixIdentity === "function" ? { checkSixIdentity: mod.checkSixIdentity as (n: Numbers) => number } : {};
+    if (typeof mod.numbersAt === "function") return { numbersAt: mod.numbersAt, ...(checkH ? { checkH } : {}), ...withL, ...six };
     modelError = "model.ts has no numbersAt export";
   } catch (error: any) {
     modelError =
@@ -162,9 +184,9 @@ const SCALAR_FIELDS: (keyof Numbers)[] = [
   "B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB",
 ];
 
-/** U and LB (README §3, §10); 0 when a model predates them. */
-const uOf = (n: Numbers) => (typeof n.U === "number" ? n.U : 0);
-const lbOf = (n: Numbers) => (typeof n.LB === "number" ? n.LB : 0);
+/** U and LB (README §3, §10); 0 when a model predates them or the app has no such figure (NaN). */
+const uOf = (n: Numbers) => (typeof n.U === "number" && Number.isFinite(n.U) ? n.U : 0);
+const lbOf = (n: Numbers) => (typeof n.LB === "number" && Number.isFinite(n.LB) ? n.LB : 0);
 /** Check M: B + Exp − (L + Due + SaveM + S + C + U). */
 export const gapM = (n: Numbers) => n.B + n.Exp - (n.L + n.Due + n.SaveM + n.S + n.C + uOf(n));
 /** Check H: B − (A + DueBeforeP + Ahead + SaveHeld + max(C,0) + max(S,0) + U − LB). */
@@ -187,13 +209,29 @@ const finiteAll = (n: Numbers, fields: (keyof Numbers)[]) => fields.every((f) =>
 export const P1 = (s: Scenario, ctx: Ctx): PropertyRun => {
   if (!ctx.model) return skip(modelError || "no model");
   const c = new Collector("P1", s, ctx);
+  const model = ctx.model;
   for (const at of s.checkDays) {
-    const r = safe(() => ctx.model!.numbersAt(s, at));
+    const r = safe(() => (model.numbersAndCheckL ? model.numbersAndCheckL(s, at) : { numbers: model.numbersAt(s, at), checkL: undefined }));
     if (!r.ok) {
       c.check(false, { moment: at, field: "model", message: `model threw: ${r.error}` });
       continue;
     }
-    const n = r.value;
+    const n = r.value.numbers;
+    const gapL = r.value.checkL;
+    if (gapL !== undefined)
+      c.check(gapL === 0, { moment: at, field: "checkL", expected: 0, actual: gapL, message: `L − L from its README §4.1 definition (checkL) = ${gapL}` });
+    if (model.checkSixIdentity) {
+      const six = safe(() => model.checkSixIdentity!(n));
+      if (!six.ok) c.check(false, { moment: at, field: "sixIdentity", message: `model checkSixIdentity threw: ${six.error}` });
+      else
+        c.check(six.value === 0, {
+          moment: at,
+          field: "sixIdentity",
+          expected: 0,
+          actual: six.value,
+          message: `README §6: L − A − (Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld) − min(S, 0) + max(−C, 0) − LB) = ${six.value}`,
+        });
+    }
     const M = gapM(n);
     c.check(M === 0, { moment: at, field: "checkM", expected: 0, actual: M, message: `B + Exp - (L + Due + SaveM + S + C + U) = ${M}` });
     const H = safe(() => modelGapH(ctx.model!, s, at, n));
@@ -252,6 +290,27 @@ export const P2 = (s: Scenario, ctx: Ctx): PropertyRun => {
       if (!ok && mismatches[f] === 1) c.check(false, { moment: at, field: f, expected: m, actual: a, message: `${f}: model ${String(m)} vs app ${String(a)}` });
       else c.check(true, { message: "" });
     }
+    // cash(t), day by day (the app reads it from cashInHand; [] when it has none).
+    if (!APP_UNAVAILABLE.includes("cash") && Array.isArray(model.value.cash)) {
+      const a = app.value.cash;
+      const m = model.value.cash;
+      if (a.length === 0 && m.length > 0) unavailable.cash = (unavailable.cash || 0) + 1;
+      else {
+        const ok = JSON.stringify(a) === JSON.stringify(m);
+        if (!ok) mismatches.cash = (mismatches.cash || 0) + 1;
+        if (!ok && mismatches.cash === 1) {
+          const i = m.findIndex((x, j) => a[j]?.day !== x.day || a[j]?.amount !== x.amount);
+          const k = i < 0 ? m.length : i;
+          c.check(false, {
+            moment: at,
+            field: "cash",
+            expected: m[k] ?? `${m.length} days`,
+            actual: a[k] ?? `${a.length} days`,
+            message: `cash(t): model ${m.length} days vs app ${a.length} days, first difference at day #${k}`,
+          });
+        } else c.check(true, { message: "" });
+      }
+    }
   });
   return c.result({ fieldMismatches: mismatches, unavailable });
 };
@@ -295,9 +354,17 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
       const H = gapH(n);
       c.check(H === 0, { moment: at, field: "checkH", expected: 0, actual: H, message: `app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = ${H}` });
     }
-    if ((t.kind === "today" || t.kind === "short") && Number.isFinite(n.A)) {
+    if (t.kind === "today" && Number.isFinite(n.A)) {
       const cap = Math.min(n.L, n.A);
       c.check(t.amount <= cap, { moment: at, field: "todayLeft", expected: `<= ${cap}`, actual: t.amount, message: "today's left <= min(L, A)" });
+    }
+    if (t.kind === "short" && Number.isFinite(n.A)) {
+      // README §4.2: short until payday shows Short = −A; when the month is
+      // also over, the deeper shortfall is shown. "Over by" is what L is
+      // below zero after this month's saving (into savings first: §4.1).
+      const overBy = Math.max(0, -(n.L + n.SaveM));
+      const want = -Math.max(n.Short, overBy);
+      c.check(t.amount === want, { moment: at, field: "todayLeft", expected: want, actual: t.amount, message: "short until payday shows the deeper of Short and the month's over-by" });
     }
     if (Number.isFinite(n.most) && Number.isFinite(n.A)) {
       const want = Math.max(0, Math.min(n.L, n.A));
@@ -330,20 +397,33 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
           message: `ticking a bill at its amount (${ticked.value.amount}) leaves L unchanged`,
         });
     }
-    const pay = Math.max(1, Math.min(Math.max(base.C, 0) || x, x * 3));
+    // A card payment is a transfer: up to what is owed it changes neither L
+    // nor today's amount. Above it (D15, not answered yet: the cautious
+    // reading), the extra has left the bank as an older card balance paid,
+    // so L is lower by the extra (README §8 D15).
+    const owed = Math.max(base.C, 0);
+    const pay = Math.max(1, owed > 0 ? Math.min(owed, x * 3) : x);
+    const extra = Math.max(0, pay - owed);
     const r3 = safe(() => {
       const after = withCardPayment(st, at, pay);
       return { n: appNumbersAt(after, at, { most: false }), t: appTodayAmount(after, at), t0: appTodayAmount(st, at) };
     });
     if (r3.ok) {
-      c.check(r3.value.n.L === base.L, { moment: at, field: "cardPayL", expected: base.L, actual: r3.value.n.L, message: `a card payment of ${pay} leaves L unchanged` });
-      c.check(same(r3.value.t.amount, r3.value.t0.amount), {
+      c.check(r3.value.n.L === base.L - extra, {
         moment: at,
-        field: "cardPayToday",
-        expected: r3.value.t0.amount,
-        actual: r3.value.t.amount,
-        message: `a card payment of ${pay} leaves today's amount unchanged`,
+        field: "cardPayL",
+        expected: base.L - extra,
+        actual: r3.value.n.L,
+        message: extra ? `a card payment of ${pay}, ${extra} above what was owed, lowers L by ${extra} (D15)` : `a card payment of ${pay} leaves L unchanged`,
       });
+      if (!extra)
+        c.check(same(r3.value.t.amount, r3.value.t0.amount), {
+          moment: at,
+          field: "cardPayToday",
+          expected: r3.value.t0.amount,
+          actual: r3.value.t.amount,
+          message: `a card payment of ${pay} leaves today's amount unchanged`,
+        });
     }
   });
 
@@ -695,9 +775,10 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
     }
     const len = Math.min(t.length, e.length);
     for (let d = 0; d < len; d++) {
-      // Today (d = 0) shows what is left after it; a later day's figure is
-      // before that day's own spending, so entering it is taken off there.
-      const want = d === ahead && d > 0 ? e[d].amount - x : e[d].amount;
+      // README §5.5: every day shows exactly what Today would show on it if
+      // the purchase were entered (graphDays: each day is what is left of
+      // it after the spending entered for it, today and coming days alike).
+      const want = e[d].amount;
       const ok = t[d].amount === want && t[d].short === e[d].short;
       c.check(ok, {
         moment: { day: t[d].day, minute: 0 },

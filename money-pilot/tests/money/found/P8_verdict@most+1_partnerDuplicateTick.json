@@ -1,0 +1,97 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 32,
+ "moment": {
+  "day": "2028-02-14",
+  "minute": 1439
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 829415 (most+1; today's left 315690 shown as today, model most 829414): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 28,
+  "ms": 297,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 32,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-06",
+   "minute": 1039
+  },
+  "openingBalance": 892544,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Water",
+    "amount": 12426,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-07"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-06"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-07",
+     "minute": 742
+    },
+    "enteredAt": {
+     "day": "2028-02-07",
+     "minute": 385
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-07",
+     "amount": 13426,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-07",
+     "minute": 742
+    },
+    "enteredAt": {
+     "day": "2028-02-07",
+     "minute": 909
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-07",
+     "amount": 12426,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-14",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

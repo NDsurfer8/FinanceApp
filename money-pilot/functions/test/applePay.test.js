@@ -522,6 +522,8 @@ test("auto with Premium: added, encrypted the app's way, amount and date from Wa
       description: "Costco Wholesale",
       category: "Groceries",
       date: Date.parse("2026-12-15T22:00:00Z"),
+      localDate: "2026-12-15",
+      purchasedAt: Date.parse("2026-12-15T09:44:12-10:00"),
       userId: "u1",
       createdAt: NOW,
       updatedAt: NOW,
@@ -629,6 +631,88 @@ test("the same purchase within two minutes is asked about, not added twice", asy
   clock += 2 * 24 * 60 * 60 * 1000;
   await send(key, { ...purchase, amount: "1.00" });
   assert.equal(Object.keys(db.read("applePayRecent/u1")).length, 1);
+});
+
+test("one purchase sent again with its own time counts once, however late", async () => {
+  const key = await setUp();
+  const at = "2026-12-15T09:44:12-10:00";
+  assert.equal((await send(key, { ...purchase, at })).body.action, "added");
+  // Hours later (a delayed send, the shortcut trying again): the same one.
+  clock += 3 * 60 * 60 * 1000;
+  const again = await send(key, { ...purchase, at });
+  assert.equal(again.body.action, "ask");
+  assert.equal(again.body.message, "Looks like the same purchase again. Add it anyway?");
+  // Two days on, still the same one (kept past the day untimed keys are).
+  clock += 2 * 24 * 60 * 60 * 1000;
+  await send(key, { ...purchase, amount: "1.00" });
+  assert.equal((await send(key, { ...purchase, at })).body.action, "ask");
+  assert.equal(entriesOf("u1").filter((entry) => entry.amount === 47.82).length, 1);
+  // Another purchase of the same amount there, at another moment: added.
+  assert.equal(
+    (await send(key, { ...purchase, at: "2026-12-17T08:01:00-10:00" })).body.action,
+    "added"
+  );
+  assert.equal(entriesOf("u1").filter((entry) => entry.amount === 47.82).length, 2);
+  // A month on, its key is cleared when the next one is added.
+  clock += 32 * 24 * 60 * 60 * 1000;
+  await send(key, { ...purchase, amount: "2.00" });
+  assert.equal(Object.keys(db.read("applePayRecent/u1")).length, 1);
+});
+
+test("the same purchase sent twice at once is added once", async () => {
+  const key = await setUp();
+  const results = await Promise.all([send(key, purchase), send(key, purchase)]);
+  assert.deepEqual(results.map((result) => result.body.action).sort(), ["added", "ask"]);
+  assert.equal(entriesOf("u1").length, 1);
+  // With its own time too.
+  const at = "2026-12-15T09:50:00-10:00";
+  const timed = await Promise.all([
+    send(key, { ...purchase, amount: "5.00", at }),
+    send(key, { ...purchase, amount: "5.00", at }),
+  ]);
+  assert.deepEqual(timed.map((result) => result.body.action).sort(), ["added", "ask"]);
+  assert.equal(entriesOf("u1").length, 2);
+});
+
+test("a purchase that could not be added is not taken for a repeat afterwards", async () => {
+  const key = await setUp();
+  const realRef = db.ref;
+  db.ref = (path) => {
+    const ref = realRef(path);
+    if (path === undefined || path === "") {
+      return { ...ref, update: async () => { throw new TypeError("boom"); } };
+    }
+    return ref;
+  };
+  const failed = await send(key, { ...purchase, at: "2026-12-15T09:44:12-10:00" });
+  db.ref = realRef;
+  assert.equal(failed.body.action, "ask");
+  assert.equal(entriesOf("u1").length, 0);
+  assert.equal(db.read("applePayRecent/u1"), null);
+  // Sent again: added, once.
+  assert.equal((await send(key, { ...purchase, at: "2026-12-15T09:44:12-10:00" })).body.action, "added");
+  assert.equal(entriesOf("u1").length, 1);
+});
+
+test("the purchase's own moment tells purchases apart", () => {
+  const { dedupeKey: key, isRepeat, purchaseMoment } = require("../applePay.js");
+  const at = purchaseMoment("2026-12-15T09:44:12-10:00");
+  assert.equal(at, Date.parse("2026-12-15T19:44:12Z"));
+  // Old or far ahead: still a moment (localNoon would not believe it).
+  assert.equal(purchaseMoment("2025-01-01T10:00:00Z"), Date.parse("2025-01-01T10:00:00Z"));
+  for (const bad of ["2026-02-31T10:00:00Z", "2026-12-15", "yesterday", null, 5]) {
+    assert.equal(purchaseMoment(bad), null, String(bad));
+  }
+  assert.equal(key("u1", 47.82, "Costco", "abc", at), key("u1", 47.82, "costco #2", "abc", at));
+  assert.notEqual(key("u1", 47.82, "Costco", "abc", at), key("u1", 47.82, "Costco", "abc", at + 1000));
+  assert.notEqual(key("u1", 47.82, "Costco", "abc", at), key("u1", 47.82, "Costco", "abc"));
+  // Untimed keys as before (no moment, no change).
+  assert.equal(key("u1", 47.82, "Costco", "abc"), key("u1", 47.82, "Costco", "abc", null));
+  assert.equal(isRepeat(null, NOW), false);
+  assert.equal(isRepeat({ at: NOW - 60 * 1000 }, NOW), true);
+  assert.equal(isRepeat({ at: NOW - 3 * 60 * 1000 }, NOW), false);
+  assert.equal(isRepeat({ at: NOW - 30 * 24 * 60 * 60 * 1000, timed: true }, NOW), true);
+  assert.equal(isRepeat({ at: NOW - 32 * 24 * 60 * 60 * 1000, timed: true }, NOW), false);
 });
 
 test("a partner adds to the shared budget; a forged claim adds to their own", async () => {

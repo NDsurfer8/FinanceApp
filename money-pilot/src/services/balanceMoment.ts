@@ -24,6 +24,18 @@ const startOfDay = (time: number) => {
 /** When an entry was made (an Apple Pay import or a partner's entry: when it reached the budget). */
 const madeAt = (tx: any) => Number(tx?.createdAt) || Number(tx?.date) || 0;
 
+/**
+ * Whether `tx` reached the budget after `balance` was given: by the
+ * server's clock when both carry it (`savedAt`: a partner's entry or one
+ * sent later from the outbox arrives after the balance though it was made
+ * before it, README D7), else by when each was made.
+ */
+const cameAfter = (tx: any, balance: any) => {
+  const a = Number(tx?.savedAt);
+  const b = Number(balance?.savedAt);
+  return a > 0 && b > 0 ? a > b : madeAt(tx) > madeAt(balance);
+};
+
 const monthOf = (tx: any) => {
   const date = new Date(Number(tx?.date) || 0);
   return date.getFullYear() * 12 + date.getMonth();
@@ -65,8 +77,36 @@ export const isAfterBalance = (tx: any, balance: any) =>
   !!balance &&
   !isBalance(tx) &&
   bankChangeOf(tx) !== 0 &&
-  madeAt(tx) > madeAt(balance) &&
-  moneyDayOf(tx) < startOfDay(madeAt(balance));
+  cameAfter(tx, balance) &&
+  (moneyDayOf(tx) < startOfDay(madeAt(balance)) ||
+    // Entered on a later day for the balance's own day: the money may have
+    // moved before the balance was typed or after; it is not known.
+    (moneyDayOf(tx) === startOfDay(madeAt(balance)) && startOfDay(madeAt(tx)) > moneyDayOf(tx)) ||
+
+    // Made on another phone before the balance was given that day, and
+    // arriving after it (a partner's entry): the bank may have had it.
+    (Number(tx?.savedAt) > 0 && Number(balance?.savedAt) > 0 && madeAt(tx) < madeAt(balance)));
+
+/**
+ * What entries of months before a balance's month, reaching the budget
+ * after it was given, changed in the bank without the balance holding them
+ * (D7: the cautious reading, spending and bills not in it, or answered
+ * "no"), in minor units. The balance pinned what earlier months left as it
+ * then stood (its carriedAt); these come on top of that pin.
+ */
+export const notHeldSince = (entries: any[], balance: any): number => {
+  if (!balance) return 0;
+  const month = monthOf(balance);
+  let change = 0;
+  for (const tx of entries) {
+    if (monthOf(tx) >= month || !isAfterBalance(tx, balance) || heldBy(tx)) continue;
+    change += bankChangeOf(tx);
+  }
+  return change;
+};
+
+/** The newest balance given in the month numbered year * 12 + month, or undefined. */
+export const newestBalanceIn = (entries: any[], month: number) => newestBalances(entries).get(month);
 
 /** Whether the balance holds `tx`: the answer given, or the cautious one. */
 const heldBy = (tx: any) =>

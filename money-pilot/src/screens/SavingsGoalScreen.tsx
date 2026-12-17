@@ -11,6 +11,7 @@ import { useCarryInto } from "../hooks/useCarryOver";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { summarizeMonth } from "../hooks/useMonthData";
 import { monthFigures, toCents } from "../services/monthSummary";
+import { leftBeforeSaving } from "../services/planFigures";
 import { monthIndexOf } from "../services/savingsPlan";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -50,6 +51,10 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
   const carriedNow = useCarryInto(new Date());
   const symbolAfter = isCurrencySymbolAfter();
 
+  // What the month has left for spending and saving together. This month:
+  // L before the saving, with what earlier months hand on (Behind or
+  // rollover), to the currency's unit, as Today counts it (README §4.1,
+  // MR-63). A month ahead: its plan.
   const { income, left } = useMemo(() => {
     const { totalIncome, totalExpenses } = summarizeMonth(
       transactions,
@@ -57,12 +62,17 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
       monthDate.getFullYear(),
       monthDate.getMonth()
     );
-    return { income: totalIncome, left: totalIncome - totalExpenses };
-  }, [transactions, recurringTransactions, monthDate]);
+    return {
+      income: totalIncome,
+      left: isThisMonth
+        ? leftBeforeSaving(transactions, recurringTransactions, monthDate, new Date(), carriedNow)
+        : toCents(totalIncome - totalExpenses),
+    };
+  }, [transactions, recurringTransactions, monthDate, isThisMonth, carriedNow]);
 
   const value = parseFloat(amount) || 0;
   const canSave = value !== goal;
-  const afterSaving = left - value;
+  const afterSaving = toCents(left - value);
   // This month: today's amount with this saving, worked out exactly as the
   // Budget card does, so the preview and the card show the same figure. A
   // month ahead: what it leaves for each of its days.
