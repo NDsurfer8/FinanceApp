@@ -1,0 +1,93 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "refundWhileShort",
+ "mr": "MR-09",
+ "why": "a refund while the money is below zero becomes spendable (D16)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 17598,
+ "moment": {
+  "day": "2026-09-04",
+  "minute": 540
+ },
+ "expected": "<= 35891",
+ "actual": 54006,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 26,
+  "tries": 63,
+  "ms": 1740,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 17598,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-03",
+   "minute": 676
+  },
+  "openingBalance": 46377,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 84051,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-08-07"
+    },
+    "directDeposit": false,
+    "from": "2026-08-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-30",
+     "minute": 734
+    },
+    "enteredAt": {
+     "day": "2026-08-30",
+     "minute": 734
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -18115
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-03",
+     "minute": 785
+    },
+    "enteredAt": {
+     "day": "2026-09-03",
+     "minute": 793
+    },
+    "body": {
+     "type": "refund",
+     "amount": 54006,
+     "to": "bank",
+     "name": "Refund",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-04",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=infeasible; end=2026-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

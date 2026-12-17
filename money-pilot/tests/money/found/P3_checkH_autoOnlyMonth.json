@@ -1,0 +1,61 @@
+{
+ "property": "P3",
+ "field": "checkH",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 43,
+ "moment": {
+  "day": "2027-01-01",
+  "minute": 5
+ },
+ "expected": 0,
+ "actual": -1136487,
+ "message": "app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = -1136487",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 13,
+  "ms": 95,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 43,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-16",
+   "minute": 436
+  },
+  "openingBalance": 142032,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 994455,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "directDeposit": true,
+    "from": "2026-12-16"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-01-01",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2027-01-31; card=yes; olderDebt=191866; setupAutoItems=in-opening-balance; quiet=2027-01"
+ }
+}

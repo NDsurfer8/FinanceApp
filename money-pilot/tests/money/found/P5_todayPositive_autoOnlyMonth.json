@@ -1,0 +1,74 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 499,
+ "moment": {
+  "day": "2027-06-30",
+  "minute": 1439
+ },
+ "expected": "<= 0 (model A = -441490)",
+ "actual": 325257,
+ "message": "app shows 325257 (today) while the model's A is -441490",
+ "shrinkInfo": {
+  "steps": 4,
+  "tries": 25,
+  "ms": 18,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 499,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-04-30",
+   "minute": 1157
+  },
+  "openingBalance": -47707,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 168075,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-05-05"
+    },
+    "directDeposit": true,
+    "from": "2027-04-30"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 467411,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 11
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-04-30"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-06-30",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2027-05,2027-06"
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "property": "P2",
+ "field": "P",
+ "cause": "payDueTodayOrLate",
+ "mr": "MR-03",
+ "why": "pay due today or late treated as arriving tomorrow (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 6,
+ "moment": {
+  "day": "2027-05-31",
+  "minute": 5
+ },
+ "expected": "2027-06-14",
+ "actual": "2027-06-01",
+ "message": "P: model 2027-06-14 vs app 2027-06-01",
+ "shrinkInfo": {
+  "steps": 11,
+  "tries": 15,
+  "ms": 38,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 6,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-05-26",
+   "minute": 1062
+  },
+  "openingBalance": 324760,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 128338,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-05-31"
+    },
+    "directDeposit": false,
+    "from": "2027-05-26"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-05-31",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-05-31; card=yes; olderDebt=95965; setupAutoItems=in-opening-balance"
+ }
+}

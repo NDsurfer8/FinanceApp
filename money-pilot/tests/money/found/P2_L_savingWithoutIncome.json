@@ -1,0 +1,49 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "savingWithoutIncome",
+ "mr": "MR-22",
+ "why": "a saving held with no income (a correction counted as income)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3,
+ "moment": {
+  "day": "2026-10-26",
+  "minute": 540
+ },
+ "expected": 46953,
+ "actual": 14753,
+ "message": "L: model 46953 vs app 14753",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 15,
+  "ms": 21,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-26",
+   "minute": 443
+  },
+  "openingBalance": 46953,
+  "goal": 32200,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-10-26",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

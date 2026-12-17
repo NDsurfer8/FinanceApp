@@ -1,0 +1,62 @@
+{
+ "property": "P2",
+ "field": "Short",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 167,
+ "moment": {
+  "day": "2026-09-21",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 14709,
+ "message": "Short: model 0 vs app 14709",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 29,
+  "ms": 385,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 167,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-08-01",
+   "minute": 1251
+  },
+  "openingBalance": 959393,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Insurance",
+    "amount": 14709,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 21
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-08-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-09-21",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2026-09; typos=1"
+ }
+}

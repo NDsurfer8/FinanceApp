@@ -1,0 +1,61 @@
+{
+ "property": "P3",
+ "field": "most",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 28,
+ "moment": {
+  "day": "2028-02-21",
+  "minute": 5
+ },
+ "expected": 174043,
+ "actual": 174034,
+ "message": "most = max(0, min(L, A))",
+ "shrinkInfo": {
+  "steps": 4,
+  "tries": 11,
+  "ms": 43,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 28,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-30",
+   "minute": 981
+  },
+  "openingBalance": 29370,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 174043,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 21
+    },
+    "directDeposit": true,
+    "from": "2028-01-30"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-02-21",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-02"
+ }
+}

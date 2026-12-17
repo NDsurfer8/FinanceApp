@@ -1,0 +1,74 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "shortfallHidden",
+ "mr": "MR-03",
+ "why": "the app shows money while the model is short",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 12,
+ "moment": {
+  "day": "2026-09-06",
+  "minute": 5
+ },
+ "expected": "<= 0 (model A = -43467)",
+ "actual": 69973,
+ "message": "app shows 69973 (today) while the model's A is -43467",
+ "shrinkInfo": {
+  "steps": 5,
+  "tries": 12,
+  "ms": 11,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 12,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-31",
+   "minute": 917
+  },
+  "openingBalance": 337526,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 365430,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-09-06"
+    },
+    "directDeposit": false,
+    "from": "2026-08-31"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 380993,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 16
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-08-31"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-09-06",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-09-30; card=yes; olderDebt=102684; setupAutoItems=in-opening-balance"
+ }
+}

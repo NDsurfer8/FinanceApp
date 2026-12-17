@@ -1,0 +1,63 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "legacy",
+ "mr": "D3/§10",
+ "why": "legacy budget: the update month and LB (README §10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 179,
+ "moment": {
+  "day": "2028-02-01",
+  "minute": 540
+ },
+ "expected": "shortfall 17386",
+ "actual": "none NaN",
+ "message": "no shortfall shown while the model is short 17386",
+ "shrinkInfo": {
+  "steps": 7,
+  "tries": 21,
+  "ms": 21,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 179,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-12-30",
+   "minute": 1238
+  },
+  "openingBalance": 537918,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Water",
+    "amount": 8693,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-12-30"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-01",
+  "rolloverFrom": "2028-01"
+ }
+}

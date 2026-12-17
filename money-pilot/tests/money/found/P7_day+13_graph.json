@@ -1,0 +1,117 @@
+{
+ "property": "P7",
+ "field": "day+13",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 16358,
+ "moment": {
+  "day": "2028-05-19",
+  "minute": 0
+ },
+ "expected": "103311",
+ "actual": "110732",
+ "message": "tried 96464 on day +14 (read 2028-05-06): day +13 shows 110732, entering it shows 103311",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 124,
+  "ms": 587,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 15
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 16358,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-06",
+   "minute": 777
+  },
+  "openingBalance": 60689,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 711244,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 19
+    },
+    "directDeposit": false,
+    "from": "2028-02-06"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-02-06",
+    "minute": 1080
+   },
+   {
+    "day": "2028-02-19",
+    "minute": 540
+   },
+   {
+    "day": "2028-02-29",
+    "minute": 1080
+   },
+   {
+    "day": "2028-03-01",
+    "minute": 1080
+   },
+   {
+    "day": "2028-03-15",
+    "minute": 5
+   },
+   {
+    "day": "2028-03-17",
+    "minute": 1080
+   },
+   {
+    "day": "2028-03-19",
+    "minute": 1080
+   },
+   {
+    "day": "2028-03-31",
+    "minute": 5
+   },
+   {
+    "day": "2028-04-01",
+    "minute": 5
+   },
+   {
+    "day": "2028-04-19",
+    "minute": 1080
+   },
+   {
+    "day": "2028-04-20",
+    "minute": 540
+   },
+   {
+    "day": "2028-04-30",
+    "minute": 5
+   },
+   {
+    "day": "2028-05-01",
+    "minute": 540
+   },
+   {
+    "day": "2028-05-06",
+    "minute": 5
+   },
+   {
+    "day": "2028-05-19",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-05-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

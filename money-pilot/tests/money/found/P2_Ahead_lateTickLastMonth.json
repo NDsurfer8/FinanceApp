@@ -1,0 +1,107 @@
+{
+ "property": "P2",
+ "field": "Ahead",
+ "cause": "lateTickLastMonth",
+ "mr": "MR-07",
+ "why": "last month's occurrence paid or received late, in this month, is dated on its due day in the ended month",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 222,
+ "moment": {
+  "day": "2027-04-09",
+  "minute": 1080
+ },
+ "expected": 121125,
+ "actual": 96933,
+ "message": "Ahead: model 121125 vs app 96933",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 37,
+  "ms": 195,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 222,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-03-02",
+   "minute": 668
+  },
+  "openingBalance": -29741,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 372064,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2027-03-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Daycare",
+    "amount": 24192,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-03-02"
+   },
+   {
+    "id": "bill6",
+    "name": "Car loan",
+    "amount": 468997,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-03-02"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-01",
+     "minute": 1157
+    },
+    "enteredAt": {
+     "day": "2027-04-01",
+     "minute": 1164
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2027-03-29",
+     "amount": 24192,
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-04-09",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddMissing=1; ddDifferent=1"
+ }
+}

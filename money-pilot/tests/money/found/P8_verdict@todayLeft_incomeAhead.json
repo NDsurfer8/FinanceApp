@@ -1,0 +1,66 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 718,
+ "moment": {
+  "day": "2028-10-30",
+  "minute": 1080
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 436602 (todayLeft; today's left 436602 shown as today, model most 0): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 33,
+  "ms": 34,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 718,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-10-01",
+   "minute": 669
+  },
+  "openingBalance": -51981,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-10-26",
+     "minute": 579
+    },
+    "enteredAt": {
+     "day": "2028-10-23",
+     "minute": 1070
+    },
+    "body": {
+     "type": "income",
+     "amount": 575903,
+     "name": "Bonus",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-10-30",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

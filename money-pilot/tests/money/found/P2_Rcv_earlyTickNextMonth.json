@@ -1,0 +1,79 @@
+{
+ "property": "P2",
+ "field": "Rcv",
+ "cause": "earlyTickNextMonth",
+ "mr": "MR-30",
+ "why": "next month's occurrence paid or received early is dated on its due day",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 60,
+ "moment": {
+  "day": "2028-11-29",
+  "minute": 1439
+ },
+ "expected": 1017864,
+ "actual": 0,
+ "message": "Rcv: model 1017864 vs app 0",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 22,
+  "ms": 40,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 60,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-11-19",
+   "minute": 605
+  },
+  "openingBalance": 324045,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 1017864,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "directDeposit": true,
+    "from": "2028-11-19"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-11-29",
+     "minute": 1115
+    },
+    "enteredAt": {
+     "day": "2028-11-29",
+     "minute": 1115
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-12-03",
+     "amount": 1017864,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-11-29",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

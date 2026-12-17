@@ -1,0 +1,74 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "afford",
+ "mr": "MR-40",
+ "why": "Can I afford it?'s most or verdict",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 8,
+ "moment": {
+  "day": "2027-12-23",
+  "minute": 5
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 307839 (todayLeft; today's left 307839 shown as today, model most 289457): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 5,
+  "tries": 11,
+  "ms": 43,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 8,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-12-05",
+   "minute": 610
+  },
+  "openingBalance": 307839,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 127285,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-12-09"
+    },
+    "directDeposit": false,
+    "from": "2027-12-05"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 145667,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-12-05"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-12-23",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -7,7 +7,7 @@ import { carryInto, useCarryOverSetting } from "./useCarryOver";
 import { useToday } from "./useToday";
 import { useData } from "../contexts/DataContext";
 import { planCorrection } from "../services/correction";
-export { overdueOf, paymentsFor } from "../services/correction";
+export { answersOf, overdueOf, paymentsFor, setupTicksOf, startsTicked } from "../services/correction";
 import { removeTransaction, saveTransaction } from "../services/userData";
 import { atNoon } from "../services/recurring";
 import { successFeedback, warningFeedback } from "../utils/feedback";
@@ -62,8 +62,12 @@ export const useSaveBalance = () => {
     Alert.alert(t("common.error"), t("errors.server_error"));
   };
 
-  /** Saves `balance`, ticking `payments` first. False when it could not start. */
-  const saveBalance = (balance: number, payments: any[] = []) => {
+  /**
+   * Saves `balance`, ticking `payments` first. `notInBalance`: today's
+   * autopay and direct deposit the bank has not moved yet (see
+   * planCorrection). False when it could not start.
+   */
+  const saveBalance = (balance: number, payments: any[] = [], notInBalance?: string[]) => {
     if (!user?.uid || busy.current || !Number.isFinite(balance)) return false;
     busy.current = true;
     const uid = user.uid;
@@ -82,6 +86,7 @@ export const useSaveBalance = () => {
       balance,
       carried: carriedAt(now),
       uid,
+      notInBalance,
       date: atNoon(now.getTime()),
       labels: {
         less: t("home.catch_up_expense"),

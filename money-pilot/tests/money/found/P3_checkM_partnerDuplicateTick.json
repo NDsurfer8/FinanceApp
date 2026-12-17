@@ -1,0 +1,109 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3,
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 810
+ },
+ "expected": 0,
+ "actual": 8481,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 8481",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 31,
+  "ms": 115,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-26",
+   "minute": 443
+  },
+  "openingBalance": 46953,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Water",
+    "amount": 12353,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-26"
+   },
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 19253,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-10-26"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-10-31",
+     "minute": 1114
+    },
+    "enteredAt": {
+     "day": "2026-10-31",
+     "minute": 1132
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2026-10-31",
+     "amount": 11914,
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-10-31",
+     "minute": 1114
+    },
+    "enteredAt": {
+     "day": "2026-10-31",
+     "minute": 1307
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2026-10-31",
+     "amount": 11914,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-11-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

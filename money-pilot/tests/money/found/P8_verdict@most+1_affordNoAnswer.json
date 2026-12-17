@@ -1,0 +1,49 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "affordNoAnswer",
+ "mr": "MR-23",
+ "why": "Can I afford it? gives no answer",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 53,
+ "moment": {
+  "day": "2028-01-02",
+  "minute": 5
+ },
+ "expected": "no",
+ "actual": "none",
+ "message": "price 121767 (most+1; today's left 0 shown as none, model most 121766): app says none, README §6 says no",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 31,
+  "ms": 339,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 53,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-01",
+   "minute": 1180
+  },
+  "openingBalance": 121766,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-01-02",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-01"
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "unlinkedPayment",
+ "mr": "MR-08",
+ "why": "a bill or pay entered by Quick add, a receipt or Apple Pay is not linked to its occurrence (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 30,
+ "moment": {
+  "day": "2027-12-27",
+  "minute": 540
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 1 (most+1; today's left 85010 shown as today, model most 0): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 20,
+  "ms": 32,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 30,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-23",
+   "minute": 868
+  },
+  "openingBalance": -24731,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 194751,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-12-24"
+    },
+    "directDeposit": false,
+    "from": "2027-12-23"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 449765,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 6
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-12-23"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-24",
+     "minute": 401
+    },
+    "enteredAt": {
+     "day": "2027-12-24",
+     "minute": 485
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-12-24",
+     "amount": 194751,
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-27",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

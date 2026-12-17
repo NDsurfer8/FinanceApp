@@ -1,0 +1,329 @@
+{
+ "property": "P7",
+ "field": "day+3",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 95,
+ "moment": {
+  "day": "2027-03-28",
+  "minute": 0
+ },
+ "expected": "8731",
+ "actual": "11455",
+ "message": "tried 13745 on day +4 (read 2027-03-25): day +3 shows 11455, entering it shows 8731",
+ "shrinkInfo": {
+  "steps": 39,
+  "tries": 208,
+  "ms": 2940,
+  "timedOut": false,
+  "events": 13,
+  "checkDays": 11
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 95,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-02-09",
+   "minute": 901
+  },
+  "openingBalance": 1182253,
+  "goal": 294000,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 1027243,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      5,
+      20
+     ]
+    },
+    "directDeposit": true,
+    "from": "2027-02-09"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 381808,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      5,
+      20
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-02-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-02-05",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2027-02-09",
+     "minute": 901
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-02-05",
+     "amount": 381808,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-14",
+     "minute": 462
+    },
+    "enteredAt": {
+     "day": "2027-02-14",
+     "minute": 462
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1033865
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-14",
+     "minute": 1007
+    },
+    "enteredAt": {
+     "day": "2027-02-17",
+     "minute": 1000
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 31705,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-17",
+     "minute": 1187
+    },
+    "enteredAt": {
+     "day": "2027-02-17",
+     "minute": 1192
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 60380
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-23",
+     "minute": 538
+    },
+    "enteredAt": {
+     "day": "2027-02-23",
+     "minute": 543
+    },
+    "body": {
+     "type": "spend",
+     "amount": 25732,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-24",
+     "minute": 1184
+    },
+    "enteredAt": {
+     "day": "2027-02-24",
+     "minute": 1195
+    },
+    "body": {
+     "type": "spend",
+     "amount": 26655,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-26",
+     "minute": 620
+    },
+    "enteredAt": {
+     "day": "2027-02-26",
+     "minute": 620
+    },
+    "body": {
+     "type": "spend",
+     "amount": 149617,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-20",
+     "minute": 438
+    },
+    "enteredAt": {
+     "day": "2027-03-20",
+     "minute": 438
+    },
+    "body": {
+     "type": "takeFromSavings",
+     "amount": 214172
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-20",
+     "minute": 584
+    },
+    "enteredAt": {
+     "day": "2027-03-20",
+     "minute": 584
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2227150
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-20",
+     "minute": 868
+    },
+    "enteredAt": {
+     "day": "2027-03-20",
+     "minute": 874
+    },
+    "body": {
+     "type": "refund",
+     "amount": 92762,
+     "to": "card",
+     "name": "Refund",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-23",
+     "minute": 587
+    },
+    "enteredAt": {
+     "day": "2027-03-23",
+     "minute": 601
+    },
+    "body": {
+     "type": "spend",
+     "amount": 28005,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-23",
+     "minute": 667
+    },
+    "enteredAt": {
+     "day": "2027-03-23",
+     "minute": 667
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 29834,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-28",
+     "minute": 1313
+    },
+    "enteredAt": {
+     "day": "2027-03-24",
+     "minute": 465
+    },
+    "body": {
+     "type": "income",
+     "amount": 72780,
+     "name": "Gift",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-09",
+    "minute": 1080
+   },
+   {
+    "day": "2027-02-13",
+    "minute": 540
+   },
+   {
+    "day": "2027-02-20",
+    "minute": 540
+   },
+   {
+    "day": "2027-02-23",
+    "minute": 540
+   },
+   {
+    "day": "2027-02-28",
+    "minute": 1080
+   },
+   {
+    "day": "2027-03-01",
+    "minute": 540
+   },
+   {
+    "day": "2027-03-03",
+    "minute": 810
+   },
+   {
+    "day": "2027-03-05",
+    "minute": 540
+   },
+   {
+    "day": "2027-03-20",
+    "minute": 1439
+   },
+   {
+    "day": "2027-03-25",
+    "minute": 5
+   },
+   {
+    "day": "2027-03-31",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-03-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

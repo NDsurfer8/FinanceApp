@@ -1,0 +1,123 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 5288,
+ "moment": {
+  "day": "2028-05-07",
+  "minute": 810
+ },
+ "expected": "<= 80760",
+ "actual": 86534,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 31,
+  "ms": 817,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 5288,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-05-01",
+   "minute": 748
+  },
+  "openingBalance": 614533,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 539187,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      28,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2028-05-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Insurance",
+    "amount": 5774,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 12
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-05-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-05-03",
+     "minute": 819
+    },
+    "enteredAt": {
+     "day": "2028-05-03",
+     "minute": 828
+    },
+    "body": {
+     "type": "refund",
+     "amount": 86534,
+     "to": "bank",
+     "name": "Refund",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-06",
+     "minute": 608
+    },
+    "enteredAt": {
+     "day": "2028-05-06",
+     "minute": 608
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 541613
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-06",
+     "minute": 631
+    },
+    "enteredAt": {
+     "day": "2028-05-06",
+     "minute": 631
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-05-07",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

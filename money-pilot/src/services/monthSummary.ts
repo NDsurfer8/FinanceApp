@@ -10,7 +10,7 @@ import {
 } from "./recurring";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
-import { roundMoney } from "../utils/money";
+import { moneyDigits, roundMoney } from "../utils/money";
 
 /** Rounds a money amount to whole cents. */
 // Rounded to the currency's smallest unit, the way money is written (see
@@ -23,7 +23,7 @@ import { roundMoney } from "../utils/money";
  * money spent out of savings).
  */
 export const keptBack = (goal: number, totalIncome: number) =>
-  goal > 0 && totalIncome > 0 ? Math.min(goal, totalIncome) : 0;
+  goal > 0 && totalIncome > 0 ? roundMoney(Math.min(goal, totalIncome)) : 0;
 
 export const toCents = (value: number) => roundMoney(value);
 
@@ -106,10 +106,13 @@ export const summarizeMonth = (
     refunds: toCents(sum(income.filter((tx) => isRefund(tx) && !isCorrection(tx)))),
     /**
      * The income the monthly saving can be kept back from (see keptBack):
-     * all of it but money taken out of the savings jar (taken out to be
-     * spent, not to be saved again) and refunds (spending given back).
+     * pay and one-off income only (README §3, SaveM). Not money taken out
+     * of the savings jar (taken out to be spent, not to be saved again),
+     * refunds (spending given back) or balances given (D9).
      */
-    savingBase: toCents(sum(income.filter((tx) => !isFromSavings(tx) && !isRefund(tx)))),
+    savingBase: toCents(
+      sum(income.filter((tx) => !isFromSavings(tx) && !isRefund(tx) && !isCorrection(tx)))
+    ),
   };
 };
 
@@ -348,13 +351,101 @@ export const behindOf = (income: any[], expenses: any[], carried: number) =>
   Math.min(carriedOf(income, expenses, carried), 0);
 
 /**
- * The money actually in hand while more income is still on its way this
- * month, or null when that is not the situation (no pay still to come, or
- * nothing known to be in hand: none received and no balance given).
+ * The months after the one `now` is in, for looking past month end (README
+ * §4.2, D2: protection runs to the horizon H). See laterMonthsOf.
+ */
+export type LaterMonth = {
+  year: number;
+  monthIndex: number;
+  /** As summarizeMonth gives them, less occurrences already settled. */
+  income: any[];
+  expenses: any[];
+  /** That month's saving goal (its SaveM is worked out from it). */
+  goal: number;
+};
+
+/**
+ * The `count` months after the one `now` is in (two reach the horizon H,
+ * README §4.2), as summarizeMonth gives them. An occurrence already settled
+ * by an entry saved in another month (pay ticked early, a bill paid ahead)
+ * is not still to come.
+ */
+export const laterMonthsOf = (
+  transactions: any[],
+  recurringTransactions: any[],
+  goalOf: (date: Date) => number,
+  now: Date,
+  count = 2
+): LaterMonth[] => {
+  const settled = new Set<string>();
+  for (const tx of transactions) {
+    if (!tx?.recurringTransactionId) continue;
+    if (tx.occurrenceKey) settled.add(`${tx.recurringTransactionId}|${tx.occurrenceKey}`);
+    const due = Number(tx.scheduledFor);
+    if (due > 0) {
+      const day = new Date(due);
+      settled.add(`${tx.recurringTransactionId}|${day.getFullYear()}-${day.getMonth()}`);
+    }
+  }
+  const months: LaterMonth[] = [];
+  for (let k = 1; k <= count; k++) {
+    const first = new Date(now.getFullYear(), now.getMonth() + k, 1);
+    const year = first.getFullYear();
+    const monthIndex = first.getMonth();
+    const month = summarizeMonth(transactions, recurringTransactions, year, monthIndex);
+    const open = (tx: any) =>
+      !isOccurrence(tx) ||
+      !settled.has(
+        tx.occurrenceKey
+          ? `${tx.recurringTransactionId}|${tx.occurrenceKey}`
+          : `${tx.recurringTransactionId}|${year}-${monthIndex}`
+      );
+    months.push({
+      year,
+      monthIndex,
+      income: month.income.filter(open),
+      expenses: month.expenses.filter(open),
+      goal: Math.max(Number(goalOf(first)) || 0, 0),
+    });
+  }
+  return months;
+};
+
+/** num ÷ den rounded half away from zero, exactly (num ≥ 0, den > 0). */
+const roundDiv = (num: bigint, den: bigint) => Number((num * 2n + den) / (den * 2n));
+
+/**
+ * Money in hand until the next payday (README §4.2), or null when no
+ * repeating pay is waiting at all (none to come, none late): then the
+ * month's plan decides.
  *
- * Income that has not arrived is never part of it. A correction is: it
- * says what the real balance is, so from then on what is in hand is known
- * even if no pay has come in this month.
+ * The one place P, H, cash(t), DueBeforeP, Ahead, A, Short and the run-out
+ * day are worked out; every screen reads them from here.
+ *
+ * - P (`payday`): the first day after today with repeating pay that is not
+ *   received. Pay that is late, or due today and not ticked, never sets P
+ *   and is not counted until ticked (D1). Only repeating pay sets P: income
+ *   entered for a later day is not payday. With none left this month, next
+ *   month's first payday (D2); with none known, the 1st of next month.
+ * - H (`horizon`): the later of next month's first payday and the first
+ *   payday after P.
+ * - cash(t), for every day t from today to H − 1: what is in hand, less the
+ *   saving held now, plus repeating pay to come dated up to t (each net of
+ *   its saving share), less bills not yet paid and spending entered for a
+ *   later day dated up to t (overdue included). A bill on a payday is in
+ *   the same cash(t) as that pay.
+ * - A (`available`) = the lowest cash(t). Equal to what is in hand less
+ *   DueBeforeP, Ahead and the saving held now.
+ * - The saving held now (SaveNow, README §3): each income received this
+ *   month carries its share of the month's saving, SaveM × income ÷
+ *   (received + repeating pay still expected), rounded cumulatively so the
+ *   shares add up to SaveM exactly. A paycheck's share is never more than
+ *   what its own pay period's bills leave of it (bills come before saving).
+ *   Expected one-off income funds none until it arrives. Capped so it is
+ *   never counted after it was spent (SaveM + min(L, 0)) and never makes
+ *   anyone short (what is in hand after DueBeforeP and Ahead); never below 0.
+ *
+ * Everything is worked in the currency's minor units, so it is exact.
  */
 export const cashInHand = (
   income: any[],
@@ -366,108 +457,244 @@ export const cashInHand = (
    * Nothing else from before this month is ever assumed to exist.
    */
   carried = 0,
-  /** The part of the monthly saving a paycheck keeps back (see
-   * spendableToday), for `aheadKept`. */
-  keep: (pay: number) => number = () => 0
+  options: {
+    /** This month's saving, SaveM (see keptBack). Without it, none is held. */
+    saving?: number;
+    /** Left to spend this month, L: the saving is never held past it. */
+    left?: number;
+    /** The months after this one (see laterMonthsOf). Without them nothing
+     * past month end is seen, and protection stops at the month's end. */
+    later?: LaterMonth[];
+  } = {}
 ) => {
+  const factor = 10 ** moneyDigits();
+  const minor = (value: number) => Math.round(roundMoney(Number(value) || 0) * factor);
+  const major = (value: number) => roundMoney(value / factor);
+  const minorSum = (items: any[]) => items.reduce((total, tx) => total + minor(tx.amount), 0);
   const today = startOfDay(now);
-  const tomorrow = startOfDay(
-    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-  );
-  // Pay that is late (its day has come and it has not been confirmed) is
-  // not in hand; the earliest it can arrive now is tomorrow.
-  const dayOf = (tx: any) => Math.max(startOfDay(new Date(tx.date)), tomorrow);
-  const expected = income
-    .filter((tx) => isExpectedIncome(tx, now))
-    .sort((a, b) => a.date - b.date);
-  const arrived = income.filter(
-    (tx) => !expected.includes(tx) && !isCorrection(tx)
-  );
+  const tomorrow = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const nextMonth = startOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+  const later = options.later ?? [];
+  const dayOf = (tx: any) => startOfDay(new Date(Number(tx.date)));
+  const isRepeating = (tx: any) => !!tx.recurringTransactionId || isOccurrence(tx);
+  /** The day a repeating item was due: a tick keeps it as scheduledFor. */
+  const dueDayOf = (tx: any) =>
+    !isOccurrence(tx) && Number(tx.scheduledFor) > 0
+      ? startOfDay(new Date(Number(tx.scheduledFor)))
+      : dayOf(tx);
+  const isPayOccurrence = (tx: any) => tx.type === "income" && isOccurrence(tx);
+
+  // This month: what has come in, what has gone out.
+  const expected = income.filter((tx) => isExpectedIncome(tx, now));
+  const arrived = income.filter((tx) => !expected.includes(tx) && !isCorrection(tx));
   const received = sumOf(arrived);
-  const next = expected[0];
-  if (!next) return null;
+  const correction = correctionOf(income, expenses);
   // What is in hand is what is known: money from earlier months that the
   // budget's history records, a balance given this month (a correction),
   // and income received this month. Nothing else is assumed, so bills
   // that come before the first pay with no history and no balance given
   // show as short until payday, which is honest: updating the balance
   // says what is really there.
-  const corrected = [...income, ...expenses].some(isCorrection);
   const known = carriedOf(income, expenses, carried);
-
-  const payday = dayOf(next);
-  const late = next.date < tomorrow;
-  // Only what has gone out by today. Something entered for a later day
-  // (a bill ticked ahead, rent entered for the 28th) is still to go out:
-  // it counts like a bill on its own day, before payday or after it.
+  const corrected = [...income, ...expenses].some(isCorrection);
   const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
+  // Gone out by today: everything entered for today or earlier, and bills
+  // the bank has taken by autopay (paid, not still due: MR-70).
+  const paid = sumOf(
+    expenses.filter((tx) => (saved(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime()))
+  );
+  // Still to go out: bills not paid (overdue included), and anything
+  // entered for a later day (rent entered ahead for the 28th).
   const owing = (tx: any) =>
-    isOccurrence(tx) || (saved(tx) && tx.date >= tomorrow);
-  const paid = sumOf(expenses.filter((tx) => saved(tx) && tx.date < tomorrow));
-  const dueFirst = sumOf(
-    expenses.filter((tx) => owing(tx) && tx.date < payday)
-  );
-  const correction = correctionOf(income, expenses);
-  // Once that pay arrives: any income expected later still (a third payday)
-  // is not part of it, and the bills due before that later payday are.
-  const later = expected.find((tx) => dayOf(tx) > payday);
-  const horizon = later ? dayOf(later) : Infinity;
-  const arriving = sumOf(expected.filter((tx) => dayOf(tx) === payday));
-  const dueByThen = sumOf(
-    expenses.filter((tx) => owing(tx) && tx.date < horizon)
-  );
-  // Looking past that payday: a later paycheck that cannot cover the bills
-  // due before the one after it (rent bigger than one paycheck) would leave
-  // those bills short. What it lacks is held back now, from the money in
-  // hand, so the shortfall is saved for ahead instead of showing up (as a
-  // drop to nothing) on that payday. Paychecks to come are taken in order,
-  // each with the bills from its day to the next one (the last, to the
-  // month's end); the deepest the running total goes below zero is what
-  // must be kept. `from` is the first payday looked at.
-  const paydays = [...new Set(expected.map(dayOf))].sort((a, b) => a - b);
-  const lacking = (from: number, kept: (pay: number) => number = () => 0) => {
+    isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && tx.date >= tomorrow;
+
+  const allIncome = [...income, ...later.flatMap((month) => month.income)];
+  const allExpenses = [...expenses, ...later.flatMap((month) => month.expenses)];
+  // Repeating pay not received yet. Pay late, or due today and not ticked,
+  // is not counted until it is ticked and never sets P (D1).
+  const comingPay = allIncome
+    .filter((tx) => isPayOccurrence(tx) && isExpectedIncome(tx, now) && dayOf(tx) > today)
+    .sort((a, b) => a.date - b.date);
+  const latePay = expected
+    .filter((tx) => isPayOccurrence(tx) && dayOf(tx) <= today)
+    .sort((a, b) => a.date - b.date);
+  if (comingPay.length === 0 && latePay.length === 0) return null;
+
+  // P and H (README §4.2).
+  const payDays = [...new Set(comingPay.map(dayOf))].sort((a, b) => a - b);
+  const payday = payDays[0] ?? nextMonth;
+  const afterPayday = payDays.find((day) => day > payday);
+  const nextMonthFirst = payDays.find((day) => day >= nextMonth) ?? (later.length ? payday : nextMonth);
+  const horizon = payDays.length ? Math.max(nextMonthFirst, afterPayday ?? payday) : payday;
+
+  // Saving shares (README §3, D9), by month, in minor units.
+  const scheduledPay = [
+    ...new Set(
+      allIncome
+        .filter((tx) => tx.type === "income" && isRepeating(tx) && !isCorrection(tx) && !isRefund(tx))
+        .map(dueDayOf)
+    ),
+  ].sort((a, b) => a - b);
+  const repeatingBills = allExpenses.filter((tx) => isRepeating(tx) && !isCorrection(tx));
+  /** The bills of a paycheck's own pay period: its day to the day before the next scheduled payday. */
+  const billsOfPeriod = (day: number) => {
+    const end = scheduledPay.find((other) => other > day) ?? Infinity;
+    return minorSum(repeatingBills.filter((tx) => dueDayOf(tx) >= day && dueDayOf(tx) < end));
+  };
+  const shares = new Map<any, number>();
+  const counts = (tx: any) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx);
+  /** Shares the month's saving out over its income received and repeating pay expected. */
+  const shareOut = (monthIncome: any[], saveM: number) => {
+    const items = monthIncome
+      .filter((tx) => counts(tx) && (!isExpectedIncome(tx, now) || isPayOccurrence(tx)))
+      .map((tx) => {
+        const repeating = isRepeating(tx);
+        const day = repeating ? dueDayOf(tx) : dayOf(tx);
+        const amount = minor(tx.amount);
+        return {
+          tx,
+          day,
+          rank: repeating ? 0 : 1,
+          amount,
+          cap: repeating ? Math.max(amount - billsOfPeriod(day), 0) : Infinity,
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.day - b.day ||
+          a.rank - b.rank ||
+          (Number(a.tx.createdAt) || 0) - (Number(b.tx.createdAt) || 0) ||
+          String(a.tx.id).localeCompare(String(b.tx.id))
+      );
+    const den = items.reduce((total, item) => total + item.amount, 0);
+    if (!(den > 0) || !(saveM > 0)) return;
+    let sum = 0n;
+    let before = 0;
+    for (const item of items) {
+      sum += BigInt(saveM) * BigInt(Math.max(item.amount, 0));
+      const upTo = roundDiv(sum, BigInt(den));
+      shares.set(item.tx, Math.max(Math.min(upTo - before, item.cap), 0));
+      before = upTo;
+    }
+  };
+  const saveM = Math.max(minor(options.saving ?? 0), 0);
+  shareOut(income, saveM);
+  for (const month of later) {
+    const base = month.income.filter(counts);
+    shareOut(month.income, Math.min(minor(month.goal), minorSum(base)));
+  }
+  const sharesReceived = arrived.reduce((total, tx) => total + (shares.get(tx) ?? 0), 0);
+
+  // Deadlines up to the horizon.
+  const dues = allExpenses
+    .filter(owing)
+    .map((tx) => ({ day: dayOf(tx), amount: minor(tx.amount), name: String(tx.description || tx.name || "") }));
+  const pays = comingPay
+    .filter((tx) => dayOf(tx) < horizon)
+    .map((tx) => ({ day: dayOf(tx), amount: minor(tx.amount) - (shares.get(tx) ?? 0) }));
+  const dueBefore = (day: number) =>
+    dues.filter((item) => item.day < day).reduce((total, item) => total + item.amount, 0);
+  /** How far pay less bills, walked from `from` to H − 1, dips below 0. */
+  const dipFrom = (from: number) => {
+    const net = new Map<number, number>();
+    for (const item of pays) if (item.day >= from) net.set(item.day, (net.get(item.day) ?? 0) + item.amount);
+    for (const item of dues)
+      if (item.day >= from && item.day < horizon) net.set(item.day, (net.get(item.day) ?? 0) - item.amount);
     let running = 0;
     let lowest = 0;
-    paydays
-      .filter((day) => day >= from)
-      .forEach((day, index, days) => {
-        const end = days[index + 1] ?? Infinity;
-        const pay = sumOf(expected.filter((tx) => dayOf(tx) === day));
-        running +=
-          pay -
-          kept(pay) -
-          sumOf(expenses.filter((tx) => owing(tx) && tx.date >= day && tx.date < end));
-        lowest = Math.min(lowest, running);
-      });
-    return toCents(-lowest);
+    for (const day of [...net.keys()].sort((a, b) => a - b)) {
+      running += net.get(day)!;
+      lowest = Math.min(lowest, running);
+    }
+    return -lowest;
   };
-  const ahead = lacking(payday);
-  const aheadAfter = later ? lacking(dayOf(later)) : 0;
+  const inHand = minor(known) + minor(received) + minor(correction) - minor(paid);
+  const dueFirst = dueBefore(payday);
+  const ahead = dipFrom(payday);
+
+  // The saving held now (SaveNow): never after it was spent, never making
+  // anyone short.
+  const left = options.left === undefined ? 0 : Math.min(minor(options.left), 0);
+  const savingNow = Math.max(
+    Math.min(sharesReceived, saveM + left, Math.max(inHand - dueFirst - ahead, 0)),
+    0
+  );
+  // Once the pay on P is in too: its share as well.
+  const savingAfter = Math.min(
+    Math.max(
+      savingNow,
+      sharesReceived +
+        comingPay.filter((tx) => dayOf(tx) === payday).reduce((total, tx) => total + (shares.get(tx) ?? 0), 0)
+    ),
+    saveM
+  );
+
+  // cash(t) for every day from today to H − 1, and A, its lowest.
+  const cash: { day: number; amount: number }[] = [];
+  let lowest = Infinity;
+  let runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
+    inHand < 0 ? { date: today, overdrawn: true, name: null } : null;
+  for (let day = today, step = 0; day < horizon; step++) {
+    const end = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + step + 1));
+    const amount =
+      inHand -
+      savingNow +
+      pays.filter((item) => item.day < end).reduce((total, item) => total + item.amount, 0) -
+      dueBefore(end);
+    cash.push({ day, amount: major(amount) });
+    lowest = Math.min(lowest, amount);
+    if (!runsOut && amount < 0) {
+      const due = dues.filter((item) => item.day === day).sort((a, b) => b.amount - a.amount)[0];
+      runsOut = { date: day, overdrawn: false, name: due ? due.name : null };
+    }
+    day = end;
+  }
+  const available = lowest === Infinity ? inHand - savingNow - dueFirst - ahead : lowest;
+
+  const next = latePay[0] ?? comingPay[0];
+  const laterPay = comingPay.find((tx) => dayOf(tx) > payday);
+  const arriving = minorSum(comingPay.filter((tx) => dayOf(tx) === payday));
+  const dueByThen = dueBefore(afterPayday ?? Infinity);
+  const aheadAfter = afterPayday !== undefined ? dipFrom(afterPayday) : 0;
   return {
+    /** The pay waited for: a late one first (see `late`), else the pay on P. */
     next,
+    /** P: the day the money in hand is counted up to. */
     payday,
-    /** That pay's day has come or gone and it has not been confirmed. */
-    late,
+    /** H: protection looks this far ahead. */
+    horizon,
+    /** `next` was due today or earlier and has not been ticked. */
+    late: latePay.length > 0,
     days: Math.max(1, Math.round((payday - today) / 86400000)),
     received: toCents(received),
     paid: toCents(paid),
-    dueFirst: toCents(dueFirst),
+    /** DueBeforeP: bills not yet paid, and spending entered ahead, dated before P. */
+    dueFirst: major(dueFirst),
     correction,
-    arriving: toCents(arriving),
-    dueByThen: toCents(dueByThen),
-    laterDate: later ? (later.date as number) : null,
-    /** In hand until that payday, after the bills due before it. May be
-     * below zero when spending has run ahead of the money. */
-    untilPayday: toCents(known + received + correction - paid - dueFirst - ahead),
-    /** In hand once that pay has arrived. */
-    afterPayday: toCents(
-      known + received + arriving + correction - paid - dueByThen - aheadAfter
-    ),
-    /** Held back for bills after that payday a later paycheck cannot cover. */
-    ahead,
-    /** The same, with each later paycheck also keeping back its part of the
-     * saving: what more than `ahead` is in it is saving, held now. */
-    aheadKept: Math.max(lacking(payday, keep), ahead),
+    arriving: major(arriving),
+    dueByThen: major(dueByThen),
+    laterDate: laterPay ? (laterPay.date as number) : null,
+    /** In hand until P before the saving held now: A + SaveNow. */
+    untilPayday: major(inHand - dueFirst - ahead),
+    /** In hand once the pay on P has arrived. */
+    afterPayday: major(inHand + arriving - dueByThen - aheadAfter),
+    /** Ahead: held for later bills that later pay (net of its saving) can't cover. */
+    ahead: major(ahead),
+    /** SaveNow: the saving held now. */
+    saving: major(savingNow),
+    /** The same once the pay on P is in. */
+    savingAfter: major(savingAfter),
+    /** The shares of income received that the caps could not hold. */
+    savingBehind: major(Math.max(sharesReceived - savingNow, 0)),
+    /** cash(t), from today to H − 1. */
+    cash,
+    /** A: left to spend until P. Below 0 when short. */
+    available: major(available),
+    /** Short: how far A is below 0. */
+    short: major(Math.max(-available, 0)),
+    /** The first day cash(t) goes below 0 (with the biggest bill due that
+     * day), or `overdrawn` when the bank is already below 0. */
+    runsOut,
     /** Money from earlier months counted in these (see `carried`). */
     carried: known,
     /** A balance was given this month. */
@@ -709,11 +936,14 @@ const arrivalsEachDay = (
   income: any[],
   start: { day: number; after: number },
   count: number,
-  countStart: number
+  countStart: number,
+  now: Date
 ) => {
   const totals: number[] = Array(Math.max(count, 0)).fill(0);
+  // Income still expected (entered ahead and not confirmed yet) has not
+  // come in, even once its day has passed (D1).
   income
-    .filter((tx) => isUnplanned(tx, countStart))
+    .filter((tx) => isUnplanned(tx, countStart) && !isExpectedIncome(tx, now))
     .forEach((tx) => {
       const index = dayOfRun(start, Number(tx.date));
       if (index >= 0 && index < totals.length) totals[index] += Number(tx.amount) || 0;
@@ -849,12 +1079,12 @@ export const spendableToday = (
   /** The monthly saving included in `left`. */
   saving = 0,
   /** Money from earlier months in the budget's history (see cashInHand). */
-  carried = 0
+  carried = 0,
+  /** The months after this one, so payday protection runs past month end
+   * (see laterMonthsOf, cashInHand). */
+  later?: LaterMonth[]
 ) => {
   const today = startOfDay(now);
-  const tomorrow = startOfDay(
-    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-  );
   const spentToday = spentTodayOf(income, expenses, now);
   const pool = toCents(left + spentToday);
   if (pool <= 0 || left < 0) return null;
@@ -870,11 +1100,12 @@ export const spendableToday = (
     Math.round((to - from) / 86400000);
   const monthDay = daysBetween(start.day, today) + 1;
   const monthAdjust = adjustEachDay(income, expenses, start, monthDay);
-  const monthArrive = arrivalsEachDay(income, start, monthDay, start.day);
-  // Income nobody planned for, dated after today: not there yet. It counts
-  // from its own day (see isUnplanned).
+  const monthArrive = arrivalsEachDay(income, start, monthDay, start.day, now);
+  // Income nobody planned for that has not come in: dated after today, or
+  // entered ahead and not confirmed yet. It counts from its own day (see
+  // isUnplanned), once it is there.
   const arrivesLater = sumOf(
-    income.filter((tx) => isUnplanned(tx, start.day) && Number(tx.date) >= tomorrow)
+    income.filter((tx) => isUnplanned(tx, start.day) && isExpectedIncome(tx, now))
   );
   const monthEarly = spentBeforeBalance(income, expenses, start, monthDay);
   const month = rolling({
@@ -917,23 +1148,13 @@ export const spendableToday = (
       .map((tx) => startOfDay(new Date(arrivedOn(tx))))
   );
   const runStart = lastPayday > start.day ? { day: lastPayday, after: 0 } : start;
-  // Pay received so far, for sharing the saving between paychecks: money
-  // taken out of the savings jar and refunds are not pay (they would raise
-  // the saving kept back, taking back what was taken out).
+  // Pay and one-off income received so far: money taken out of the
+  // savings jar, refunds and balances given are not income.
   const received = sumOf(
     income.filter(
       (tx) => !isExpectedIncome(tx, now) && !isCorrection(tx) && !isFromSavings(tx) && !isRefund(tx)
     )
   );
-  // The part of the saving each paycheck keeps back, by its share of the
-  // month's pay: what has come in so far, and what will have once the next
-  // pay arrives. All of it, when no pay is known yet.
-  const toCome = sumOf(income.filter((tx) => isExpectedIncome(tx, now)));
-  const monthPay = received + toCome;
-  const savingShare = (paidIn: number) =>
-    saving > 0 && monthPay > 0
-      ? toCents(saving * Math.min(paidIn / monthPay, 1))
-      : 0;
 
   /**
    * One pay period, from the last payday (or the start of the count) to
@@ -952,12 +1173,12 @@ export const spendableToday = (
    * on payday or after is applied on its day (see `rolling`), leaving what
    * was carried in place.
    */
-  const payPeriod = (moneyNow: number, periodEnd: number, keptFrom: (pay: number) => number) => {
+  const payPeriod = (moneyNow: number, periodEnd: number) => {
     // Balances given during the period are applied on their days, so they
     // are not part of the money it started with.
     const runDay = daysBetween(runStart.day, today) + 1;
     const runAdjust = adjustEachDay(income, expenses, runStart, runDay);
-    const runArrive = arrivalsEachDay(income, runStart, runDay, start.day);
+    const runArrive = arrivalsEachDay(income, runStart, runDay, start.day, now);
     const runEarly = spentBeforeBalance(income, expenses, runStart, runDay);
     const runMoney =
       moneyNow + (runEarly[runDay - 1] ?? 0) - sumOfNumbers(runAdjust) - sumOfNumbers(runArrive);
@@ -975,7 +1196,7 @@ export const spendableToday = (
       // day's does ("what you don't spend rolls into tomorrow"): payday never
       // shows less than the day before, even when the new pay cannot cover
       // its own bills. Held to the money there is.
-      const before = readingOn(income, expenses, left, new Date(lastPayday - 1), usedBefore, saving, carried);
+      const before = readingOn(income, expenses, left, new Date(lastPayday - 1), usedBefore, saving, carried, later);
       return toCents(Math.min(runMoney, before.allowance - before.spent));
     })();
     return rolling({
@@ -991,7 +1212,7 @@ export const spendableToday = (
     });
   };
 
-  const cash = cashInHand(income, expenses, now, carried, savingShare);
+  const cash = cashInHand(income, expenses, now, carried, { saving, left, later });
   if (!cash) {
     // After the month's last payday, all of its pay is in: what is left is
     // shared from that payday to the month's end, as each pay period is,
@@ -1001,8 +1222,7 @@ export const spendableToday = (
       lastPayday > start.day && lastPayday <= today
         ? payPeriod(
             Math.max(pool + spentSince(expenses, runStart, today, income), 0),
-            startOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 1)),
-            savingShare
+            startOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 1))
           )
         : null;
     const amount = last ? last.amount : plan;
@@ -1020,29 +1240,16 @@ export const spendableToday = (
   }
 
   const { next, paid, dueFirst, arriving, dueByThen, days } = cash;
-  // Never more than is in hand (as it stood this morning): a saving the pay
-  // so far cannot cover yet is planned from the pay still to come, rather
-  // than shown as being short. The month's plan keeps all of it either way.
-  // Also the saving of a later paycheck that will have no room for it
-  // after its bills (see cashInHand's `aheadKept`): held now, so that pay
-  // does not take it out of the days after it on its payday. All of it
-  // only ever comes out of what is really in hand: a saving never shows
-  // as being short.
-  const savingNow = Math.min(
-    toCents(savingShare(Math.max(received, 0)) + (cash.aheadKept - cash.ahead)),
-    saving,
-    Math.max(toCents(cash.untilPayday + spentToday), 0)
-  );
-  const savingAfter = Math.max(
-    savingShare(Math.max(received + arriving, 0)),
-    savingNow
-  );
-  // As it stood this morning: today's spending is taken off further down.
-  const inHand = toCents(cash.untilPayday + spentToday - savingNow);
+  // The saving held now (SaveNow) and once the pay on P is in: the shares
+  // of income received (see cashInHand). A later paycheck's share is never
+  // held now; bills come before saving.
+  const savingNow = cash.saving;
+  const savingAfter = cash.savingAfter;
+  // A, as it stood this morning: today's spending is taken off further down.
+  const inHand = toCents(cash.available + spentToday);
   const hand = payPeriod(
     Math.max(inHand + spentSince(expenses, runStart, today, income), 0),
-    cash.payday,
-    (pay) => Math.max(savingNow - Math.min(savingShare(Math.max(received - pay, 0)), savingNow), 0)
+    cash.payday
   );
   const limit = hand.amount;
   // The lower of the two; either way the screen shows what is in hand
@@ -1105,8 +1312,20 @@ export const spendableToday = (
       date: next.date as number,
       /** Planned for a day that has come or gone, and not confirmed. */
       late: cash.late,
-      /** The day the money in hand is counted up to. */
+      /** The day the money in hand is counted up to (P). */
       until: cash.payday,
+      /** H: how far ahead bills are held for (README §4.2). */
+      horizon: cash.horizon,
+      /** Held for later bills that later pay can't cover (Ahead). */
+      ahead: cash.ahead,
+      /** A, signed: below 0 when short. */
+      available: cash.available,
+      /** cash(t) from today to H − 1 (see cashInHand). */
+      cash: cash.cash,
+      /** The shares of income received that the caps could not hold. */
+      savingBehind: cash.savingBehind,
+      /** The first day the money runs out, or already overdrawn. */
+      runsOut: cash.runsOut,
     },
   };
 };
@@ -1156,10 +1375,13 @@ export const monthFigures = (
       saving +
       behindOf(month.income, month.expenses, carried)
   );
+  // The next months, so payday protection runs past month end (D2).
+  const later = laterMonthsOf(transactions, recurringTransactions, (date) => goalIn(goal, date), now);
   return {
     month,
     saving,
     left,
+    later,
     today: spendableToday(
       month.income,
       month.expenses,
@@ -1167,7 +1389,8 @@ export const monthFigures = (
       now,
       month.usedBefore,
       saving,
-      carried
+      carried,
+      later
     ),
   };
 };
@@ -1188,7 +1411,9 @@ export const readingOn = (
   /** The monthly saving included in `left`. */
   saving = 0,
   /** Money from earlier months in the budget's history (see cashInHand). */
-  carried = 0
+  carried = 0,
+  /** The months after this one (see laterMonthsOf). */
+  later?: LaterMonth[]
 ): { allowance: number; spent: number; logged: boolean; rolledOver: number } => {
   const dayStart = startOfDay(day);
   const next = startOfDay(
@@ -1268,7 +1493,8 @@ export const readingOn = (
     new Date(next - 1),
     usedBefore,
     saving,
-    carried
+    carried,
+    later
   );
   const spentThatDay = sumOf(
     expenses.filter((tx) => everyday(tx) && dayOf(tx) === dayStart)
@@ -1345,7 +1571,9 @@ export const daysAhead = (
   saving: number,
   carried: number,
   count: number,
-  tried?: { ahead: number; amount: number }
+  tried?: { ahead: number; amount: number },
+  /** The months after this one (see laterMonthsOf). */
+  later?: LaterMonth[]
 ): AheadDay[] => {
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const days: AheadDay[] = [];
@@ -1376,7 +1604,7 @@ export const daysAhead = (
       )
     );
     const use = withSpend && ahead >= tried!.ahead ? withSpend : { expenses, left };
-    const reading = spendableToday(arrived, use.expenses, use.left, day, usedBefore, saving, carried);
+    const reading = spendableToday(arrived, use.expenses, use.left, day, usedBefore, saving, carried, later);
     const short = !!reading?.waiting && reading.waiting.inHand <= 0;
     const amount = reading ? toCents(short ? 0 : reading.perDay) : 0;
     // How it is made up, as for today: its own share, and what the days

@@ -1,0 +1,64 @@
+{
+ "property": "P2",
+ "field": "A",
+ "cause": "semiMonthlyMerge",
+ "mr": "MR-47",
+ "why": "twice-monthly days past a short month's end",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 37,
+ "moment": {
+  "day": "2026-12-16",
+  "minute": 758
+ },
+ "expected": -184921,
+ "actual": -56289,
+ "message": "A: model -184921 vs app -56289",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 13,
+  "ms": 15,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 37,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-16",
+   "minute": 734
+  },
+  "openingBalance": -184921,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay3",
+    "name": "Freelance",
+    "amount": 128632,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2026-12-16"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-12-16",
+    "minute": 758
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

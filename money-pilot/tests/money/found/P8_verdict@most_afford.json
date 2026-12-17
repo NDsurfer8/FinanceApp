@@ -1,0 +1,49 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "afford",
+ "mr": "MR-40",
+ "why": "Can I afford it?'s most or verdict",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1,
+ "moment": {
+  "day": "2028-03-14",
+  "minute": 810
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 471977 (most; today's left 26221 shown as today, model most 471977): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 7,
+  "tries": 7,
+  "ms": 62,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-03-14",
+   "minute": 791
+  },
+  "openingBalance": 471977,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-03-14",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1"
+ }
+}

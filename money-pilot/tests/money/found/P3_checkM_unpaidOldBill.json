@@ -1,0 +1,62 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "unpaidOldBill",
+ "mr": "MR-24",
+ "why": "an unpaid bill of an ended month (D8)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 21,
+ "moment": {
+  "day": "2028-03-01",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": 811137,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 811137",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 22,
+  "ms": 301,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 21,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-01",
+   "minute": 998
+  },
+  "openingBalance": 329118,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 1140255,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-03-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

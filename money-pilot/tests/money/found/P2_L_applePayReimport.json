@@ -1,0 +1,81 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "applePayReimport",
+ "mr": "unfiled",
+ "why": "the same Apple Pay purchase delivered twice (§2.3 counted once)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 17,
+ "moment": {
+  "day": "2027-03-27",
+  "minute": 1080
+ },
+ "expected": 5099456,
+ "actual": 5091036,
+ "message": "L: model 5099456 vs app 5091036",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 28,
+  "ms": 547,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 17,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-03-12",
+   "minute": 948
+  },
+  "openingBalance": 5107876,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-03-26",
+     "minute": 998
+    },
+    "enteredAt": {
+     "day": "2027-03-26",
+     "minute": 1000
+    },
+    "body": {
+     "type": "spend",
+     "amount": 8420,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-26",
+     "minute": 998
+    },
+    "enteredAt": {
+     "day": "2027-03-26",
+     "minute": 1167
+    },
+    "body": {
+     "type": "reimport",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-03-27",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2027-03-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2027-04; typos=1; ddDifferent=1"
+ }
+}

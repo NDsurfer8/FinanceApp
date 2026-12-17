@@ -1,0 +1,62 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 483,
+ "moment": {
+  "day": "2027-05-01",
+  "minute": 810
+ },
+ "expected": 0,
+ "actual": 350122,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 350122",
+ "shrinkInfo": {
+  "steps": 5,
+  "tries": 13,
+  "ms": 126,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 483,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-04-01",
+   "minute": 1004
+  },
+  "openingBalance": 118613,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 468735,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-04-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-05-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2027-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2027-05"
+ }
+}

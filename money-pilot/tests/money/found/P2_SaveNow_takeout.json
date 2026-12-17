@@ -1,0 +1,148 @@
+{
+ "property": "P2",
+ "field": "SaveNow",
+ "cause": "takeout",
+ "mr": "MR-12",
+ "why": "a take-out from savings (D3, D9)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 112,
+ "moment": {
+  "day": "2028-09-30",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": 22625,
+ "message": "SaveNow: model 0 vs app 22625",
+ "shrinkInfo": {
+  "steps": 29,
+  "tries": 79,
+  "ms": 820,
+  "timedOut": false,
+  "events": 5,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 112,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-08-10",
+   "minute": 955
+  },
+  "openingBalance": 11220,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 771099,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 24
+    },
+    "directDeposit": false,
+    "from": "2028-08-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 552435,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 17
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-08-10"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-08-12",
+     "minute": 1207
+    },
+    "enteredAt": {
+     "day": "2028-08-12",
+     "minute": 1207
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 65119
+    }
+   },
+   {
+    "at": {
+     "day": "2028-08-24",
+     "minute": 322
+    },
+    "enteredAt": {
+     "day": "2028-08-24",
+     "minute": 702
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-08-24",
+     "amount": 881717,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-15",
+     "minute": 1178
+    },
+    "enteredAt": {
+     "day": "2028-09-15",
+     "minute": 1178
+    },
+    "body": {
+     "type": "setGoal",
+     "amount": 117076
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-24",
+     "minute": 1170
+    },
+    "enteredAt": {
+     "day": "2028-09-24",
+     "minute": 1170
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -454261
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-24",
+     "minute": 1237
+    },
+    "enteredAt": {
+     "day": "2028-09-24",
+     "minute": 1237
+    },
+    "body": {
+     "type": "takeFromSavings",
+     "amount": 46289
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-09-30",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

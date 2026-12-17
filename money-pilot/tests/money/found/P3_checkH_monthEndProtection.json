@@ -1,0 +1,61 @@
+{
+ "property": "P3",
+ "field": "checkH",
+ "cause": "monthEndProtection",
+ "mr": "MR-04",
+ "why": "payday protection stops at month end (D2)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3,
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 810
+ },
+ "expected": 0,
+ "actual": -46953,
+ "message": "app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = -46953",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 16,
+  "ms": 24,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-26",
+   "minute": 443
+  },
+  "openingBalance": 46953,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 470543,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 20
+    },
+    "directDeposit": true,
+    "from": "2026-10-26"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-11-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

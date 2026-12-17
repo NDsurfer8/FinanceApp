@@ -1,0 +1,61 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "afterMonthEnd",
+ "mr": "D3",
+ "why": "a figure after the first month end",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 7,
+ "moment": {
+  "day": "2026-12-01",
+  "minute": 5
+ },
+ "expected": 3005353,
+ "actual": 2329108,
+ "message": "B: model 3005353 vs app 2329108",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 21,
+  "ms": 312,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 7,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-31",
+   "minute": 749
+  },
+  "openingBalance": 2329108,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 676245,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "directDeposit": true,
+    "from": "2026-10-31"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-12-01",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

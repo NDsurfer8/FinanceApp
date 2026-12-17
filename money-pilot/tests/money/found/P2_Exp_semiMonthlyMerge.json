@@ -1,0 +1,64 @@
+{
+ "property": "P2",
+ "field": "Exp",
+ "cause": "semiMonthlyMerge",
+ "mr": "MR-47",
+ "why": "twice-monthly days past a short month's end",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 21,
+ "moment": {
+  "day": "2028-02-01",
+  "minute": 1439
+ },
+ "expected": 995748,
+ "actual": 497874,
+ "message": "Exp: model 995748 vs app 497874",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 15,
+  "ms": 107,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 21,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-01",
+   "minute": 998
+  },
+  "openingBalance": 329118,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 497874,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

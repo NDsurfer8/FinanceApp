@@ -1,0 +1,80 @@
+{
+ "property": "P2",
+ "field": "DueBeforeP",
+ "cause": "laterMoneyAsPayday",
+ "mr": "MR-56",
+ "why": "money dated a later day becomes payday",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 29,
+ "moment": {
+  "day": "2026-10-16",
+  "minute": 810
+ },
+ "expected": 49956,
+ "actual": 16652,
+ "message": "DueBeforeP: model 49956 vs app 16652",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 19,
+  "ms": 361,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 29,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-10-09",
+   "minute": 1120
+  },
+  "openingBalance": 4325364,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Streaming",
+    "amount": 16652,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-10-11"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-09"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-10-17",
+     "minute": 1297
+    },
+    "enteredAt": {
+     "day": "2026-10-13",
+     "minute": 882
+    },
+    "body": {
+     "type": "refund",
+     "amount": 2437,
+     "to": "bank",
+     "name": "Refund",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-10-16",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2026-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 673,
+ "moment": {
+  "day": "2027-02-28",
+  "minute": 1439
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 184804 (todayLeft; today's left 184804 shown as today, model most 136256): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 22,
+  "ms": 35,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 673,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-02-23",
+   "minute": 580
+  },
+  "openingBalance": 136256,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 92402,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-02-02"
+    },
+    "directDeposit": false,
+    "from": "2027-02-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-02-02",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2027-02-23",
+     "minute": 580
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-02-02",
+     "amount": 92402,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-16",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2027-02-23",
+     "minute": 580
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-02-16",
+     "amount": 92402,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-26",
+     "minute": 450
+    },
+    "enteredAt": {
+     "day": "2027-02-26",
+     "minute": 450
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 213095
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-26",
+     "minute": 483
+    },
+    "enteredAt": {
+     "day": "2027-02-26",
+     "minute": 483
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 2
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-28",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

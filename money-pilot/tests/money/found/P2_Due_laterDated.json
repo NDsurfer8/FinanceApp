@@ -1,0 +1,67 @@
+{
+ "property": "P2",
+ "field": "Due",
+ "cause": "laterDated",
+ "mr": "MR-61",
+ "why": "an entry dated a later day (Due, cash(t))",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 78,
+ "moment": {
+  "day": "2027-11-30",
+  "minute": 540
+ },
+ "expected": 5456,
+ "actual": 0,
+ "message": "Due: model 5456 vs app 0",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 22,
+  "ms": 97,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 78,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-31",
+   "minute": 667
+  },
+  "openingBalance": 311326,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-05",
+     "minute": 1298
+    },
+    "enteredAt": {
+     "day": "2027-11-30",
+     "minute": 529
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 5456,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-30",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-11-30; card=yes; olderDebt=94394; setupAutoItems=in-opening-balance; ddMissing=1"
+ }
+}

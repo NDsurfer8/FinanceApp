@@ -1,0 +1,81 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1,
+ "moment": {
+  "day": "2028-03-31",
+  "minute": 1080
+ },
+ "expected": 673547,
+ "actual": 696776,
+ "message": "B: model 673547 vs app 696776",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 25,
+  "ms": 202,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-03-14",
+   "minute": 791
+  },
+  "openingBalance": 471977,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-28",
+     "minute": 1368
+    },
+    "enteredAt": {
+     "day": "2028-03-28",
+     "minute": 1368
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 673547
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-23",
+     "minute": 526
+    },
+    "enteredAt": {
+     "day": "2028-03-29",
+     "minute": 1132
+    },
+    "body": {
+     "type": "refund",
+     "amount": 23229,
+     "to": "bank",
+     "name": "Refund",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1"
+ }
+}

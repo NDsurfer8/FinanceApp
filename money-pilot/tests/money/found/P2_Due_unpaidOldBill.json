@@ -1,0 +1,62 @@
+{
+ "property": "P2",
+ "field": "Due",
+ "cause": "unpaidOldBill",
+ "mr": "MR-24",
+ "why": "an unpaid bill of an ended month (D8)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 7,
+ "moment": {
+  "day": "2026-12-01",
+  "minute": 5
+ },
+ "expected": 7552,
+ "actual": 3776,
+ "message": "Due: model 7552 vs app 3776",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 21,
+  "ms": 331,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 7,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-31",
+   "minute": 749
+  },
+  "openingBalance": 2329108,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Phone",
+    "amount": 3776,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 25
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-31"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-12-01",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

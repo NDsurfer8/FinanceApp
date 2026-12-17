@@ -1,0 +1,106 @@
+{
+ "property": "P2",
+ "field": "SaveNow",
+ "cause": "refundToCard",
+ "mr": "MR-69",
+ "why": "a refund to the card (D16)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 268,
+ "moment": {
+  "day": "2028-12-02",
+  "minute": 540
+ },
+ "expected": 0,
+ "actual": 288,
+ "message": "SaveNow: model 0 vs app 288",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 43,
+  "ms": 1013,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 268,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-11-07",
+   "minute": 846
+  },
+  "openingBalance": 762282,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 452503,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-11-12"
+    },
+    "directDeposit": false,
+    "from": "2028-11-07"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 9266,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-11-07"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-04",
+     "minute": 1363
+    },
+    "enteredAt": {
+     "day": "2028-11-30",
+     "minute": 568
+    },
+    "body": {
+     "type": "refund",
+     "amount": 5323,
+     "to": "card",
+     "name": "Refund",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-01",
+     "minute": 778
+    },
+    "enteredAt": {
+     "day": "2028-12-01",
+     "minute": 778
+    },
+    "body": {
+     "type": "setGoal",
+     "amount": 49269
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-02",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

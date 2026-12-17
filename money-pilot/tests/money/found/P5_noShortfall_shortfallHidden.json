@@ -1,0 +1,62 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "shortfallHidden",
+ "mr": "MR-05",
+ "why": "the app shows money while the model is short",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 12,
+ "moment": {
+  "day": "2026-09-06",
+  "minute": 5
+ },
+ "expected": "shortfall 43467",
+ "actual": "none NaN",
+ "message": "no shortfall shown while the model is short 43467",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 11,
+  "ms": 9,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 12,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-31",
+   "minute": 917
+  },
+  "openingBalance": 337526,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 380993,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 16
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-08-31"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-09-06",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-09-30; card=yes; olderDebt=102684; setupAutoItems=in-opening-balance"
+ }
+}

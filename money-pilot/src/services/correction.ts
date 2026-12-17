@@ -32,6 +32,7 @@ import {
   toCents,
 } from "./monthSummary";
 import { atNoon, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
+export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMoment";
 import { cardOwed } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
@@ -112,6 +113,13 @@ export const planCorrection = (options: {
   uid?: string;
   date?: number;
   labels?: { less: string; more: string };
+  /**
+   * Autopay bills and direct deposits due today that are not in the typed
+   * balance yet (their ids, see dueTodayOf): asked on Update balance and
+   * Setup (D6). Left out, the cautious answer: today's autopay has not
+   * gone out yet, today's direct deposit is in.
+   */
+  notInBalance?: string[];
 }) => {
   const { transactions, recurringTransactions, goal, now } = options;
   const replaced = correctionsThisMonth(transactions, now);
@@ -162,8 +170,21 @@ export const planCorrection = (options: {
   // sum or export.
   let pin: any = null;
   if (options.balance !== undefined) {
+    // The app counts today's autopay and direct deposit from the start of
+    // the day; one the bank has not moved yet is not in the typed balance,
+    // so the balance is read as it will be once it has (D6).
+    const notYet = automaticToday(clean.month, now).filter((item: any) =>
+      options.notInBalance ? options.notInBalance.includes(item.id) : item.type === "expense"
+    );
+    const typed = toCents(
+      options.balance +
+        notYet.reduce(
+          (total: number, item: any) => total + (item.type === "income" ? 1 : -1) * (Number(item.amount) || 0),
+          0
+        )
+    );
     const difference = toCents(
-      clean.balance + carried + held - (options.balance - owed)
+      clean.balance + carried + held - (typed - owed)
     );
     {
       const at = now.getTime();
@@ -210,32 +231,14 @@ export const planCorrection = (options: {
           now,
           carried
         );
-  // A month with nothing left is shown as that on the card, whatever is
-  // in hand until payday, and in the card's words: into the saving, or
-  // over by the overspend alone (the saving is then left out of the sum).
-  const shortfall = shortfallOf(after.left, after.saving);
-  const cash = shortfall ? null : after.cash;
-  const until = cash ? (cash.next.date as number) : null;
+  const read = leftToSpend(after, now, carried);
+  const before = leftToSpend(clean, now, carried);
+  const { cash, shortfall, savingNow, until } = read;
   const bills = billsStillDue(
     after.month.expenses,
     now,
     cash ? cash.payday : Infinity
   );
-  const cleanShort = shortfallOf(clean.left, clean.saving);
-  // While pay is on its way, the card keeps back this paycheck's share of
-  // the saving from what is in hand: the preview takes it off too, read
-  // from the same function, so the two say the same.
-  const savingNow = cash
-    ? spendableToday(
-        after.month.income,
-        after.month.expenses,
-        after.left,
-        now,
-        after.month.usedBefore,
-        after.saving,
-        carried
-      )?.waiting?.saving ?? 0
-    : 0;
   return {
     replaced,
     entry,
@@ -271,55 +274,148 @@ export const planCorrection = (options: {
     intoSavings: !!shortfall?.intoSavings,
     /** What is left to spend: until payday (may be below zero), or the
      * month (below zero when it is over or into the saving). */
-    result: shortfall
-      ? -shortfall.amount
-      : cash
-      ? toCents(cash.untilPayday - savingNow)
-      : after.left,
+    result: read.result,
     /** The same figure with no correction at all. */
-    calculated: cleanShort
-      ? -cleanShort.amount
-      : clean.cash
-      ? toCents(
-          clean.cash.untilPayday -
-            (spendableToday(
-              clean.month.income,
-              clean.month.expenses,
-              clean.left,
-              now,
-              clean.month.usedBefore,
-              clean.saving,
-              carried
-            )?.waiting?.saving ?? 0)
-        )
-      : clean.left,
+    calculated: before.result,
+    /** True when `calculated` is the month's figure (over by, or into the
+     * saving), false when it is short until payday (see undoBalanceLine). */
+    calculatedIsMonth: before.until === null,
   };
 };
 
 /**
- * Bills whose day has passed without being ticked, and pay whose day has
- * passed without being marked received. Someone giving their balance has
- * often paid or been paid without saying so: the bank balance then already
- * shows it, and counting it again would be wrong. So each is asked about
- * (see CatchUpScreen), and those marked are ticked when the balance is saved.
+ * What is left to spend for a set of figures, as the Budget card says it:
+ * until payday while pay is on its way (pay that has not arrived is never
+ * money in hand), otherwise the month. A month with nothing left is said in
+ * the card's words (into the saving, or over by the overspend alone); when
+ * pay is still to come and the money runs out before it, the deeper of the
+ * two shortfalls is shown, so a worse balance never shows a smaller problem
+ * (README 4.2). The date is P, the payday Today counts to (README 4.2: every
+ * "until <date>" is the engine's P).
+ */
+const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: number) => {
+  const shortfall = shortfallOf(fig.left, fig.saving);
+  // While pay is on its way, the card keeps back this paycheck's share of
+  // the saving from what is in hand: taken off here too, read from the same
+  // function, so the two say the same.
+  const today = spendableToday(
+    fig.month.income,
+    fig.month.expenses,
+    fig.left,
+    now,
+    fig.month.usedBefore,
+    fig.saving,
+    carried
+  );
+  const savingNow = fig.cash ? today?.waiting?.saving ?? 0 : 0;
+  const inHand = fig.cash ? toCents(fig.cash.untilPayday - savingNow) : null;
+  const byPayday =
+    inHand !== null && (!shortfall || inHand < -shortfall.amount) ? inHand : null;
+  const cash = byPayday !== null ? fig.cash : null;
+  const payday = today?.waiting?.until ?? cash?.payday;
+  return {
+    shortfall: byPayday !== null ? null : shortfall,
+    cash,
+    savingNow: cash ? savingNow : 0,
+    until: cash && payday ? atNoon(Number(payday)) : null,
+    result: byPayday ?? (shortfall ? -shortfall.amount : fig.left),
+  };
+};
+
+/**
+ * The Undo line on Update balance: what taking the balance back would
+ * leave. Below zero it says how far over (or short) instead of "back to
+ * nothing left", so a shortfall is never hidden.
+ */
+export const undoBalanceLine = (plan: { calculated: number; calculatedIsMonth?: boolean }) =>
+  plan.calculated >= 0
+    ? { key: "home.catch_up_undo", amount: plan.calculated }
+    : {
+        key: plan.calculatedIsMonth === false ? "home.catch_up_undo_short" : "home.catch_up_undo_over",
+        amount: toCents(-plan.calculated),
+      };
+
+const dayBounds = (now: Date) => ({
+  today: new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(),
+  tomorrow: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime(),
+});
+
+/** Autopay bills and direct-deposit pay due today, not ticked: counted from
+ * the start of the day, though the bank may not have moved them yet. */
+const automaticToday = (month: { income: any[]; expenses: any[] }, now: Date) => {
+  const { today, tomorrow } = dayBounds(now);
+  return [...month.income, ...month.expenses].filter(
+    (tx: any) => isOccurrence(tx) && tx.autoPay && tx.date >= today && tx.date < tomorrow
+  );
+};
+
+/** True for an item of overdueOf that is due today (not before). */
+export const isDueToday = (item: any, now: Date) => {
+  const { today, tomorrow } = dayBounds(now);
+  return Number(item?.date) >= today && Number(item?.date) < tomorrow;
+};
+
+/** True for an autopay bill or direct-deposit pay (the bank moves it). */
+export const isAutomatic = (item: any) => isOccurrence(item) && !!item?.autoPay;
+
+/**
+ * The answer an item of overdueOf starts with, as a tick: "paid" or
+ * "received". The cautious one (README D7): today's direct deposit is in the
+ * balance, today's autopay has not gone out yet, and anything not
+ * automatic has not happened until the person says so.
+ */
+export const startsTicked = (item: any) => isAutomatic(item) && item.type === "income";
+
+/**
+ * The bills and pay to ask about when a balance is given (D6): bills whose
+ * day has passed without being ticked, pay whose day has passed without
+ * being marked received, and everything due today, autopay and direct
+ * deposit included (the bank may or may not have moved them yet). Someone
+ * giving their balance has often paid or been paid without saying so: the
+ * bank balance then already shows it, and counting it again would be
+ * wrong. So each is asked about (see CatchUpScreen): those marked are
+ * ticked when the balance is saved; today's automatic ones not marked are
+ * passed to planCorrection as notInBalance.
  */
 export const overdueOf = (
   transactions: any[],
   recurringTransactions: any[],
   now = new Date(),
-  /** Pay due today counts too (setup: it is usually in the bank by now). */
-  payToday = false
+  /** No longer used: Setup ticks only what is before today (setupTicksOf). */
+  _payToday = false
 ) => {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const payBefore = payToday ? today + 86400000 : today;
+  const { today, tomorrow } = dayBounds(now);
   const month = summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth());
   return [
     ...month.expenses.filter(
-      (tx: any) => isOccurrence(tx) && !isAutoPaid(tx, now.getTime()) && tx.date < today
+      (tx: any) =>
+        isOccurrence(tx) &&
+        tx.date < tomorrow &&
+        (tx.date >= today || !isAutoPaid(tx, now.getTime()))
     ),
-    ...month.income.filter((tx: any) => isLateIncome(tx, now) && tx.date < payBefore),
+    ...month.income.filter(
+      (tx: any) =>
+        isOccurrence(tx) &&
+        tx.date < tomorrow &&
+        (isLateIncome(tx, now) || (tx.autoPay && tx.date >= today))
+    ),
   ].sort((a: any, b: any) => a.date - b.date);
 };
+
+/**
+ * What Setup ticks without asking: the bills and pay of overdueOf dated
+ * before today. Someone starting out has almost always paid and been paid
+ * those already, and the balance they type shows it. Today's are asked
+ * about, as on Update balance (D6).
+ */
+export const setupTicksOf = (
+  transactions: any[],
+  recurringTransactions: any[],
+  now = new Date()
+) =>
+  overdueOf(transactions, recurringTransactions, now).filter(
+    (item: any) => !isDueToday(item, now) && !isAutomatic(item)
+  );
 
 /** Ticks for those of `overdue` marked as paid (or received). */
 export const paymentsFor = (overdue: any[], uid: string, now: number = Date.now()) =>
@@ -341,3 +437,20 @@ export const paymentsFor = (overdue: any[], uid: string, now: number = Date.now(
     createdAt: now,
     updatedAt: now,
   }));
+
+/**
+ * The answers given to overdueOf's items, ready to save with the balance:
+ * ticks for those marked paid or received (an automatic one needs none:
+ * the bank moved it, and it counts already), and today's autopay and
+ * direct deposit not marked, which are not in the typed balance yet
+ * (planCorrection's notInBalance). Update balance and Setup both use it.
+ */
+export const answersOf = (
+  items: any[],
+  marked: (item: any) => boolean,
+  uid: string,
+  now: number = Date.now()
+) => ({
+  payments: paymentsFor(items.filter((item) => marked(item) && !isAutomatic(item)), uid, now),
+  notInBalance: items.filter((item) => isAutomatic(item) && !marked(item)).map((item) => String(item.id)),
+});

@@ -1,0 +1,92 @@
+{
+ "property": "P2",
+ "field": "Short",
+ "cause": "monthEndProtection",
+ "mr": "MR-04",
+ "why": "payday protection stops at month end (D2)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 439,
+ "moment": {
+  "day": "2026-07-31",
+  "minute": 810
+ },
+ "expected": 355576,
+ "actual": 0,
+ "message": "Short: model 355576 vs app 0",
+ "shrinkInfo": {
+  "steps": 7,
+  "tries": 15,
+  "ms": 14,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 439,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-07-30",
+   "minute": 1187
+  },
+  "openingBalance": 515682,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 232999,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 18
+    },
+    "directDeposit": true,
+    "from": "2026-07-30"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 319351,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-07-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-30",
+     "minute": 1218
+    },
+    "enteredAt": {
+     "day": "2026-07-30",
+     "minute": 1218
+    },
+    "body": {
+     "type": "editTemplate",
+     "templateId": "bill1",
+     "fromMonth": "2026-08",
+     "amount": 392453,
+     "day": 3
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-07-31",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-07-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2026-08; ddMissing=1"
+ }
+}

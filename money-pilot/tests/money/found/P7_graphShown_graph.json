@@ -1,0 +1,136 @@
+{
+ "property": "P7",
+ "field": "graphShown",
+ "cause": "graph",
+ "mr": "MR-60",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 713,
+ "moment": {
+  "day": "2027-02-01",
+  "minute": 1439
+ },
+ "expected": "no graph",
+ "actual": "graph",
+ "message": "tried 183877 on day +0: the graph stays but entering it removes it",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 38,
+  "ms": 249,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 713,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-12-21",
+   "minute": 722
+  },
+  "openingBalance": 1011954,
+  "goal": 194698,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 523329,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2026-12-21"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 303708,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-21"
+   },
+   {
+    "id": "bill2",
+    "name": "Car loan",
+    "amount": 20431,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill3",
+    "name": "Gym",
+    "amount": 28694,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-21"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-02-01",
+     "minute": 502
+    },
+    "enteredAt": {
+     "day": "2027-02-01",
+     "minute": 502
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-02-01",
+     "amount": 303708,
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-01",
+     "minute": 1297
+    },
+    "enteredAt": {
+     "day": "2027-02-01",
+     "minute": 1299
+    },
+    "body": {
+     "type": "spend",
+     "amount": 20580,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

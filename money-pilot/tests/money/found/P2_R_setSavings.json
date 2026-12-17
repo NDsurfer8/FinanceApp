@@ -1,0 +1,64 @@
+{
+ "property": "P2",
+ "field": "R",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 90,
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 1080
+ },
+ "expected": -534444,
+ "actual": 0,
+ "message": "R: model -534444 vs app 0",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 27,
+  "ms": 116,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 90,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-06",
+   "minute": 1180
+  },
+  "openingBalance": 72873,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 941
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 941
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 534444
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

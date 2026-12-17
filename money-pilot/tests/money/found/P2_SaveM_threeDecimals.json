@@ -1,0 +1,61 @@
+{
+ "property": "P2",
+ "field": "SaveM",
+ "cause": "threeDecimals",
+ "mr": "MR-54",
+ "why": "the saving rounded to 2 decimals",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 37,
+ "moment": {
+  "day": "2026-12-16",
+  "minute": 758
+ },
+ "expected": 206802,
+ "actual": 206800,
+ "message": "SaveM: model 206802 vs app 206800",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 12,
+  "ms": 14,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 37,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-16",
+   "minute": 734
+  },
+  "openingBalance": -184921,
+  "goal": 206802,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 197580,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-02"
+    },
+    "directDeposit": true,
+    "from": "2026-12-01"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-12-16",
+    "minute": 758
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

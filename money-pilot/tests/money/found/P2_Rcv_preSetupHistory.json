@@ -1,0 +1,61 @@
+{
+ "property": "P2",
+ "field": "Rcv",
+ "cause": "preSetupHistory",
+ "mr": "unfiled (ruling)",
+ "why": "pay or a bill dated before the first day of use counted (ruling: history)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 5,
+ "moment": {
+  "day": "2026-08-12",
+  "minute": 790
+ },
+ "expected": 0,
+ "actual": 351554,
+ "message": "Rcv: model 0 vs app 351554",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 14,
+  "ms": 107,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 5,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-12",
+   "minute": 773
+  },
+  "openingBalance": 553682,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 351554,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-08-07"
+    },
+    "directDeposit": true,
+    "from": "2026-08-01"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-08-12",
+    "minute": 790
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-08-31; card=yes; olderDebt=93136; setupAutoItems=in-opening-balance"
+ }
+}

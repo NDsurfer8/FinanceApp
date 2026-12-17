@@ -1,0 +1,78 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 7,
+ "moment": {
+  "day": "2026-11-23",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": 2329108,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 2329108",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 34,
+  "ms": 463,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 7,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-31",
+   "minute": 749
+  },
+  "openingBalance": 2329108,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 891
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 891
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2308443
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-15",
+     "minute": 865
+    },
+    "enteredAt": {
+     "day": "2026-11-15",
+     "minute": 865
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-11-23",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

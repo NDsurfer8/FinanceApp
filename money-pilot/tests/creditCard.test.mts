@@ -181,9 +181,11 @@ test("a bill moved onto the card owes from that day only, never for months befor
   assert.equal(cardOwed([], [back], new Date(2027, 1, 5, 12)).owed, 1500);
 });
 
-test("a bill added today with an earlier start owes nothing for the months before it was added", () => {
+test("a bill added today with an earlier start owes its charges from its start, never before card tracking", () => {
+  // MR-32: the bank side counts it from its start date, so the card does
+  // too; card tracking (Dec 1) still leaves out the months before.
   const added = gymOnCard({ startDate: noon(8, 0), createdAt: noon(9, DEC) });
-  assert.equal(cardOwed([], [added], clock(10)).owed, 0);
+  assert.equal(cardOwed([], [added], clock(10)).owed, 40);
 });
 
 test("credit, then debit, then credit again: charges from the first stretch stay owed", async () => {

@@ -1,0 +1,74 @@
+{
+ "property": "P2",
+ "field": "SaveHeld",
+ "cause": "saving",
+ "mr": "MR-57",
+ "why": "this month's saving",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 10,
+ "moment": {
+  "day": "2028-03-01",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 4304,
+ "message": "SaveHeld: model 0 vs app 4304",
+ "shrinkInfo": {
+  "steps": 5,
+  "tries": 17,
+  "ms": 110,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 10,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-20",
+   "minute": 885
+  },
+  "openingBalance": 241769,
+  "goal": 17500,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 187166,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-02-26"
+    },
+    "directDeposit": true,
+    "from": "2028-02-20"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 182720,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-03-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddMissing=1"
+ }
+}

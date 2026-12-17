@@ -1,0 +1,64 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 15,
+ "moment": {
+  "day": "2027-12-26",
+  "minute": 5
+ },
+ "expected": 1565149,
+ "actual": 1613601,
+ "message": "L: model 1565149 vs app 1613601",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 22,
+  "ms": 339,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 15,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-12-08",
+   "minute": 975
+  },
+  "openingBalance": 1613601,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-22",
+     "minute": 739
+    },
+    "enteredAt": {
+     "day": "2027-12-22",
+     "minute": 748
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 48452
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-26",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1"
+ }
+}

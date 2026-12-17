@@ -1,0 +1,78 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 46,
+ "moment": {
+  "day": "2028-06-30",
+  "minute": 810
+ },
+ "expected": 2273677,
+ "actual": 0,
+ "message": "B: model 2273677 vs app 0",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 17,
+  "ms": 13,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 46,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-06-25",
+   "minute": 821
+  },
+  "openingBalance": 2273677,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 637
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 637
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2177603
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 678
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 678
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-06-30",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-06-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

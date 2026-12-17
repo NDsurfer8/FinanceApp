@@ -1,0 +1,66 @@
+{
+ "property": "P3",
+ "field": "checkH",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 179,
+ "moment": {
+  "day": "2028-03-03",
+  "minute": 810
+ },
+ "expected": 0,
+ "actual": -537918,
+ "message": "app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = -537918",
+ "shrinkInfo": {
+  "steps": 21,
+  "tries": 55,
+  "ms": 425,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 179,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-12-30",
+   "minute": 1238
+  },
+  "openingBalance": 537918,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-04",
+     "minute": 710
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 1258
+    },
+    "body": {
+     "type": "income",
+     "amount": 161233,
+     "name": "Bonus",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-03",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

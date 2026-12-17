@@ -1,0 +1,95 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 83,
+ "moment": {
+  "day": "2028-01-01",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 2102,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 2102",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 28,
+  "ms": 1089,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 83,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-12-31",
+   "minute": 1153
+  },
+  "openingBalance": 182127,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-31",
+     "minute": 1357
+    },
+    "enteredAt": {
+     "day": "2027-12-31",
+     "minute": 1366
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2102,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-31",
+     "minute": 1425
+    },
+    "enteredAt": {
+     "day": "2027-12-31",
+     "minute": 1425
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 176178
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-01",
+     "minute": 728
+    },
+    "enteredAt": {
+     "day": "2028-01-01",
+     "minute": 728
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "legacy",
+ "mr": "D3/§10",
+ "why": "legacy budget: the update month and LB (README §10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 202,
+ "moment": {
+  "day": "2028-01-10",
+  "minute": 1439
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 262835 (todayLeft; today's left 262835 shown as today, model most 239676): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 27,
+  "ms": 87,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 202,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-21",
+   "minute": 843
+  },
+  "openingBalance": 918166,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 287556,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      28,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-12-01"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 239676,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "directDeposit": true,
+    "from": "2027-12-01"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-01-10",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=177216; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-01; typos=1",
+  "rolloverFrom": "2028-01"
+ }
+}

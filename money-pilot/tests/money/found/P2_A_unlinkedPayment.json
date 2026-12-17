@@ -1,0 +1,83 @@
+{
+ "property": "P2",
+ "field": "A",
+ "cause": "unlinkedPayment",
+ "mr": "MR-08",
+ "why": "a bill or pay entered by Quick add, a receipt or Apple Pay is not linked to its occurrence (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1,
+ "moment": {
+  "day": "2028-03-31",
+  "minute": 1080
+ },
+ "expected": 290403,
+ "actual": 199616,
+ "message": "A: model 290403 vs app 199616",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 19,
+  "ms": 129,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-03-14",
+   "minute": 791
+  },
+  "openingBalance": 471977,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 90787,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-03-14"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-31",
+     "minute": 985
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 986
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-03-31",
+     "amount": 90787,
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1"
+ }
+}

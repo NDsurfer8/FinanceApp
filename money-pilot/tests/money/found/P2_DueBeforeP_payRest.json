@@ -1,0 +1,92 @@
+{
+ "property": "P2",
+ "field": "DueBeforeP",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 208,
+ "moment": {
+  "day": "2028-04-27",
+  "minute": 540
+ },
+ "expected": 195416,
+ "actual": 482163,
+ "message": "DueBeforeP: model 195416 vs app 482163",
+ "shrinkInfo": {
+  "steps": 11,
+  "tries": 26,
+  "ms": 496,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 208,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-04-01",
+   "minute": 1070
+  },
+  "openingBalance": -24238,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 274841,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "directDeposit": false,
+    "from": "2028-04-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 482163,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 10
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-04-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-04-19",
+     "minute": 1180
+    },
+    "enteredAt": {
+     "day": "2028-04-23",
+     "minute": 715
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill1",
+     "occurrence": "2028-04-10",
+     "amount": 286747,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-04-27",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -19,7 +19,13 @@
 // two is known by its day and can be settled, removed or be the last on
 // its own. A day past the end of a short month falls on its last day.
 
+import { moneyDigits, roundMoney } from "../utils/money";
+
 const MAX_FROZEN_MONTHS = 120;
+
+/** An amount in whole minor units of the active currency (cents, fils, yen). */
+const unitsOf = (value: number) =>
+  Math.round(roundMoney(Number(value) || 0) * 10 ** moneyDigits());
 
 // Expected and received income
 //
@@ -49,10 +55,21 @@ export const incomeConfirmedFrom = () => confirmFrom;
 // setting up their budget on the 20th who adds a paycheck dated the 5th
 // ticks it like any other; there is no earlier count of it to protect.
 // Months before the one it was added in stay as history.
+//
+// An item added in the same month as the changeover is new too, even when
+// its stamp is a few minutes before the changeover moment (the phone's
+// clock behind the server's, or first set up offline): it was never
+// counted the old way long enough to protect (MR-50).
 const awaitsFrom = (template: any): number | null => {
   if (confirmFrom === null) return null;
   const added = Number(template?.createdAt);
-  if (!(added >= confirmFrom)) return confirmFrom;
+  const changeover = new Date(confirmFrom);
+  const changeoverMonth = new Date(
+    changeover.getFullYear(),
+    changeover.getMonth(),
+    1
+  ).getTime();
+  if (!(added >= changeoverMonth)) return confirmFrom;
   const month = new Date(added);
   return Math.min(
     confirmFrom,
@@ -63,18 +80,47 @@ const awaitsFrom = (template: any): number | null => {
 const startOfTomorrow = (now: Date) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 
+const startOfDayOf = (time: number) => {
+  const day = new Date(time);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+};
+
+/**
+ * One-off income entered ahead of its day (a promised gig, a bonus typed
+ * before it came): it stays expected until it is ticked, also after its
+ * day (README 2.3, D1). Typing income on or after its day confirms it.
+ * Saved with `awaitsConfirming` by the add screens; older entries are
+ * known by being made before their day, from the changeover on (before
+ * it, income entered ahead counted on its day, and that history stays).
+ * Refunds and money taken out of savings count on their day as before.
+ */
+export const enteredAhead = (entry: any) => {
+  if (entry?.type !== "income" || isOccurrence(entry)) return false;
+  if (entry.isAdjustment || entry.refund === true || entry.fromSavings === true) {
+    return false;
+  }
+  if (entry.awaitsConfirming === true) return true;
+  const made = Number(entry.createdAt);
+  return (
+    confirmFrom !== null &&
+    made >= confirmFrom &&
+    made < startOfDayOf(Number(entry.date))
+  );
+};
+
 /**
  * Income that has not been received as far as the budget knows: its day
  * is still to come, or it waits to be confirmed and has not been. That
  * includes income entered by hand for a later day (a bonus entered ahead):
- * it counts from its day, not before.
+ * it waits for a tick, on its day and after (see enteredAhead).
  */
 export const isExpectedIncome = (entry: any, now: Date) =>
   entry?.type === "income" &&
   !entry.isAdjustment &&
-  (isOccurrence(entry)
-    ? entry.date >= startOfTomorrow(now) || !!entry.awaitsConfirming
-    : entry.date >= startOfTomorrow(now));
+  (entry.date >= startOfTomorrow(now) ||
+    (isOccurrence(entry)
+      ? !!entry.awaitsConfirming
+      : enteredAhead(entry) && entry.paidByCheck !== true));
 
 /**
  * An entry whose day has come: today or earlier, whatever the hour. A
@@ -184,10 +230,16 @@ export const semiKeyFrom = (template: any, timestamp: number): string | null => 
   return day ? keyOfDay(dayNumber(new Date(date.getFullYear(), date.getMonth(), day))) : null;
 };
 
-/** The days of a month an item that comes twice a month falls on. */
+/**
+ * The days of a month an item that comes twice a month falls on: always
+ * two. A day past the month's end falls on its last day; when both do,
+ * the earlier one moves to the day before (README 2.2, MR-47).
+ */
 const semiDaysIn = (semi: [number, number], year: number, monthIndex: number) => {
   const last = new Date(year, monthIndex + 1, 0).getDate();
-  return [...new Set(semi.map((day) => Math.min(day, last)))];
+  const first = Math.min(semi[0], last);
+  const second = Math.min(semi[1], last);
+  return [first === second ? second - 1 : first, second];
 };
 
 // Calendar days are counted as whole numbers, so that adding 14 days is
@@ -259,16 +311,102 @@ const daysInMonth = (template: any, year: number, monthIndex: number) => {
 };
 
 /**
+ * The occurrence a saved entry names as the one it pays: its day
+ * ("2026-12-01"). `occurrenceKey` is the older field, used by items that
+ * repeat by days; `paidFor` is written on every payment linked since D10
+ * (template id + occurrence day), for items of either kind. Undefined for
+ * an entry that names none (it pays the occurrence of its own month).
+ */
+export const paidForOf = (entry: any): string | undefined => {
+  const named = entry?.occurrenceKey || entry?.paidFor;
+  return typeof named === "string" && /^\d{4}-\d{2}-\d{2}$/.test(named)
+    ? named
+    : undefined;
+};
+
+/**
  * What identifies one occurrence of a series: its day for an item that
- * repeats by days, its month otherwise.
+ * repeats by days, its month otherwise. A payment made in another month
+ * (December's rent paid on Jan 3, January's paid on Dec 28) names the
+ * occurrence it pays, and is that occurrence's, not its own month's.
  */
 export const slotKeyOf = (template: any, entry: any) => {
+  const named = paidForOf(entry);
   if (isByDays(template)) {
-    return entry.occurrenceKey || dayKeyOf(entry.date);
+    return named || dayKeyOf(entry.date);
   }
+  if (named) return named.slice(0, 7);
   const date = new Date(entry.date);
   return monthKeyOf(date.getFullYear(), date.getMonth());
 };
+
+/** The month ("YYYY-MM") of the occurrence an entry pays. */
+const paidMonthOf = (entry: any) => {
+  const named = paidForOf(entry);
+  if (named) return named.slice(0, 7);
+  const date = new Date(entry.date);
+  return monthKeyOf(date.getFullYear(), date.getMonth());
+};
+
+/**
+ * Shared budgets (D11): one payment per occurrence tick. When partners
+ * both tick the same occurrence (each phone saving its own tick), it is
+ * one payment and counts once; if their amounts differ, the cautious one
+ * counts (for a bill the larger, for pay the smaller) until one is
+ * removed. Ticks by the same person are separate payments and add up.
+ * Everything else is kept as it is, in the same order.
+ */
+export const oneTickPerOccurrence = (entries: any[], templates: any[] = []) => {
+  const byId = new Map(templates.map((template) => [template?.id, template]));
+  const slotOf = (entry: any) => {
+    const template = byId.get(entry.recurringTransactionId);
+    if (template) return slotKeyOf(template, entry);
+    const named = paidForOf(entry);
+    if (named) return named;
+    const due = Number(entry.scheduledFor);
+    return due > 0 ? dayKeyOf(due) : paidMonthOf(entry);
+  };
+  const groups = new Map<string, any[]>();
+  for (const entry of entries) {
+    if (!entry?.paidByCheck || !entry.recurringTransactionId) continue;
+    const key = `${entry.recurringTransactionId}|${slotOf(entry)}`;
+    groups.set(key, [...(groups.get(key) || []), entry]);
+  }
+  const dropped = new Set<any>();
+  for (const ticks of groups.values()) {
+    const people = [...new Set(ticks.map((tick) => String(tick.userId || "")))];
+    if (people.length < 2) continue;
+    const totalOf = (person: string) =>
+      ticks
+        .filter((tick) => String(tick.userId || "") === person)
+        .reduce((sum, tick) => sum + unitsOf(tick.amount), 0);
+    const pay = ticks[0].type === "income";
+    const firstAt = (person: string) =>
+      Math.min(
+        ...ticks
+          .filter((tick) => String(tick.userId || "") === person)
+          .map((tick) => Number(tick.createdAt) || 0)
+      );
+    const kept = [...people].sort(
+      (a, b) =>
+        (pay ? totalOf(a) - totalOf(b) : totalOf(b) - totalOf(a)) ||
+        firstAt(a) - firstAt(b) ||
+        (a < b ? -1 : 1)
+    )[0];
+    ticks
+      .filter((tick) => String(tick.userId || "") !== kept)
+      .forEach((tick) => dropped.add(tick));
+  }
+  return dropped.size === 0 ? entries : entries.filter((entry) => !dropped.has(entry));
+};
+
+/**
+ * The fixed key a tick of one occurrence is saved under
+ * ("tick-<template>-<day>"), so two phones ticking the same occurrence
+ * write the same record instead of two (D11).
+ */
+export const tickIdOf = (templateId: string, occurrenceDay: string) =>
+  `tick-${templateId}-${occurrenceDay}`;
 
 /** Whether the series has anything left after the given occurrence. */
 export const continuesPast = (template: any, entry: any) => {
@@ -410,6 +548,16 @@ export const withAutoPay = (template: any, on: boolean, at: number): any => {
 /**
  * The repeating items that belong to a month and have not been entered by
  * hand for it, shaped like ordinary entries.
+ *
+ * `entries` may be the month's own entries or every entry: a payment
+ * counts for the occurrence it names (`paidFor` / `occurrenceKey`), or,
+ * naming none, for its own month. So December's rent paid on Jan 3 settles
+ * December's, and January's paid on Dec 28 settles January's.
+ *
+ * Pay settles at the amount received. A bill paid short by payments made
+ * since D10 (they carry `paidFor`) leaves the rest due, as a row of the
+ * amount still to pay, unless the bill's amount varies (`amountVaries`).
+ * Older payments settle their occurrence in full, as they always did.
  */
 export const occurrencesForMonth = (
   templates: any[],
@@ -446,34 +594,56 @@ export const occurrencesForMonth = (
         : {}),
     };
   };
+  // What is still to pay of an occurrence after the payments made for it:
+  // the whole row, a row for the rest, or nothing.
+  const rest = (template: any, open: any, payments: any[]) => {
+    if (payments.length === 0) return [open];
+    if (template.type !== "expense" || template.amountVaries) return [];
+    if (payments.some((payment) => typeof payment.paidFor !== "string")) return [];
+    const paid = oneTickPerOccurrence(payments, [template]).reduce(
+      (sum, payment) => sum + unitsOf(payment.amount),
+      0
+    );
+    const left = unitsOf(open.amount) - paid;
+    if (left < 1) return [];
+    return [{ ...open, amount: left / 10 ** moneyDigits(), partlyPaid: true }];
+  };
 
   return templates.flatMap((template) => {
     const linked = monthEntries.filter(
-      (entry) => entry.recurringTransactionId === template.id
+      (entry) => entry?.recurringTransactionId === template.id
     );
 
     if (!isByDays(template)) {
-      if (!occursInMonth(template, year, monthIndex) || linked.length > 0) {
-        return [];
-      }
+      if (!occursInMonth(template, year, monthIndex)) return [];
       const day = Math.min(monthDayOf(template, year, monthIndex), lastDay);
-      return [row(template, key, new Date(year, monthIndex, day, 12))];
+      const open = row(template, key, new Date(year, monthIndex, day, 12));
+      return rest(
+        template,
+        open,
+        linked.filter((entry) => paidMonthOf(entry) === key)
+      );
     }
 
     // Repeats by days. A saved entry settles the day it names. One that
-    // names no day (logged by hand) settles the earliest day still open, so
-    // it is never counted on top of the occurrence it paid. One that names a
-    // day the series no longer has (it was ended or skipped after being
-    // paid) is a payment for that day only: it settles no other.
+    // names no day (logged by hand, in this month) settles the earliest
+    // day still open, so it is never counted on top of the occurrence it
+    // paid. One that names a day the series no longer has (it was ended or
+    // skipped after being paid) is a payment for that day only: it settles
+    // no other.
     const days = daysInMonth(template, year, monthIndex);
-    const open = days.filter(
-      (day) => !linked.some((entry) => entry.occurrenceKey === day)
+    const named = linked.filter((entry) => paidForOf(entry)?.slice(0, 7) === key);
+    const open = days.flatMap((day) =>
+      rest(
+        template,
+        { ...row(template, day, dateOfKey(day)), occurrenceKey: day },
+        named.filter((entry) => paidForOf(entry) === day)
+      )
     );
-    const loose = linked.filter((entry) => !entry.occurrenceKey).length;
-    return open.slice(loose).map((day) => ({
-      ...row(template, day, dateOfKey(day)),
-      occurrenceKey: day,
-    }));
+    const loose = linked.filter(
+      (entry) => !paidForOf(entry) && paidMonthOf(entry) === key
+    ).length;
+    return open.slice(loose);
   });
 };
 
@@ -633,7 +803,8 @@ export const editedFrom = (
   const resumed = resume ? { endDate: null, endDay: null } : {};
   const changes: Partial<Values> = {};
   if (values.name !== shown.name) changes.name = values.name;
-  if (Math.abs(values.amount - shown.amount) >= 0.005) {
+  // Changed by at least one unit of the currency (a fil, a cent, a yen).
+  if (unitsOf(values.amount) !== unitsOf(shown.amount)) {
     changes.amount = values.amount;
   }
   if (values.category !== shown.category) changes.category = values.category;
@@ -715,116 +886,158 @@ const sameTitle = (a: string | undefined, b: string | undefined) => {
   return within(first, second) || within(second, first);
 };
 
-// How far the amount may be from the bill's and still count as paying it.
+// How far the amount of an item whose amount varies (`amountVaries`, such
+// as electricity) may be from its usual one and still fit.
 const AMOUNT_TOLERANCE = 0.25;
+// How many days before its day a payment can be for an occurrence of the
+// next month (rent due on the 1st paid on the 28th; pay that came early).
+const EARLY_DAYS = 7;
+
+/** An entry being added, to be matched against what is still open. */
+interface MatchInput {
+  description?: string;
+  amount: number;
+  date: number;
+  type?: "income" | "expense";
+}
 
 /**
- * The unsettled repeating item a newly logged entry belongs to, if any, so
- * that it settles the item instead of being counted on top of it: logging
- * "rent 1200" pays the Rent bill, logging "salary 3000" is the Salary that
- * was already expected.
+ * One open occurrence an entry may be paying. `occurrenceKey` (items that
+ * repeat by days) or `paidFor` (once a month) names it: save them with
+ * the entry, with `recurringTransactionId: template.id`. `ask` is set when
+ * the app must ask first ("Is this Rent for December?").
+ */
+export interface BillMatch {
+  template: any;
+  occurrenceKey?: string;
+  paidFor: string;
+  ask?: true;
+}
+
+/**
+ * Every open occurrence a newly logged entry may be paying, best first,
+ * for README D10 (no matching by name alone):
  *
- * To avoid swallowing unrelated entries ("car wash 15" is not the Car
- * payment), a match needs the names to agree AND the amount to be within a
- * quarter of the item's. With no description at all, only an exact amount
- * matches, and only when exactly one item has that amount.
+ * - An occurrence fits fully when the name agrees, the amount is what is
+ *   still to pay (to the unit; within a quarter for an item whose amount
+ *   varies) and the date is in its window: its own month; for a bill, the
+ *   month before when it is still unpaid (a late bill paid next month);
+ *   and the next month from EARLY_DAYS before its day.
+ * - With exactly one full fit, that one comes back alone, to be linked.
+ * - Otherwise everything that fits in part comes back, marked `ask`: more
+ *   than one full fit (the oldest bill first); the name with a different
+ *   amount (a partial payment, or pay that came in lower); or, with no
+ *   name, the exact amount (never linked on amount alone).
+ *
+ * `entries` should be every saved entry (or at least those of the month
+ * before, the month and the month after), so payments for other months'
+ * occurrences are known.
+ */
+export const findBillMatches = (
+  templates: any[],
+  entries: any[],
+  entry: MatchInput
+): BillMatch[] => {
+  const type = entry.type || "expense";
+  const kind = templates.filter((template) => template?.type === type);
+  if (kind.length === 0 || !(Number(entry.amount) > 0)) return [];
+  const date = new Date(entry.date);
+  const day = dayNumber(date);
+  const thisMonth = monthNumber(date);
+
+  type Open = { template: any; key: string; due: number; dueDay: number; amount: number; name: string };
+  const open: Open[] = [];
+  for (const offset of [-1, 0, 1]) {
+    const month = thisMonth + offset;
+    const year = Math.floor(month / 12);
+    const index = month % 12;
+    for (const occurrence of occurrencesForMonth(kind, entries, year, index)) {
+      const template = kind.find((item) => item.id === occurrence.recurringTransactionId);
+      if (!template) continue;
+      const dueDay = dayNumber(new Date(occurrence.date));
+      // The month before: only a bill still unpaid (not one autopay paid).
+      if (offset < 0 && (type !== "expense" || isAutoPaid(occurrence, entry.date))) continue;
+      // The month after: only from a few days before its day.
+      if (offset > 0 && day < dueDay - EARLY_DAYS) continue;
+      open.push({
+        template,
+        key: occurrence.occurrenceKey || dayKeyOf(occurrence.date),
+        due: occurrence.date,
+        dueDay,
+        amount: Number(occurrence.amount) || 0,
+        name: occurrence.description,
+      });
+    }
+  }
+
+  const named = words(entry.description).length > 0;
+  const units = unitsOf(entry.amount);
+  const amountFits = (bill: Open) =>
+    bill.template.amountVaries
+      ? Math.abs(units - unitsOf(bill.amount)) <= unitsOf(bill.amount) * AMOUNT_TOLERANCE
+      : units === unitsOf(bill.amount);
+  const nameFits = (bill: Open) => sameTitle(bill.name, entry.description);
+  const away = (bill: Open) => Math.abs(bill.dueDay - day);
+  const byAmount = (a: Open, b: Open) =>
+    Math.abs(units - unitsOf(a.amount)) - Math.abs(units - unitsOf(b.amount));
+  // Several that fit: a bill's oldest first (a late one settles the oldest
+  // open occurrence); pay nearest its day first.
+  const byDate = (a: Open, b: Open) =>
+    type === "expense" ? a.dueDay - b.dueDay : away(a) - away(b) || a.dueDay - b.dueDay;
+  const result = (bills: Open[], ask: boolean): BillMatch[] =>
+    bills.map((bill) => ({
+      template: bill.template,
+      ...(isByDays(bill.template) ? { occurrenceKey: bill.key } : {}),
+      paidFor: bill.key,
+      ...(ask ? { ask: true as const } : {}),
+    }));
+
+  if (named) {
+    const full = open.filter((bill) => nameFits(bill) && amountFits(bill)).sort(byDate);
+    if (full.length > 0) return result(full, full.length > 1);
+    // The name with another amount: never the month before (an older
+    // bill is only taken for one paid in full).
+    const partly = open
+      .filter((bill) => nameFits(bill) && bill.dueDay >= dayNumber(new Date(date.getFullYear(), date.getMonth(), 1)))
+      .sort((a, b) => byAmount(a, b) || away(a) - away(b));
+    return result(partly, true);
+  }
+  const exact = open
+    .filter((bill) => units === unitsOf(bill.amount))
+    .sort((a, b) => away(a) - away(b) || byDate(a, b));
+  return result(exact, true);
+};
+
+/**
+ * The open occurrence a newly logged entry pays, if any (the first of
+ * findBillMatches): `ask` set when the person must be asked first.
  */
 export const findBillMatch = (
   templates: any[],
-  monthEntries: any[],
-  entry: {
-    description?: string;
-    amount: number;
-    date: number;
-    type?: "income" | "expense";
-  }
-): { template: any; occurrenceKey?: string } | undefined => {
-  const date = new Date(entry.date);
-  const type = entry.type || "expense";
-  const kind = templates.filter((template) => template.type === type);
-
-  // Everything still unsettled this month. An item that repeats by days
-  // can be here more than once; the day nearest the entry is the one meant.
-  const unpaid = occurrencesForMonth(
-    kind,
-    monthEntries,
-    date.getFullYear(),
-    date.getMonth()
-  ).map((row) => ({
-    template: kind.find((item) => item.id === row.recurringTransactionId),
-    occurrenceKey: row.occurrenceKey as string | undefined,
-    name: row.description as string,
-    amount: Number(row.amount) || 0,
-    away: Math.abs(row.date - entry.date),
-  }));
-
-  const distance = (bill: { amount: number }) =>
-    Math.abs(bill.amount - entry.amount);
-  const close = (bill: { amount: number }) =>
-    distance(bill) <= bill.amount * AMOUNT_TOLERANCE + 0.005;
-  const found = (bill: (typeof unpaid)[number]) => ({
-    template: bill.template,
-    ...(bill.occurrenceKey ? { occurrenceKey: bill.occurrenceKey } : {}),
-  });
-
-  const byTitle = unpaid
-    .filter((bill) => sameTitle(bill.name, entry.description) && close(bill))
-    .sort((a, b) => distance(a) - distance(b) || a.away - b.away);
-  if (byTitle.length > 0) return found(byTitle[0]);
-
-  if (words(entry.description).length > 0) return undefined;
-  const byAmount = unpaid
-    .filter((bill) => distance(bill) < 0.005)
-    .sort((a, b) => a.away - b.away);
-  const items = new Set(byAmount.map((bill) => bill.template?.id));
-  return items.size === 1 ? found(byAmount[0]) : undefined;
-};
-
-// How many days before the month ends a payment can count for next month.
-const EARLY_DAYS = 7;
+  entries: any[],
+  entry: MatchInput
+): BillMatch | undefined => findBillMatches(templates, entries, entry)[0];
 
 /**
- * A bill paid a few days early: the entry does not match anything still
- * unpaid in its own month, but in the last week of the month it matches a
- * bill of the month after (rent due on the 1st, paid on the 30th). Returns
- * that bill and its due date, which the payment should be filed under, so
- * the next month shows it paid instead of expecting it again.
+ * A bill or pay of next month the entry pays ahead (rent due on the 1st
+ * paid on the 28th): from EARLY_DAYS before its day, by name. Its due date
+ * is given for showing; the payment keeps its own date and names the
+ * occurrence in `paidFor`. Undefined when nothing fits, or when something
+ * of the entry's own month (or an unpaid bill of the month before) does.
  */
 export const findEarlyBillMatch = (
   templates: any[],
   entries: any[],
-  entry: {
-    description?: string;
-    amount: number;
-    date: number;
-    type?: "income" | "expense";
-  }
-): { template: any; date: number } | undefined => {
-  const date = new Date(entry.date);
-  const lastDay = new Date(
-    date.getFullYear(),
-    date.getMonth() + 1,
-    0
-  ).getDate();
-  if (date.getDate() <= lastDay - EARLY_DAYS) return undefined;
+  entry: MatchInput
+): (BillMatch & { date: number }) | undefined => {
   if (words(entry.description).length === 0) return undefined;
-
-  const next = new Date(date.getFullYear(), date.getMonth() + 1, 1, 12);
-  // Only for items that come once a month: one that repeats by days has
-  // its own day in this month, and is never "next month's, paid early".
-  const template = findBillMatch(
-    templates.filter((item) => !isByDays(item)),
-    entriesOfMonth(entries, next.getTime()),
-    { ...entry, date: next.getTime() }
-  )?.template;
-  if (!template) return undefined;
-  const due = occurrencesForMonth(
-    [template],
-    [],
-    next.getFullYear(),
-    next.getMonth()
-  )[0];
-  return due ? { template, date: due.date } : undefined;
+  const match = findBillMatch(templates, entries, entry);
+  if (!match) return undefined;
+  const date = new Date(entry.date);
+  const due = dateOfKey(match.paidFor);
+  return monthNumber(due) > monthNumber(date)
+    ? { ...match, date: due.getTime() }
+    : undefined;
 };
 
 /**
@@ -866,7 +1079,7 @@ export const findEntryForBill = (
         !item.isAdjustment &&
         !String(item.id || "").startsWith("temp-") &&
         sameTitle(bill.name, item.description) &&
-        distance(item) <= amount * AMOUNT_TOLERANCE + 0.005
+        unitsOf(distance(item)) <= unitsOf(amount * AMOUNT_TOLERANCE)
     )
     .sort((a, b) => distance(a) - distance(b))[0];
 };

@@ -1,0 +1,96 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 70,
+ "moment": {
+  "day": "2027-03-31",
+  "minute": 540
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 369720 (todayLeft+1; today's left 369719 shown as today, model most 399372): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 29,
+  "ms": 201,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 70,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-03-14",
+   "minute": 988
+  },
+  "openingBalance": 575690,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-03-29",
+     "minute": 1250
+    },
+    "enteredAt": {
+     "day": "2027-03-29",
+     "minute": 1250
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 399372
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-28",
+     "minute": 1036
+    },
+    "enteredAt": {
+     "day": "2027-03-31",
+     "minute": 181
+    },
+    "body": {
+     "type": "spend",
+     "amount": 29653,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-31",
+     "minute": 182
+    },
+    "enteredAt": {
+     "day": "2027-03-31",
+     "minute": 182
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 1,
+     "answer": true
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-03-31",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2027-03-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

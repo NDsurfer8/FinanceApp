@@ -1,0 +1,96 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 202,
+ "moment": {
+  "day": "2027-12-28",
+  "minute": 1080
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 1059460 (most+1; today's left 1061116 shown as today, model most 1059459): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 25,
+  "ms": 81,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 202,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-21",
+   "minute": 843
+  },
+  "openingBalance": 918166,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 287556,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      28,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-12-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-28",
+     "minute": 803
+    },
+    "enteredAt": {
+     "day": "2027-12-28",
+     "minute": 803
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1059459
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-28",
+     "minute": 485
+    },
+    "enteredAt": {
+     "day": "2027-12-28",
+     "minute": 971
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-12-28",
+     "amount": 287556,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-28",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=yes; olderDebt=177216; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

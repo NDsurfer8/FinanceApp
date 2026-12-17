@@ -1,0 +1,64 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 529,
+ "moment": {
+  "day": "2028-02-29",
+  "minute": 1439
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 202794 (most+1; today's left 330244 shown as today, model most 202793): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 9,
+  "ms": 3,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 529,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-02-29",
+   "minute": 997
+  },
+  "openingBalance": 330244,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 1228
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1237
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 127451
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-02-29; card=yes; olderDebt=127451; setupAutoItems=in-opening-balance"
+ }
+}

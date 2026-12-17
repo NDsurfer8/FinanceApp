@@ -1,0 +1,248 @@
+{
+ "property": "P7",
+ "field": "day+14",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1595,
+ "moment": {
+  "day": "2027-07-22",
+  "minute": 0
+ },
+ "expected": "49485",
+ "actual": "53064",
+ "message": "tried 35782 on day +15 (read 2027-07-08): day +14 shows 53064, entering it shows 49485",
+ "shrinkInfo": {
+  "steps": 28,
+  "tries": 192,
+  "ms": 1878,
+  "timedOut": false,
+  "events": 7,
+  "checkDays": 16
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1595,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-04-29",
+   "minute": 760
+  },
+  "openingBalance": 257351,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 126632,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-04-29"
+    },
+    "directDeposit": true,
+    "from": "2027-04-29"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 69578,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-04-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-01",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2027-04-29",
+     "minute": 760
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-04-01",
+     "amount": 69578,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-06",
+     "minute": 1315
+    },
+    "enteredAt": {
+     "day": "2027-05-06",
+     "minute": 1315
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 24234
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-21",
+     "minute": 1366
+    },
+    "enteredAt": {
+     "day": "2027-06-21",
+     "minute": 1366
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 86913
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-27",
+     "minute": 871
+    },
+    "enteredAt": {
+     "day": "2027-06-28",
+     "minute": 66
+    },
+    "body": {
+     "type": "spend",
+     "amount": 55298,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-28",
+     "minute": 1362
+    },
+    "enteredAt": {
+     "day": "2027-06-28",
+     "minute": 1365
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3538,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-07-03",
+     "minute": 1359
+    },
+    "enteredAt": {
+     "day": "2027-07-03",
+     "minute": 1359
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7891,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-07-03",
+     "minute": 1366
+    },
+    "enteredAt": {
+     "day": "2027-07-03",
+     "minute": 1372
+    },
+    "body": {
+     "type": "spend",
+     "amount": 63570,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-04-29",
+    "minute": 1080
+   },
+   {
+    "day": "2027-04-30",
+    "minute": 1439
+   },
+   {
+    "day": "2027-05-01",
+    "minute": 540
+   },
+   {
+    "day": "2027-05-13",
+    "minute": 810
+   },
+   {
+    "day": "2027-05-18",
+    "minute": 810
+   },
+   {
+    "day": "2027-05-27",
+    "minute": 1080
+   },
+   {
+    "day": "2027-05-28",
+    "minute": 540
+   },
+   {
+    "day": "2027-05-31",
+    "minute": 810
+   },
+   {
+    "day": "2027-06-01",
+    "minute": 540
+   },
+   {
+    "day": "2027-06-10",
+    "minute": 540
+   },
+   {
+    "day": "2027-06-14",
+    "minute": 1439
+   },
+   {
+    "day": "2027-06-24",
+    "minute": 810
+   },
+   {
+    "day": "2027-06-28",
+    "minute": 1439
+   },
+   {
+    "day": "2027-06-30",
+    "minute": 540
+   },
+   {
+    "day": "2027-07-08",
+    "minute": 810
+   },
+   {
+    "day": "2027-07-22",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-07-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

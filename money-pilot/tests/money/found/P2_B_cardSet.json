@@ -1,0 +1,64 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "cardSet",
+ "mr": "MR-28",
+ "why": "the card's balance set by hand (D17)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 39,
+ "moment": {
+  "day": "2027-10-30",
+  "minute": 5
+ },
+ "expected": 18811,
+ "actual": 96540,
+ "message": "B: model 18811 vs app 96540",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 17,
+  "ms": 28,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 39,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-27",
+   "minute": 462
+  },
+  "openingBalance": 18811,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-27",
+     "minute": 964
+    },
+    "enteredAt": {
+     "day": "2027-10-27",
+     "minute": 964
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": 77729
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-30",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-10-31; card=yes; olderDebt=77729; setupAutoItems=in-opening-balance"
+ }
+}

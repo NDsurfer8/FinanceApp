@@ -1,0 +1,81 @@
+{
+ "property": "P6",
+ "field": "partner",
+ "cause": "partnerOrder",
+ "mr": "MR-15",
+ "why": "one purchase entered another way changes the numbers",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 6555,
+ "moment": {
+  "day": "2026-12-26",
+  "minute": 1080
+ },
+ "expected": 14871,
+ "actual": 25492,
+ "message": "event 1 entered via partner instead of manual changes today's amount",
+ "shrinkInfo": {
+  "steps": 33,
+  "tries": 169,
+  "ms": 1711,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 6555,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-07",
+   "minute": 874
+  },
+  "openingBalance": 382325,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 736
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 736
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 215339
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 435
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 1296
+    },
+    "body": {
+     "type": "spend",
+     "amount": 126116,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-26",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

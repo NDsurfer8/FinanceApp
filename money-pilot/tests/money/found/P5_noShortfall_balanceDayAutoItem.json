@@ -1,0 +1,132 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "balanceDayAutoItem",
+ "mr": "MR-01",
+ "why": "a balance typed on an autopay or direct-deposit day, not asked about (D6)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 213,
+ "moment": {
+  "day": "2026-08-31",
+  "minute": 1439
+ },
+ "expected": "shortfall 1609",
+ "actual": "today 128402",
+ "message": "no shortfall shown while the model is short 1609",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 40,
+  "ms": 53,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 213,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-06",
+   "minute": 858
+  },
+  "openingBalance": 207635,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 206927,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2026-08-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 115254,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 27
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-08-01"
+   },
+   {
+    "id": "bill2",
+    "name": "Streaming",
+    "amount": 14757,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 28
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-08-06"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-19",
+     "minute": 1170
+    },
+    "enteredAt": {
+     "day": "2026-08-19",
+     "minute": 1170
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 11938
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-20",
+     "minute": 1073
+    },
+    "enteredAt": {
+     "day": "2026-08-20",
+     "minute": 1073
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 22698
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-31",
+     "minute": 662
+    },
+    "enteredAt": {
+     "day": "2026-08-31",
+     "minute": 662
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 163038
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-08-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2026-10; typos=1"
+ }
+}

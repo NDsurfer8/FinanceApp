@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useMemo } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import React, { useLayoutEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -7,6 +7,7 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { explainToday } from "../services/explainToday";
+import { tapFeedback } from "../utils/feedback";
 
 /**
  * "How is this worked out?", from Today: the day's number taken apart into
@@ -19,6 +20,8 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const { t } = useTranslation();
   const { formatCurrency } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // The two numbers first; every line behind them only when asked for.
+  const [open, setOpen] = useState(false);
   const b = useBudgetMonth();
 
   useLayoutEffect(() => {
@@ -59,9 +62,10 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           <Text style={styles.heading}>
             {how.have.kind === "hand" ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
           </Text>
-          {how.have.lines.map((line) => (
-            <Row key={line.key} label={t(line.key)} value={money(line.amount, true)} />
-          ))}
+          {open &&
+            how.have.lines.map((line) => (
+              <Row key={line.key} label={t(line.key)} value={money(line.amount, true)} />
+            ))}
           <Row label={t("how.total")} value={money(how.have.total)} bold warn={how.have.total < 0} />
           {how.have.days > 0 && (
             <Text style={styles.note}>
@@ -71,21 +75,41 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
           {/* The day itself. */}
           <Text style={styles.heading}>{t("how.today")}</Text>
-          <Row label={t("calendar.share")} value={money(how.today.share)} />
-          {how.today.fromEarlier !== 0 && (
-            <Row label={t("calendar.from_before")} value={money(how.today.fromEarlier, true)} />
+          {open && (
+            <>
+              <Row label={t("calendar.share")} value={money(how.today.share)} />
+              {how.today.fromEarlier !== 0 && (
+                <Row label={t("calendar.from_before")} value={money(how.today.fromEarlier, true)} />
+              )}
+              {how.today.spent > 0 && <Row label={t("how.spent_today")} value={money(-how.today.spent)} />}
+            </>
           )}
-          {how.today.spent > 0 && <Row label={t("how.spent_today")} value={money(-how.today.spent)} />}
           <Row label={t("how.left_today")} value={money(how.today.left)} bold warn={how.today.left < 0} />
 
-          {/* The rules behind it. */}
-          <Text style={styles.heading}>{t("how.rules")}</Text>
-          {(["how.rule_bills", "how.rule_roll", "how.rule_over", "how.rule_pay"] as const).map((key) => (
-            <View key={key} style={styles.rule}>
-              <Ionicons name="checkmark-circle" size={18} color={colors.primary} style={styles.ruleIcon} />
-              <Text style={styles.ruleText}>{t(key)}</Text>
-            </View>
-          ))}
+          {/* Every line behind the two numbers, and the rules, on a tap. */}
+          {!open ? (
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                setOpen(true);
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.more, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.moreText}>{t("how.link")}</Text>
+              <Ionicons name="chevron-down" size={16} color={colors.primary} />
+            </Pressable>
+          ) : (
+            <>
+              <Text style={styles.heading}>{t("how.rules")}</Text>
+              {(["how.rule_bills", "how.rule_roll", "how.rule_over", "how.rule_pay"] as const).map((key) => (
+                <View key={key} style={styles.rule}>
+                  <Ionicons name="checkmark-circle" size={18} color={colors.primary} style={styles.ruleIcon} />
+                  <Text style={styles.ruleText}>{t(key)}</Text>
+                </View>
+              ))}
+            </>
+          )}
         </>
       )}
     </ScrollView>
@@ -119,6 +143,8 @@ const makeStyles = (colors: ThemeColors) =>
     value: { fontSize: 16, color: colors.text, fontVariant: ["tabular-nums"] },
     bold: { fontWeight: "800", fontSize: 17 },
     note: { fontSize: 15, color: colors.textSecondary, marginTop: 4 },
+    more: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 28, paddingVertical: 8 },
+    moreText: { fontSize: 16, fontWeight: "600", color: colors.primary },
     rule: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 6 },
     ruleIcon: { marginTop: 1 },
     ruleText: { fontSize: 15, lineHeight: 21, color: colors.text, flex: 1 },

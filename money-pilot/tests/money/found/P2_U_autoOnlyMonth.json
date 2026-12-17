@@ -1,0 +1,64 @@
+{
+ "property": "P2",
+ "field": "U",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 182,
+ "moment": {
+  "day": "2027-03-01",
+  "minute": 810
+ },
+ "expected": 309840,
+ "actual": 0,
+ "message": "U: model 309840 vs app 0",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 23,
+  "ms": 322,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 182,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-01-19",
+   "minute": 1041
+  },
+  "openingBalance": 290134,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 154920,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      30
+     ]
+    },
+    "directDeposit": true,
+    "from": "2027-01-01"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-03-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2027-02"
+ }
+}

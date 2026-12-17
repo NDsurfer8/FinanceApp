@@ -1,0 +1,78 @@
+{
+ "property": "P3",
+ "field": "addThenDelete",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1,
+ "moment": {
+  "day": "2028-03-25",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 471977,
+ "message": "addThenDelete changes B",
+ "shrinkInfo": {
+  "steps": 11,
+  "tries": 21,
+  "ms": 261,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-03-14",
+   "minute": 791
+  },
+  "openingBalance": 471977,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-21",
+     "minute": 1229
+    },
+    "enteredAt": {
+     "day": "2028-03-21",
+     "minute": 1229
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 447874
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-21",
+     "minute": 1290
+    },
+    "enteredAt": {
+     "day": "2028-03-21",
+     "minute": 1290
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-25",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1"
+ }
+}

@@ -1,0 +1,151 @@
+{
+ "property": "P4",
+ "field": "committed",
+ "cause": "legacy",
+ "mr": "D3/§10",
+ "why": "legacy budget: the update month and LB (README §10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 13741,
+ "moment": {
+  "day": "2029-01-31",
+  "minute": 1439
+ },
+ "expected": ">= 0",
+ "actual": -7532,
+ "message": "the committed saving and the card are not fundable at month end",
+ "shrinkInfo": {
+  "steps": 7,
+  "tries": 21,
+  "ms": 173,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 13741,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-12-25",
+   "minute": 962
+  },
+  "openingBalance": 71639,
+  "goal": 67568,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 556210,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "directDeposit": true,
+    "from": "2028-12-25"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 519127,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 19
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-12-01"
+   },
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 8441,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-12-14"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-12-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 27733,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-19",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-12-25",
+     "minute": 962
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-12-19",
+     "amount": 519127,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-14",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-12-25",
+     "minute": 962
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-12-14",
+     "amount": 8441,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-04",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-12-25",
+     "minute": 962
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2028-12-04",
+     "amount": 27733,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-25",
+    "minute": 978
+   }
+  ],
+  "note": "budget=feasible; style=infeasible; end=2029-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2029-02; quiet=2029-02; typos=1",
+  "rolloverFrom": "2029-02"
+ }
+}

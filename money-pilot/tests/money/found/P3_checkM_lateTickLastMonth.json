@@ -1,0 +1,165 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "lateTickLastMonth",
+ "mr": "MR-07",
+ "why": "last month's occurrence paid or received late, in this month, is dated on its due day in the ended month",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 334,
+ "moment": {
+  "day": "2028-01-06",
+  "minute": 540
+ },
+ "expected": 0,
+ "actual": 4012,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 4012",
+ "shrinkInfo": {
+  "steps": 19,
+  "tries": 59,
+  "ms": 1995,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 334,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-31",
+   "minute": 1227
+  },
+  "openingBalance": 66337,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Phone",
+    "amount": 20943,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 14
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-31"
+   },
+   {
+    "id": "bill3",
+    "name": "Electric",
+    "amount": 18772,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   },
+   {
+    "id": "bill5",
+    "name": "Internet",
+    "amount": 4451,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   },
+   {
+    "id": "bill6",
+    "name": "Daycare",
+    "amount": 9473,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 6
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   },
+   {
+    "id": "bill7",
+    "name": "Car loan",
+    "amount": 8355,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      30
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-29",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2027-10-31",
+     "minute": 1227
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-10-29",
+     "amount": 18772,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-10-01",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2027-10-31",
+     "minute": 1227
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2027-10-01",
+     "amount": 4451,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-01",
+     "minute": 1121
+    },
+    "enteredAt": {
+     "day": "2028-01-01",
+     "minute": 1121
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-12-29",
+     "amount": 18772,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-06",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

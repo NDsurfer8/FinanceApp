@@ -1,0 +1,89 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 43,
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 1439
+ },
+ "expected": "<= 0 (model A = -198832)",
+ "actual": 658611,
+ "message": "app shows 658611 (today) while the model's A is -198832",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 22,
+  "ms": 18,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 43,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-16",
+   "minute": 436
+  },
+  "openingBalance": 142032,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 994455,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "directDeposit": true,
+    "from": "2026-12-16"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 477876,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-16"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-28",
+     "minute": 1294
+    },
+    "enteredAt": {
+     "day": "2026-12-28",
+     "minute": 1300
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 379567
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2026-12-31; card=yes; olderDebt=191866; setupAutoItems=in-opening-balance; quiet=2027-01"
+ }
+}

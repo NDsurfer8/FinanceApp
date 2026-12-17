@@ -1,0 +1,93 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "cardSet",
+ "mr": "MR-28",
+ "why": "the card's balance set by hand (D17)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 447,
+ "moment": {
+  "day": "2028-09-10",
+  "minute": 5
+ },
+ "expected": "<= 0 (model A = -242607)",
+ "actual": 116417,
+ "message": "app shows 116417 (today) while the model's A is -242607",
+ "shrinkInfo": {
+  "steps": 11,
+  "tries": 22,
+  "ms": 8,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 447,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-08-31",
+   "minute": 828
+  },
+  "openingBalance": 337610,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 755885,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "directDeposit": false,
+    "from": "2028-08-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-08-30",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2028-08-31",
+     "minute": 828
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-08-30",
+     "amount": 755885,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-06",
+     "minute": 956
+    },
+    "enteredAt": {
+     "day": "2028-09-06",
+     "minute": 956
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": 580217
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-09-10",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-09-30; card=yes; olderDebt=456541; setupAutoItems=in-opening-balance"
+ }
+}
