@@ -12,7 +12,7 @@ import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { isDueToday, planCorrection, undoBalanceLine } from "../services/correction";
 import { SameDayChoice } from "../components/SameDayChoice";
-import { answersOf, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
+import { aheadTodayOf, answersOf, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -57,8 +57,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   // is asked about. Those due before today start at the cautious answer
   // (startsTicked); those due today ask "Already in this balance?" (README
   // D19) and start unanswered (or at a "No" given earlier today).
+  // Spending and income entered ahead for today are asked about too (D19).
   const overdue = useMemo(
-    () => overdueOf(transactions, recurringTransactions),
+    () => [...overdueOf(transactions, recurringTransactions), ...aheadTodayOf(transactions)],
     [transactions, recurringTransactions]
   );
   const today = new Date();

@@ -191,7 +191,7 @@ import {
   toCents,
 } from "../../src/services/monthSummary.ts";
 import type { Carry } from "../../src/services/monthSummary.ts";
-import { answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, planCorrection } from "../../src/services/correction.ts";
+import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, planCorrection } from "../../src/services/correction.ts";
 import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
 import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
 import { applyEdit, carryStartOf, goalFor, monthIndexOf, setRolloverFrom } from "../../src/services/savingsPlan.ts";
@@ -452,16 +452,19 @@ export class AppReplay {
    * Contract R2 (D19): the answer given on a balance screen for an item due
    * that day ("Already in this balance?", correction.answersOf: Yes ticks a
    * pay or bill by hand, and every answer is kept on the balance as
-   * `sameDayIn`). An answer about an entry made ahead for that day is noted
-   * and not stored (the screens do not ask about those yet).
+   * `sameDayIn`), an entry made ahead for that day included
+   * (correction.aheadTodayOf: the entries the event made).
    */
-  private sameDayAnswer(answers: readonly SameDayAnswer[] | undefined, where: string) {
+  private sameDayAnswer(answers: readonly SameDayAnswer[] | undefined, _where: string) {
     const byKey = new Map<string, boolean>();
     for (const a of answers ?? []) {
       if ("templateId" in a) byKey.set(`${a.templateId}|${a.occurrence}`, a.inBalance);
-      else this.notes.push(`${where}: no-feature:sameDay answer for event ${a.eventIndex} (entered ahead)`);
+      else for (const id of this.made.get(a.eventIndex) ?? []) byKey.set(`entry|${id}`, a.inBalance);
     }
-    return (item: any): boolean | undefined => byKey.get(`${item.recurringTransactionId}|${item.occurrenceKey ?? localDayOf(item.date)}`);
+    return (item: any): boolean | undefined =>
+      item?.aheadEntry
+        ? byKey.get(`entry|${item.id}`)
+        : byKey.get(`${item.recurringTransactionId}|${item.occurrenceKey ?? localDayOf(item.date)}`);
   }
 
   /** The instant an entry is made at: inside its minute, in the order made. */
@@ -874,9 +877,12 @@ export class AppReplay {
           const mig = legacyMigrationOf(this.s);
           return !!mig && n.getTime() < localDate(mig).getTime();
         })();
-        const dueToday = overdueOf(this.transactions, this.recurring, n).filter(
-          (item: any) => isDueToday(item, n) && (!released || isAutomatic(item))
-        );
+        const dueToday = [
+          ...overdueOf(this.transactions, this.recurring, n).filter(
+            (item: any) => isDueToday(item, n) && (!released || isAutomatic(item))
+          ),
+          ...(released ? [] : aheadTodayOf(this.transactions, n)),
+        ];
         const answer = this.sameDayAnswer(body.sameDay, `event ${i}`);
         const paidBefore = (item: any) => this.autopayPaid.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
         const asked = answersOf(

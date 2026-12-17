@@ -25,7 +25,7 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
-import { answersOf, historyTicksFor, overdueOf, useSaveBalance } from "../hooks/useSaveBalance";
+import { aheadTodayOf, answersOf, historyTicksFor, overdueOf, useSaveBalance } from "../hooks/useSaveBalance";
 import { isDueToday } from "../services/correction";
 import { SameDayChoice } from "../components/SameDayChoice";
 import { useAuth } from "../hooks/useAuth";
@@ -164,7 +164,10 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // be in the balance yet: "Already in this balance?" (README D19), as on
   // Update balance, each unanswered until tapped.
   const dueToday = useMemo(
-    () => overdueOf(transactions, recurringTransactions).filter((item: any) => isDueToday(item, new Date())),
+    () => [
+      ...overdueOf(transactions, recurringTransactions).filter((item: any) => isDueToday(item, new Date())),
+      ...aheadTodayOf(transactions),
+    ],
     [transactions, recurringTransactions]
   );
   const [answers, setAnswers] = useState<Record<string, boolean>>({});

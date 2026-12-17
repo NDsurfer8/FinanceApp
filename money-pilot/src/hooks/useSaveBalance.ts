@@ -7,7 +7,7 @@ import { carryOf, useCarryOverSetting } from "./useCarryOver";
 import { useToday } from "./useToday";
 import { useData } from "../contexts/DataContext";
 import { planCorrection } from "../services/correction";
-export { answersOf, historyTicksFor, overdueOf, paymentsFor, setupTicksOf, startsTicked } from "../services/correction";
+export { aheadTodayOf, answersOf, historyTicksFor, overdueOf, paymentsFor, setupTicksOf, startsTicked } from "../services/correction";
 import { removeTransaction, saveTransaction } from "../services/userData";
 import { atNoon } from "../services/recurring";
 import { successFeedback, warningFeedback } from "../utils/feedback";
