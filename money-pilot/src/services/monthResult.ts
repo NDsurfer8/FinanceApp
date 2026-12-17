@@ -24,6 +24,7 @@ import {
   summarizeMonth,
 } from "./monthSummary";
 import { isOlderCardBalance } from "./creditCard";
+import { isInQuestion } from "./balanceMoment";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
 import { moneyDigits, roundMoney } from "../utils/money";
 
@@ -136,7 +137,8 @@ export const monthMoney = (
   const end = startOfDay(new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1).getTime());
   const counts = (tx: any) => Number(tx.date) < end && !isHistory(tx, firstUse) && !isCorrection(tx);
   const receivedRows = income.filter(
-    (tx) => counts(tx) && !isRefund(tx) && !isFromSavings(tx) && !isExpectedIncome(tx, at)
+    // Pay in question (README D19) has not been shown to have arrived.
+    (tx) => counts(tx) && !isRefund(tx) && !isFromSavings(tx) && !isExpectedIncome(tx, at) && !isInQuestion(tx)
   );
   const refunds = income.filter((tx) => counts(tx) && isRefund(tx));
   // Paid: entered, or taken by autopay. A bill nobody paid stays owed (D8).

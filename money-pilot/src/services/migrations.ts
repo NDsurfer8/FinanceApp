@@ -1,0 +1,451 @@
+// The versioned migration of a budget's stored data (README D20, §10, §11).
+// No React and no Firebase here, so every step can be tested; the storage
+// side is in migrationsSync.ts.
+//
+// The rules version is a budget-level number (`rulesVersion` in the plan):
+// absent = 1, the released app's rules; 2 = README v3. The steps run in
+// order each time a version-2 app opens a budget whose version is below 2,
+// and a step marked `always` also runs on a budget already at version 2
+// (M3: a balance saved by a partner's version-1 phone has no anchor).
+//
+// Every step only ADDS what is absent: it reads the stored data, works out
+// what is missing, and writes nothing when nothing is. So a second run
+// writes nothing, an interrupted run is finished by the next one, and two
+// phones running at once write the same thing once (the storage writes
+// each field only if it is still absent). No amount, date, answer or
+// category of an existing entry is ever changed (§10.1).
+//
+// Other stages add their steps with registerMigrationStep: a step has an id,
+// a place in the order, and a function that returns what it would add.
+import type { BudgetPlan, LegacyFigure } from "./savingsPlan";
+import { SERVER_NOW, carryStartOf, goalFor, monthIndexOf, rolloverFrom, setRolloverFrom } from "./savingsPlan";
+import { arrivedAt, isCorrection, isFromSavings, isSavingsMove, toCents } from "./monthSummary";
+import { carryOf } from "./savings";
+import { balanceInsideAt, isAutomatic, isDueToday, overdueOf, planCorrection } from "./correction";
+import { dayKeyOf, isOccurrence, tickIdOf } from "./recurring";
+import { moneyDayOf } from "./balanceMoment";
+import { onTheirDays } from "../utils/dateUtils";
+
+/** The rules version this app reads budgets with (README §11). */
+export const RULES_VERSION = 2;
+
+/** The budget's rules version: 1 when absent (the released app). */
+export const rulesVersionOf = (plan: Pick<BudgetPlan, "rulesVersion"> | null | undefined) =>
+  Number.isInteger(plan?.rulesVersion) && (plan!.rulesVersion as number) >= 1 ? (plan!.rulesVersion as number) : 1;
+
+/** What the steps read: the budget as stored. */
+export interface BudgetData {
+  plan: BudgetPlan;
+  transactions: any[];
+  recurringTransactions: any[];
+}
+
+/** Fields added to one stored entry, each only where it is absent (`balanceSteps` only where it is still as read). */
+export interface EntryWrite {
+  id: string;
+  fields: Record<string, unknown>;
+  /** For a field that is extended rather than added (`balanceSteps`): its value as read. */
+  expect?: Record<string, unknown>;
+}
+
+/** What one step adds. */
+export interface StepWrite {
+  plan?: Partial<BudgetPlan>;
+  entries?: EntryWrite[];
+}
+
+export interface MigrationContext {
+  /** The time the steps run at (ms): the server's when known, else this phone's. */
+  now: number;
+  /**
+   * The value written for "the server's time" (rolloverFrom, legacy.at):
+   * SERVER_NOW in the app, so the storage puts the server's time in; a
+   * real time in tests.
+   */
+  stamp: number;
+}
+
+/**
+ * A step: null when it has nothing to add (done), "wait" when it cannot run
+ * yet (an earlier step's write has not come back from the server), or what
+ * it adds.
+ */
+export type StepResult = StepWrite | "wait" | null;
+
+export interface MigrationStep {
+  id: string;
+  /** Its place in the order (M1 = 10, M2 = 20, M3 = 30, M4 = 90). */
+  order: number;
+  /** Also runs on a budget already at RULES_VERSION. */
+  always?: boolean;
+  run(data: BudgetData, ctx: MigrationContext): StepResult;
+}
+
+const registry = new Map<string, MigrationStep>();
+
+/** Adds a step (or replaces the one with the same id). */
+export const registerMigrationStep = (step: MigrationStep) => {
+  registry.set(step.id, step);
+};
+
+/** The steps, in order. */
+export const migrationSteps = (): MigrationStep[] =>
+  [...registry.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+
+const isAbsent = (value: unknown) => value === undefined || value === null;
+
+/**
+ * The plan with `fields` added where absent, its revision raised by one as
+ * every plan write does (savingsPlanStore), or null when every field is
+ * already there.
+ */
+export const withPlanFields = (plan: BudgetPlan, fields: Partial<BudgetPlan>): BudgetPlan | null => {
+  const added: Partial<BudgetPlan> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (key === "rulesVersion") {
+      // Never lowered (README D20 point 1).
+      if (typeof value === "number" && value > rulesVersionOf(plan)) (added as any)[key] = value;
+    } else if (isAbsent((plan as any)[key]) && !isAbsent(value)) (added as any)[key] = value;
+  }
+  return Object.keys(added).length ? { ...plan, ...added, rev: plan.rev + 1 } : null;
+};
+
+/** The entry with `write` applied where allowed, or the same object when nothing changes. */
+export const withEntryFields = (entry: any, write: EntryWrite) => {
+  const added: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(write.fields)) {
+    if (write.expect && key in write.expect) {
+      if (entry[key] === write.expect[key] && entry[key] !== value) added[key] = value;
+    } else if (key === "sameDayIn" || key === "sameDayBy") {
+      // Maps: only the keys still absent.
+      const current = entry[key] && typeof entry[key] === "object" ? entry[key] : {};
+      const missing = Object.entries(value as Record<string, unknown>).filter(([k]) => !(k in current));
+      if (missing.length) added[key] = { ...current, ...Object.fromEntries(missing) };
+    } else if (isAbsent(entry[key])) added[key] = value;
+  }
+  return Object.keys(added).length ? { ...entry, ...added } : entry;
+};
+
+/** The data with one step's write applied (pure). */
+export const applyStepWrite = (data: BudgetData, write: StepWrite): BudgetData => {
+  const plan = write.plan ? withPlanFields(data.plan, write.plan) ?? data.plan : data.plan;
+  if (!write.entries?.length) return plan === data.plan ? data : { ...data, plan };
+  // Several writes may be for one entry (its anchor, then its steps): in order.
+  const byId = new Map<string, EntryWrite[]>();
+  for (const w of write.entries) byId.set(String(w.id), [...(byId.get(String(w.id)) ?? []), w]);
+  let changed = false;
+  const transactions = data.transactions.map((tx) => {
+    const ws = byId.get(String(tx?.id));
+    if (!ws) return tx;
+    const next = ws.reduce((entry, w) => withEntryFields(entry, w), tx);
+    if (next !== tx) changed = true;
+    return next;
+  });
+  return { ...data, plan, transactions: changed ? transactions : data.transactions };
+};
+
+/** True when the write adds nothing to the data. */
+const isEmpty = (data: BudgetData, write: StepWrite) => applyStepWrite(data, write) === data;
+
+/**
+ * Runs the steps on the data, in order, each seeing what the ones before it
+ * added. Returns the data afterwards and what each step wrote. A budget at
+ * RULES_VERSION runs only the `always` steps. Stops at a step that waits.
+ */
+export const runMigrations = (data: BudgetData, ctx: MigrationContext) => {
+  const writes: { step: string; write: StepWrite }[] = [];
+  let current = data;
+  const atVersion = rulesVersionOf(data.plan) >= RULES_VERSION;
+  for (const step of migrationSteps()) {
+    if (atVersion && !step.always) continue;
+    const result = step.run(current, ctx);
+    if (result === "wait") break;
+    if (!result || isEmpty(current, result)) continue;
+    current = applyStepWrite(current, result);
+    writes.push({ step: step.id, write: result });
+  }
+  return { data: current, writes };
+};
+
+/** Whether every step before `order` has nothing left to add (M4's condition). */
+const earlierDone = (data: BudgetData, ctx: MigrationContext, order: number) =>
+  migrationSteps()
+    .filter((step) => step.order < order)
+    .every((step) => {
+      const result = step.run(data, ctx);
+      return result !== "wait" && (result === null || isEmpty(data, result));
+    });
+
+// ---------------------------------------------------------------------------
+// The steps of README §10.2.
+
+/** The moment of rolloverFrom when it is a real time (not absent, not waiting for the server). */
+const rolloverMomentOf = (plan: BudgetPlan) =>
+  typeof plan.rolloverFrom === "number" && plan.rolloverFrom > 0 ? plan.rolloverFrom : null;
+
+/** M1: rolloverFrom, the moment version 2 first opened the budget. Already set by savingsPlanStore on load; kept here so the order is whole. */
+export const M1: MigrationStep = {
+  id: "M1",
+  order: 10,
+  run: (data, ctx) => (isAbsent(data.plan.rolloverFrom) ? { plan: { rolloverFrom: ctx.stamp } } : null),
+};
+
+/** Runs `work` with the figures' rolloverFrom set to `moment`, as the app sets it from the plan, and puts it back. */
+const withRollover = <T,>(moment: number, work: () => T): T => {
+  const before = rolloverFrom();
+  setRolloverFrom(moment);
+  try {
+    return work();
+  } finally {
+    setRolloverFrom(before);
+  }
+};
+
+const monthStartOf = (value: number) => new Date(Math.floor(value / 12), value % 12, 1).getTime();
+
+/**
+ * README §10.3: the legacy months' netted figure V (Σ v1(m), the released
+ * app's rule, worked out by savings.carryOf exactly as the figures count
+ * them) and Moved_legacy (jar moves dated in those months), in major units.
+ * The legacy months run from the carry start (or, if later, the month of
+ * the budget's first entry: no earlier month can hold anything, so V is the
+ * same) to the month before rolloverFrom's month.
+ */
+export const legacyFigureOf = (data: BudgetData, from: number, at: number): Omit<LegacyFigure, "at"> => {
+  const through = monthIndexOf(new Date(from)) - 1;
+  const none = { net: 0, moved: 0, carryStart: null, through };
+  if (data.plan.carry === "off") return none;
+  const entries = onTheirDays(data.transactions);
+  const first = entries.reduce((min, tx) => {
+    const date = Number(tx?.date);
+    return Number.isFinite(date) && date > 0 ? Math.min(min, monthIndexOf(new Date(date))) : min;
+  }, Infinity);
+  const carryStart = Math.max(carryStartOf(data.plan, new Date(at)), Number.isFinite(first) ? first : -Infinity);
+  if (carryStart > through) return none;
+  const carry = withRollover(from, () =>
+    carryOf(entries, data.recurringTransactions, data.plan.saving, carryStart, through + 1, new Date(Math.max(at, from)))
+  );
+  const net = carry.legacyNet;
+  // Moves into savings less take-outs dated in the legacy months; a "Set
+  // savings to an amount" (D18) is no move (it is kept out of V too).
+  const fromMs = monthStartOf(carryStart);
+  const toMs = monthStartOf(through + 1);
+  const moved = toCents(
+    entries
+      .filter((tx) => tx?.savingsSet !== true && Number(tx?.date) >= fromMs && Number(tx?.date) < toMs)
+      .reduce((sum, tx) => sum + (isSavingsMove(tx) ? Number(tx.amount) || 0 : isFromSavings(tx) ? -(Number(tx.amount) || 0) : 0), 0)
+  );
+  return { net, moved, carryStart, through };
+};
+
+/** M2: the legacy check figure (README §10.2, §10.3). A check only: no number reads it. */
+export const M2: MigrationStep = {
+  id: "M2",
+  order: 20,
+  run: (data, ctx) => {
+    if (!isAbsent(data.plan.legacy)) return null;
+    const from = rolloverMomentOf(data.plan);
+    if (from === null) return "wait";
+    return { plan: { legacy: { ...legacyFigureOf(data, from, ctx.now), at: ctx.stamp } } };
+  },
+};
+
+/** The steps of a balance entry (`balanceSteps`, "at:change[:anchor];…"), as stored. */
+const stepPartsOf = (tx: any) =>
+  String(tx?.balanceSteps || "")
+    .split(";")
+    .filter((part) => part.length > 0)
+    .map((part) => part.split(":"));
+
+const hasAnchor = (tx: any) => Number.isFinite(tx?.balanceAnchor) && tx.balanceAnchor !== null;
+
+/** Entries whose money moves at an exact moment rather than over their day: jar moves (README §2.2-2.3). */
+const exactMoment = (tx: any) => isSavingsMove(tx) || isFromSavings(tx);
+
+/** An entry's money moment (README §2.2): the start of its day, or its moment for a jar move. */
+const moneyMomentOf = (tx: any) => (exactMoment(tx) ? Number(tx?.date) || 0 : moneyDayOf(tx));
+
+const startOfDay = (time: number) => {
+  const day = new Date(time);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+};
+
+/**
+ * B just after a balance given at `at`, as the app shows it from the entries
+ * that existed then (each as it is now) and the templates set up by then:
+ * B⁻(K) + K's stored difference, with the released app's readings (README
+ * §10.2 M3 (c)). Entries made later are not in it: they are counted after
+ * the balance, as the released app counted them on top of it.
+ */
+export const balanceJustAfter = (data: BudgetData, at: number, madeBy: number) => {
+  const existed = (tx: any) => arrivedAt(tx) <= madeBy;
+  const transactions = data.transactions.filter(existed);
+  const recurringTransactions = data.recurringTransactions.filter(
+    (template) => !(Number(template?.createdAt) > madeBy)
+  );
+  const now = new Date(at);
+  const month = monthIndexOf(now);
+  const carried = carryOf(transactions, recurringTransactions, data.plan.saving, carryStartOf(data.plan, now), month, now);
+  return toCents(
+    planCorrection({ transactions, recurringTransactions, goal: goalFor(data.plan.saving, month), now, carried }).appBalance
+  );
+};
+
+/**
+ * M3: balance anchors (README §10.2, §11; D22 point 5). For each balance
+ * entry without `balanceAnchor`, oldest first:
+ * - saved at or after rolloverFrom (a version-1 phone after the update):
+ *   the anchor is its typed figure, `adjustmentTo`;
+ * - saved before rolloverFrom: (a) entries made after it for a moment up to
+ *   it, unanswered, are recorded as the released app counted them, on top
+ *   of it (`inBalance: false`, `inBalanceBy: "v1"`), each for the first
+ *   balance after its money moment; (b) the items due on its day that
+ *   nothing before it settled are recorded as the released app read them
+ *   (`sameDayIn`: automatic ones and entries made ahead for that day in,
+ *   anything else not; `sameDayBy: "v1"`); (c) the anchor is B just after
+ *   it (balanceJustAfter), so B does not change at the update.
+ * Earlier steps in `balanceSteps` get the same anchor as a third part.
+ */
+export const M3: MigrationStep = {
+  id: "M3",
+  order: 30,
+  always: true,
+  run: (data) => {
+    const balances = data.transactions
+      .filter(isCorrection)
+      .sort((a, b) => arrivedAt(a) - arrivedAt(b) || String(a.id).localeCompare(String(b.id)));
+    const needs = (tx: any) => !hasAnchor(tx) || stepPartsOf(tx).some((part) => part.length < 3);
+    if (!balances.some(needs)) return null;
+    const from = rolloverMomentOf(data.plan);
+    if (from === null) return "wait";
+    const writes: EntryWrite[] = [];
+    // An entry is recorded for the first balance after its money moment only.
+    const assigned = new Set<string>();
+    const anchorAt = new Map<number, number>();
+    const others = data.transactions.filter((tx) => !isCorrection(tx) && !isOccurrence(tx));
+    for (const balance of balances) {
+      const made = arrivedAt(balance);
+      const at = Number(balance.createdAt) || Number(balance.date) || made;
+      let anchor = hasAnchor(balance) ? Number(balance.balanceAnchor) : null;
+      if (anchor === null) {
+        const fields: Record<string, unknown> = {};
+        if (at >= from) {
+          anchor = Number.isFinite(Number(balance.adjustmentTo)) && balance.adjustmentTo !== null
+            ? toCents(Number(balance.adjustmentTo))
+            : balanceJustAfter(data, at, made);
+        } else {
+          // (a)
+          for (const tx of others) {
+            const id = String(tx.id);
+            if (assigned.has(id) || moneyMomentOf(tx) > at) continue;
+            assigned.add(id);
+            if (arrivedAt(tx) > made && typeof tx.inBalance !== "boolean") {
+              writes.push({ id, fields: { inBalance: false, inBalanceBy: "v1" } });
+            }
+          }
+          // (b)
+          const existed = data.transactions.filter((tx) => arrivedAt(tx) <= made && tx !== balance);
+          const templates = data.recurringTransactions.filter((template) => !(Number(template?.createdAt) > made));
+          const asked = balance.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn : {};
+          const sameDayIn: Record<string, boolean> = {};
+          for (const item of overdueOf(existed, templates, new Date(at)).filter((item: any) => isDueToday(item, new Date(at)))) {
+            const key = tickIdOf(String(item.recurringTransactionId), item.occurrenceKey || dayKeyOf(Number(item.date)));
+            if (!(key in asked)) sameDayIn[key] = isAutomatic(item);
+          }
+          for (const tx of existed) {
+            if (isCorrection(tx) || tx.recurringTransactionId || exactMoment(tx)) continue;
+            // Entered ahead: dated the balance's day, made on an earlier one.
+            if (moneyDayOf(tx) !== startOfDay(at) || startOfDay(arrivedAt(tx)) >= startOfDay(at)) continue;
+            const key = `entry-${tx.id}`;
+            if (!(key in asked)) sameDayIn[key] = true;
+          }
+          if (Object.keys(sameDayIn).length) {
+            fields.sameDayIn = sameDayIn;
+            fields.sameDayBy = Object.fromEntries(Object.keys(sameDayIn).map((key) => [key, "v1"]));
+          }
+          // (c)
+          anchor = balanceJustAfter(data, at, made);
+        }
+        fields.balanceAnchor = anchor;
+        writes.push({ id: String(balance.id), fields });
+      } else {
+        // Its entries were recorded when it was anchored.
+        for (const tx of others) if (moneyMomentOf(tx) <= at) assigned.add(String(tx.id));
+      }
+      anchorAt.set(at, anchor);
+      // Earlier steps: the anchor of the balance given at that moment, or B
+      // just after it.
+      const parts = stepPartsOf(balance);
+      if (parts.some((part) => part.length < 3)) {
+        const steps = parts
+          .map((part) => {
+            if (part.length >= 3) return part.join(":");
+            const stepAt = Number(part[0]);
+            const known = anchorAt.get(stepAt);
+            const value = known ?? balanceJustAfter(data, stepAt, stepAt);
+            return `${part[0]}:${part[1]}:${value}`;
+          })
+          .join(";");
+        writes.push({ id: String(balance.id), fields: { balanceSteps: steps }, expect: { balanceSteps: balance.balanceSteps } });
+      }
+    }
+    return writes.length ? { entries: writes } : null;
+  },
+};
+
+/**
+ * M3i: what was inside each anchored balance (`balanceInside`, README D22,
+ * §11), so its correction is worked out when read and B at its moment is
+ * its anchor whatever earlier entries are later added, edited or deleted
+ * (D22 point 5: older difference-only corrections follow D22 from the
+ * update on). For a balance without it, oldest first: the bank effect of
+ * the month's entries and occurrences inside it, from the entries that
+ * existed when it was given, moved so that the bank just after it is its
+ * anchor (correction.balanceInsideAt). A balance saved by this version
+ * carries it already. Writes only where it is absent.
+ */
+export const M3i: MigrationStep = {
+  id: "M3i",
+  order: 35,
+  always: true,
+  run: (data) => {
+    const needs = (tx: any) => hasAnchor(tx) && !(typeof tx?.balanceInside === "number" && Number.isFinite(tx.balanceInside));
+    const balances = data.transactions
+      .filter((tx) => isCorrection(tx) && needs(tx))
+      .sort((a, b) => arrivedAt(a) - arrivedAt(b) || String(a.id).localeCompare(String(b.id)));
+    if (!balances.length) return null;
+    const writes: EntryWrite[] = [];
+    let current = data;
+    for (const balance of balances) {
+      const made = arrivedAt(balance);
+      const at = Number(balance.createdAt) || Number(balance.date) || made;
+      const existed = current.transactions.filter((tx) => arrivedAt(tx) <= made);
+      const templates = current.recurringTransactions.filter((template) => !(Number(template?.createdAt) > made));
+      const own = existed.find((tx) => String(tx.id) === String(balance.id)) ?? balance;
+      const value = balanceInsideAt(existed, templates, own, balanceJustAfter(current, at, made));
+      const write = { id: String(balance.id), fields: { balanceInside: value } };
+      writes.push(write);
+      current = applyStepWrite(current, { entries: [write] });
+    }
+    return { entries: writes };
+  },
+};
+
+/** M4: the rules version, set last, once every earlier step is done. */
+export const M4: MigrationStep = {
+  id: "M4",
+  order: 90,
+  run: (data, ctx) => {
+    if (rulesVersionOf(data.plan) >= RULES_VERSION) return null;
+    return earlierDone(data, ctx, 90) ? { plan: { rulesVersion: RULES_VERSION } } : "wait";
+  },
+};
+
+registerMigrationStep(M1);
+registerMigrationStep(M2);
+registerMigrationStep(M3);
+registerMigrationStep(M3i);
+registerMigrationStep(M4);
+
+/** In the app: SERVER_NOW stands for the server's time (see savingsPlan). */
+export const appContext = (now: number = Date.now()): MigrationContext => ({ now, stamp: SERVER_NOW });

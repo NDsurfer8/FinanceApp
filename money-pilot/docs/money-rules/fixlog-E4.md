@@ -85,7 +85,7 @@ Two new keys in all 10 locales. The 9 non-English strings are **unreviewed**:
 
 ## Risks
 
-- **A tried or entered spend for a later day now also lowers the days before it, today included.** This is how Today already treats it: the spend is in L and in Due (D13). People may notice the graph's earlier days move while they drag a later one.
+- *(Superseded for tried spends by the user's decision D24, 2026-12-17, README §5.5: a dragged day never moves today or earlier days. Entered spends are unchanged.)* **A tried or entered spend for a later day now also lowers the days before it, today included.** This is how Today already treats it: the spend is in L and in Due (D13). People may notice the graph's earlier days move while they drag a later one.
 - **TodayScreen still builds today's point itself** until NEEDS 2. In the meantime:
   - A spend tried on a later day leaves today's point unchanged; entering it changes it.
   - The graph is still hidden when today is short.

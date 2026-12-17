@@ -1,0 +1,106 @@
+{
+ "property": "P3",
+ "field": "addThenDelete",
+ "cause": "d21AnswerAfterDelete",
+ "mr": "D21",
+ "why": "a card answer binds to a payment that was deleted, so adding and deleting a payment changes C (D21: the unanswered extra is a credit anyway)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2042,
+ "moment": {
+  "day": "2028-01-29",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": -5681,
+ "message": "addThenDelete changes C",
+ "shrinkInfo": {
+  "steps": 24,
+  "tries": 50,
+  "ms": 7369,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2042,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-01",
+   "minute": 651
+  },
+  "openingBalance": 214444,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-21",
+     "minute": 1331
+    },
+    "enteredAt": {
+     "day": "2028-01-16",
+     "minute": 698
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 5681
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-20",
+     "minute": 754
+    },
+    "enteredAt": {
+     "day": "2028-01-20",
+     "minute": 754
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 2290
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-20",
+     "minute": 812
+    },
+    "enteredAt": {
+     "day": "2028-01-20",
+     "minute": 812
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-21",
+     "minute": 1332
+    },
+    "enteredAt": {
+     "day": "2028-01-21",
+     "minute": 1332
+    },
+    "body": {
+     "type": "cardExcessIs",
+     "answer": "credit"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-29",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

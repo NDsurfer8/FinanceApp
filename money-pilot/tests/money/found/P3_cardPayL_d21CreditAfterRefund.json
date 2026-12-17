@@ -1,0 +1,84 @@
+{
+ "property": "P3",
+ "field": "cardPayL",
+ "cause": "d21CreditAfterRefund",
+ "mr": "D21",
+ "why": "a card payment while the card is in credit after a refund: D21 makes all of it a credit (L unchanged); the app measures the extra against purchases and books an older balance. The P3 probe itself still expects the D15 older-balance default",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 63,
+ "moment": {
+  "day": "2028-02-25",
+  "minute": 810
+ },
+ "expected": 46357,
+ "actual": 46868,
+ "message": "a card payment of 703, 703 above what was owed, lowers L by 703 (D15)",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 30,
+  "ms": 3397,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 63,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-15",
+   "minute": 420
+  },
+  "openingBalance": 44622,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-22",
+     "minute": 525
+    },
+    "enteredAt": {
+     "day": "2028-02-22",
+     "minute": 540
+    },
+    "body": {
+     "type": "refund",
+     "amount": 2949,
+     "to": "card",
+     "name": "Refund",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-24",
+     "minute": 813
+    },
+    "enteredAt": {
+     "day": "2028-02-24",
+     "minute": 814
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 511,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-25",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

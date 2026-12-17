@@ -95,7 +95,9 @@ test("spending exactly what is shown every day keeps every deadline funded (READ
   const car = repeating("car", "expense", 400, noon(20), setUp);
   const phone = repeating("phone", "expense", 90, noon(28), setUp);
   const rec = [pay, rent, car, phone];
-  const balance = planCorrection({ transactions: [], recurringTransactions: rec, goal: 0, now: at(1, 7), balance: 500, uid: "u" });
+  // Setup asks about the pay due that day (README D19): not in the 500 yet
+  // (it is ticked later that day, as new money).
+  const balance = planCorrection({ transactions: [], recurringTransactions: rec, goal: 0, now: at(1, 7), balance: 500, uid: "u", sameDayIn: { "tick-pay-2026-12-01": false } });
   const txs: any[] = [{ ...balance.entry, id: "bal" }, tick(pay, 1)];
   for (let day = 1; day <= 31; day++) {
     if (day === 3) txs.push(tick(rent, 3));

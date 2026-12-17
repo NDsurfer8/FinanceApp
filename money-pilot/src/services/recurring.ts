@@ -651,6 +651,41 @@ export const occurrencesForMonth = (
   });
 };
 
+/**
+ * A bill whose amount varies, paid below its planned amount, is settled in
+ * full (D10); what it came in under is new money from the day it was paid
+ * (README §5.1, D16; MR-64). Marks the last payment made for each such
+ * occurrence with `settledLower`: the planned amount less what was paid
+ * for it, in the currency's units. Nothing is saved; other entries are
+ * returned as they are.
+ */
+export const withSettledLower = (entries: any[], templates: any[]) => {
+  const byId = new Map(templates.map((template) => [template?.id, template]));
+  const groups = new Map<string, { template: any; slot: string; payments: any[] }>();
+  for (const entry of entries) {
+    if (entry?.type !== "expense" || !entry.recurringTransactionId || isOccurrence(entry) || entry.isAdjustment) continue;
+    const template = byId.get(entry.recurringTransactionId);
+    if (!template || template.type !== "expense" || template.amountVaries !== true) continue;
+    const slot = slotKeyOf(template, entry);
+    const key = `${template.id}|${slot}`;
+    const group = groups.get(key) ?? { template, slot, payments: [] };
+    group.payments.push(entry);
+    groups.set(key, group);
+  }
+  if (groups.size === 0) return entries;
+  const madeAt = (entry: any) => Number(entry.createdAt) || Number(entry.date) || 0;
+  const marked = new Map<any, number>();
+  for (const { template, slot, payments } of groups.values()) {
+    // Only an occurrence the series has: a monthly item in its month.
+    if (!isByDays(template) && !occursInMonth(template, Number(slot.slice(0, 4)), Number(slot.slice(5, 7)) - 1)) continue;
+    const under = unitsOf(valuesIn(template, slot).amount) - payments.reduce((sum, entry) => sum + unitsOf(entry.amount), 0);
+    if (under < 1) continue;
+    const last = payments.reduce((latest, entry) => (madeAt(entry) >= madeAt(latest) ? entry : latest));
+    marked.set(last, under / 10 ** moneyDigits());
+  }
+  return marked.size === 0 ? entries : entries.map((entry) => (marked.has(entry) ? { ...entry, settledLower: marked.get(entry) } : entry));
+};
+
 /** True for rows worked out from a template, as opposed to saved entries. */
 export const isOccurrence = (entry: any) =>
   String(entry?.id || "").startsWith("projected-");
@@ -661,6 +696,12 @@ export const isOccurrence = (entry: any) =>
  * autopay off simply makes it an ordinary unpaid bill again.
  */
 export const isAutoPaid = (entry: any, now: number = Date.now()) => {
+  // A bill due on the day a balance was given is paid as the answer to
+  // "Already in this balance?" says (README D19, balanceMoment.sameDayReading):
+  // from `sameDayPaid`, or (null) not until it is answered or ticked.
+  if (isOccurrence(entry) && entry?.sameDayPaid !== undefined) {
+    return entry.sameDayPaid !== null && now >= Number(entry.sameDayPaid);
+  }
   if (!entry?.autoPay || !isOccurrence(entry)) return false;
   const today = new Date(now);
   const tomorrow = new Date(
@@ -1052,7 +1093,10 @@ export const billLinkOf = (
   entry: MatchInput,
   limit = 3
 ): { link?: BillMatch; ask: BillMatch[] } => {
-  const matches = findBillMatches(templates, entries, entry);
+  // A tick a balance screen saved for an item answered "already in this
+  // balance" (README D19 point 5) leaves it open to link: the payment typed
+  // for it is the same money and replaces that tick (balanceMoment).
+  const matches = findBillMatches(templates, entries.filter((tx) => tx?.sameDayTick !== true), entry);
   if (matches.length === 1 && !matches[0].ask) return { link: matches[0], ask: [] };
   return { ask: matches.filter((match) => match.ask).slice(0, limit) };
 };

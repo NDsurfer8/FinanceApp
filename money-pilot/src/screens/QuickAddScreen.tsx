@@ -961,8 +961,9 @@ const QuickAddForm: React.FC<
             ...(refund ? { refund: true } : {}),
             ...(fromApplePay ? { source: "applePay" } : {}),
           };
-          // D15: a card payment above what the app knew was owed is asked
-          // about once (older balance, or a credit on the card).
+          // D21: a card payment above what the app knew was owed is asked
+          // about once (a credit on the card, or older debt); not answered,
+          // the extra is a credit on the card.
           const answered = await withCardExcessAnswer(
             made,
             [...getTransactions(), made],

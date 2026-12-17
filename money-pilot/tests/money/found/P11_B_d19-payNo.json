@@ -1,0 +1,134 @@
+{
+ "actual": 0,
+ "cause": "d19:payNo",
+ "expected": 105576,
+ "field": "B",
+ "index": 294,
+ "message": "event 3 (payNo) after the balance at 2028-05-16@0455: B moved by 0, D19 says 105576",
+ "moment": {
+  "day": "2028-05-17",
+  "minute": 1327
+ },
+ "mr": "D19",
+ "property": "P11",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a tick of an item due on the balance's day moves B against the D19 table",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 335,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 27
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-05-12",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-05-02",
+     "minute": 540
+    },
+    "body": {
+     "amount": 105576,
+     "method": "manual",
+     "occurrence": "2028-05-02",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-05-12",
+     "minute": 427
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-09",
+     "minute": 540
+    },
+    "body": {
+     "amount": 105576,
+     "method": "manual",
+     "occurrence": "2028-05-09",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-05-12",
+     "minute": 427
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-16",
+     "minute": 455
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": false,
+       "occurrence": "2028-05-16",
+       "templateId": "pay1"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 375592
+    },
+    "enteredAt": {
+     "day": "2028-05-16",
+     "minute": 455
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-17",
+     "minute": 748
+    },
+    "body": {
+     "amount": 105576,
+     "method": "manual",
+     "occurrence": "2028-05-16",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-05-17",
+     "minute": 1327
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 294,
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=yes; olderDebt=50868; setupAutoItems=in-opening-balance",
+  "openingBalance": 389630,
+  "pay": [
+   {
+    "amount": 105576,
+    "directDeposit": false,
+    "from": "2028-05-01",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-05-02"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-05-12",
+   "minute": 427
+  }
+ }
+}

@@ -10,7 +10,8 @@ import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { planCorrection, undoBalanceLine } from "../services/correction";
+import { isDueToday, planCorrection, undoBalanceLine } from "../services/correction";
+import { SameDayChoice } from "../components/SameDayChoice";
 import { answersOf, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -53,15 +54,23 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   // paid or been paid without saying so: the bank balance then already
   // shows it, and counting it again (a bill taken off twice, pay counted
   // once in the balance and once as still to come) would be wrong. So each
-  // is asked about; each starts at the cautious answer (startsTicked).
+  // is asked about. Those due before today start at the cautious answer
+  // (startsTicked); those due today ask "Already in this balance?" (README
+  // D19) and start unanswered (or at a "No" given earlier today).
   const overdue = useMemo(
     () => overdueOf(transactions, recurringTransactions),
     [transactions, recurringTransactions]
   );
+  const today = new Date();
+  const earlier = overdue.filter((bill: any) => !isDueToday(bill, today));
+  const dueToday = overdue.filter((bill: any) => isDueToday(bill, today));
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  const marked = (bill: any) => answers[bill.id] ?? startsTicked(bill);
-  const { payments, notInBalance } = useMemo(
-    () => answersOf(overdue, (bill: any) => answers[bill.id] ?? startsTicked(bill), user?.uid || ""),
+  const marked = (bill: any): boolean | undefined =>
+    answers[bill.id] ??
+    (isDueToday(bill, new Date()) ? (bill.sameDayAnswer === false ? false : undefined) : startsTicked(bill));
+  const { payments, sameDayIn } = useMemo(
+    () => answersOf(overdue, marked, user?.uid || ""),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [overdue, answers, user?.uid]
   );
   const withPayments = useMemo(
@@ -82,9 +91,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         goal,
         now: new Date(),
         carried,
-        notInBalance,
+        sameDayIn,
       }).appBalance < 0,
-    [withPayments, recurringTransactions, goal, carried, notInBalance]
+    [withPayments, recurringTransactions, goal, carried, sameDayIn]
   );
   const overdrawn = signChoice ?? belowZeroNow;
   const target = (overdrawn ? -1 : 1) * parseFloat(amount);
@@ -103,9 +112,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         now: new Date(),
         balance: typed ? target : undefined,
         carried,
-        notInBalance,
+        sameDayIn,
       }),
-    [withPayments, recurringTransactions, goal, typed, target, carried, notInBalance]
+    [withPayments, recurringTransactions, goal, typed, target, carried, sameDayIn]
   );
   const { replaced } = plan;
   const until = plan.until
@@ -117,7 +126,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
 
   const save = () => {
     if (!canSave) return;
-    if (!saveBalance(target, payments, notInBalance)) return;
+    if (!saveBalance(target, payments, sameDayIn)) return;
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
   };
@@ -226,12 +235,12 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         </View>
       </View>
       {/* Bills past their day and not ticked: paid already, or not? */}
-      {overdue.length > 0 && (
+      {earlier.length > 0 && (
         <View style={styles.working}>
           <Text style={[styles.workingLabel, styles.workingStrong, { marginBottom: 4 }]}>
             {t("home.catch_up_overdue")}
           </Text>
-          {overdue.map((bill: any) => {
+          {earlier.map((bill: any) => {
             const on = marked(bill);
             return (
               <Pressable
@@ -268,6 +277,31 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Pressable>
             );
           })}
+        </View>
+      )}
+      {/* Pay and bills due today: already in this balance, or not yet
+          (README D19)? Left unanswered, nothing is counted twice. */}
+      {dueToday.length > 0 && (
+        <View style={styles.working}>
+          <Text style={[styles.workingLabel, styles.workingStrong, { marginBottom: 4 }]}>
+            {t("home.same_day_question")}
+          </Text>
+          {dueToday.map((bill: any) => (
+            <View key={bill.id} style={styles.workingRow}>
+              <Text style={styles.workingLabel} numberOfLines={1}>
+                {bill.description}
+              </Text>
+              <Text style={[styles.workingValue, bill.type === "income" && { color: colors.success }]}>
+                {bill.type === "income" ? "+" : ""}
+                {formatCurrency(bill.amount)}
+              </Text>
+              <SameDayChoice
+                value={marked(bill)}
+                label={bill.description}
+                onChange={(value) => setAnswers((given) => ({ ...given, [bill.id]: value }))}
+              />
+            </View>
+          ))}
         </View>
       )}
       {/* The working, so the number on the Budget card is no surprise:

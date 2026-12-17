@@ -2,7 +2,9 @@
 //
 // Written only from docs/money-rules/README.md (rules v3, approved
 // 2026-12-16, with the "Rulings from the first framework run", its "Second
-// round of rulings", U and LB) and tests/money/types.ts. It never imports app code and never reads the app's
+// round of rulings", U and LB; extended 2026-12-17 by the user's decisions
+// D19-D23 of README §8.4, §10 (rules version 2, the migration) and §11) and
+// tests/money/types.ts. It never imports app code and never reads the app's
 // tests. Every amount is an integer in minor units (inputs are validated);
 // every day is a "YYYY-MM-DD" string handled by the day-number calendar below
 // (Date.UTC on whole days only, so the machine's time zone never matters).
@@ -48,6 +50,29 @@ export function dayOf(n: number): Day {
 }
 
 export const addDays = (d: Day, k: number): Day => dayOf(dayNum(d) + k);
+
+/** Every day from a to b, both included, in order (month by month, no Date objects). */
+export function daysFromTo(a: Day, b: Day): Day[] {
+  const out: Day[] = [];
+  let y = Number(a.slice(0, 4));
+  let m = Number(a.slice(5, 7));
+  let d = Number(a.slice(8, 10));
+  for (;;) {
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const ym = `${pad4(y)}-${pad2(m)}-`;
+    for (; d <= last; d++) {
+      const day = ym + pad2(d);
+      if (day > b) return out;
+      out.push(day);
+    }
+    d = 1;
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+}
 export const daysBetween = (a: Day, b: Day): number => dayNum(b) - dayNum(a);
 
 /** Number of days in month m (1..12) of year y. */
@@ -88,6 +113,21 @@ export function cmpMoment(a: Moment, b: Moment): number {
   return a.minute - b.minute;
 }
 
+/** Is month m one of a monthly rhythm's months (README D23 point 5: quarterly, yearly)? */
+function inCycle(r: { interval?: number; anchorMonth?: number }, m: Month): boolean {
+  const k = r.interval ?? 1;
+  if (k === 1) return true;
+  const mo = Number(m.slice(5, 7));
+  return (((mo - (r.anchorMonth ?? 1)) % k) + k) % k === 0;
+}
+
+/** Day d moved k calendar months on: the same day number, or that month's last day when it is shorter (README §4.2, "P ⊕ 1 month"). */
+export function plusMonths(d: Day, k: number): Day {
+  let m = monthOf(d);
+  for (let i = 0; i < k; i++) m = nextMonth(m);
+  return clampedDay(m, Number(d.slice(8, 10)));
+}
+
 /** The day `day` of month m, clamped to the month's last day (README §2.2). */
 function clampedDay(m: Month, day: number): Day {
   const last = daysInMonth(Number(m.slice(0, 4)), Number(m.slice(5, 7)));
@@ -124,7 +164,10 @@ export function occurrences(
     while (m <= endM) {
       const days: Day[] = [];
       if (r.kind === "monthly") {
-        days.push(clampedDay(m, r.day));
+        // README D23 point 5: quarterly and yearly templates step by their
+        // own interval (types.ts: due in the months with (month − anchorMonth)
+        // mod interval = 0). Absent or 1 = every month.
+        if (inCycle(r, m)) days.push(clampedDay(m, r.day));
       } else {
         const [a, b] = [...r.days].sort((x, y) => x - y);
         let da = clampedDay(m, a);
@@ -177,6 +220,20 @@ export function validateScenario(s: Scenario): void {
   need(s.goal, "goal");
   for (const t of s.pay) need(t.amount, `pay template ${t.id} amount`);
   for (const t of s.bills) need(t.amount, `bill template ${t.id} amount`);
+  // README D23 point 5 (types.ts contract R2): a quarterly or yearly item
+  // names the month it falls in.
+  for (const t of [...s.pay, ...s.bills]) {
+    const r = t.rhythm;
+    if (r.kind !== "monthly" || (r.interval ?? 1) === 1) continue;
+    if (![3, 12].includes(r.interval!)) throw new Error(`model: template ${t.id} interval must be 1, 3 or 12`);
+    if (!isInt(r.anchorMonth) || r.anchorMonth < 1 || r.anchorMonth > 12) throw new Error(`model: template ${t.id} anchorMonth must be 1..12`);
+  }
+  // README D22: an edit changes an earlier entry's amount in place.
+  s.events.forEach((e, i) => {
+    if (e.body.type !== "edit") return;
+    const target = s.events[e.body.eventIndex] as Event | undefined;
+    if (!target || e.body.eventIndex >= i || !("amount" in target.body)) throw new Error(`model: event ${i} edit must name an earlier entry with an amount`);
+  });
   if (s.rolloverFrom !== undefined && !/^\d{4}-\d{2}$/.test(s.rolloverFrom)) {
     throw new Error(`model: rolloverFrom must be "YYYY-MM", got ${s.rolloverFrom}`);
   }
@@ -233,6 +290,13 @@ export interface Movement {
   month: Month; // accounting month
   templateId?: string;
   occurrence?: Day;
+  /**
+   * README D19: the movement of an item due on a balance's own day that the
+   * balance asked about (its governing balance g: the newest balance that
+   * day that asked, D19 point 3). `inside` says whether it is inside X_g;
+   * an item inside g is inside every later balance too (A.7.7).
+   */
+  d19?: { g: Balance; inside: boolean };
 }
 
 export interface Balance {
@@ -240,6 +304,17 @@ export interface Balance {
   at: Moment;
   entered: Moment;
   eventIndex: number; // -1 for the opening balance
+  /** position in the sorted list of balances */
+  order: number;
+  /**
+   * README §10.2 M3 / §11: saved by the released app (entered before
+   * migratedAt). Its readings: (a) entries created after it and before the
+   * migration, unanswered, are not inside it; (b) items due on its day with
+   * no answer: a direct deposit or an autopay inside, anything else not.
+   */
+  v1: boolean;
+  /** README D19 answers given with this balance (§11 sameDayIn): "t:<templateId>|<day>" or "e:<eventIndex>" */
+  answers: Map<string, boolean>;
 }
 
 export interface PayOcc {
@@ -247,8 +322,12 @@ export interface PayOcc {
   day: Day;
   expected: number;
   directDeposit: boolean;
-  /** received: ticked or direct deposit; open: not yet (expected, late or due today); */
-  status: "received" | "open" | "skipped" | "dropped";
+  /**
+   * received: ticked or direct deposit; open: not yet (expected, late or due
+   * today); inQuestion: due on a balance's own day and not answered (README
+   * D19 point 4: neither received nor expected; in SaveM; its share held).
+   */
+  status: "received" | "open" | "skipped" | "dropped" | "inQuestion";
   received: number;
   money?: Moment;
 }
@@ -317,6 +396,10 @@ export interface LedgerState {
   expectedIncome: { day: Day; amount: number; eventIndex: number }[];
   /** one-off income entered ahead, dated in an ended month, never confirmed: dropped (ruling) */
   droppedIncome: { day: Day; amount: number; eventIndex: number }[];
+  /** one-off income entered ahead for a balance's own day, not answered and not confirmed: in question (README D19 point 4) */
+  questionIncome: { day: Day; amount: number; eventIndex: number }[];
+  /** README D20: when version 2 first opened a legacy budget (null for a budget made by version 2) */
+  migratedAt: Moment | null;
   /** events the rules refuse (left out of every number), with why */
   flags: Flag[];
   card: CardState;
@@ -332,9 +415,9 @@ export interface LedgerState {
   S: number;
   /** unconfirmed money from automatic-only months (D14) */
   U: number;
-  /** legacy savings at the update (§10), before the update month's changes */
+  /** legacy savings at the update (§10), before the update month's changes (information only) */
   legacyS: number;
-  /** the update-month legacy bridge (§10) */
+  /** the update-month legacy bridge: retired by README D20 point 4, always 0 */
   LB: number;
 }
 
@@ -367,7 +450,7 @@ type Body<T extends EventBody["type"]> = Extract<EventBody, { type: T }>;
 
 /** Events that are answers, edits or settings, not entries of money (D14 "entry the user made"). */
 const META = new Set<EventBody["type"]>([
-  "delete", "wasInBalance", "cardExcessIs", "tickConflictIs", "reimport", "editTemplate", "setGoal",
+  "delete", "wasInBalance", "cardExcessIs", "tickConflictIs", "reimport", "editTemplate", "setGoal", "edit",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -387,6 +470,14 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const startMonth = monthOf(startDay);
   const rolloverFrom = rolloverFromOf(s);
   const acctMonth = (d: Day): Month => maxMonth(monthOf(d), startMonth);
+  // README §11 framework shapes: migratedAt absent with a rolloverFrom means
+  // the first minute of that month; a budget made by version 2 has none.
+  const migratedAt: Moment | null =
+    rolloverFrom > startMonth ? s.migratedAt ?? { day: firstDay(rolloverFrom), minute: 0 } : null;
+  // README §10.3 (D20): the first-day-of-use ruling does not apply to legacy
+  // months, so in a legacy first month the occurrences before the setup day
+  // are not history (the opening balance absorbs the automatic ones, D22).
+  const useFrom: Day = startMonth < rolloverFrom ? firstDay(startMonth) : startDay;
 
   // --- visible, live events -------------------------------------------
   const visible = s.events
@@ -395,6 +486,19 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const deleted = new Set<number>();
   for (const x of visible) if (x.event.body.type === "delete") deleted.add(x.event.body.eventIndex);
   let live = visible.filter((x) => !deleted.has(x.index) && x.event.body.type !== "delete");
+  // README D22: an edit gives an earlier entry a new amount from the edit on;
+  // its date, method and creation time stay (so an entry inside a balance
+  // stays inside it, and the correction moves by the opposite amount). The
+  // latest edit made wins.
+  const editedTo = new Map<number, number>();
+  for (const x of [...live].sort((a, b) => cmpMoment(a.event.enteredAt, b.event.enteredAt) || a.index - b.index)) {
+    if (x.event.body.type === "edit") editedTo.set(x.event.body.eventIndex, x.event.body.amount);
+  }
+  live = live.map((x) =>
+    editedTo.has(x.index) && "amount" in x.event.body
+      ? { index: x.index, event: { ...x.event, body: { ...x.event.body, amount: editedTo.get(x.index)! } as EventBody } }
+      : x,
+  );
 
   // --- take-outs above the Savings total are refused (ruling) -------------
   // Each take-out is checked when it is made (the later of its date and its
@@ -442,14 +546,25 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   };
 
   // --- balances -------------------------------------------------------
-  const balances: Balance[] = [{ typed: s.openingBalance, at: s.start, entered: s.start, eventIndex: -1 }];
+  // README D19 / §11: each balance carries its same-day answers; a balance
+  // saved before the migration is the released app's (§10.2 M3).
+  const isV1 = (entered: Moment) => migratedAt !== null && cmpMoment(entered, migratedAt) < 0;
+  const answerMap = (list: readonly ({ templateId: string; occurrence: Day; inBalance: boolean } | { eventIndex: number; inBalance: boolean })[] | undefined) => {
+    const out = new Map<string, boolean>();
+    for (const a of list ?? []) out.set("eventIndex" in a ? `e:${a.eventIndex}` : `t:${a.templateId}|${a.occurrence}`, a.inBalance);
+    return out;
+  };
+  const balances: Balance[] = [
+    { typed: s.openingBalance, at: s.start, entered: s.start, eventIndex: -1, order: 0, v1: isV1(s.start), answers: answerMap(s.openingSameDay) },
+  ];
   for (const x of live) {
     const b = x.event.body;
     if (b.type === "updateBalance" && x.event.at.day <= today) {
-      balances.push({ typed: b.typed, at: x.event.at, entered: x.event.enteredAt, eventIndex: x.index });
+      balances.push({ typed: b.typed, at: x.event.at, entered: x.event.enteredAt, eventIndex: x.index, order: 0, v1: isV1(x.event.enteredAt), answers: answerMap(b.sameDay) });
     }
   }
   balances.sort((a, b) => cmpMoment(a.at, b.at) || cmpMoment(a.entered, b.entered) || a.eventIndex - b.eventIndex);
+  balances.forEach((K, i) => (K.order = i));
 
   // --- occurrence actions: ticks, payments of the rest, skips (D10, D11) --
   // Pay and bills dated before the first day of use are history (ruling):
@@ -463,7 +578,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const b = x.event.body;
     if (b.type === "tickConflictIs") conflictAnswers.push(x);
     if (b.type !== "tickPay" && b.type !== "tickBill" && b.type !== "skip" && b.type !== "payRest") continue;
-    if (b.occurrence < startDay) continue;
+    if (b.occurrence < useFrom) continue;
     const k = `${b.templateId}|${b.occurrence}`;
     push(b.type === "skip" ? skipsOf : b.type === "payRest" ? restsOf : ticksOf, k, x);
   }
@@ -565,13 +680,14 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       const b = x.event.body as Body<"editTemplate">;
       if (b.templateId !== t.id || b.fromMonth > m) continue;
       if (daysUnder(v.rhythm).some((d) => settledAt(t, isPay, d, v.amount, x))) continue;
-      v = { amount: b.amount ?? v.amount, rhythm: b.day !== undefined ? { kind: "monthly", day: b.day } : v.rhythm };
+      // A new day keeps a quarterly or yearly item's interval (D23 point 5).
+      v = { amount: b.amount ?? v.amount, rhythm: b.day !== undefined && v.rhythm.kind === "monthly" ? { ...v.rhythm, day: b.day } : v.rhythm };
     }
     return v;
   };
   /** Occurrences of a template in [from, to], from the first day of use on (pre-start ones are history). */
   const templateOccs = (t: PayTemplate | BillTemplate, isPay: boolean, from: Day, to: Day): { day: Day; amount: number }[] => {
-    const base = maxDay(t.from, startDay);
+    const base = maxDay(t.from, useFrom);
     const lo = maxDay(from, base);
     if (lo > to) return [];
     if (t.rhythm.kind === "monthly") {
@@ -594,7 +710,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     if (META.has(b.type)) continue;
     if (x.event.at.day > today && b.type !== "income") continue;
     if (b.type === "tickPay" || b.type === "tickBill") {
-      if (b.occurrence < startDay) continue;
+      if (b.occurrence < useFrom) continue;
       const mm = tickMoney(x, b.occurrence);
       if (mm.day <= today) userMonths.add(acctMonth(mm.day));
     } else if (b.type === "skip") {
@@ -614,8 +730,52 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const counted = (m: Month): boolean =>
     m >= M || userMonths.has(m) || balances.some((K) => K.at.day > lastDay(m));
 
+  // --- D19: items due on a balance's own day (README §8.4 D19) ----------
+  // A balance asks about each item due on its own day that no entry created
+  // before it settled (ticked, paid, skipped; an entry made ahead: confirmed)
+  // and that no earlier balance that day answered Yes. The newest balance
+  // that asked governs the item (point 3: the newest answer counts; missing
+  // = unanswered). A version-1 balance carries the released app's readings
+  // instead (§10.2 M3 (b)): a direct deposit or an autopay inside, anything
+  // else not.
+  type Gov = { K: Balance; ans: boolean | undefined };
+  const govern = (key: string, day: Day, settledBy: (K: Balance) => boolean, v1Reading: boolean): Gov | null => {
+    let g: Gov | null = null;
+    for (const K of balances) {
+      if (K.at.day !== day) continue;
+      if (g && g.ans === true) break; // answered Yes: settled, not asked again
+      if (settledBy(K)) break; // settled by an entry made before K (and so before every later K)
+      const ans = K.answers.has(key) ? K.answers.get(key) : K.v1 ? v1Reading : undefined;
+      g = { K, ans };
+    }
+    return g;
+  };
+  const madeBefore = (x: Live, K: Balance) => cmpMoment(x.event.enteredAt, K.entered) <= 0;
+  const governTemplate = (t: PayTemplate | BillTemplate, isPay: boolean, d: Day): Gov | null => {
+    const k = `${t.id}|${d}`;
+    const acts = [...(ticksOf.get(k) ?? []), ...(skipsOf.get(k) ?? []), ...(restsOf.get(k) ?? [])];
+    const automatic = isPay ? (t as PayTemplate).directDeposit : (t as BillTemplate).autoPay;
+    return govern(`t:${k}`, d, (K) => acts.some((x) => madeBefore(x, K)), automatic);
+  };
+  const confirmsOf = new Map<string, Live[]>();
+  for (const x of byEntered) if (x.event.body.type === "confirmIncome") push(confirmsOf, String(x.event.body.eventIndex), x);
+  /**
+   * An entry made ahead of its own day (on an earlier day, so before every
+   * balance of its day): spending from the bank, or one-off income. A
+   * confirmation made before a balance settles the income.
+   */
+  const governEntry = (x: Live): Gov | null => {
+    if (x.event.enteredAt.day >= x.event.at.day) return null;
+    const confirms = confirmsOf.get(String(x.index)) ?? [];
+    return govern(`e:${x.index}`, x.event.at.day, (K) => confirms.some((c) => madeBefore(c, K)), false);
+  };
+  const laterOf = (a: Moment, b: Moment): Moment => (cmpMoment(a, b) >= 0 ? a : b);
+  const dayStart = (d: Day): Moment => ({ day: d, minute: 0 });
+  const dayEnd = (d: Day): Moment => ({ day: d, minute: 1439 });
+
   // --- occurrences ------------------------------------------------------
-  const windowEnd = addDays(today, 400);
+  // D23: the window reaches up to 13 months after today (and P ⊕ 1 month).
+  const windowEnd = addDays(today, 430);
   const movements: Movement[] = [];
   const pays: PayOcc[] = [];
   const bills: BillOcc[] = [];
@@ -625,16 +785,28 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
    * earlier): pay is one movement of the resolved amount; a bill is one
    * movement per counted tick (the same person's payments add up). A D7
    * answer on any tick of the other person applies too (same payment).
+   * D19 point 5, for an item its day's balance asked about (gov): answered
+   * Yes, the tick is the money already inside X_g (counted once, its amount
+   * replaces the scheduled one); answered No, it moves money at its own
+   * moment; unanswered, pay is cautiously inside and a bill not, until the
+   * tick's own answer (wasInBalance). A stored D19 answer decides over a D7
+   * answer on the tick.
    */
-  const tickMovements = (r: Ticked, isPay: boolean, templateId: string, occurrence: Day): Movement[] => {
+  const tickMovements = (r: Ticked, isPay: boolean, templateId: string, occurrence: Day, gov: Gov | null = null): Movement[] => {
     const out: Movement[] = [];
     const one = (tk: Live, amount: number, answerIdx: number[]) => {
-      const money = tickMoney(tk, occurrence);
+      let money = tickMoney(tk, occurrence);
+      let d19: Movement["d19"];
+      if (gov) {
+        const inside = gov.ans ?? answerFor(answerIdx) ?? isPay;
+        money = inside ? dayStart(occurrence) : laterOf(tk.event.at, gov.K.at);
+        d19 = { g: gov.K, inside };
+      }
       if (money.day > today) return; // a tick dated after today does not count yet
       out.push({
         id: `e${tk.index}`, kind: isPay ? "payTick" : "billTick", amount, bank: isPay ? amount : -amount,
         money, created: tk.event.enteredAt, eventIndex: tk.index, answerIdx,
-        auto: false, month: acctMonth(money.day), templateId, occurrence,
+        auto: false, month: acctMonth(money.day), templateId, occurrence, ...(d19 ? { d19 } : {}),
       });
     };
     if (isPay) one(r.counted[0], r.amount, r.ticks.map((t) => t.index));
@@ -657,15 +829,16 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       });
 
   for (const t of s.pay) {
-    for (const { day: d, amount } of templateOccs(t, true, startDay, windowEnd)) {
+    for (const { day: d, amount } of templateOccs(t, true, useFrom, windowEnd)) {
       const k = `${t.id}|${d}`;
       usedKeys.add(k);
       const o: PayOcc = { templateId: t.id, day: d, expected: amount, directDeposit: t.directDeposit, status: "open", received: 0 };
+      const gov = d <= today ? governTemplate(t, true, d) : null;
       const r = resolveTicks(k, true);
       if (r && "skipped" in r) {
         o.status = "skipped";
       } else if (r) {
-        const ms = tickMovements(r, true, t.id, d);
+        const ms = tickMovements(r, true, t.id, d, gov);
         if (ms.length > 0) {
           o.status = "received";
           o.received = r.amount;
@@ -674,12 +847,28 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         }
         // a tick dated after today does not count yet: the occurrence stays open
       }
-      if (o.status === "open" && t.directDeposit && d <= today) {
+      if (o.status === "open" && gov) {
+        if (gov.ans === true) {
+          // D19 Yes: received, inside the balance (B gets nothing more).
+          o.status = "received";
+          o.received = amount;
+          o.money = dayStart(d);
+          movements.push({
+            id: `d19:${t.id}:${d}`, kind: t.directDeposit ? "directDeposit" : "payTick", amount, bank: amount,
+            money: o.money, created: gov.K.entered, eventIndex: null, auto: false,
+            month: acctMonth(d), templateId: t.id, occurrence: d, d19: { g: gov.K, inside: true },
+          });
+        } else if (gov.ans === undefined) {
+          // D19 default: in question (not received, not expected, nothing in B).
+          o.status = "inQuestion";
+        }
+        // D19 No: still to come (a direct deposit too): counted only when ticked.
+      } else if (o.status === "open" && t.directDeposit && d <= today) {
         // D14: deposits are never dropped; an unconfirmed automatic-only
         // month holds its positive result as U instead (month loop below).
         o.status = "received";
         o.received = amount;
-        o.money = { day: d, minute: 0 };
+        o.money = dayStart(d);
         movements.push({
           id: `dd:${t.id}:${d}`, kind: "directDeposit", amount, bank: amount,
           money: o.money, created: o.money, eventIndex: null, auto: true,
@@ -692,13 +881,14 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   }
 
   for (const t of s.bills) {
-    for (const { day: d, amount } of templateOccs(t, false, startDay, windowEnd)) {
+    for (const { day: d, amount } of templateOccs(t, false, useFrom, windowEnd)) {
       const k = `${t.id}|${d}`;
       usedKeys.add(k);
       const o: BillOcc = {
         templateId: t.id, day: d, expected: amount, autoPay: t.autoPay, amountVaries: t.amountVaries,
         status: "unpaid", paid: 0, remaining: amount,
       };
+      const gov = d <= today ? governTemplate(t, false, d) : null;
       const r = resolveTicks(k, false);
       const rests = restMovements(k);
       if (r && "skipped" in r) {
@@ -706,7 +896,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       }
       // Several payments toward one occurrence add up (rulings: paying the
       // rest, and ticks by the same person).
-      for (const m of [...(r && !("skipped" in r) ? tickMovements(r, false, t.id, d) : []), ...rests]) {
+      for (const m of [...(r && !("skipped" in r) ? tickMovements(r, false, t.id, d, gov) : []), ...rests]) {
         movements.push(m);
         o.paid += m.amount;
         if (o.status === "unpaid") {
@@ -714,35 +904,57 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           o.money = m.money;
         }
       }
-      if (o.status === "unpaid" && t.autoPay && d <= today) {
+      if (o.status === "unpaid" && gov) {
+        if (gov.ans === true) {
+          // D19 Yes: paid, inside the balance (B loses nothing more).
+          o.status = "paid";
+          o.paid = amount;
+          o.money = dayStart(d);
+          movements.push({
+            id: `d19:${t.id}:${d}`, kind: t.autoPay ? "autoPay" : "billTick", amount, bank: -amount,
+            money: o.money, created: gov.K.entered, eventIndex: null, auto: false,
+            month: acctMonth(d), templateId: t.id, occurrence: d, d19: { g: gov.K, inside: true },
+          });
+        } else if (gov.ans === false && t.autoPay && d < today) {
+          // D19 No, autopay: paid at the end of its day, as autopay always is.
+          o.status = "paid";
+          o.paid = amount;
+          o.money = dayEnd(d);
+          movements.push({
+            id: `ap:${t.id}:${d}`, kind: "autoPay", amount, bank: -amount,
+            money: o.money, created: o.money, eventIndex: null, auto: true,
+            month: acctMonth(d), templateId: t.id, occurrence: d, d19: { g: gov.K, inside: false },
+          });
+        }
+        // D19 No (by hand) or unanswered: still due. An unanswered autopay is
+        // not paid automatically (it may already be inside X_g, D19 point 4).
+      } else if (o.status === "unpaid" && t.autoPay && d <= today) {
         o.status = "paid";
         o.paid = amount;
-        o.money = { day: d, minute: 0 };
+        o.money = dayStart(d);
         movements.push({
           id: `ap:${t.id}:${d}`, kind: "autoPay", amount, bank: -amount,
           money: o.money, created: o.money, eventIndex: null, auto: true,
           month: acctMonth(d), templateId: t.id, occurrence: d,
         });
       }
-      // §10 (README: "Finished months before rolloverFrom keep the legacy
-      // rule", "every existing Savings figure stays exactly as the user sees
-      // it now"; second-round ruling: legacy v is counted "as the app counted
-      // them before"): the app before the update counted a bill of an ended
-      // month as spent in that month whether it was ticked or not. So in an
-      // ended legacy month a bill left unpaid is spent on its day there, and
-      // D8 (still owed later) applies only from rolloverFrom on. Hand check,
-      // seed 20261216 #50: opening 351.82 on Oct 26, Electric 164.25 due
-      // Oct 30 never ticked, update in December, read Nov 1: the app before
-      // the update showed savings 351.82 − 164.25 = 187.57 and nothing owed;
-      // §10 keeps exactly that (S 187.57, Due 0 for October, B 187.57).
+      // §10.3 (D20): in an ended legacy month a bill left unpaid counts as
+      // paid on its day, for B as well (the released app's rule); D8 (still
+      // owed later) applies only from rolloverFrom on. Hand check, seed
+      // 20261216 #50: opening 351.82 on Oct 26, Electric 164.25 due Oct 30
+      // never ticked, update in December, read Nov 1: the released app showed
+      // savings 351.82 − 164.25 = 187.57 and nothing owed (S 187.57, Due 0
+      // for October, B 187.57). On a version-1 balance's own day the M3 (b)
+      // reading says whether it is inside that balance.
       if (o.status === "unpaid" && monthOf(d) < rolloverFrom && monthOf(d) < M) {
         o.status = "paid";
         o.paid = amount;
-        o.money = { day: d, minute: 0 };
+        o.money = dayStart(d);
         movements.push({
           id: `legacy:${t.id}:${d}`, kind: "billTick", amount, bank: -amount,
           money: o.money, created: o.money, eventIndex: null, auto: true,
           month: acctMonth(d), templateId: t.id, occurrence: d,
+          ...(gov ? { d19: { g: gov.K, inside: gov.ans ?? false } } : {}),
         });
       }
       // D10: a partial payment leaves the rest due unless the amount varies.
@@ -770,6 +982,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const laterSpending: LedgerState["laterSpending"] = [];
   const expectedIncome: LedgerState["expectedIncome"] = [];
   const droppedIncome: LedgerState["droppedIncome"] = [];
+  const questionIncome: LedgerState["questionIncome"] = [];
   const cardOps: Live[] = [];
   // confirmIncome: the latest confirmation of each one-off income entered ahead.
   const confirmOf = new Map<number, Live>();
@@ -783,10 +996,21 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const b = x.event.body;
     const later = x.event.at.day > today;
     switch (b.type) {
-      case "spend":
-        if (later) laterSpending.push({ day: x.event.at.day, amount: b.amount, eventIndex: x.index });
-        else movements.push(mv(x, "spend", b.amount, -b.amount));
+      case "spend": {
+        // D19: spending entered ahead for a balance's own day. Yes: done,
+        // inside the balance. No: lowers B at the end of its day (in Due on
+        // the day itself). Unanswered: a bill still due (in Due and cash(t),
+        // never taken from B).
+        const gov = later ? null : governEntry(x);
+        const d = x.event.at.day;
+        if (later) laterSpending.push({ day: d, amount: b.amount, eventIndex: x.index });
+        else if (!gov) movements.push(mv(x, "spend", b.amount, -b.amount));
+        else if (gov.ans === true) movements.push({ ...mv(x, "spend", b.amount, -b.amount), d19: { g: gov.K, inside: true } });
+        else if (gov.ans === false && d < today)
+          movements.push({ ...mv(x, "spend", b.amount, -b.amount), money: dayEnd(d), d19: { g: gov.K, inside: false } });
+        else laterSpending.push({ day: d, amount: b.amount, eventIndex: x.index });
         break;
+      }
       case "cardSpend":
         // AMBIGUITY: later-dated card spending is in Due and in cash(t) too.
         if (later) laterSpending.push({ day: x.event.at.day, amount: b.amount, eventIndex: x.index });
@@ -808,11 +1032,35 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           break;
         }
         const c = confirmOf.get(x.index);
-        if (c && c.event.at.day <= today) {
+        const d = x.event.at.day;
+        // D19: income entered ahead for a balance's own day. Yes: received,
+        // inside the balance. No: waits for its confirmation (new money then).
+        // Unanswered: in question, like pay; a later confirmation is
+        // cautiously inside the balance until answered (D19 point 5).
+        const gov = later ? null : governEntry(x);
+        if (gov && gov.ans === true) {
+          const amount = c ? (c.event.body as Body<"confirmIncome">).amount : b.amount;
+          movements.push({
+            ...mv(x, "income", amount, amount), money: dayStart(d), created: gov.K.entered,
+            answerIdx: c ? [c.index, x.index] : [x.index], d19: { g: gov.K, inside: true },
+          });
+        } else if (c && c.event.at.day <= today) {
           const amount = (c.event.body as Body<"confirmIncome">).amount;
-          movements.push({ ...mv(c, "income", amount, amount), answerIdx: [c.index, x.index] });
+          if (!gov) {
+            movements.push({ ...mv(c, "income", amount, amount), answerIdx: [c.index, x.index] });
+          } else {
+            const inside = gov.ans ?? answerFor([c.index, x.index]) ?? true;
+            const money = inside ? dayStart(d) : laterOf(c.event.at, gov.K.at);
+            if (money.day <= today)
+              movements.push({
+                ...mv(c, "income", amount, amount), money, month: acctMonth(money.day),
+                answerIdx: [c.index, x.index], d19: { g: gov.K, inside },
+              });
+          }
+        } else if (gov && gov.ans === undefined) {
+          questionIncome.push({ day: d, amount: b.amount, eventIndex: x.index });
         } else {
-          (monthOf(x.event.at.day) < M ? droppedIncome : expectedIncome).push({ day: x.event.at.day, amount: b.amount, eventIndex: x.index });
+          (monthOf(d) < M ? droppedIncome : expectedIncome).push({ day: d, amount: b.amount, eventIndex: x.index });
         }
         break;
       }
@@ -842,6 +1090,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         break;
       default:
         // reimport: the same Apple Pay transaction again counts once (a no-op).
+        // edit: applied to its target above.
         break;
     }
   }
@@ -864,19 +1113,33 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
 
   // --- B and the corrections (D7) -------------------------------------
   const bankMoves = movements.filter((x) => x.bank !== 0);
+  /**
+   * Is movement x inside balance K (README D22: B⁻(K) counts it, so the
+   * correction never counts it again)?
+   */
   const absorbed = (x: Movement, K: Balance): boolean => {
+    // D19: an item K's day asked about is inside its governing balance
+    // exactly when answered Yes (or its tick is read as inside, point 5);
+    // inside it, it is inside every later balance too.
+    if (x.d19) {
+      if (K === x.d19.g) return x.d19.inside;
+      if (x.d19.inside && K.order > x.d19.g.order) return true;
+    }
     if (cmpMoment(x.money, K.at) > 0) return false;
     if (x.auto) {
       if (x.money.day < K.at.day) return true;
-      // AMBIGUITY: an automatic item due on the balance's own day may or may
-      // not be in the typed balance (D6 asks). Cautious default: a direct
-      // deposit is already in, an autopay is not yet.
+      // An automatic item on a balance's own day is governed by D19 above;
+      // one no balance of its day asked about cannot reach here with a
+      // balance of that day. Kept as before (a deposit in, an autopay not).
       return x.bank > 0;
     }
     if (cmpMoment(x.created, K.entered) <= 0) return true;
     // Created after the balance but dated before it: ambiguous (D7).
     const ans = x.eventIndex === null ? undefined : answerFor(x.answerIdx ?? [x.eventIndex]);
     if (ans !== undefined) return ans;
+    // §10.2 M3 (a): created after a version-1 balance and before the
+    // migration, unanswered: the released app counted it on top.
+    if (K.v1 && migratedAt && cmpMoment(x.created, migratedAt) < 0) return false;
     return x.bank > 0; // cautious: income already in, spending not yet
   };
   const bankAt = (d: Day): number => {
@@ -918,10 +1181,18 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const setSavings = live
     .filter((x) => x.event.body.type === "setSavings" && x.event.at.day <= today)
     .sort((a, b) => cmpMoment(a.event.at, b.event.at) || a.index - b.index);
-  let Rb = 0;
-  let Sb = 0;
+  // README D20 point 3 / §10.3: the legacy months are NETTED into one figure
+  // V = Σ v1(m), as the released app showed it: a positive V is protected
+  // savings, a negative V is Behind (R_legacy). So S = Sx + max(V, 0) and
+  // R = Rx + min(V, 0), where Sx and Rx hold everything else (kept saving,
+  // moves, D18, the months from rolloverFrom on).
+  let Rx = 0;
+  let Sx = 0;
+  let V = 0;
   let Ub = 0;
   let legacyS = 0;
+  const Snow = () => Sx + pos(V);
+  const Rnow = () => Rx + Math.min(V, 0);
   const finished: MonthResult[] = [];
   const movesNetUpTo = (m: Month, at: Moment | null): number =>
     sum(
@@ -932,7 +1203,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     );
   const bridgeMonth = M < rolloverFrom ? M : rolloverFrom;
   for (let m = startMonth; m <= M; m = nextMonth(m)) {
-    if (m === bridgeMonth) legacyS = Sb; // the savings of the legacy months (§10)
+    if (m === bridgeMonth) legacyS = Snow(); // the savings of the legacy months (§10), for information
     // D18: set the savings TOTAL (S + SaveHeld) to an amount. With SaveHeld =
     // max(0, SaveNow + min(S, 0)) the total is T exactly when S = T − SaveNow
     // (below this month's held saving, S < 0 and the held saving shrinks).
@@ -943,10 +1214,10 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       if (acctMonth(x.event.at.day) !== m || x.event.body.type !== "setSavings") continue;
       const ignore = new Set<number>([...(opts.ignore ?? []), ...setSavings.slice(i).map((y) => y.index)]);
       const saveNowThen = numbersFrom(replay(s, x.event.at, { ignore, takeoutsDecided: decided })).SaveNow;
-      const sNow = Sb + movesNetUpTo(m, x.event.at);
+      const sNow = Snow() + movesNetUpTo(m, x.event.at);
       const delta = sNow - (x.event.body.amount - saveNowThen);
-      Sb -= delta;
-      Rb += delta;
+      Sx -= delta;
+      Rx += delta;
     }
     if (m === M) break;
     const a = monthAgg(movements, card, m);
@@ -955,6 +1226,11 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const result = a.income - a.spending - a.billsPaid - a.cardPurchases - a.olderCardPaid - a.cardSetAdjust;
     const legacy = m < rolloverFrom;
     const isCounted = counted(m);
+    // A finished month's SaveM counts the income received in it. Pay still
+    // in question when the month ends is not income of m (README §3 result),
+    // and no saving is ever made from pay that may not have arrived (§3, D14);
+    // pay that never came is dropped (D12). §3's "received, expected or in
+    // question" is the current month's plan.
     const saveM = Math.min(goalOf(m), a.income);
     // The month's change of B (result + corrections; card purchases are in C)
     // less its net moves, which are in S already.
@@ -962,12 +1238,14 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     let kept = 0;
     let held = 0;
     if (legacy) {
-      // §10 legacy rule (second round of rulings): v = result + corrections −
-      // net moves, as the app counted them before; a positive v is protected
-      // savings, a negative one is Behind. AMBIGUITY: D14 does not apply to
-      // the frozen past.
-      if (v > 0) Sb += v;
-      else Rb += v;
+      // §10.3 v1(m) = money in − money out − net moves, netted into V (D20).
+      // AMBIGUITY: §10.3 leaves card payments and card sets out of v1(m).
+      // Card tracking began Dec 1 2026 and every real budget migrates on or
+      // after Dec 17 2026, so a real legacy month has neither; if a scenario
+      // has one, its older-debt part stays in v (as for every other month),
+      // because leaving it out of every month's figures would break check M
+      // (principle 1). Listed for the rules stage.
+      V += v;
     } else if (!isCounted) {
       // D14: an unconfirmed automatic-only month. A negative result counts in
       // R (cautious); a positive one is held as U until a balance confirms it.
@@ -975,44 +1253,37 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         held = v;
         Ub += v;
       }
-      else Rb += v;
+      else Rx += v;
     } else {
       // R = Σ(result + corrections − net moves − kept); S = Σ kept + Moved.
       kept = Math.min(saveM, pos(result));
-      Rb += v - kept;
-      Sb += kept;
+      Rx += v - kept;
+      Sx += kept;
     }
-    Sb += movesNet;
+    Sx += movesNet;
     // Second round of rulings: a negative S at month end (this month's saving
     // taken out but not kept) moves into R: it was spent like any other money.
-    if (Sb < 0) {
-      Rb += Sb;
-      Sb = 0;
+    const sEnd = Snow();
+    if (sEnd < 0) {
+      Rx += sEnd;
+      Sx -= sEnd;
     }
     finished.push({
       month: m, counted: isCounted, legacy, income: a.income, spending: a.spending, billsPaid: a.billsPaid,
       cardPurchases: a.cardPurchases, olderCardPaid: a.olderCardPaid, cardSetAdjust: a.cardSetAdjust,
-      corrections: corr, movesNet, saveM, result, kept, held, R: Rb, S: Sb, U: Ub,
+      corrections: corr, movesNet, saveM, result, kept, held, R: Rnow(), S: Snow(), U: Ub,
     });
   }
-  const S = Sb + movesNetUpTo(M, null);
+  const S = Snow() + movesNetUpTo(M, null);
 
-  // §10 bridge: in the month of the update, until the first payday received
-  // from rolloverFrom on, the legacy savings count as cash, as they did before.
-  // AMBIGUITY: only what is left of them counts (moves in are new savings,
-  // take-outs and a lower D18 amount use them up first); a month read before
-  // rolloverFrom (the old version) is treated like the update month.
-  const isPayTemplate = (id?: string) => s.pay.some((t) => t.id === id);
-  const paydayReceived = movements.some(
-    (x) => (x.kind === "payTick" || x.kind === "directDeposit") && isPayTemplate(x.templateId) &&
-      x.money.day >= firstDay(rolloverFrom) && x.money.day <= today,
-  );
-  const LB = rolloverFrom > startMonth && M <= rolloverFrom && !paydayReceived ? pos(Math.min(legacyS, S)) : 0;
+  // README D20 point 4: the update-month bridge LB is retired. Protected
+  // savings, legacy ones included, are never cash: LB = 0 for every budget.
+  const LB = 0;
 
   return {
     scenario: s, until, today, month: M, startMonth, rolloverFrom, live, balances, movements, pays, bills,
-    laterSpending, expectedIncome, droppedIncome, flags, card, counted, goalOf, bankAt, B, corrections, finished, R: Rb, S, U: Ub,
-    legacyS, LB,
+    laterSpending, expectedIncome, droppedIncome, questionIncome, migratedAt, flags, card, counted, goalOf, bankAt, B,
+    corrections, finished, R: Rnow(), S, U: Ub, legacyS, LB,
   };
 }
 
@@ -1022,7 +1293,7 @@ function rolloverFromOf(s: Scenario): Month {
   return s.rolloverFrom ? maxMonth(s.rolloverFrom, startMonth) : startMonth;
 }
 
-/** Card owed C with D15 (excess payments), D17 (cardSet) and D7 for card entries. */
+/** Card owed C with D21 (refunds, payments above what is owed, credits), D17 (cardSet) and D7 for card entries. */
 function runCard(
   cardOps: Live[],
   live: Live[],
@@ -1082,13 +1353,18 @@ function runCard(
         }
         const answer = answerOf.get(x.index) ?? null;
         excess.push({ eventIndex: x.index, excess: extra, answer });
-        if (answer === "credit") {
-          C -= b.amount; // the extra is a credit on the card
-        } else {
-          // olderBalance, or not answered yet (cautious): the money has left
-          // the bank, it is not credit and not spending.
+        if (answer === "olderBalance") {
+          // README D21 point 3: the user confirmed previously untracked debt:
+          // the extra is "Older card balance paid" (not spending; it lowers L
+          // and the month's result). C = min(C, 0): an earlier credit is kept.
           C -= b.amount - extra;
           add(olderPaid, m, extra);
+        } else {
+          // README D21 point 3: "credit", or not answered (the default): the
+          // extra above the verified debt max(C, 0) is a card credit (C < 0).
+          // The payment stays a transfer. (The D15 cautious "older balance"
+          // default is withdrawn.)
+          C -= b.amount;
         }
       } else if (b.type === "cardSet") {
         // Ruling: a set that raises C is older card debt (it lowers L and the
@@ -1189,22 +1465,13 @@ export function numbersFrom(st: LedgerState): Numbers {
   const C = card.C;
   const agg = monthAgg(st.movements, card, M);
 
-  // --- P and H (D1, D2) -------------------------------------------------
-  // Ruling: an occurrence received early, or skipped, does not set P.
+  // --- P (D1) -------------------------------------------------------------
+  // Ruling: an occurrence received early, or skipped, does not set P; pay in
+  // question (D19) is due today or earlier, so it never does either.
   const openPays = pays.filter((o) => o.status === "open");
+  const questionPays = pays.filter((o) => o.status === "inQuestion");
   const futurePayDays = [...new Set(openPays.filter((o) => o.day > today).map((o) => o.day))].sort();
-  const nm1 = firstDay(nextMonth(M));
-  let P: Day;
-  let H: Day;
-  if (futurePayDays.length > 0) {
-    P = futurePayDays[0];
-    const nextMonthFirst = futurePayDays.find((d) => d >= nm1) ?? P;
-    const afterP = futurePayDays.find((d) => d > P) ?? P;
-    H = maxDay(nextMonthFirst, afterP);
-  } else {
-    P = nm1;
-    H = P;
-  }
+  const P: Day = futurePayDays[0] ?? firstDay(nextMonth(M));
 
   // --- this month's plan figures ------------------------------------------
   const Rcv = agg.income;
@@ -1212,10 +1479,15 @@ export function numbersFrom(st: LedgerState): Numbers {
   const ExpRep = sum(openThisMonth.map((o) => o.expected));
   const ExpOneOff = sum(st.expectedIncome.filter((x) => monthOf(x.day) === M).map((x) => x.amount));
   const Exp = ExpRep + ExpOneOff;
+  // D19 point 4: pay in question (and income entered ahead in question) is
+  // in neither Rcv nor Exp, but it counts in the month's pay for SaveM.
+  const inQuestionIn = (m: Month) =>
+    sum(questionPays.filter((o) => monthOf(o.day) === m).map((o) => o.expected)) +
+    sum(st.questionIncome.filter((x) => monthOf(x.day) === m).map((x) => x.amount));
   const billsDueThroughM = sum(bills.filter((o) => monthOf(o.day) <= M).map((o) => o.remaining));
   const laterSpend = sum(st.laterSpending.map((x) => x.amount));
   const Due = billsDueThroughM + laterSpend;
-  const SaveM = Math.min(st.goalOf(M), Rcv + Exp);
+  const SaveM = Math.min(st.goalOf(M), Rcv + Exp + inQuestionIn(M));
   const corrM = st.corrections.get(M) ?? 0;
   const L =
     Rcv + Exp + agg.refundsBank + agg.refundsCard + agg.takeouts + corrM -
@@ -1224,43 +1496,69 @@ export function numbersFrom(st: LedgerState): Numbers {
 
   // --- saving shares (rounded cumulatively, ruling) -----------------------
   const scheduledPayDays = [...new Set(pays.filter((o) => o.status !== "skipped").map((o) => o.day))].sort();
+  // (Sorted bill days with running totals, so each period's sum is two binary searches.)
+  const periodBills = bills.filter((o) => o.status !== "skipped").map((o) => ({ day: o.day, amount: o.expected })).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const periodCum = [0];
+  for (const b of periodBills) periodCum.push(periodCum[periodCum.length - 1] + b.amount);
+  /** The first index i in a sorted list with key(i) > d (or ≥ d when strict is false). */
+  const firstAfter = <T,>(xs: readonly T[], key: (x: T) => Day, d: Day, strict: boolean): number => {
+    let lo = 0;
+    let hi = xs.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const k = key(xs[mid]);
+      if (strict ? k > d : k >= d) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
+  };
   /** Bills of a paycheck's own pay period: its day → the day before the next scheduled payday. */
   const billsOfPeriod = (d: Day): number => {
-    const next = scheduledPayDays.find((x) => x > d);
-    return sum(
-      bills.filter((o) => o.status !== "skipped" && o.day >= d && (next === undefined || o.day < next)).map((o) => o.expected),
-    );
+    const ni = firstAfter(scheduledPayDays, (x) => x, d, true);
+    const from = firstAfter(periodBills, (b) => b.day, d, false);
+    const to = ni < scheduledPayDays.length ? firstAfter(periodBills, (b) => b.day, scheduledPayDays[ni], false) : periodBills.length;
+    return to > from ? periodCum[to] - periodCum[from] : 0;
   };
   const isRepeating = (x: Movement) =>
     (x.kind === "payTick" || x.kind === "directDeposit") && st.scenario.pay.some((t) => t.id === x.templateId);
   const openKey = (o: PayOcc) => `open:${o.templateId}:${o.day}`;
+  const questionKey = (o: PayOcc) => `question:${o.templateId}:${o.day}`;
+  const questionIncomeKey = (x: { eventIndex: number }) => `questionIncome:${x.eventIndex}`;
   const sharesCache = new Map<Month, Map<string, number>>();
   /**
-   * The saving share of every income of month m: received income, then
-   * expected repeating pay, in date order (pay by its occurrence day, one-off
-   * income by its day). share k = round(cum k) − round(cum k−1), where
-   * cum k = SaveM × (x1 + … + xk) ÷ (Rcv + expected repeating pay), so the
-   * shares add up to SaveM exactly when no cap bites. Caps (second round of
-   * rulings): each income's share is never more than that income (SaveM can
-   * exceed the denominator while one-off income is still expected), and bills
-   * come before saving: a repeating paycheck's share is at most what its own
-   * pay period's bills leave of it. Order (ruling): money date, pay by its
-   * occurrence day, one-off income by arrival, pay first on the same day.
+   * The saving share of every income of month m: received income, pay in
+   * question (D19: "worked out exactly like received pay, at its scheduled
+   * amount"), then expected repeating pay, in date order (pay by its
+   * occurrence day, one-off income by its day). share k = round(cum k) −
+   * round(cum k−1), where cum k = SaveM × (x1 + … + xk) ÷ (Rcv + expected
+   * repeating pay + pay in question), so the shares add up to SaveM exactly
+   * when no cap bites. Caps (second round of rulings): each income's share is
+   * never more than that income (SaveM can exceed the denominator while
+   * one-off income is still expected), and bills come before saving: a
+   * repeating paycheck's share is at most what its own pay period's bills
+   * leave of it. Order (ruling): money date, pay by its occurrence day,
+   * one-off income by arrival, pay first on the same day.
    * AMBIGUITY: remaining ties follow the money date down to the minute:
-   * income received comes before pay still expected (its money has moved),
-   * and received income on the same day goes in the order its money moved
-   * (then by entry). Only then by key.
+   * income received (and in question, at the start of its day) comes before
+   * pay still expected (its money has moved), and received income on the same
+   * day goes in the order its money moved (then by entry). Only then by key.
+   * AMBIGUITY (cautious): one-off income entered ahead and in question (D19
+   * point 4, "income as pay in question") is in the denominator and holds
+   * its share like pay in question.
    */
   const sharesOf = (m: Month): Map<string, number> => {
     const hit = sharesCache.get(m);
     if (hit) return hit;
     const received = m === M ? agg.incomeItems : monthAgg(st.movements, card, m).incomeItems;
     const openM = openPays.filter((o) => monthOf(o.day) === m);
+    const questionM = questionPays.filter((o) => monthOf(o.day) === m);
+    const questionIncM = st.questionIncome.filter((x) => monthOf(x.day) === m);
     const rcv = sum(received.map((x) => x.amount));
     const expRep = sum(openM.map((o) => o.expected));
     const expOne = sum(st.expectedIncome.filter((x) => monthOf(x.day) === m).map((x) => x.amount));
-    const saveM = m === M ? SaveM : Math.min(st.goalOf(m), rcv + expRep + expOne);
-    const den = rcv + expRep;
+    const inQ = inQuestionIn(m);
+    const saveM = m === M ? SaveM : Math.min(st.goalOf(m), rcv + expRep + expOne + inQ);
+    const den = rcv + expRep + inQ;
     const NEVER = { day: "9999-12-31", minute: 0 };
     const items = [
       ...received.map((x) => {
@@ -1270,6 +1568,13 @@ export function numbersFrom(st: LedgerState): Numbers {
           amount: x.amount, cap: rep ? Math.min(x.amount, pos(x.amount - billsOfPeriod(x.occurrence!))) : x.amount,
         };
       }),
+      ...questionM.map((o) => ({
+        key: questionKey(o), day: o.day, rank: 0, money: { day: o.day, minute: 0 }, entry: -1, amount: o.expected,
+        cap: Math.min(o.expected, pos(o.expected - billsOfPeriod(o.day))),
+      })),
+      ...questionIncM.map((x) => ({
+        key: questionIncomeKey(x), day: x.day, rank: 1, money: { day: x.day, minute: 0 }, entry: x.eventIndex, amount: x.amount, cap: x.amount,
+      })),
       ...openM.map((o) => ({ key: openKey(o), day: o.day, rank: 0, money: NEVER, entry: -1, amount: o.expected, cap: pos(o.expected - billsOfPeriod(o.day)) })),
     ].sort((a, b) =>
       (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) || a.rank - b.rank || cmpMoment(a.money, b.money) || a.entry - b.entry ||
@@ -1287,16 +1592,42 @@ export function numbersFrom(st: LedgerState): Numbers {
     return out;
   };
 
-  // --- deadlines ------------------------------------------------------------
+  // --- the window (D23) -----------------------------------------------------
+  // E_min = P ⊕ 1 month; Cap = max(E_min, (today ⊕ 13 months) − 1 day).
+  // cash(t) is checked on every day from today to Cap; d* is the latest day
+  // with the lowest cash(t); E = max(E_min, d*); H = E + 1 day.
+  const Emin = plusMonths(P, 1);
+  const Cap = maxDay(Emin, addDays(plusMonths(today, 13), -1));
+  // Obligations (unpaid bills and later-dated spending, overdue included) and
+  // later pay net of its own month's saving share, each on its day. Spending
+  // entered for a day after Cap is in Due but not yet in cash(t) (D23 point 4).
   const dueItems: { day: Day; amount: number }[] = [
     ...bills.filter((o) => o.remaining > 0).map((o) => ({ day: o.day, amount: o.remaining })),
     ...st.laterSpending.map((x) => ({ day: x.day, amount: x.amount })),
-  ];
+  ].filter((x) => x.day <= Cap);
   const payItems = openPays
-    .filter((o) => o.day > today && o.day < H)
+    .filter((o) => o.day > today && o.day <= Cap)
     .map((o) => ({ day: o.day, amount: o.expected - (sharesOf(monthOf(o.day)).get(openKey(o)) ?? 0) }));
-  const days: Day[] = [];
-  for (let d = today; d < H; d = addDays(d, 1)) days.push(d);
+  const delta = new Map<Day, number>();
+  const addTo = (d: Day, v: number) => delta.set(d, (delta.get(d) ?? 0) + v);
+  let overdue = 0; // dated before today: in every cash(t)
+  for (const x of dueItems) {
+    if (x.day < today) overdue += x.amount;
+    else addTo(x.day, -x.amount);
+  }
+  for (const p of payItems) addTo(p.day, p.amount);
+  // run(t) = cash(t) − base: later pay in (today, t] minus obligations ≤ t.
+  const run: { day: Day; amount: number }[] = [];
+  let acc = -overdue;
+  for (const d of daysFromTo(today, Cap)) {
+    acc += delta.get(d) ?? 0;
+    run.push({ day: d, amount: acc });
+  }
+  let low = run[0];
+  for (const r of run) if (r.amount <= low.amount) low = r; // ties go to the later day
+  const E = maxDay(Emin, low.day);
+  const H = addDays(E, 1);
+  const window = run.filter((r) => r.day <= E);
 
   // DueBeforeP: unpaid bills and later spending dated before P (overdue included).
   const DueBeforeP = sum(dueItems.filter((d) => d.day < P).map((d) => d.amount));
@@ -1305,20 +1636,24 @@ export function numbersFrom(st: LedgerState): Numbers {
   // less later bills dips below zero.
   let running = 0;
   let dip = 0;
-  for (const d of days) {
-    if (d < P) continue;
-    running += sum(payItems.filter((p) => p.day === d).map((p) => p.amount));
-    running -= sum(dueItems.filter((x) => x.day === d).map((x) => x.amount));
+  for (const r of window) {
+    if (r.day < P) continue;
+    running += delta.get(r.day) ?? 0;
     dip = Math.min(dip, running);
   }
   const Ahead = 0 - dip; // (never −0)
 
   // --- SaveNow / SaveHeld -------------------------------------------------
   const shares = sharesOf(M);
-  const sharesReceived = sum(agg.incomeItems.map((x) => shares.get(x.id) ?? 0));
+  // D19: the shares of pay (and income) in question are held now, from the
+  // bank, like the shares of income received.
+  const sharesReceived =
+    sum(agg.incomeItems.map((x) => shares.get(x.id) ?? 0)) +
+    sum(questionPays.filter((o) => monthOf(o.day) === M).map((o) => shares.get(questionKey(o)) ?? 0)) +
+    sum(st.questionIncome.filter((x) => monthOf(x.day) === M).map((x) => shares.get(questionIncomeKey(x)) ?? 0));
   const cap2 = SaveM + Math.min(L, 0);
   // AMBIGUITY: the third cap is A before any saving, so it also takes off U
-  // and adds LB (the saving never makes anyone short, check H).
+  // (and adds LB, which D20 makes 0): the saving never makes anyone short.
   const cap3 = pos(B - pos(C) - pos(S) - U + LB - DueBeforeP - Ahead);
   const SaveNow = pos(Math.min(sharesReceived, cap2, cap3));
   const SaveHeld = pos(SaveNow + Math.min(S, 0));
@@ -1327,14 +1662,8 @@ export function numbersFrom(st: LedgerState): Numbers {
   // cash(t) = B − SaveHeld − max(C,0) − max(S,0) − U + LB
   //         + expected pay in (today, t], net of its share − unpaid bills and later spending ≤ t
   const base = B - SaveHeld - pos(C) - pos(S) - U + LB;
-  const cash = days.map((day) => ({
-    day,
-    amount:
-      base +
-      sum(payItems.filter((p) => p.day <= day).map((p) => p.amount)) -
-      sum(dueItems.filter((x) => x.day <= day).map((x) => x.amount)),
-  }));
-  const A = Math.min(...cash.map((c) => c.amount));
+  const cash = window.map((r) => ({ day: r.day, amount: base + r.amount }));
+  const A = Math.min(...cash.map((c) => c.amount)); // = base + run(d*) = m*
   const Short = pos(-A);
   const most = pos(Math.min(L, A));
   let runOut: Numbers["runOut"] = null;
@@ -1438,7 +1767,11 @@ export function planL(st: LedgerState): PlanL {
   for (const x of st.laterSpending) Due += x.amount;
   const olderCardPaid = st.card.olderPaid.get(M) ?? 0;
   const cardSetAdjust = st.card.setAdjust.get(M) ?? 0;
-  const SaveM = Math.min(st.goalOf(M), p.Rcv + Exp);
+  // README §3 SaveM: pay (and income entered ahead) in question counts too (D19).
+  let inQuestion = 0;
+  for (const o of st.pays) if (o.status === "inQuestion" && monthOf(o.day) === M) inQuestion += o.expected;
+  for (const x of st.questionIncome) if (monthOf(x.day) === M) inQuestion += x.amount;
+  const SaveM = Math.min(st.goalOf(M), p.Rcv + Exp + inQuestion);
   const L =
     p.Rcv + Exp + p.refunds + p.takeouts + corrections -
     (p.spending + p.billsPaid + Due + p.cardPurchases + p.moves + olderCardPaid + cardSetAdjust) -
@@ -1452,8 +1785,8 @@ export const checkL = (n: Numbers, st: LedgerState): number => n.L - planL(st).L
 /**
  * P1: README §6, L − A = Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld)
  * − min(S, 0) + max(−C, 0), as a gap (0 when it holds). Subtracting check H
- * from check M also leaves − LB (§10: 0 except in the update month before its
- * first payday), which the §6 text leaves out; U cancels.
+ * from check M also leaves − LB, which the §6 text leaves out (README D20
+ * point 4: LB = 0 for every budget); U cancels.
  */
 export const checkSixIdentity = (n: Numbers): number =>
   n.L - n.A -

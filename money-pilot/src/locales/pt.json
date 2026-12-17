@@ -655,7 +655,8 @@
     "card_excess_question": "Você pagou {{amount}} a mais do que o Budget Geek sabia que você devia. Era um saldo antigo ou é crédito no seu cartão?",
     "card_excess_older": "Saldo antigo",
     "in_balance_question": "Isso já estava no saldo que você informou em {{date}}?",
-    "is_this_bill": "Isso é {{name}} de {{month}}?"
+    "is_this_bill": "Isso é {{name}} de {{month}}?",
+    "same_day_question": "Já está neste saldo?"
   },
   "quick": {
     "title": "Adição rápida",

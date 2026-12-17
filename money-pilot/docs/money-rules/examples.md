@@ -2,7 +2,7 @@
 
 [← Money rules](README.md)
 
-Each example is worked out by hand under the rules in [README.md](README.md), in whole minor units, then run through the app's current code. ✅ means the app already agrees; ⚠️ means it differs, with the bug and the decision that fixes it. Bug ids are the audit's (INC-, COR-, BUG-, SB, CB, core-B, surf-B); [bugs.md](bugs.md#audit-id-index) maps each one to its MR number. E-numbers are grouped: E1–E9 income, E20–E29 card and savings, E40–E48 shortfalls and your case, E60–E65 calendar and currency.
+Each example is worked out by hand under the rules in [README.md](README.md), in whole minor units, then run through the app's current code. ✅ means the app already agrees; ⚠️ means it differs, with the bug and the decision that fixes it. Bug ids are the audit's (INC-, COR-, BUG-, SB, CB, core-B, surf-B); [bugs.md](bugs.md#audit-id-index) maps each one to its MR number. E-numbers are grouped: E1–E9 income, E20–E29 card and savings, E40–E48 shortfalls and your case, E60–E65 calendar and currency, E70–E80 the user's decisions D19–D24 (target figures only, not run against the app).
 
 > Experiment files named below (`*.test.mts`) were throwaway scripts run against the real code while writing this guide. They are not in the repo; step 3 turns these examples into permanent tests.
 
@@ -1545,3 +1545,356 @@ Check M: 200 + 1,600 = 1,800 + 0 + 0 + 0 + 0 = 1,800 ✓ · Check H: 200 = 200 +
 
 **Status.** ✅ The daylight saving change shifts no days or amounts. ⚠️ Can I afford it is $0.02 too low (BUG-AFFORD-CENTS (MR-40), plus a floating-point cent; README §6). ⚠️ Side issue, not daylight saving: changing the phone's time zone moves entries to another day or month, and in a shared budget two partners in different zones see different months. README §2.2 says an entry belongs to the local day it was made for, so the app breaks that rule: the entry should stay on Dec 31. This is MR-59, covered by D11 (MR-52 is only the sync filing).
 
+
+---
+
+## Worked examples E70–E80: the user's decisions of 2026-12-17 (D19–D24)
+
+Written by the rules stage on 2026-12-17, by hand under README.md (rules version 2, §8.4), and recomputed by the independent rules review the same day. **Every amount is in minor units (cents)**: 230000 means $2,300.00. Nothing here was run against the app; these are the target figures for the reference models and the app. The D23 cash series (E70, E75–E79) were rechecked with a throwaway calculator that only adds the listed amounts on their days. It knows nothing of the app or the models.
+
+Common notes:
+- "Today" is the reading day. cash(t) is README §4.2, A = min cash(t) over [today, H − 1], E_min = P ⊕ 1 month, Cap = (today ⊕ 13 months) − 1 day, d* = the latest day up to Cap with the lowest cash(t), H = max(E_min, d*) + 1 day.
+- Dec 17, 2026 is a Thursday, so Dec 18 2026 and Jan 1 2027 are Fridays.
+- Check M: B + Exp = L + Due + SaveM + S + C + U. Check H: B = A + DueBeforeP + Ahead + SaveHeld + max(C, 0) + max(S, 0) + U − LB, with LB = 0 (D20).
+
+---
+
+### E70. D19: pay due on the balance's own day (Yes, No, and unanswered)
+
+**Setup.**
+- Budget set up Wed Dec 2, 2026 at 07:00 with a balance of 100000 (balance K0). The rent of Dec 1 is before the first day of use, so it is history.
+- Pay A: 200000 monthly on the 15th, waits for a tick. Rent 120000 on the 1st. Phone 5000 on the 20th. Monthly saving (Goal) 20000. No card, no savings.
+- Spending Dec 2–14: 70000 in all, each entered on its day.
+- Tue Dec 15 at 08:00: Update balance (K1). Pay A is due that day, so D19 asks "Is Pay A already in this balance?".
+
+**Figures common to every case.** Before K1 the entries give 100000 − 70000 = 30000. SaveM(Dec) = min(20000, Dec pay 200000) = 20000 (pay in question also counts here). P = Jan 15 (Dec 15 is today). DueBeforeP = phone Dec 20 5000 + rent Jan 1 120000 = 125000. Later pay is net of its share: Jan 15 and Feb 15 are each 200000 − 20000 = 180000; the share stands, because 200000 − (5000 + 120000) = 75000 ≥ 20000. E_min = Feb 15, so H ≥ Feb 16.
+
+**Case Y: typed 230000, answered Yes** (the pay came in at 06:00).
+
+| Number | Value | How |
+|---|---|---|
+| B⁻(K1) | 230000 | 30000 + Pay A 200000 (inside, answered Yes) |
+| correction(K1) | 0 | 230000 − 230000 |
+| B | 230000 | X_K1 |
+| Rcv / Exp | 200000 / 0 | |
+| Due | 5000 | phone Dec 20 |
+| corrections(Dec) | 100000 | K0 100000 + K1 0 |
+| L | 205000 | 200000 + 0 + 100000 − (70000 + 5000) − 20000 + R 0 |
+| SaveNow / SaveHeld | 20000 / 20000 | share 20000 × 200000 ÷ 200000; caps: SaveM + min(L, 0) = 20000; B − DueBeforeP − Ahead = 105000 |
+| cash(t) | 210000 Dec 15–19 · 205000 Dec 20 · **85000 Jan 1–14** · 265000 Jan 15 · 260000 Jan 20 · 140000 Feb 1 · 320000 Feb 15 · then +55000 a month | B − SaveHeld = 210000, then the bills and the net pay |
+| d* / E / H | Jan 14 / Feb 15 / Feb 16 | lowest 85000, last reached Jan 14; E = max(Feb 15, Jan 14) |
+| A / Ahead / Short | **85000** / 0 / 0 | cash(P − 1) = 85000; nothing later is lower |
+
+Check M: 230000 + 0 = 205000 + 5000 + 20000 + 0 + 0 + 0 ✓. Check H: 230000 = 85000 + 125000 + 0 + 20000 ✓.
+
+**Case N: typed 30000, answered No** (the pay has not come yet).
+
+| Number | Value | How |
+|---|---|---|
+| B⁻(K1), correction, B | 30000, 0, 30000 | Pay A is not inside |
+| Rcv / Exp | 0 / 200000 | still to come (in the plan only) |
+| L | 205000 | 0 + 200000 + 100000 − 75000 − 20000. The same plan as Y |
+| SaveNow | 0 | no income received |
+| cash(t) | 30000 Dec 15–19 · 25000 Dec 20 · **−95000 Jan 1–14** · 85000 Jan 15 · … | due today and unticked, so not counted (D1) |
+| A / Short / run-out | −95000 / 95000 / Jan 1 | "short 950.00 until Jan 15" |
+
+Check M: 30000 + 200000 = 205000 + 5000 + 20000 ✓. Check H: 30000 = −95000 + 125000 + 0 + 0 ✓.
+
+At 12:00 Pay A is ticked for 200000. It was answered No, so this is **new money**: B = 230000 from 12:00, Rcv 200000, Exp 0. Every figure becomes Case Y's (L 205000, SaveHeld 20000, A 85000), and today's amount is re-spread from 12:00 (§5.1).
+
+**Case U1: typed 230000, no answer** (a partner's older phone gave the balance; the pay was in fact inside).
+
+| Number | Value | How |
+|---|---|---|
+| Pay A | in question | not in Rcv, not in Exp; adds nothing to B |
+| B⁻(K1), correction | 30000, **+200000** | in question is not inside B⁻; the money is in X_K1, so the correction holds it |
+| B | 230000 | |
+| Rcv / Exp | 0 / 0 | |
+| corrections(Dec) | 300000 | |
+| L | **205000** | 0 + 0 + 300000 − 75000 − 20000. Counting Pay A as expected as well would give 405000: twice |
+| SaveNow / SaveHeld | 20000 / 20000 | in-question share 20000 × 200000 ÷ (0 + 0 + 200000); cap B − DueBeforeP = 105000 |
+| A | **85000** | as Case Y |
+
+Check M: 230000 + 0 = 205000 + 5000 + 20000 ✓. Check H: 230000 = 85000 + 125000 + 0 + 20000 ✓. L and A equal the true (Yes) figures.
+
+Pay A is ticked at 12:00 with no answer. It has arrived, so Rcv = 200000. It is cautiously inside K1: B⁻ = 230000, correction 0, B 230000, L 205000, A 85000. Nothing moves; the app asks "Was it already in the balance you gave at 8:00?".
+
+**Case U2: typed 30000, no answer** (the pay had not come; the question was never seen).
+
+| Number | Value | How |
+|---|---|---|
+| B, correction | 30000, 0 | |
+| Rcv / Exp | 0 / 0 | in question |
+| L | 5000 | 0 + 0 + 100000 − 75000 − 20000. Lower than the truth (205000) by the pay: cautious |
+| SaveNow | 0 | in-question share 20000, but cap B − DueBeforeP − Ahead = 30000 − 125000 → 0 |
+| A | −95000 | as Case N |
+
+Pay A is ticked at 12:00 with no answer. It is cautiously inside K1: B stays 30000; B⁻ = 230000, so the correction is −200000; Rcv 200000. L = 200000 + (100000 − 200000) − 75000 − 20000 = 5000, A = −95000. Nothing is overstated. The answer "No, it came after" makes B 230000 from 12:00, the correction 0, L 205000 and A 85000: Case Y's figures, with the pay counted once.
+
+**What this shows.** In every case the money is counted once. Unanswered, nothing is ever above the true figure, and no pay is shown as arrived until it is ticked or answered.
+
+---
+
+### E71. D19: bills due on the balance's own day (one by hand, one on autopay)
+
+**Setup.**
+- Budget set up Tue Dec 1, 2026 at 07:00 with a balance of 80000 (K0).
+- Gym 3000 on the 15th (ticked by hand). Internet 6000 on the 15th (autopay). Pay 100000 monthly on the 28th. Goal 0.
+- Spending Dec 1–14: 21000.
+- Tue Dec 15 at 09:00: Update balance (K1). Both bills are due that day. Before K1 the entries give 80000 − 21000 = 59000. P = Dec 28; Exp(Dec) = 100000.
+
+| | **Yes, both already out** (typed 50000) | **No, neither yet** (typed 59000) | **No answer** (typed 50000; both were in fact out) |
+|---|---|---|---|
+| B⁻(K1) | 50000 | 59000 | 59000 (still due: not inside) |
+| correction(K1) | 0 | 0 | **−9000** |
+| B (Dec 15) | 50000 | 59000 | 50000 |
+| bills paid / Due | 9000 / 0 | 0 / 9000 | 0 / 9000 |
+| L | 150000 = 100000 + 80000 − 21000 − 9000 | 150000 = 100000 + 80000 − 21000 − 9000 (Due) | **141000** = 100000 + 71000 − 21000 − 9000 |
+| cash(Dec 15) = A | 50000 | 59000 − 9000 = 50000 | 50000 − 9000 = **41000** |
+| Check M | 50000 + 100000 = 150000 + 0 ✓ | 59000 + 100000 = 150000 + 9000 ✓ | 50000 + 100000 = 141000 + 9000 ✓ |
+
+After Dec 15:
+- **No:** the internet autopay is paid at the end of Dec 15, so on Dec 16 B = 53000 and Due = 3000 (the gym, until it is ticked).
+- **No answer:** an unanswered autopay is not taken from B (README D19 point 4), so on Dec 16 B = 50000, Due 9000, L 141000 and A = 50000 − 9000 = 41000. Check M: 50000 + 100000 = 141000 + 9000 ✓. The 9000 is held once more than needed, but B is still the typed 50000 and nothing is counted twice. (Taking the autopay out at the end of Dec 15 would make B 44000: the internet payment counted twice, once inside the typed balance and once again.)
+- **The user answers Yes on Dec 16:** both bills are inside K1, so B⁻ = 50000 and the correction is 0. The autopay does not come out again: B = 50000, Due 0, L 150000, A 50000. These are the "Yes" column's figures.
+
+---
+
+### E72. D20: a legacy budget migrated, then migrated again
+
+**Setup (the released app, rules version 1).**
+- Set up Tue Sep 1, 2026 at 08:00 with a balance of 20000 (K0; the released app stored the difference +20000, `adjustmentTo` 200.00). Carry-over from Sep 2026.
+- Pay 300000 monthly on the 5th (waits for a tick). Internet 10000 monthly on the 15th (by hand). From Dec the monthly saving is 20000.
+- **Sep:** pay ticked; spending 240000; internet never ticked.
+- **Oct:** pay ticked; internet ticked; spending 200000 by Oct 19. Oct 20 at 10:00 the balance is typed 158500 (K1). The entries said 160000, so the released app stored −1500 ("Spending not tracked"). Then spending 120000 more after K1, and a jar move of 5000 on Oct 25 (a pre-release build).
+- **Nov:** nothing entered or ticked.
+- **Dec:** pay Dec 5 ticked; spending 90000 by Dec 9.
+- Thu Dec 10 at 09:00: version 2 opens the budget for the first time.
+
+**Legacy months (§10.3):**
+
+| Month | money in | money out | net moves | v1(m) |
+|---|---|---|---|---|
+| Sep | pay 300000 + correction 20000 | spending 240000 + internet 10000 (unpaid, counted as spent) | 0 | **70000** |
+| Oct | pay 300000 | spending 320000 + internet 10000 + correction 1500 | 5000 | **−36500** |
+| Nov | – | – | – | **0** (nothing entered) |
+
+- V = 70000 − 36500 + 0 = **33500**, netted.
+- S_legacy = max(33500, 0) + Moved 5000 = **38500**. R_legacy = min(33500, 0) = **0**.
+- For comparison, the per-month split this replaces would give S 75000 and R −36500. That is not what the released app showed.
+- B at the end of Oct = 158500 − 120000 = 38500 = S_legacy, as it must be: L(Nov) = 0.
+
+**Run 1 (Dec 10, 09:00).**
+
+| Step | Reads | Writes |
+|---|---|---|
+| M1 | `rolloverFrom` absent | `rolloverFrom` = Dec 10, 2026 09:00 (server time) |
+| M2 | Sep–Nov entries, carry Sep 2026 | `legacy` = { net: 335.00, moved: 50.00, carryStart: 24320 (Sep 2026), through: 24322 (Nov 2026), at: Dec 10 09:00 } |
+| M3 | K0: B⁻ = 0, stored +20000; nothing entered after it for an earlier moment; nothing due Sep 1 | K0 `balanceAnchor` = 200.00 |
+| M3 | K1: B⁻ = 20000 + (300000 − 240000 − 10000) + (300000 − 200000 − 10000) = 160000; stored −1500 | K1 `balanceAnchor` = 160000 − 1500 = 1585.00 (equal to its `adjustmentTo` here) |
+| M4 | M1–M3 done | `rulesVersion` = 2 |
+
+**The figures right after run 1** (Dec 10):
+
+| Number | Value | How |
+|---|---|---|
+| B | 248500 | 38500 + 300000 − 90000 |
+| Rcv / Exp / Due | 300000 / 0 / 10000 | internet Dec 15 |
+| SaveM / SaveHeld | 20000 / 20000 | Dec 5 share; cap 248500 − 10000 − 0 − 38500 = 200000 |
+| S / R | 38500 / 0 | from the legacy months; no month finished since |
+| L | 180000 | 300000 − 90000 − 10000 − 20000 |
+| P | Jan 5 | |
+| cash(t) | 190000 Dec 10–14 · **180000 Dec 15–Jan 4** · 460000 Jan 5 · … rising | 248500 − 20000 − 38500 = 190000; Jan 5 pay net of its share 280000 |
+| A | **180000** | LB = 0: the 38500 of savings is never cash. The retired bridge would have shown 218500 until Jan 5 |
+
+Check M: 248500 + 0 = 180000 + 10000 + 20000 + 38500 + 0 + 0 ✓. Check H: 248500 = 180000 + 10000 + 0 + 20000 + 0 + 38500 + 0 − 0 ✓.
+
+**Run 2 (Dec 10, 09:05, the partner's phone).**
+- M1: `rolloverFrom` present, so it writes nothing.
+- M2: `legacy` present, so it writes nothing. Check: V worked out now = 33500 = `legacy.net` ✓.
+- M3: K0 and K1 have anchors, so it writes nothing.
+- M4: already 2, so it writes nothing.
+- **Nothing is written.** Every figure above is unchanged, at every check moment. This is the idempotency test.
+
+**Later edits (D22 with D20).**
+- Dec 12: the user deletes an Oct 8 spend of 4000, entered on Oct 8, so before K1.
+  - correction(K1) = 158500 − 164000 = −5500.
+  - v1(Oct) = 300000 − (316000 + 10000 + 5500) − 5000 = −36500, unchanged. V, S and B are unchanged.
+- Had the user instead deleted an Oct 26 spend of 4000 (after K1):
+  - B = 252500 and v1(Oct) = −32500, so V = 37500 and S = 42500.
+  - L = 180000 and A = 180000. Check M: 252500 = 180000 + 10000 + 20000 + 42500 ✓.
+  - This is a change the user made to a legacy month, so it is not silent.
+
+---
+
+### E73. D21: refund to the card, payment above what is owed, the credit used later
+
+**Setup.**
+- Set up Tue Dec 1, 2026 at 07:00 with a balance of 100000. The card question (D17) is answered "nothing owed" (a set of 0).
+- No repeating pay and no bills, so only the card moves the numbers (D23: A = B − max(C, 0)). Goal 0.
+
+| When | Event | C | B | L | A | Why |
+|---|---|---|---|---|---|---|
+| Dec 3 | card purchase 10000 | 10000 | 100000 | 90000 | 90000 | spending; held as owed |
+| Dec 5 | refund to the card 3000 | 7000 | 100000 | 93000 | 93000 | refunds reduce the debt first |
+| Dec 8 | card payment 10000, not answered | **−3000** | 90000 | 93000 | 90000 | verified debt max(7000, 0) = 7000; extra 3000 is a **credit** (default). L = B − C = 90000 + 3000. A holds max(C, 0) = 0, and the credit is not cash |
+| Dec 10 | card purchase 5000 | 2000 | 90000 | 88000 | 88000 | the credit 3000 is used first; 2000 is new debt |
+
+Check M on Dec 10: B 90000 + Exp 0 = L 88000 + Due 0 + SaveM 0 + S 0 + C 2000 + U 0 ✓. On Dec 8: L − A = 3000 = max(−C, 0) (§6) ✓.
+
+**If the user answers on Dec 8 "No, I owed more"** (previously untracked debt):
+- The 3000 is Older card balance paid on Dec 8: not spending, but it lowers L. C after = 7000 − (10000 − 3000) = 0.
+- Dec 8: B 90000, L 90000, A 90000.
+- Dec 10: C 5000, L 85000, A 85000.
+- Check M: 90000 = 85000 + 5000 ✓.
+
+**Class C (MR-33).** Income 300000, buy 10000, refund 3000, pay 10000: C = −3000 credit, so typing the real 290000 books nothing and L = 293000. This is MR-33's expectation. The old D15 default (an older balance, L 290000) is withdrawn.
+
+---
+
+### E74. D22: entries dated before a balance are deleted, edited and added
+
+**Setup.**
+- Set up Tue Dec 1, 2026 at 07:00 with a balance of 100000 (K0). Rent 50000 monthly on the 5th (by hand). Pay 200000 monthly on the 28th. Goal 0.
+- Dec 3: coffee 2000. Dec 5: rent ticked 50000.
+- Thu Dec 10 at 09:00: balance typed 45000 (K1).
+
+| Moment | Change | B⁻(K1) | correction(K1) | B | Due | L | A | Old app (stored difference) |
+|---|---|---|---|---|---|---|---|---|
+| Dec 10 | balance 45000 | 48000 | −3000 | 45000 | 0 | 245000 = 200000 (Exp) + 97000 − 2000 − 50000 | 45000 | B 45000 |
+| Dec 12 | delete the coffee (entered Dec 3) | 50000 | −5000 | **45000** | 0 | 245000 = 200000 + 95000 − 50000 | 45000 | **B 47000 ✗** (class E) |
+| Dec 13 | edit the rent tick to 48000 (the bank took 48000) | 52000 | −7000 | **45000** | 2000 (the rest of the rent) | 243000 = 200000 + 93000 − 48000 − 2000 | 43000 | B 49000 ✗ |
+| Dec 14 | delete the rent tick | 100000 | −55000 | **45000** | 50000 | 195000 = 200000 + 45000 − 50000 | **−5000**: short 50.00 until Dec 28; run-out today | B 97000 ✗ |
+
+Every row: Check M: 45000 + 200000 = L + Due (245000 + 0; 243000 + 2000; 195000 + 50000) ✓.
+
+- **What moved legitimately:** spending history (the coffee leaves Spent, and "Spending not tracked" grows), and an obligation (rent due again).
+- **What never moved:** B, which stays the 45000 the bank showed at K1.
+- Deleting the rent tick says the rent was not paid. The bank still shows 45000, so that money is gone elsewhere, and the rent is still owed. L falls.
+
+**An entry added after K1 for an earlier day (D7).**
+- Dec 15: lunch 1500, dated Dec 8, created after K1.
+- Unanswered: it is cautiously not inside K1 (D7). It moves B just after K1, so B at K1 stays 45000 and B from then on is 43500. L = 193500.
+- Answered Yes: it is inside K1, so B⁻ = 98500 and the correction is −53500. B = 45000 and L = 200000 + 46500 − 1500 − 50000 = 195000.
+
+---
+
+### E75. D23: weekly pay
+
+**Setup.** Today Thu Dec 17, 2026. B = 60000. Pay 50000 every Friday from Dec 18. Rent 180000 on the 1st. Car insurance 60000 yearly on Feb 10. Goal 0. P = Dec 18; E_min = Jan 18; Cap = Jan 16, 2028.
+
+**cash(t):**
+- Dec 17: 60000; Dec 18: 110000; Dec 25: 160000.
+- **Jan 1: 30000** (+50000 − 180000); Jan 8, 15, 22 and 29: +50000 each, to 230000.
+- Feb 1: 50000; Feb 5: 100000; **Feb 10: 40000**; Feb 12, 19 and 26: +50000 each, to 190000.
+- **Mar 1–4: 10000**; Mar 5: 60000 …; Apr 1: 30000; May 1: 100000. Never lower after that.
+
+February has four Fridays after the 1st (200000) against 240000 of obligations, so January's fifth Friday has to carry it.
+
+| | Old horizon (D2) | D23 |
+|---|---|---|
+| H | Jan 1 (the later of Jan 1 and Dec 25) | E = max(Jan 18, d* Mar 4) = Mar 4 → **H = Mar 5** |
+| A | 60000 (min over Dec 17–31) | **10000** |
+| Ahead | 0 | cash(P − 1) 60000 − 10000 = 50000 |
+
+Check H: 60000 = 10000 + DueBeforeP 0 + 50000 + 0 ✓. The old horizon let all 600.00 look safe. Spent now, it would leave Mar 1 short by 500.00.
+
+---
+
+### E76. D23: biweekly pay
+
+**Setup.** Today Dec 17, 2026. B = 120000. Pay 100000 every other Friday from Dec 18 (Dec 18, Jan 1, Jan 15, Jan 29, …, Jul 2, Jul 16, Jul 30, …). Rent 200000 on the 1st. Car insurance 90000 yearly on Mar 15. Goal 0. P = Dec 18; E_min = Jan 18.
+
+**cash(t):**
+- Dec 18: 220000; Jan 1: 120000; Jan 15: 220000; Jan 29: 320000; Feb 1: 120000; Mar 1: 120000; Mar 12: 220000; Mar 15: 130000; Mar 26: 230000.
+- **Apr 1: 30000**; Apr 9: 130000; **May 1: 30000**; **Jun 1: 30000**; **Jul 1: 30000**; Jul 2: 130000; Jul 30: 330000 (July has three paydays); Aug 1: 130000. Never below 130000 after that.
+
+| | Old horizon | D23 |
+|---|---|---|
+| H | Jan 1 | d* = Jul 1 (the latest day at 30000) → E = Jul 1, **H = Jul 2** |
+| A | 120000 | **30000** |
+| Ahead | 0 | 120000 − 30000 = 90000 |
+
+Check H: 120000 = 30000 + 0 + 90000 ✓. Two paychecks a month exactly pay the rent. The insurance therefore takes 90000 that no paycheck replaces until July's third payday, and it has to come from today's money.
+
+---
+
+### E77. D23: twice-monthly pay (1st and 15th)
+
+**Setup.** Today Dec 17, 2026 (Dec 15 pay already received). B = 100000. Pay 110000 on the 1st and 15th. Rent 150000 on the 3rd. Utilities 30000 on the 20th. Property tax 100000 yearly on Feb 16. Goal 0. P = Jan 1; E_min = Feb 1.
+
+**cash(t):**
+- Dec 17: 100000; Dec 20: 70000.
+- Jan 1: 180000; **Jan 3: 30000**; Jan 15: 140000; Jan 20: 110000.
+- Feb 1: 220000; Feb 3: 70000; Feb 15: 180000; Feb 16: 80000; Feb 20: 50000.
+- Mar 1: 160000; **Mar 3–14: 10000**; Mar 15: 120000; then +40000 a month.
+
+| | Old horizon | D23 |
+|---|---|---|
+| H | Jan 15 (the later of Jan 1 and Jan 15) | d* = Mar 14 → E = Mar 14, **H = Mar 15** |
+| A | 30000 | **10000** |
+| DueBeforeP / Ahead | 30000 / 40000 | 30000 / cash(Dec 31) 70000 − 10000 = 60000 |
+
+Check H: 100000 = 10000 + 30000 + 60000 ✓. Every intermediate deadline is checked: Feb 16 (80000) and Feb 20 (50000) are not the lowest, but March's rent after them is.
+
+---
+
+### E78. D23: monthly pay
+
+**Setup.** Today Dec 17, 2026. B = 120000. Pay 300000 on the 25th. Rent 200000 on the 1st. Car 50000 on the 10th. Insurance 120000 yearly on Feb 20. Goal 0. P = Dec 25; E_min = Jan 25.
+
+**cash(t):**
+- Dec 17–24: 120000; Dec 25: 420000.
+- Jan 1: 220000; Jan 10: 170000; Jan 25: 470000.
+- Feb 1: 270000; Feb 10: 220000; **Feb 20–24: 100000**; Feb 25: 400000.
+- Mar 1: 200000; Mar 10: 150000; then +50000 a month.
+
+| | Old horizon | D23 |
+|---|---|---|
+| H | Jan 25 | d* = Feb 24 → **H = Feb 25** |
+| A | 120000 | **100000** |
+| Ahead | 0 | 120000 − 100000 = 20000 |
+
+Check H: 120000 = 100000 + 0 + 20000 ✓.
+
+---
+
+### E79. D23: irregular income (no repeating pay)
+
+**Setup.** Today Dec 17, 2026. B = 200000 (a one-off 250000 received Dec 5). Rent 150000 on the 1st. Phone 5000 on the 20th. No repeating pay. Goal 0. P = Jan 1 (the 1st of next month); E_min = Feb 1; Cap = Jan 16, 2028.
+
+**cash(t):**
+- Dec 17: 200000; Dec 20: 195000.
+- Jan 1: 45000; Jan 20: 40000.
+- **Feb 1: −110000** (the first day below 0); then −155000 every month.
+- Jan 1–16, 2028: **−1815000**. That is 200000 − 13 × 150000 − 13 × 5000.
+
+| | Old horizon | D23 (strict, the rule until P-5 is decided) | A window of E_min only (not a rule and not proposed; for comparison) |
+|---|---|---|---|
+| H | Jan 1 | d* = Jan 16, 2028 → H = Jan 17, 2028 | Feb 2 |
+| A | 195000 | **−1815000**: short 18,150.00; money runs out Feb 1 | −110000 |
+| DueBeforeP / Ahead | 5000 / 0 | 5000 / 195000 + 1815000 = 2010000 | 5000 / 305000 |
+
+Check H (strict): 200000 = −1815000 + 5000 + 2010000 ✓.
+- With no income known, every known obligation in the year is held against today's money. Nothing is shown as safe to spend.
+- This is the literal reading of D23, and the reason PROPOSED P-5 asks the user how irregular income should be planned.
+
+---
+
+### E80. D24: dragging a later day never moves earlier days
+
+**Setup** (the regression test "a spend tried on a coming day …").
+- Dec 1: 310000 received for December. 10000 spent on each of Dec 1–9. Today Thu Dec 10; nothing spent yet today.
+- Month money left 220000 over 22 days (Dec 10–31), so the share is 10000 a day. A does not bind.
+- Graph before any drag (nothing more spent, each day's amount rolls over): Dec 10 **10000**, Dec 11 **20000**, Dec 12 **30000**, Dec 13 40000, …, Dec 31 220000.
+
+| Drag | Dec 10 (today) | Dec 11 | Dec 12 | Dec 13 | … Dec 31 | How |
+|---|---|---|---|---|---|---|
+| none | 10000 | 20000 | 30000 | 40000 | 220000 | |
+| 5000 on Dec 12 | **10000** | **20000** | 25000 | 35000 | 215000 | days before Dec 12 unchanged; Dec 12 = 30000 − 5000; within the day's amount, so the rest simply carries less |
+| 30000 on Dec 11 | **10000** | −10000 ("over today by 100.00") | 9500 | 19000 | 190000 | Dec 11: 20000 − 30000. Overspend: (220000 − 30000) ÷ 20 days (Dec 12–31) = 9500 a day, from Dec 12 |
+| 5000 on Dec 10 (today) | 5000 | 15000 | 25000 | 35000 | 215000 | dragging today = entering it today (E47) |
+
+**The withdrawn reading** (stage E4, "a tried spend counts as entering it now"): 5000 tried on Dec 12 made today 10000 − 5000 ÷ 22 = 9773 and Dec 11 20000 − 2 × 5000 ÷ 22 = 19545. Under D24, Dec 10 and Dec 11 stay **10000 and 20000**. The older test's expectation "tomorrow 200" is correct again, and 195.45 is not.
+
+**Entering it for real** (D13, unchanged): a 5000 purchase entered today **for** Dec 12 is in L and Due at once. Today's reading then is 9773, as above. Only a drag is read as "made on that day".

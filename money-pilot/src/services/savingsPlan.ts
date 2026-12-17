@@ -18,6 +18,13 @@
 //   currency    the budget's currency (ISO 4217 code), so partners always
 //               see and round in the same unit (README §2.1, D11). Absent
 //               until set; the phone's currency is used until then.
+//   rulesVersion the version of the money rules the budget's data is read
+//               with (README D20, §11): absent = 1, the released app. Set
+//               to 2 by the last migration step (services/migrations), and
+//               never lowered.
+//   legacy      the legacy months' netted figure when the migration ran
+//               (README §10.3, §11): a check figure only, no number reads
+//               it. Written once by migration step M2.
 //
 // The saving for a month is the one from the change made last (highest
 // `seq`, which is the plan's `rev` when it was made) among those starting
@@ -53,6 +60,25 @@ export interface BudgetPlan {
   rolloverFrom?: number | null;
   /** The budget's currency (see the top of this file). Left out until set. */
   currency?: string;
+  /** See the top of this file. Left out until the migration sets it (= 1). */
+  rulesVersion?: number;
+  /** See the top of this file. Left out until migration step M2 writes it. */
+  legacy?: LegacyFigure;
+}
+
+/**
+ * The legacy months' figure (README §10.3, §11), in major units like every
+ * stored amount: V (`net`) and the jar moves made in those months
+ * (`moved`); `carryStart` and `through` are the first and last legacy
+ * month (year * 12 + month), `carryStart` null when there is none; `at`
+ * is when it was worked out (server time; SERVER_NOW until stored).
+ */
+export interface LegacyFigure {
+  net: number;
+  moved: number;
+  carryStart: number | null;
+  through: number;
+  at: number;
 }
 
 /**
@@ -110,6 +136,27 @@ const validChange = (key: string, change: any): change is PlanChange =>
   change.amount >= 0 &&
   Number.isFinite(change.seq);
 
+const isMonth = (value: any) => Number.isInteger(value) && value > 0 && value < 1_000_000;
+
+/** The legacy figure read from storage (see LegacyFigure), or null when absent or unreadable. */
+export const cleanLegacy = (value: any): LegacyFigure | null =>
+  value &&
+  typeof value === "object" &&
+  Number.isFinite(value.net) &&
+  Number.isFinite(value.moved) &&
+  (value.carryStart === null || value.carryStart === undefined || isMonth(value.carryStart)) &&
+  isMonth(value.through) &&
+  Number.isFinite(value.at) &&
+  (value.at > 0 || value.at === SERVER_NOW)
+    ? {
+        net: value.net,
+        moved: value.moved,
+        carryStart: isMonth(value.carryStart) ? value.carryStart : null,
+        through: value.through,
+        at: value.at,
+      }
+    : null;
+
 /** A plan read from storage, with anything unreadable left out. */
 export const cleanPlan = (value: any): BudgetPlan => {
   const saving: SavingsPlan = {};
@@ -139,6 +186,11 @@ export const cleanPlan = (value: any): BudgetPlan => {
       ? { rolloverFrom: value.rolloverFrom }
       : {}),
     ...(cleanCurrency(value?.currency) ? { currency: cleanCurrency(value?.currency)! } : {}),
+    // Only when set (README §11: absent = version 1, legacy not worked out).
+    ...(Number.isInteger(value?.rulesVersion) && value.rulesVersion >= 1
+      ? { rulesVersion: value.rulesVersion }
+      : {}),
+    ...(cleanLegacy(value?.legacy) ? { legacy: cleanLegacy(value?.legacy)! } : {}),
   };
 };
 

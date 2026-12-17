@@ -106,6 +106,20 @@ const encode = async (plan: BudgetPlan, base: number) => {
         }
       : {}),
     ...(plan.currency ? { currency: plan.currency } : {}),
+    // README §11 (D20): kept on every write once set, so no later write
+    // drops them (the database also refuses one that would).
+    ...(typeof plan.rulesVersion === "number" ? { rulesVersion: plan.rulesVersion } : {}),
+    ...(plan.legacy
+      ? {
+          legacy: {
+            net: plan.legacy.net,
+            moved: plan.legacy.moved,
+            ...(plan.legacy.carryStart !== null ? { carryStart: plan.legacy.carryStart } : {}),
+            through: plan.legacy.through,
+            at: plan.legacy.at === SERVER_NOW ? serverTimestamp() : plan.legacy.at,
+          },
+        }
+      : {}),
   };
 };
 
@@ -248,6 +262,21 @@ export const saveBudgetCurrency = async (
     return noted(sample);
   }
   const plan = await store.setCurrency(budgetUid(uid), code);
+  return plan ? noted(plan) : null;
+};
+
+/**
+ * One atomic change to the budget's plan, worked out from the plan as the
+ * database has it (see savingsPlanStore.commitChange): for the migration
+ * steps (services/migrationsSync). Returns the plan afterwards, or null when
+ * it could not be stored (offline, or refused).
+ */
+export const commitBudgetPlanChange = async (
+  uid: string,
+  change: (current: BudgetPlan) => BudgetPlan | null
+): Promise<BudgetPlan | null> => {
+  if (SAMPLE_BUDGET) return null;
+  const plan = await store.commitChange(budgetUid(uid), change);
   return plan ? noted(plan) : null;
 };
 

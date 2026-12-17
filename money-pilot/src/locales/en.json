@@ -655,7 +655,8 @@
     "card_excess_question": "You paid {{amount}} more than Budget Geek knew you owed. Was it an older balance, or is it a credit on your card?",
     "card_excess_older": "Older balance",
     "in_balance_question": "Was this already in the balance you gave on {{date}}?",
-    "is_this_bill": "Is this {{name}} for {{month}}?"
+    "is_this_bill": "Is this {{name}} for {{month}}?",
+    "same_day_question": "Already in this balance?"
   },
   "quick": {
     "title": "Quick add",

@@ -676,7 +676,7 @@ test("a month that is over is said the same way everywhere", () => {
   assert.equal(1200 + plan.toCome - plan.bills - plan.saving, plan.result);
 });
 
-test("the balance preview shows the month when the month is over, even before payday", () => {
+test("the balance preview shows the deeper shortfall when the month is over and the money runs short before payday (D23)", () => {
   const now = clock(7);
   const txs = [entry("income", 2000, noon(6)), spend(240, 6)];
   const rec = [
@@ -693,10 +693,19 @@ test("the balance preview shows the month when the month is over, even before pa
     uid: "u",
   });
   const card = monthFigures([...txs, { ...plan.entry, id: "c" }], rec, 200, now);
+  // The month is over by 2,200 (L = -2,400 with the 200 saving).
   assert.ok(card.left < 0);
-  assert.equal(card.today, null);
-  assert.equal(plan.until, null);
-  assert.equal(plan.result, -shortfallOf(card.left, card.saving)!.amount);
+  assert.equal(shortfallOf(card.left, card.saving)!.amount, 2200);
+  // D23 (README §4.2): pay of 600 a month against 2,900 of bills falls
+  // 2,300 a month, so the window runs to the cap (Jan 6, 2028): from the 100
+  // in the bank, 13 months x 2,300 = 29,900 is held (Ahead), A = -29,800:
+  // short 29,800 until Dec 16 (P). That is deeper than "over by 2,200", and
+  // "when the month is also over, the deeper shortfall is shown" (§4.2):
+  // Today and the balance preview both show it.
+  assert.equal(card.today!.waiting!.short, 29800);
+  assert.equal(card.today!.waiting!.until, new Date(2026, DEC, 16).getTime());
+  assert.equal(plan.until, noon(16), "the preview's 'until' is the same day (Dec 16)");
+  assert.equal(plan.result, -29800);
 });
 
 test("waiting for pay: a refund or a late tick does not wipe what was carried over", () => {

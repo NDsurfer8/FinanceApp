@@ -80,11 +80,13 @@ test("5. spending only: B, L, A, P = 1st of next month with no pay", () => {
   const s = scen({ events: [ev("2026-12-05", spend(2500))] });
   const n = nums(s, at("2026-12-10"));
   // B = 100000 − 2500; corrections(Dec) = 97500 − (−2500) = 100000; L = 100000 − 2500
+  // D23: no repeating pay, cash(t) is flat, so the latest lowest day is Cap = (Dec 10 ⊕ 13 months) − 1
+  // = Jan 9 2028 and H = Jan 10 2028 (was Jan 1 under the D2 horizon)
   assert.deepEqual(pick(n, "B", "Rcv", "Exp", "Due", "C", "L", "A", "P", "H", "DueBeforeP", "Ahead", "most", "runOut"), {
-    B: 97500, Rcv: 0, Exp: 0, Due: 0, C: 0, L: 97500, A: 97500, P: "2027-01-01", H: "2027-01-01",
+    B: 97500, Rcv: 0, Exp: 0, Due: 0, C: 0, L: 97500, A: 97500, P: "2027-01-01", H: "2028-01-10",
     DueBeforeP: 0, Ahead: 0, most: 97500, runOut: null,
   });
-  assert.equal(n.cash.length, 22); // Dec 10 .. Dec 31
+  assert.equal(n.cash.length, 396); // Dec 10 2026 .. Jan 9 2028 (365 + 31 days)
 });
 
 const payRent = () =>
@@ -95,20 +97,22 @@ const payRent = () =>
 
 test("6. pay expected later in the month: in L, not in A", () => {
   const n = nums(payRent(), at("2026-12-10"));
-  // P = Dec 15, H = max(Jan 15, Jan 15). cash: Dec10-14 100000; Dec15 400000; Dec20 250000 -> A = 100000
+  // P = Dec 15; D23: E_min = Jan 15, d* = Dec 14 (lowest 100000) -> H = Jan 16.
+  // cash: Dec10-14 100000; Dec15 400000; Dec20 250000 -> A = 100000
   // L = Exp 300000 + corr 100000 − Due 150000 = 250000; most = min(250000, 100000)
   assert.deepEqual(pick(n, "B", "Exp", "Due", "L", "P", "H", "DueBeforeP", "Ahead", "A", "most"), {
-    B: 100000, Exp: 300000, Due: 150000, L: 250000, P: "2026-12-15", H: "2027-01-15",
+    B: 100000, Exp: 300000, Due: 150000, L: 250000, P: "2026-12-15", H: "2027-01-16",
     DueBeforeP: 0, Ahead: 0, A: 100000, most: 100000,
   });
 });
 
 test("7. D1: pay due today and not ticked is not money in hand; P moves to the next payday", () => {
   const n = nums(payRent(), at("2026-12-15"));
-  // P = Jan 15, H = max(Jan 15, Feb 15) = Feb 15. cash: Dec15-19 100000; Dec20 −50000; Jan15 +300000 -> 250000; Jan20 100000
+  // P = Jan 15; D23: E_min = Feb 15 and nothing dips below Jan 14 later -> H = Feb 16.
+  // cash: Dec15-19 100000; Dec20 −50000; Jan15 +300000 -> 250000; Jan20 100000
   // DueBeforeP = Dec 20 rent 150000; Ahead = max(0, −150000 − min(150000, 0)) = 0; A = 100000 − 150000 = −50000
   assert.deepEqual(pick(n, "Exp", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "L"), {
-    Exp: 300000, P: "2027-01-15", H: "2027-02-15", DueBeforeP: 150000, Ahead: 0, A: -50000, Short: 50000,
+    Exp: 300000, P: "2027-01-15", H: "2027-02-16", DueBeforeP: 150000, Ahead: 0, A: -50000, Short: 50000,
     most: 0, runOut: "2026-12-20", L: 250000,
   });
 });
@@ -123,8 +127,9 @@ test("9. ticking the pay on its day makes it money in hand", () => {
   s.events.push(ev("2026-12-15", { type: "tickPay", templateId: "job", occurrence: "2026-12-15", amount: 300000, method: "manual" }, at("2026-12-15", 600)));
   const n = nums(s, at("2026-12-15"));
   // B = 400000; cash: Dec15-19 400000; Dec20 250000; Jan15 550000; Jan20 400000 -> A = 250000
+  // D23: E_min = Feb 15, d* = Jan 14 -> H = Feb 16
   assert.deepEqual(pick(n, "B", "Rcv", "Exp", "Due", "L", "P", "H", "DueBeforeP", "A", "most"), {
-    B: 400000, Rcv: 300000, Exp: 0, Due: 150000, L: 250000, P: "2027-01-15", H: "2027-02-15",
+    B: 400000, Rcv: 300000, Exp: 0, Due: 150000, L: 250000, P: "2027-01-15", H: "2027-02-16",
     DueBeforeP: 150000, A: 250000, most: 250000,
   });
 });
@@ -136,11 +141,16 @@ test("10. D2: protection crosses month end; Ahead holds next month's rent before
     bills: [bill("rent", 230000, { kind: "monthly", day: 2 }, { from: "2027-01-01" })],
   });
   const n = nums(s, at("2026-12-20"));
-  // P = Dec 28, H = Jan 28. cash: ..Dec27 50000; Dec28 250000; Jan2 20000 -> Ahead = 50000 − 20000 = 30000, A = 20000
+  // P = Dec 28. cash: ..Dec27 50000; Dec28 250000; Jan2 20000; then each month −30000 (pay 200000, rent 230000).
+  // D23 (a yearly deficit, point 4): the window runs to Cap = (Dec 20 ⊕ 13 months) − 1 = Jan 19 2028.
+  // Lowest: Jan 2–19 2028 = 50000 + 13 pays (Dec 28 2026 .. Dec 28 2027) × 200000 − 13 rents
+  // (Jan 2027 .. Jan 2028) × 230000 = −340000 -> H = Jan 20 2028; Ahead = 50000 − (−340000) = 390000
+  // (under D2, H = Jan 28 2027, A 20000: next month's rent held, the rest of the year not)
   // L (December plan) = Exp 200000 + corr 50000 = 250000 (January rent is not in December's Due)
   assert.deepEqual(pick(n, "P", "H", "DueBeforeP", "Ahead", "A", "L", "Due", "most"), {
-    P: "2026-12-28", H: "2027-01-28", DueBeforeP: 0, Ahead: 30000, A: 20000, L: 250000, Due: 0, most: 20000,
+    P: "2026-12-28", H: "2028-01-20", DueBeforeP: 0, Ahead: 390000, A: -340000, L: 250000, Due: 0, most: 0,
   });
+  assert.equal(n.cash.find((c) => c.day === "2027-01-02")!.amount, 20000);
 });
 
 test("11. Ahead is a running total over every later deadline", () => {
@@ -154,9 +164,10 @@ test("11. Ahead is a running total over every later deadline", () => {
     ],
   });
   const n = nums(s, at("2026-12-20"));
-  // cash: ..Dec27 30000; Dec28 130000; Jan3 50000; Jan10 0; Jan20 −10000 (H = Jan 28)
-  // Ahead = 30000 − (−10000) = 40000; A = −10000; first negative day Jan 20
-  assert.deepEqual(pick(n, "Ahead", "A", "Short", "runOut"), { Ahead: 40000, A: -10000, Short: 10000, runOut: "2027-01-20" });
+  // cash: ..Dec27 30000; Dec28 130000; Jan3 50000; Jan10 0; Jan20 −10000; then −40000 a month.
+  // D23: Cap = Jan 19 2028. Lowest: Jan 10–19 2028 = 30000 + 13 pays × 100000 − (12 × 140000 + 80000
+  // + 50000) = −480000. Ahead = 30000 − (−480000) = 510000; A = −480000; first negative day Jan 20 2027
+  assert.deepEqual(pick(n, "Ahead", "A", "Short", "runOut"), { Ahead: 510000, A: -480000, Short: 480000, runOut: "2027-01-20" });
   assert.deepEqual(n.cash.find((c) => c.day === "2027-01-10"), { day: "2027-01-10", amount: 0 });
 });
 
@@ -166,9 +177,10 @@ test("12. Feb 2028: pay on the 31st falls on Feb 29; H crosses into March", () =
     pay: [pay("job", 100000, { kind: "monthly", day: 31 }, false, "2028-02-01")],
   });
   const n = nums(s, at("2028-02-20"));
-  // P = 2028-02-29; H = max(first payday >= Mar 1 = Mar 31, after P = Mar 31); cash Feb 20 .. Mar 30 = 10 + 30 days
-  assert.deepEqual(pick(n, "P", "H", "Exp", "L", "A"), { P: "2028-02-29", H: "2028-03-31", Exp: 100000, L: 200000, A: 100000 });
-  assert.equal(n.cash.length, 40);
+  // P = 2028-02-29; D23: E_min = P ⊕ 1 month = Mar 29 (day 29 of March); nothing dips -> H = Mar 30
+  // cash Feb 20 .. Mar 29 = 10 + 29 days
+  assert.deepEqual(pick(n, "P", "H", "Exp", "L", "A"), { P: "2028-02-29", H: "2028-03-30", Exp: 100000, L: 200000, A: 100000 });
+  assert.equal(n.cash.length, 39);
 });
 
 // ---------------------------------------------------------------- bills
@@ -180,23 +192,31 @@ const tickRent = (amount: number, entered = at("2026-12-05"), method: EntryMetho
 
 test("13. bill due today, not ticked: still to pay and held now", () => {
   const n = nums(rentOnly(), at("2026-12-05"));
-  // Due 100000; DueBeforeP (P = Jan 1) 100000; A = 200000 − 100000; L = 200000 − 100000
-  assert.deepEqual(pick(n, "B", "Due", "DueBeforeP", "A", "L"), { B: 200000, Due: 100000, DueBeforeP: 100000, A: 100000, L: 100000 });
+  // Due 100000; DueBeforeP (P = Jan 1) 100000; L = 200000 − 100000
+  // D23 (no repeating pay): every rent up to Cap Jan 4 2028 is held: Dec 5 + Jan..Dec 2027 = 13
+  // rents: A = 200000 − 1300000 = −1100000 (cash(Dec 5) = 200000 − 100000 = 100000 is today's deadline)
+  assert.deepEqual(pick(n, "B", "Due", "DueBeforeP", "A", "L"), { B: 200000, Due: 100000, DueBeforeP: 100000, A: -1100000, L: 100000 });
+  assert.equal(n.cash[0].amount, 100000);
 });
 
 test("14. D10: a partial payment leaves the rest due", () => {
   const s = rentOnly();
   s.events.push(tickRent(60000));
   const n = nums(s, at("2026-12-10"));
-  // B = 140000; Due = 40000 rest; L = corr 200000 − paid 60000 − Due 40000 = 100000; A = 140000 − 40000
-  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 40000, L: 100000, A: 100000 });
+  // B = 140000; Due = 40000 rest; L = corr 200000 − paid 60000 − Due 40000 = 100000
+  // cash(today) = 140000 − 40000 = 100000; D23: + rents Jan 2027 .. Jan 2028 (Cap Jan 9 2028), 13 × 100000:
+  // A = 100000 − 1300000 = −1200000
+  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 40000, L: 100000, A: -1200000 });
+  assert.equal(n.cash[0].amount, 100000);
 });
 
 test("15. D10: amount varies -> a lower payment settles the bill", () => {
   const s = rentOnly({ amountVaries: true });
   s.events.push(tickRent(60000));
   const n = nums(s, at("2026-12-10"));
-  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 0, L: 140000, A: 140000 });
+  // cash(today) = 140000; D23: 13 later rents (Jan 2027 .. Jan 2028) are held: A = 140000 − 1300000
+  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 0, L: 140000, A: -1160000 });
+  assert.equal(n.cash[0].amount, 140000);
 });
 
 test("16. D11: partners tick with different amounts: cautious (bill: the larger) until answered", () => {
@@ -230,10 +250,12 @@ test("18. card purchase then payment: payment is a transfer, not spending", () =
   assert.deepEqual(pick(nums(s, at("2026-12-07")), "B", "C", "L", "A"), { B: 70000, C: 0, L: 70000, A: 70000 });
 });
 
-test("19. D15: excess card payment is cautious until answered; 'credit' makes C negative", () => {
+test("19. D21: an excess card payment is a credit until the user confirms older debt", () => {
   const s = scen({ events: [ev("2026-12-03", cardSpend(30000)), ev("2026-12-06", { type: "cardPayment", amount: 50000 })] });
-  // unanswered: extra 20000 = older balance paid; C = 0; B = 50000; L = 100000 − 30000 − 20000
-  assert.deepEqual(pick(nums(s, at("2026-12-07")), "B", "C", "L", "A"), { B: 50000, C: 0, L: 50000, A: 50000 });
+  // unanswered (D21 point 3, the default): extra 20000 above the verified debt 30000 is a card credit:
+  // C = −20000; B = 50000; L = 100000 − 30000 = 70000 (a transfer); A = 50000 − max(C, 0) = 50000
+  // (under D15 the unanswered extra was an older balance paid: C 0, L 50000)
+  assert.deepEqual(pick(nums(s, at("2026-12-07")), "B", "C", "L", "A"), { B: 50000, C: -20000, L: 70000, A: 50000 });
   const older = structuredClone(s);
   older.events.push(ev("2026-12-07", { type: "cardExcessIs", answer: "olderBalance" }, at("2026-12-07", 780)));
   assert.deepEqual(pick(nums(older, at("2026-12-07", 840)), "B", "C", "L", "A"), { B: 50000, C: 0, L: 50000, A: 50000 });
@@ -254,14 +276,16 @@ test("20. D16: card refund lowers C, beyond what is owed it is a credit", () => 
 
 test("21. D16: a bank refund resolves the shortfall first", () => {
   const s = scen({ openingBalance: 50000, bills: [bill("rent", 80000, { kind: "monthly", day: 20 })] });
-  // Dec 10: A = 50000 − 80000 = −30000; L = −30000; runs out Dec 20
+  // Dec 10: L = 50000 − 80000 = −30000; runs out Dec 20 (cash −30000). D23 (no repeating pay): every
+  // rent to Cap Jan 9 2028 is held: Dec 20 + Jan..Dec 2027 = 13 × 80000: A = 50000 − 1040000 = −990000
   assert.deepEqual(pick(nums(s, at("2026-12-10")), "A", "Short", "L", "most", "runOut"), {
-    A: -30000, Short: 30000, L: -30000, most: 0, runOut: "2026-12-20",
+    A: -990000, Short: 990000, L: -30000, most: 0, runOut: "2026-12-20",
   });
   s.events.push(ev("2026-12-11", { type: "refund", amount: 40000, to: "bank", name: "x", method: "manual" }));
-  // B = 90000; A = 10000; L = 10000; nothing runs out
+  // B = 90000; L = 10000; the refund resolves the month's shortfall first (Dec 20 now 10000);
+  // A = 90000 − 1040000 = −950000; the first day below 0 moves to Jan 20 2027 (10000 − 80000)
   assert.deepEqual(pick(nums(s, at("2026-12-12")), "B", "A", "Short", "L", "most", "runOut"), {
-    B: 90000, A: 10000, Short: 0, L: 10000, most: 10000, runOut: null,
+    B: 90000, A: -950000, Short: 950000, L: 10000, most: 0, runOut: "2027-01-20",
   });
 });
 
@@ -286,9 +310,10 @@ test("23. this month's saving is held once the pay is in", () => {
   const n = nums(savingPlan(), at("2026-12-12"));
   // SaveM = min(50000, 300000); share = 50000 × 300000 / 300000; L = 300000 + 100000 − 50000
   // A = 400000 − SaveHeld 50000. Jan 10 pay nets 250000 after its share; no dip -> Ahead 0
+  // D23: E_min = Jan 10 ⊕ 1 month = Feb 10; d* = Jan 9 -> H = Feb 11
   assert.deepEqual(pick(n, "B", "Rcv", "SaveM", "SaveNow", "SaveHeld", "L", "A", "P", "H"), {
     B: 400000, Rcv: 300000, SaveM: 50000, SaveNow: 50000, SaveHeld: 50000, L: 350000, A: 350000,
-    P: "2027-01-10", H: "2027-02-10",
+    P: "2027-01-10", H: "2027-02-11",
   });
 });
 
@@ -311,10 +336,10 @@ test("25. month end: kept saving goes to S, the rest rolls over as R (Dec -> Jan
   });
   const n = nums(s, at("2027-01-05"));
   // Jan: Rcv 0, Exp 300000, SaveM 50000; L = 300000 − 50000 + 250000 = 500000; B = 300000
-  // A = 300000 − S 50000 = 250000; P = Jan 10; H = Feb 10
+  // A = 300000 − S 50000 = 250000; P = Jan 10; D23: H = E_min (Feb 10) + 1 = Feb 11
   assert.deepEqual(pick(n, "B", "Rcv", "Exp", "SaveM", "SaveNow", "R", "S", "L", "A", "most", "P", "H"), {
     B: 300000, Rcv: 0, Exp: 300000, SaveM: 50000, SaveNow: 0, R: 250000, S: 50000, L: 500000, A: 250000,
-    most: 250000, P: "2027-01-10", H: "2027-02-10",
+    most: 250000, P: "2027-01-10", H: "2027-02-11",
   });
 });
 
@@ -404,9 +429,10 @@ test("31. JPY (0 digits): saving share rounds half away from zero to whole yen",
   const n = nums(s, at("2026-12-12"));
   // SaveM = min(10001, 66666); share = 10001 × 33333 / 66666 = 5000.5 -> 5001
   // L = 33333 + 33333 + 50000 − 10001 = 106665; A = 83333 − 5001 = 78332
+  // D23: P = Dec 25, E_min = Jan 25, d* = Dec 24 -> H = Jan 26
   assert.deepEqual(pick(n, "B", "Rcv", "Exp", "SaveM", "SaveNow", "SaveHeld", "L", "A", "P", "H"), {
     B: 83333, Rcv: 33333, Exp: 33333, SaveM: 10001, SaveNow: 5001, SaveHeld: 5001, L: 106665, A: 78332,
-    P: "2026-12-25", H: "2027-01-10",
+    P: "2026-12-25", H: "2027-01-26",
   });
 });
 
@@ -437,18 +463,18 @@ test("34. D1: pay ticked early arrives that day and settles the occurrence", () 
   assert.deepEqual(pick(n, "B", "Rcv", "Exp", "P", "A", "L"), { B: 400000, Rcv: 300000, Exp: 0, P: "2027-01-15", A: 250000, L: 250000 });
 });
 
-test("35. §10 legacy months: a positive result is protected savings; LB bridges the update month", () => {
+test("35. §10 legacy months: a positive result is protected savings, never cash (D20: LB = 0)", () => {
   const s = savingPlan();
   s.rolloverFrom = "2027-01";
   s.events.push(ev("2026-12-20", spend(100000)));
   const n = nums(s, at("2027-01-05"));
-  // Dec (legacy): v = result 200000 + corr 100000 − moves 0 = 300000 > 0 -> S = 300000, R = 0
-  // Jan is the update month and no payday has come yet: LB = min(legacy 300000, S 300000) = 300000
+  // Dec (legacy): v = result 200000 + corr 100000 − moves 0 = 300000; V = 300000 > 0 -> S = 300000, R = 0
+  // D20 point 4: the update-month bridge is retired: LB = 0 (it counted protected savings as cash)
   // L = Exp 300000 − SaveM 50000 + R 0 = 250000; B = 300000
-  // cash = 300000 − S 300000 + LB 300000 = 300000 (Jan 10 pay nets 250000 later) -> A = 300000
-  // most = min(250000, 300000); check H: 300000 = 300000 + 0 + 0 + 0 + 0 + 300000 + 0 − 300000
+  // cash = 300000 − S 300000 = 0 to Jan 9 (Jan 10 pay nets 250000 later) -> A = 0; most = 0
+  // check H: 300000 = 0 + 0 + 0 + 0 + 0 + 300000 + 0 − 0 (under the bridge: A 300000, most 250000)
   assert.deepEqual(pick(n, "B", "R", "S", "LB", "L", "A", "most"), {
-    B: 300000, R: 0, S: 300000, LB: 300000, L: 250000, A: 300000, most: 250000,
+    B: 300000, R: 0, S: 300000, LB: 0, L: 250000, A: 0, most: 0,
   });
   // From the first payday received after rolloverFrom, LB = 0 and S is never cash again.
   s.events.push(ev("2027-01-10", { type: "tickPay", templateId: "job", occurrence: "2027-01-10", amount: 300000, method: "manual" }));
@@ -489,11 +515,11 @@ test("37. §10 legacy rule with moves and take-outs: v = result + corr − net m
     pay: [pay("job", 100000, { kind: "monthly", day: 5 })],
     events: [tickPayEv("job", "2026-12-05", 100000), ev("2026-12-10", { type: "moveToSavings", amount: 20000 })],
   });
-  // Dec: result 100000, corr 0, net moves 20000 -> v = 80000 > 0 -> S = 80000 + Moved 20000 = 100000, R = 0
-  // Jan 2: B = 100000; LB = min(100000, 100000); A = 100000 − S 100000 + LB 100000 = 100000
+  // Dec: result 100000, corr 0, net moves 20000 -> v = 80000 = V > 0 -> S = 80000 + Moved 20000 = 100000, R = 0
+  // Jan 2: B = 100000; LB = 0 (D20); A = 100000 − S 100000 = 0 until the Jan 5 pay
   // L = Exp 100000 − SaveM 0 + R 0 = 100000
   assert.deepEqual(pick(nums(a, at("2027-01-02")), "B", "S", "R", "LB", "L", "A"), {
-    B: 100000, S: 100000, R: 0, LB: 100000, L: 100000, A: 100000,
+    B: 100000, S: 100000, R: 0, LB: 0, L: 100000, A: 0,
   });
   // E3b: a take-out in a legacy month that is never spent goes back to savings
   const b = scen({
@@ -503,25 +529,27 @@ test("37. §10 legacy rule with moves and take-outs: v = result + corr − net m
       ev("2026-12-10", { type: "takeFromSavings", amount: 30000 }),
     ],
   });
-  // Nov: v = 100000 -> S 100000. Dec: result 0, net moves −30000 -> v = 30000 -> S = 100000 + 30000 − 30000
-  // Jan 2: S 100000, R 0, B 100000; LB = 100000; A = 100000; L = 0 (no income planned, R 0)
+  // Nov: v = 100000. Dec: result 0, net moves −30000 -> v = 30000. V = 130000 (netted, D20);
+  // Moved = −30000 -> S = 130000 − 30000 = 100000, R 0
+  // Jan 2: S 100000, R 0, B 100000; LB = 0 (D20); A = 100000 − 100000 = 0; L = 0 (no income planned, R 0)
   assert.deepEqual(pick(nums(b, at("2027-01-02")), "B", "S", "R", "LB", "L", "A"), {
-    B: 100000, S: 100000, R: 0, LB: 100000, L: 0, A: 100000,
+    B: 100000, S: 100000, R: 0, LB: 0, L: 0, A: 0,
   });
 });
 
-test("38. §10 LB: a move in the update month is new savings; a take-out uses legacy savings first", () => {
+test("38. §10 (D20): a move in the update month is new savings; a take-out releases savings; LB = 0", () => {
   const s = savingPlan();
   s.rolloverFrom = "2027-01";
   s.events.push(ev("2026-12-20", spend(100000)), ev("2027-01-06", { type: "moveToSavings", amount: 10000 }));
-  // legacy S = 300000 (test 35). Jan 7: S = 310000; LB = min(300000, 310000) = 300000
-  // A = 300000 − 310000 + 300000 = 290000; L = 300000 − 50000 − 10000 = 240000
-  // check M: 300000 + 300000 = 240000 + 0 + 50000 + 310000; check H: 300000 = 290000 + 310000 − 300000
-  assert.deepEqual(pick(nums(s, at("2027-01-07")), "S", "LB", "A", "L"), { S: 310000, LB: 300000, A: 290000, L: 240000 });
+  // legacy S = 300000 (test 35). Jan 7: S = 310000; LB = 0 (D20 point 4)
+  // A = 300000 − 310000 = −10000 (the move took money the bank does not have beyond the savings);
+  // L = 300000 − 50000 − 10000 = 240000
+  // check M: 300000 + 300000 = 240000 + 0 + 50000 + 310000; check H: 300000 = −10000 + 310000
+  assert.deepEqual(pick(nums(s, at("2027-01-07")), "S", "LB", "A", "L"), { S: 310000, LB: 0, A: -10000, L: 240000 });
   s.events.push(ev("2027-01-08", { type: "takeFromSavings", amount: 40000 }));
-  // Jan 8: S = 270000; LB = min(300000, 270000) = 270000; A = 300000 − 270000 + 270000 = 300000
+  // Jan 8: S = 270000; A = 300000 − 270000 = 30000
   // L = 240000 + 40000 = 280000; check M: 600000 = 280000 + 50000 + 270000
-  assert.deepEqual(pick(nums(s, at("2027-01-08")), "S", "LB", "A", "L"), { S: 270000, LB: 270000, A: 300000, L: 280000 });
+  assert.deepEqual(pick(nums(s, at("2027-01-08")), "S", "LB", "A", "L"), { S: 270000, LB: 0, A: 30000, L: 280000 });
 });
 
 test("39. D14: U is never savings; a negative automatic-only month counts in R", () => {
@@ -541,9 +569,11 @@ test("39. D14: U is never savings; a negative automatic-only month counts in R",
   });
   const neg = scen({ bills: [bill("loan", 50000, { kind: "monthly", day: 8 }, { autoPay: true })], events: [ev("2026-12-12", spend(10000))] });
   // Dec: result −60000, corr 100000 -> R 40000. Jan (autopay only): −50000 -> R = −10000, U = 0
-  // Feb 3: B = −10000; L = −Due 50000 + R −10000 = −60000; cash: −10000, Feb 8 −60000 -> A = −60000
+  // Feb 3: B = −10000; L = −Due 50000 + R −10000 = −60000; cash: −10000, Feb 8 −60000
+  // D23 (no repeating pay): every loan to Cap Mar 2 2028 is held: Feb 8 2027 .. Feb 8 2028 = 13 × 50000:
+  // A = −10000 − 650000 = −660000
   assert.deepEqual(pick(nums(neg, at("2027-02-03")), "B", "R", "U", "L", "A", "runOut"), {
-    B: -10000, R: -10000, U: 0, L: -60000, A: -60000, runOut: "overdrawn",
+    B: -10000, R: -10000, U: 0, L: -60000, A: -660000, runOut: "overdrawn",
   });
 });
 
@@ -612,10 +642,10 @@ test("43. ruling: a card purchase dated before a set but entered after it is not
 test("44. ruling: an occurrence received early does not set P (E8)", () => {
   const s = payRent();
   s.events.push(tickPayEv("job", "2026-12-15", 300000, "2026-12-13"));
-  // P = Jan 15 (Dec 15 is settled), H = Feb 15; Dec 20 rent is before P: DueBeforeP 150000
+  // P = Jan 15 (Dec 15 is settled), H = E_min Feb 15 + 1 = Feb 16 (D23); Dec 20 rent is before P: DueBeforeP 150000
   // from P: Jan 15 +300000, Jan 20 −150000 -> no dip, Ahead 0; A = 400000 − 150000
   assert.deepEqual(pick(nums(s, at("2026-12-13")), "P", "H", "DueBeforeP", "Ahead", "A"), {
-    P: "2027-01-15", H: "2027-02-15", DueBeforeP: 150000, Ahead: 0, A: 250000,
+    P: "2027-01-15", H: "2027-02-16", DueBeforeP: 150000, Ahead: 0, A: 250000,
   });
 });
 
@@ -626,7 +656,8 @@ test("45. ruling: saving shares are rounded cumulatively and add up to SaveM exa
   // cash(Dec 10) = 33333 − 5001 = 28332; cash(Dec 25) = 28332 + 33333 − 5000 = 56665 (= L)
   assert.equal(n.cash.find((c) => c.day === "2026-12-10")!.amount, 28332);
   assert.equal(n.cash.find((c) => c.day === "2026-12-25")!.amount, 56665);
-  assert.deepEqual(pick(n, "SaveM", "L", "A", "H"), { SaveM: 10001, L: 56665, A: 0, H: "2027-01-10" });
+  // P = Dec 10; D23: E_min = Jan 10, d* = Dec 9 (cash 0) -> H = Jan 11
+  assert.deepEqual(pick(n, "SaveM", "L", "A", "H"), { SaveM: 10001, L: 56665, A: 0, H: "2027-01-11" });
   s.events.push(tickPayEv("job", "2026-12-10", 33333), tickPayEv("job", "2026-12-25", 33333));
   // both in: SaveNow = 5001 + 5000 = 10001 = SaveM; A = 66666 − 10001 = 56665 = L
   assert.deepEqual(pick(nums(s, at("2026-12-26")), "SaveNow", "SaveHeld", "A", "L"), { SaveNow: 10001, SaveHeld: 10001, A: 56665, L: 56665 });
@@ -641,10 +672,16 @@ test("46. ruling: payRest adds to a partly paid occurrence (E2)", () => {
       ev("2026-12-10", { type: "payRest", templateId: "rent", occurrence: "2026-12-03", amount: 50000, method: "manual" }),
     ],
   });
-  // Dec 5: paid 50000, rest 50000 due: B 250000, Due 50000, L = 300000 − 50000 − 50000, A = 250000 − 50000
-  assert.deepEqual(pick(nums(s, at("2026-12-05")), "B", "Due", "L", "A"), { B: 250000, Due: 50000, L: 200000, A: 200000 });
-  // Dec 11: the rest is paid: B 200000, Due 0, L = 300000 − 100000, A 200000
-  assert.deepEqual(pick(nums(s, at("2026-12-11")), "B", "Due", "L", "A"), { B: 200000, Due: 0, L: 200000, A: 200000 });
+  // Dec 5: paid 50000, rest 50000 due: B 250000, Due 50000, L = 300000 − 50000 − 50000, cash(today) = 250000 − 50000
+  // D23 (no repeating pay): the 13 later rents to Cap Jan 4 2028 (Jan 3 2027 .. Jan 3 2028) are held too:
+  // A = 200000 − 1300000 = −1100000
+  const n5 = nums(s, at("2026-12-05"));
+  assert.deepEqual(pick(n5, "B", "Due", "L", "A"), { B: 250000, Due: 50000, L: 200000, A: -1100000 });
+  assert.equal(n5.cash[0].amount, 200000);
+  // Dec 11: the rest is paid: B 200000, Due 0, L = 300000 − 100000, cash(today) 200000; A = 200000 − 13 × 100000
+  const n11 = nums(s, at("2026-12-11"));
+  assert.deepEqual(pick(n11, "B", "Due", "L", "A"), { B: 200000, Due: 0, L: 200000, A: -1100000 });
+  assert.equal(n11.cash[0].amount, 200000);
 });
 
 test("47. ruling: a partner's second full tick of a fully paid occurrence is a duplicate and counts once", () => {
@@ -693,11 +730,17 @@ test("49. ruling D7 for ticks: due before a balance, entered after it: pay in, b
     tickRent(100000, at("2026-12-07", 600)), // index 1: dated Dec 5, entered after the balance
   );
   // cautious: the bill is not yet in the balance: B = 100000 − 100000 = 0; Due 0
-  // corr(Dec) = 0 − (−100000) = 100000; L = 100000 − 100000 = 0; A = 0
-  assert.deepEqual(pick(nums(b, at("2026-12-07", 700)), "B", "Due", "L", "A"), { B: 0, Due: 0, L: 0, A: 0 });
+  // corr(Dec) = 0 − (−100000) = 100000; L = 100000 − 100000 = 0; cash(today) = 0
+  // D23 (no repeating pay): the 13 later rents to Cap Jan 6 2028 are held: A = 0 − 1300000
+  const b1 = nums(b, at("2026-12-07", 700));
+  assert.deepEqual(pick(b1, "B", "Due", "L", "A"), { B: 0, Due: 0, L: 0, A: -1300000 });
+  assert.equal(b1.cash[0].amount, 0);
   b.events.push(ev("2026-12-07", { type: "wasInBalance", eventIndex: 1, answer: true }, at("2026-12-07", 800)));
   // "Yes": absorbed. B = 100000; corr = 100000 − (−100000) = 200000; L = 200000 − 100000 = 100000
-  assert.deepEqual(pick(nums(b, at("2026-12-07", 900)), "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: 100000 });
+  // cash(today) = 100000; A = 100000 − 1300000
+  const b2 = nums(b, at("2026-12-07", 900));
+  assert.deepEqual(pick(b2, "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: -1200000 });
+  assert.equal(b2.cash[0].amount, 100000);
 });
 
 test("50. confirmIncome makes one-off income entered ahead received, counted once (E5)", () => {
@@ -736,16 +779,17 @@ test("52. editTemplate changes amount and day from a month on; earlier months ke
     ],
   });
   // Dec 12: Dec pay still 300000 on the 15th; B = 100000 − 100000 = 0
-  // L = Exp 300000 + corr 100000 − paid 100000 = 300000; P Dec 15; H = Jan 20 (the new day)
+  // L = Exp 300000 + corr 100000 − paid 100000 = 300000; P Dec 15
+  // D23: E_min = P ⊕ 1 month = Jan 15 (P's own day number); d* = Dec 14 -> H = Jan 16
   // cash: Dec 12–14 0; Dec 15 300000; Jan 5 rent 110000 -> 190000. A = 0
   assert.deepEqual(pick(nums(s, at("2026-12-12")), "B", "Exp", "L", "P", "H", "A", "Ahead"), {
-    B: 0, Exp: 300000, L: 300000, P: "2026-12-15", H: "2027-01-20", A: 0, Ahead: 0,
+    B: 0, Exp: 300000, L: 300000, P: "2026-12-15", H: "2027-01-16", A: 0, Ahead: 0,
   });
   // Jan 6: R = Dec result 200000 + corr 100000 = 300000; B 300000; Jan 5 rent 110000 unpaid (Due)
-  // Exp = Jan 20 pay 320000; L = 320000 − 110000 + 300000 = 510000; P Jan 20, H Feb 20
+  // Exp = Jan 20 pay 320000; L = 320000 − 110000 + 300000 = 510000; P Jan 20, H = E_min Feb 20 + 1 (D23)
   // cash: Jan 6 300000 − 110000 = 190000; Jan 20 +320000; Feb 5 −110000 -> A = 190000
   assert.deepEqual(pick(nums(s, at("2027-01-06")), "B", "Exp", "Due", "L", "P", "H", "DueBeforeP", "A"), {
-    B: 300000, Exp: 320000, Due: 110000, L: 510000, P: "2027-01-20", H: "2027-02-20", DueBeforeP: 110000, A: 190000,
+    B: 300000, Exp: 320000, Due: 110000, L: 510000, P: "2027-01-20", H: "2027-02-21", DueBeforeP: 110000, A: 190000,
   });
 });
 
@@ -795,8 +839,9 @@ test("55. checks M and H are real: U and LB are terms, and a wrong A, Ahead or U
   const l = savingPlan();
   l.rolloverFrom = "2027-01";
   l.events.push(ev("2026-12-20", spend(100000)));
-  const k = nums(l, at("2027-01-05")); // test 35: LB = 300000
-  assert.equal(checkH({ ...k, LB: 0 }), -300000);
+  const k = nums(l, at("2027-01-05")); // test 35: LB = 0 (D20 point 4: the bridge is retired)
+  assert.equal(k.LB, 0);
+  assert.equal(checkH({ ...k, LB: 300000 }), 300000); // LB is still a term of check H
   // A is min cash(t), never forced: check H holds because DueBeforeP and Ahead (worked on their own) agree
   assert.equal(k.A, Math.min(...k.cash.map((c) => c.amount)));
 });
@@ -808,10 +853,16 @@ test("56. ticks by the same person add up; a partner's tick of the same payment 
   const a = rentOnly(); // opening 200000, rent 100000 on Dec 5
   a.events.push(tickRent(40000, at("2026-12-05", 600)), tickRent(60000, at("2026-12-08"), "manual", "2026-12-08"));
   // Dec 6: paid 40000, rest 60000 due: B = 200000 − 40000 = 160000; L = 200000 − 40000 − 60000 = 100000
-  // A = 160000 − DueBeforeP 60000 (P = Jan 1) = 100000
-  assert.deepEqual(pick(nums(a, at("2026-12-06")), "B", "Due", "DueBeforeP", "L", "A"), { B: 160000, Due: 60000, DueBeforeP: 60000, L: 100000, A: 100000 });
-  // Dec 9: 40000 + 60000 = 100000 paid: B = 100000; Due 0; L = 200000 − 100000 = 100000; A = 100000
-  assert.deepEqual(pick(nums(a, at("2026-12-09")), "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: 100000 });
+  // cash(today) = 160000 − DueBeforeP 60000 (P = Jan 1) = 100000; D23 (no repeating pay): the 13 later
+  // rents to Cap Jan 5 2028 (Jan 5 2027 .. Jan 5 2028) are held too: A = 100000 − 1300000 = −1200000
+  const a6 = nums(a, at("2026-12-06"));
+  assert.deepEqual(pick(a6, "B", "Due", "DueBeforeP", "L", "A"), { B: 160000, Due: 60000, DueBeforeP: 60000, L: 100000, A: -1200000 });
+  assert.equal(a6.cash[0].amount, 100000);
+  // Dec 9: 40000 + 60000 = 100000 paid: B = 100000; Due 0; L = 200000 − 100000 = 100000; cash(today) 100000
+  // A = 100000 − 13 × 100000 (Cap Jan 8 2028)
+  const a9 = nums(a, at("2026-12-09"));
+  assert.deepEqual(pick(a9, "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: -1200000 });
+  assert.equal(a9.cash[0].amount, 100000);
 
   // (b) I pay 50000 + 50000; my partner ticks the whole 100000: the same payment, counted once
   const b = rentOnly();
@@ -826,8 +877,10 @@ test("56. ticks by the same person add up; a partner's tick of the same payment 
   assert.deepEqual(pick(nums(c, at("2026-12-06")), "B", "Due", "L"), { B: 100000, Due: 0, L: 100000 });
   c.events.push(ev("2026-12-06", { type: "tickConflictIs", eventIndex: 0 }, at("2026-12-06", 800)));
   // answered "mine is right" (index 0 is my tick): my 90000 counts: B = 110000; rest 10000 due
-  // L = 200000 − 90000 − 10000 = 100000; A = 110000 − 10000 = 100000
-  assert.deepEqual(pick(nums(c, at("2026-12-06", 900)), "B", "Due", "L", "A"), { B: 110000, Due: 10000, L: 100000, A: 100000 });
+  // L = 200000 − 90000 − 10000 = 100000; cash(today) = 110000 − 10000 = 100000; A = 100000 − 13 later rents (D23)
+  const c6 = nums(c, at("2026-12-06", 900));
+  assert.deepEqual(pick(c6, "B", "Due", "L", "A"), { B: 110000, Due: 10000, L: 100000, A: -1200000 });
+  assert.equal(c6.cash[0].amount, 100000);
 
   // (d) AMBIGUITY (pay): the same person's two ticks of one paycheck do not add up; the smaller counts
   const d = payRent(); // opening 100000, pay 300000 on Dec 15, rent 150000 on Dec 20
@@ -861,7 +914,7 @@ test("57. ruling: a negative S at month end (this month's saving taken out, then
   });
 });
 
-test("58. ruling: legacy months v = result + corrections − net moves; positive is savings, negative is Behind", () => {
+test("58. D20: legacy months v = result + corrections − net moves, netted: a positive V is savings, a negative V is Behind", () => {
   const s = scen({
     start: at("2026-11-01", 540), openingBalance: 50000, rolloverFrom: "2027-01",
     events: [
@@ -873,17 +926,17 @@ test("58. ruling: legacy months v = result + corrections − net moves; positive
     ],
   });
   const st = replay(s, at("2027-01-02"));
-  // Nov: result 100000 − 20000 = 80000; corr = opening 50000 − 10000 = 40000; v = 120000 > 0 -> S 120000
-  // Dec: result −150000; corr −5000; v = −155000 < 0 -> R −155000 (Behind); S stays 120000
+  // Nov: result 100000 − 20000 = 80000; corr = opening 50000 − 10000 = 40000; v = 120000 -> V = 120000: S 120000
+  // Dec: result −150000; corr −5000; v = −155000 -> V = 120000 − 155000 = −35000 (netted, D20 point 3):
+  // S = max(V, 0) = 0, R = min(V, 0) = −35000 (the per-month split, now replaced, gave S 120000, R −155000)
   assert.deepEqual(st.finished.map((f) => pick(f, "legacy", "result", "corrections", "R", "S")), [
     { legacy: true, result: 80000, corrections: 40000, R: 0, S: 120000 },
-    { legacy: true, result: -150000, corrections: -5000, R: -155000, S: 120000 },
+    { legacy: true, result: -150000, corrections: -5000, R: -35000, S: 0 },
   ]);
-  // Jan 2 (update month, no payday): LB = min(120000, 120000); B = −35000 = R + S
-  // L = R −155000; cash = −35000 − S 120000 + LB 120000 = −35000 -> A −35000, Short 35000
-  // check H: −35000 = −35000 + 120000 − 120000; §6: L − A = −120000 = 0 − 0 − 0 − 0 + 0 − LB 120000
+  // Jan 2: LB = 0 (D20); B = −35000 = R + S. L = R −35000; cash = −35000 -> A −35000, Short 35000
+  // check H: −35000 = −35000 + 0; §6: L − A = 0
   assert.deepEqual(pick(nums(s, at("2027-01-02")), "B", "R", "S", "LB", "L", "A", "Short", "most", "runOut"), {
-    B: -35000, R: -155000, S: 120000, LB: 120000, L: -155000, A: -35000, Short: 35000, most: 0, runOut: "overdrawn",
+    B: -35000, R: -35000, S: 0, LB: 0, L: -35000, A: -35000, Short: 35000, most: 0, runOut: "overdrawn",
   });
 });
 
@@ -938,11 +991,12 @@ test("60. ruling: each income's saving share is at most that income; shares are 
   const nb = nums(b, at("2026-12-06"));
   // SaveNow 5001; L = 33333 + 33333 − 10001 = 56665; cash Dec 6–9 = 33333 − 5001 = 28332
   // cash Dec 10 = 28332 + 33333 − 5000 = 56665 = L
-  assert.deepEqual(pick(nb, "SaveNow", "SaveHeld", "L", "A", "P", "H"), { SaveNow: 5001, SaveHeld: 5001, L: 56665, A: 28332, P: "2026-12-10", H: "2027-01-10" });
+  // D23: P = Dec 10, E_min = Jan 10, d* = Dec 9 -> H = Jan 11
+  assert.deepEqual(pick(nb, "SaveNow", "SaveHeld", "L", "A", "P", "H"), { SaveNow: 5001, SaveHeld: 5001, L: 56665, A: 28332, P: "2026-12-10", H: "2027-01-11" });
   assert.equal(nb.cash.find((c) => c.day === "2026-12-10")!.amount, 56665);
 
   // (c) the same day: income typed Dec 10, the Dec 10 pay due today and unticked. Pay first:
-  // pay share 5001, income share 5000 -> SaveNow 5000; P = Jan 10 (D1), H = Feb 10
+  // pay share 5001, income share 5000 -> SaveNow 5000; P = Jan 10 (D1), H = Feb 11 (D23: E_min Feb 10, d* Jan 9)
   // A = 33333 − 5000 = 28333; L 56665; check H: 33333 = 28333 + 5000
   const c = scen({
     openingBalance: 0, goal: 10001,
@@ -950,7 +1004,7 @@ test("60. ruling: each income's saving share is at most that income; shares are 
     events: [ev("2026-12-10", { type: "income", amount: 33333, name: "gig", method: "manual" })],
   });
   assert.deepEqual(pick(nums(c, at("2026-12-10", 800)), "Rcv", "Exp", "SaveNow", "SaveHeld", "L", "A", "P", "H"), {
-    Rcv: 33333, Exp: 33333, SaveNow: 5000, SaveHeld: 5000, L: 56665, A: 28333, P: "2027-01-10", H: "2027-02-10",
+    Rcv: 33333, Exp: 33333, SaveNow: 5000, SaveHeld: 5000, L: 56665, A: 28333, P: "2027-01-10", H: "2027-02-11",
   });
 });
 
@@ -1025,10 +1079,10 @@ test("63. ruling: editing a template changes only occurrences not yet settled, f
   // Jan 5 deposit is settled before the edit: it stays 300000 on Jan 5 (no Jan 20 pay); Feb on: 320000 on the 20th.
   // Jan rent paid in full (100000) before the edit: it stays 100000, nothing due; Feb on: 110000.
   // Jan 11: B = 400000 + 300000 − 100000 = 600000; L = 300000 − 100000 + 400000 = 600000
-  // P = Feb 20, H = Mar 20; DueBeforeP = Feb 8 rent 110000; Feb 20 +320000, Mar 8 −110000 -> Ahead 0
+  // P = Feb 20, H = E_min Mar 20 + 1 = Mar 21 (D23); DueBeforeP = Feb 8 rent 110000; Feb 20 +320000, Mar 8 −110000 -> Ahead 0
   // A = 600000 − 110000 = 490000
   assert.deepEqual(pick(nums(mk(100000), at("2027-01-11")), "B", "Rcv", "Exp", "Due", "L", "P", "H", "DueBeforeP", "Ahead", "A"), {
-    B: 600000, Rcv: 300000, Exp: 0, Due: 0, L: 600000, P: "2027-02-20", H: "2027-03-20", DueBeforeP: 110000, Ahead: 0, A: 490000,
+    B: 600000, Rcv: 300000, Exp: 0, Due: 0, L: 600000, P: "2027-02-20", H: "2027-03-21", DueBeforeP: 110000, Ahead: 0, A: 490000,
   });
   // A partly paid rent (60000 of 100000) is not settled: the edit applies, rest = 110000 − 60000 = 50000
   // B = 700000 − 60000 = 640000; Due 50000; L = 300000 − 60000 − 50000 + 400000 = 590000
@@ -1049,7 +1103,11 @@ test("64. ruling: user entries dated before the opening balance follow D7; repea
   });
   // spend: cautious, not in the opening balance: B = 250000 − 5000; it joins December (the first month)
   // corr = 245000 − (−5000) = 250000; L = 250000 − 5000 = 245000. The Dec 10 rent is history: no Due, no bank effect
-  assert.deepEqual(pick(nums(s, at("2026-12-17", 780)), "B", "Due", "L", "A"), { B: 245000, Due: 0, L: 245000, A: 245000 });
+  // cash(today) = 245000; D23 (no repeating pay): the 13 rents Jan 10 2027 .. Jan 10 2028 (Cap Jan 16 2028)
+  // are held: A = 245000 − 1040000 = −795000
+  const n17 = nums(s, at("2026-12-17", 780));
+  assert.deepEqual(pick(n17, "B", "Due", "L", "A"), { B: 245000, Due: 0, L: 245000, A: -795000 });
+  assert.equal(n17.cash[0].amount, 245000);
   s.events.push(ev("2026-12-17", { type: "wasInBalance", eventIndex: 0, answer: true }, at("2026-12-17", 800)));
   // "Yes": absorbed. B 250000; corr = 250000 + 5000 = 255000; L = 255000 − 5000 = 250000
   assert.deepEqual(pick(nums(s, at("2026-12-17", 900)), "B", "L"), { B: 250000, L: 250000 });
@@ -1087,16 +1145,17 @@ test("65. P1 support: checkL recomputes L from §4.1; checkSixIdentity is README
     ],
   });
   assert.equal(checkSixIdentity(nums(card, at("2026-12-07", 840))), 0);
-  // §10 bridge: test 35 has LB 300000. L − A = 250000 − 300000 = −50000 = 300000 − 0 − 50000 − 0 + 0 − LB 300000
+  // §10 / D20: test 35 now has LB 0 (the bridge is retired). L − A = 250000 − 0 = 300000 − 0 − 50000 − 0 + 0 − 0
   const l = savingPlan();
   l.rolloverFrom = "2027-01";
   l.events.push(ev("2026-12-20", spend(100000)));
   const k = nums(l, at("2027-01-05"));
+  assert.equal(k.LB, 0);
   assert.equal(checkSixIdentity(k), 0);
-  assert.equal(checkSixIdentity({ ...k, LB: 0 }), -300000); // the README §6 text without LB is off by LB here
+  assert.equal(checkSixIdentity({ ...k, LB: 300000 }), 300000); // LB is still a term of the identity
 });
 
-test("66. D15 binding: an answer belongs to the payment entered just before it, never re-books an earlier answered one", () => {
+test("66. D15/D21 binding: an answer belongs to the payment entered just before it, never re-books an earlier one", () => {
   // Dec 3 card 30000; Dec 6 pay the card 50000 (owed 30000: 20000 above it), answered "credit"
   // -> C = −20000. Dec 10 card 40000 -> C = 20000. Dec 12 pay 15000: not above what is owed
   // (20000), C = 5000. A second answer "olderBalance" right after it has no excess payment
@@ -1118,8 +1177,9 @@ test("66. D15 binding: an answer belongs to the payment entered just before it, 
   assert.deepEqual(replay(s, at("2026-12-13")).card.excess, [{ eventIndex: 1, excess: 20000, answer: "credit" }]);
 
   // The same, with the Dec 6 excess left unanswered and the stray answer "credit": it must not
-  // reach back to Dec 6 either (cautious: the 20000 stays an older balance paid).
-  // C = 0 + 40000 − 15000 = 25000; L = 100000 − 70000 − older 20000 = 10000; A = 35000 − 25000 = 10000
+  // reach back to Dec 6 either. D21: unanswered, the 20000 is a card credit (the D15 default, an older
+  // balance paid, gave C 25000, L 10000): C = −20000 + 40000 − 15000 = 5000; L = 100000 − 70000 = 30000;
+  // A = 35000 − 5000 = 30000
   const t = scen({
     events: [
       ev("2026-12-03", cardSpend(30000)),
@@ -1129,7 +1189,12 @@ test("66. D15 binding: an answer belongs to the payment entered just before it, 
       ev("2026-12-12", { type: "cardExcessIs", answer: "credit" }, at("2026-12-12", 721)),
     ],
   });
-  assert.deepEqual(pick(nums(t, at("2026-12-13")), "B", "C", "L", "A"), { B: 35000, C: 25000, L: 10000, A: 10000 });
+  assert.deepEqual(pick(nums(t, at("2026-12-13")), "B", "C", "L", "A"), { B: 35000, C: 5000, L: 30000, A: 30000 });
+  // ... and a stray "olderBalance" must not reach back to the unanswered Dec 6 credit (it would
+  // book 20000 of older debt the user never confirmed: C 25000, L 10000). Same figures as above.
+  const t2 = structuredClone(t);
+  (t2.events[4].body as { answer: string }).answer = "olderBalance";
+  assert.deepEqual(pick(nums(t2, at("2026-12-13")), "B", "C", "L", "A"), { B: 35000, C: 5000, L: 30000, A: 30000 });
 
   // An answer right after its own excess payment still applies, and a second answer to the
   // same payment changes nothing (the app asks once): Dec 6 credit, then "olderBalance".
@@ -1168,10 +1233,10 @@ test("67. saving shares: two paychecks on one day go in the order their money mo
   });
   // Dec 6: B = 1400000; SaveM = 50006; L = 400000 + 600000 + 1000000 − 150000 − 50006 = 1799994
   // SaveNow = min(15002, 50006, 1400000 − DueBeforeP 150000 − Ahead 0) = 15002 = SaveHeld
-  // P = Dec 20, H = Jan 5; cash: 1400000 − 15002 = 1384998, Dec 10 −150000 -> 1234998,
+  // P = Dec 20, H = E_min Jan 20 + 1 = Jan 21 (D23); cash: 1400000 − 15002 = 1384998, Dec 10 −150000 -> 1234998,
   // Dec 20 + (600000 − 30004) -> 1804994. A = 1234998
   assert.deepEqual(pick(nums(s, at("2026-12-06")), "B", "SaveM", "L", "SaveNow", "SaveHeld", "P", "H", "A"), {
-    B: 1400000, SaveM: 50006, L: 1799994, SaveNow: 15002, SaveHeld: 15002, P: "2026-12-20", H: "2027-01-05", A: 1234998,
+    B: 1400000, SaveM: 50006, L: 1799994, SaveNow: 15002, SaveHeld: 15002, P: "2026-12-20", H: "2027-01-21", A: 1234998,
   });
 });
 
@@ -1215,4 +1280,637 @@ test("69. ruling: a payment entered before an edit but dated after it does not s
   });
   // Jan 13: 100000 paid of 110000, rest 10000 due (D10). B = 600000; L = 300000 − 100000 − 10000 + 400000
   assert.deepEqual(pick(nums(s, at("2027-01-13")), "B", "Due", "L", "A"), { B: 600000, Due: 10000, L: 590000, A: 590000 });
+});
+
+// =========================================================================
+// Round 2 (2026-12-17): the user's decisions D19–D23 (README §8.4, §10, §11).
+// Every expected value below was worked by hand from the README (and agrees
+// with the worked examples E70–E79 of docs/money-rules/examples.md, which
+// were themselves worked by hand by the rules stage). Amounts in minor units.
+// =========================================================================
+
+const ub = (typed: number, sameDay?: { templateId: string; occurrence: string; inBalance: boolean }[] | { eventIndex: number; inBalance: boolean }[]): EventBody =>
+  ({ type: "updateBalance", typed, ...(sameDay ? { sameDay } : {}) }) as EventBody;
+const corrOf = (s: Scenario, m: Moment, month: string) => replay(s, m).corrections.get(month);
+
+// ---------------------------------------------------------------- D19
+
+/**
+ * E70. Set up Wed Dec 2 07:00 with 100000 (K0). Pay A 200000 monthly on the
+ * 15th (waits for a tick); rent 120000 on the 1st (Dec 1 is before the first
+ * day of use: history); phone 5000 on the 20th; Goal 20000. Spending Dec 2–14:
+ * 70000 in all. Tue Dec 15 08:00: Update balance K1 (Pay A due
+ * that day, so D19 asks "Is Pay A already in this balance?").
+ */
+const e70 = (typed: number, answer?: boolean): Scenario =>
+  scen({
+    start: at("2026-12-02", 420), openingBalance: 100000, goal: 20000,
+    pay: [pay("payA", 200000, { kind: "monthly", day: 15 })],
+    bills: [bill("rent", 120000, { kind: "monthly", day: 1 }), bill("phone", 5000, { kind: "monthly", day: 20 })],
+    events: [
+      // Dec 2–14: 10000 on Dec 2, then 5000 a day (12 days) = 70000
+      ...Array.from({ length: 13 }, (_, i) => ev(`2026-12-${String(i + 2).padStart(2, "0")}`, spend(i === 0 ? 10000 : 5000))),
+      { at: at("2026-12-15", 480), enteredAt: at("2026-12-15", 480),
+        body: ub(typed, answer === undefined ? undefined : [{ templateId: "payA", occurrence: "2026-12-15", inBalance: answer }]) },
+    ],
+  });
+const tickA = (minute = 720): Event =>
+  ({ at: at("2026-12-15", minute), enteredAt: at("2026-12-15", minute), body: { type: "tickPay", templateId: "payA", occurrence: "2026-12-15", amount: 200000, method: "manual" } });
+const cashOn = (n: Numbers, day: string) => n.cash.find((c) => c.day === day)?.amount;
+
+test("70. D19 (E70 Y): pay due on the balance's day answered Yes is received, inside the balance, counted once", () => {
+  const s = e70(230000, true);
+  const n = nums(s, at("2026-12-15", 540));
+  // B⁻(K1) = 30000 + Pay A 200000 (inside) = 230000 -> correction(K1) 0; B = X_K1 = 230000
+  // corrections(Dec) = K0 100000 + K1 0 = 100000; Rcv 200000, Exp 0; Due = phone Dec 20 5000
+  // SaveM = min(20000, 200000) = 20000; L = 200000 + 100000 − (70000 + 5000) − 20000 = 205000
+  // share = 20000 × 200000 ÷ 200000 = 20000 (cap: 200000 − bills to Jan 14 (5000 + 120000) = 75000)
+  // P = Jan 15 (Dec 15 is today). cash: 230000 − 20000 = 210000; Dec 20 205000; Jan 1 85000;
+  // Jan 15 +180000 (net of Jan's share) = 265000; then +55000 a month. m* = 85000, d* = Jan 14
+  // E = max(E_min Feb 15, Jan 14) = Feb 15 -> H = Feb 16. DueBeforeP = 5000 + 120000; Ahead 0; A 85000
+  assert.deepEqual(pick(n, "B", "Rcv", "Exp", "Due", "SaveM", "SaveNow", "SaveHeld", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short"), {
+    B: 230000, Rcv: 200000, Exp: 0, Due: 5000, SaveM: 20000, SaveNow: 20000, SaveHeld: 20000, L: 205000,
+    P: "2027-01-15", H: "2027-02-16", DueBeforeP: 125000, Ahead: 0, A: 85000, Short: 0,
+  });
+  assert.equal(corrOf(s, at("2026-12-15", 540), "2026-12"), 100000);
+  assert.equal(cashOn(n, "2026-12-15"), 210000);
+  assert.equal(cashOn(n, "2027-01-01"), 85000);
+  assert.equal(cashOn(n, "2027-01-15"), 265000);
+  // A later tick of the same pay (answered Yes) is the same money: B and every figure stay.
+  s.events.push(tickA());
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 780)), "B", "Rcv", "L", "A"), { B: 230000, Rcv: 200000, L: 205000, A: 85000 });
+});
+
+test("71. D19 (E70 N): answered No, the pay is still to come; its later tick is new money", () => {
+  const s = e70(30000, false);
+  const n = nums(s, at("2026-12-15", 540));
+  // B = 30000 (correction 0). Exp 200000 (plan only), Rcv 0; due today and unticked -> not in cash (D1)
+  // L = 0 + 200000 + 100000 − 75000 − 20000 = 205000 (the same plan as Yes); SaveNow 0 (nothing received)
+  // cash: 30000 Dec 15–19; 25000 Dec 20; −95000 Jan 1–14; Jan 15 +180000 = 85000 -> A = −95000
+  assert.deepEqual(pick(n, "B", "Rcv", "Exp", "L", "SaveNow", "A", "Short", "runOut", "P"), {
+    B: 30000, Rcv: 0, Exp: 200000, L: 205000, SaveNow: 0, A: -95000, Short: 95000, runOut: "2027-01-01", P: "2027-01-15",
+  });
+  // 12:00 tick: new money at its own moment: B = 230000, Rcv 200000 -> Case Y's figures
+  s.events.push(tickA());
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 780)), "B", "Rcv", "Exp", "L", "SaveHeld", "A"), {
+    B: 230000, Rcv: 200000, Exp: 0, L: 205000, SaveHeld: 20000, A: 85000,
+  });
+});
+
+test("72. D19 (E70 U1): unanswered, typed 230000: pay in question, the correction holds it, never counted twice", () => {
+  const s = e70(230000);
+  const m = at("2026-12-15", 540);
+  const n = nums(s, m);
+  // in question: not in Rcv, not in Exp, adds nothing to B⁻: correction(K1) = 230000 − 30000 = 200000
+  // corrections(Dec) = 300000; SaveM = min(20000, pay of the month 200000 (in question counts)) = 20000
+  // L = 0 + 0 + 300000 − 75000 − 20000 = 205000 (counting Pay A as expected too would give 405000: twice)
+  // its share 20000 × 200000 ÷ (0 + 0 + 200000) = 20000 is held now; cap B − DueBeforeP = 105000 -> SaveNow 20000
+  // A = 230000 − 20000 − 125000 = 85000, as Case Y
+  assert.deepEqual(pick(n, "B", "Rcv", "Exp", "SaveM", "SaveNow", "SaveHeld", "L", "A"), {
+    B: 230000, Rcv: 0, Exp: 0, SaveM: 20000, SaveNow: 20000, SaveHeld: 20000, L: 205000, A: 85000,
+  });
+  assert.equal(corrOf(s, m, "2026-12"), 300000);
+  // 12:00 tick, no answer: arrived (Rcv 200000), cautiously inside K1: B⁻ 230000, correction 0. Nothing moves.
+  s.events.push(tickA());
+  const m2 = at("2026-12-15", 780);
+  assert.deepEqual(pick(nums(s, m2), "B", "Rcv", "Exp", "L", "A"), { B: 230000, Rcv: 200000, Exp: 0, L: 205000, A: 85000 });
+  assert.equal(corrOf(s, m2, "2026-12"), 100000);
+});
+
+test("73. D19 (E70 U2): unanswered, typed 30000: cautious until answered, then counted once", () => {
+  const s = e70(30000);
+  // L = 0 + 0 + 100000 − 75000 − 20000 = 5000 (below the truth 205000: cautious)
+  // SaveNow: share 20000 but cap B − DueBeforeP − Ahead = 30000 − 125000 -> 0. A = −95000
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 540)), "B", "Rcv", "Exp", "L", "SaveNow", "A"), {
+    B: 30000, Rcv: 0, Exp: 0, L: 5000, SaveNow: 0, A: -95000,
+  });
+  // 12:00 tick, no answer: cautiously inside K1: B stays 30000; correction 30000 − 230000 = −200000
+  // corrections(Dec) = 100000 − 200000 = −100000; L = 200000 − 100000 − 75000 − 20000 = 5000; A −95000
+  s.events.push(tickA());
+  const m2 = at("2026-12-15", 780);
+  assert.deepEqual(pick(nums(s, m2), "B", "Rcv", "L", "A"), { B: 30000, Rcv: 200000, L: 5000, A: -95000 });
+  assert.equal(corrOf(s, m2, "2026-12"), -100000);
+  // "No, it came after" (the tick's inBalance false): B + 200000 at the tick's moment -> Case Y's figures
+  s.events.push(ev("2026-12-15", { type: "wasInBalance", eventIndex: s.events.length - 1, answer: false }, at("2026-12-15", 800)));
+  const m3 = at("2026-12-15", 840);
+  assert.deepEqual(pick(nums(s, m3), "B", "Rcv", "L", "SaveHeld", "A"), { B: 230000, Rcv: 200000, L: 205000, SaveHeld: 20000, A: 85000 });
+  assert.equal(corrOf(s, m3, "2026-12"), 100000);
+});
+
+/**
+ * E71. Set up Tue Dec 1 07:00 with 80000. Gym 3000 on the 15th (by hand);
+ * internet 6000 on the 15th (autopay); pay 100000 monthly on the 28th; Goal 0.
+ * Spending Dec 1–14: 1500 a day = 21000. Dec 15 09:00: balance K1. Before K1
+ * the entries give 80000 − 21000 = 59000. P = Dec 28; Exp(Dec) = 100000.
+ */
+const e71 = (typed: number, answer?: boolean): Scenario =>
+  scen({
+    start: at("2026-12-01", 420), openingBalance: 80000,
+    pay: [pay("job", 100000, { kind: "monthly", day: 28 })],
+    bills: [bill("gym", 3000, { kind: "monthly", day: 15 }), bill("internet", 6000, { kind: "monthly", day: 15 }, { autoPay: true })],
+    events: [
+      ...Array.from({ length: 14 }, (_, i) => ev(`2026-12-${String(i + 1).padStart(2, "0")}`, spend(1500))),
+      { at: at("2026-12-15", 540), enteredAt: at("2026-12-15", 540),
+        body: ub(typed, answer === undefined ? undefined : [
+          { templateId: "gym", occurrence: "2026-12-15", inBalance: answer },
+          { templateId: "internet", occurrence: "2026-12-15", inBalance: answer },
+        ]) },
+    ],
+  });
+
+test("74. D19 (E71): bills due on the balance's day: Yes, No, and unanswered (autopay never taken twice)", () => {
+  const m = at("2026-12-15", 600);
+  const next = at("2026-12-16", 600);
+  // Yes (typed 50000): both paid inside K1: B⁻ 50000, correction 0, bills paid 9000, Due 0
+  // L = 100000 (Exp) + 80000 (corrections) − 21000 − 9000 = 150000; A = cash(Dec 15) = 50000
+  assert.deepEqual(pick(nums(e71(50000, true), m), "B", "Due", "L", "A"), { B: 50000, Due: 0, L: 150000, A: 50000 });
+  // No (typed 59000): both still due: B 59000, Due 9000, L 150000, cash(Dec 15) = 59000 − 9000 = 50000
+  const no = e71(59000, false);
+  assert.deepEqual(pick(nums(no, m), "B", "Due", "L", "A"), { B: 59000, Due: 9000, L: 150000, A: 50000 });
+  // Dec 16: the internet autopay answered No was paid at the end of Dec 15: B 53000, Due 3000 (the gym)
+  assert.deepEqual(pick(nums(no, next), "B", "Due", "L", "A"), { B: 53000, Due: 3000, L: 150000, A: 50000 });
+  // No answer (typed 50000, both were in fact out): still due, not taken from B: B⁻ 59000, correction −9000
+  // L = 100000 + (80000 − 9000) − 21000 − 9000 = 141000; A = 50000 − 9000 = 41000
+  const un = e71(50000);
+  assert.deepEqual(pick(nums(un, m), "B", "Due", "L", "A"), { B: 50000, Due: 9000, L: 141000, A: 41000 });
+  assert.equal(corrOf(un, m, "2026-12"), 71000);
+  // Dec 16: an unanswered autopay is not paid automatically (taking it would count it twice): B stays 50000
+  assert.deepEqual(pick(nums(un, next), "B", "Due", "L", "A"), { B: 50000, Due: 9000, L: 141000, A: 41000 });
+  // A later tick of the unanswered gym (no answer): cautiously not inside K1: B − 3000 at its moment
+  un.events.push({ at: at("2026-12-16", 720), enteredAt: at("2026-12-16", 720), body: { type: "tickBill", templateId: "gym", occurrence: "2026-12-15", amount: 3000, method: "manual" } });
+  // B = 47000; Due 6000 (internet); L = 100000 + 71000 − 21000 − 3000 − 6000 = 141000; A = 47000 − 6000
+  assert.deepEqual(pick(nums(un, at("2026-12-16", 780)), "B", "Due", "L", "A"), { B: 47000, Due: 6000, L: 141000, A: 41000 });
+});
+
+test("75. D19: spending entered ahead for the balance's day: Yes, No, unanswered", () => {
+  // Set up Dec 1 09:00 with 100000. On Dec 5 the user enters 3000 of spending for Dec 10.
+  // Dec 10 10:00: balance K1 asks "Is it already in this balance?". No pay: P = Jan 1.
+  const mk = (typed: number, answer?: boolean): Scenario =>
+    scen({
+      events: [
+        { at: at("2026-12-10", 600), enteredAt: at("2026-12-05", 600), body: spend(3000) },
+        { at: at("2026-12-10", 600), enteredAt: at("2026-12-10", 600), body: ub(typed, answer === undefined ? undefined : [{ eventIndex: 0, inBalance: answer }]) },
+      ],
+    });
+  const m = at("2026-12-10", 660);
+  const next = at("2026-12-11", 600);
+  // Before K1 (Dec 10 09:00) it is ordinary spending of the day: B 97000
+  assert.deepEqual(pick(nums(mk(100000, false), at("2026-12-10", 540)), "B", "Due", "L"), { B: 97000, Due: 0, L: 97000 });
+  // Yes (typed 97000): spending done, inside K1: correction 0; B 97000; L = 100000 − 3000; Due 0
+  assert.deepEqual(pick(nums(mk(97000, true), m), "B", "Due", "L", "A"), { B: 97000, Due: 0, L: 97000, A: 97000 });
+  assert.deepEqual(pick(nums(mk(97000, true), next), "B", "Due", "L", "A"), { B: 97000, Due: 0, L: 97000, A: 97000 });
+  // No (typed 100000): lowers B at the end of Dec 10: Dec 10 B 100000, Due 3000, L 97000, A 97000
+  const no = mk(100000, false);
+  assert.deepEqual(pick(nums(no, m), "B", "Due", "L", "A"), { B: 100000, Due: 3000, L: 97000, A: 97000 });
+  // Dec 11: B 97000, Due 0
+  assert.deepEqual(pick(nums(no, next), "B", "Due", "L", "A"), { B: 97000, Due: 0, L: 97000, A: 97000 });
+  // Unanswered (typed 100000): as a bill still due: held in Due and cash, never taken from B
+  const un = mk(100000);
+  assert.deepEqual(pick(nums(un, m), "B", "Due", "L", "A"), { B: 100000, Due: 3000, L: 97000, A: 97000 });
+  assert.deepEqual(pick(nums(un, next), "B", "Due", "L", "A"), { B: 100000, Due: 3000, L: 97000, A: 97000 });
+  // Unanswered, typed 97000 (it was in fact out): correction −3000, still held once more: L = 97000 − 3000
+  assert.deepEqual(pick(nums(mk(97000), next), "B", "Due", "L", "A"), { B: 97000, Due: 3000, L: 94000, A: 94000 });
+});
+
+test("76. D19: one-off income entered ahead for the balance's day: Yes, No, unanswered (as pay in question)", () => {
+  // Set up Dec 1 09:00 with 100000, Goal 10000. On Dec 5 the user enters a 50000 gift due Dec 10.
+  // Dec 10 10:00: balance K1 asks about it. No repeating pay.
+  const mk = (typed: number, answer?: boolean): Scenario =>
+    scen({
+      goal: 10000,
+      events: [
+        { at: at("2026-12-10", 600), enteredAt: at("2026-12-05", 600), body: { type: "income", amount: 50000, name: "gift", method: "manual" } },
+        { at: at("2026-12-10", 600), enteredAt: at("2026-12-10", 600), body: ub(typed, answer === undefined ? undefined : [{ eventIndex: 0, inBalance: answer }]) },
+      ],
+    });
+  const m = at("2026-12-10", 660);
+  // Yes (typed 150000): received inside K1: Rcv 50000, correction 0, corrections(Dec) 100000
+  // SaveM = min(10000, 50000) = 10000; L = 50000 + 100000 − 10000 = 140000; share 10000; A = 150000 − 10000
+  assert.deepEqual(pick(nums(mk(150000, true), m), "B", "Rcv", "Exp", "SaveM", "SaveHeld", "L", "A"), {
+    B: 150000, Rcv: 50000, Exp: 0, SaveM: 10000, SaveHeld: 10000, L: 140000, A: 140000,
+  });
+  // No (typed 100000): still expected (waits for its confirmation): Exp 50000; no saving funded yet
+  // L = 50000 + 100000 − 10000 = 140000; A = 100000
+  const no = mk(100000, false);
+  assert.deepEqual(pick(nums(no, m), "B", "Rcv", "Exp", "SaveHeld", "L", "A"), { B: 100000, Rcv: 0, Exp: 50000, SaveHeld: 0, L: 140000, A: 100000 });
+  // its confirmation at 15:00 is new money: B 150000, Rcv 50000
+  no.events.push({ at: at("2026-12-10", 900), enteredAt: at("2026-12-10", 900), body: { type: "confirmIncome", eventIndex: 0, amount: 50000 } });
+  assert.deepEqual(pick(nums(no, at("2026-12-10", 960)), "B", "Rcv", "Exp", "L", "A"), { B: 150000, Rcv: 50000, Exp: 0, L: 140000, A: 140000 });
+  // Unanswered, typed 150000: in question: Rcv 0, Exp 0; correction 150000 − 100000 = 50000
+  // SaveM = min(10000, 50000 in question) = 10000; L = 150000 − 10000 = 140000; its share 10000 held; A 140000
+  assert.deepEqual(pick(nums(mk(150000), m), "B", "Rcv", "Exp", "SaveM", "SaveHeld", "L", "A"), {
+    B: 150000, Rcv: 0, Exp: 0, SaveM: 10000, SaveHeld: 10000, L: 140000, A: 140000,
+  });
+  // Unanswered, typed 100000 (it had not come): L = 100000 − 10000 = 90000, A = 100000 − 10000 = 90000
+  // (below the true figures 140000 / 100000: cautious)
+  const un = mk(100000);
+  assert.deepEqual(pick(nums(un, m), "B", "Rcv", "Exp", "SaveHeld", "L", "A"), { B: 100000, Rcv: 0, Exp: 0, SaveHeld: 10000, L: 90000, A: 90000 });
+  // its confirmation, no answer: arrived, cautiously inside K1 (B unchanged); correction −50000
+  // Rcv 50000; L = 50000 + (100000 − 50000) − 10000 = 90000; A 90000
+  un.events.push({ at: at("2026-12-10", 900), enteredAt: at("2026-12-10", 900), body: { type: "confirmIncome", eventIndex: 0, amount: 50000 } });
+  assert.deepEqual(pick(nums(un, at("2026-12-10", 960)), "B", "Rcv", "L", "A"), { B: 100000, Rcv: 50000, L: 90000, A: 90000 });
+});
+
+test("77. D19 at Setup: a direct deposit due on the setup day is asked about", () => {
+  // Set up Tue Dec 15 08:00 with 50000. Salary 100000 monthly on the 15th, direct deposit. Goal 0.
+  const mk = (answer?: boolean): Scenario =>
+    scen({
+      start: at("2026-12-15", 480), openingBalance: 50000,
+      pay: [pay("job", 100000, { kind: "monthly", day: 15 }, true)],
+      ...(answer === undefined ? {} : { openingSameDay: [{ templateId: "job", occurrence: "2026-12-15", inBalance: answer }] }),
+    });
+  const m = at("2026-12-15", 600);
+  // Yes: received inside the opening balance: Rcv 100000, correction 50000 − 100000; L = 100000 − 50000
+  assert.deepEqual(pick(nums(mk(true), m), "B", "Rcv", "Exp", "L", "A"), { B: 50000, Rcv: 100000, Exp: 0, L: 50000, A: 50000 });
+  // No: not assumed to arrive later that day: still to come (Exp 100000), counted only when ticked
+  // L = 100000 + 50000 = 150000; A = 50000 (due today, unticked: not cash)
+  const no = mk(false);
+  assert.deepEqual(pick(nums(no, m), "B", "Rcv", "Exp", "L", "A"), { B: 50000, Rcv: 0, Exp: 100000, L: 150000, A: 50000 });
+  // ... also the next day (the deposit is not assumed to have arrived)
+  assert.deepEqual(pick(nums(no, at("2026-12-16")), "B", "Rcv", "Exp"), { B: 50000, Rcv: 0, Exp: 100000 });
+  // Unanswered: in question: Rcv 0, Exp 0, B 50000; L = 50000; A 50000
+  assert.deepEqual(pick(nums(mk(), m), "B", "Rcv", "Exp", "L", "A"), { B: 50000, Rcv: 0, Exp: 0, L: 50000, A: 50000 });
+});
+
+test("78. D19 point 3: a newer balance the same day asks again about an item answered No; the newest answer counts", () => {
+  // E70's budget: K1 at 08:00 answered No (typed 30000); K2 at 10:00 typed 230000 answered Yes.
+  const s = e70(30000, false);
+  s.events.push({ at: at("2026-12-15", 600), enteredAt: at("2026-12-15", 600), body: ub(230000, [{ templateId: "payA", occurrence: "2026-12-15", inBalance: true }]) });
+  // Pay A is inside K2: received, correction(K2) = 230000 − (30000 + 200000) = 0 -> Case Y's figures
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 660)), "B", "Rcv", "Exp", "L", "SaveHeld", "A"), {
+    B: 230000, Rcv: 200000, Exp: 0, L: 205000, SaveHeld: 20000, A: 85000,
+  });
+  // K2 left unanswered instead: the newest balance has no answer, so Pay A is in question (U1's figures)
+  const t = e70(30000, false);
+  t.events.push({ at: at("2026-12-15", 600), enteredAt: at("2026-12-15", 600), body: ub(230000) });
+  assert.deepEqual(pick(nums(t, at("2026-12-15", 660)), "B", "Rcv", "Exp", "L", "SaveHeld", "A"), {
+    B: 230000, Rcv: 0, Exp: 0, L: 205000, SaveHeld: 20000, A: 85000,
+  });
+});
+
+// ---------------------------------------------------------------- D20
+
+/**
+ * E72. A legacy budget (rules version 1) set up Tue Sep 1 08:00 with 20000.
+ * Pay 300000 monthly on the 5th (ticked); internet 10000 monthly on the 15th
+ * (by hand). From Dec the monthly saving is 20000. Sep: pay ticked, spending
+ * 240000, internet never ticked. Oct: pay and internet ticked, spending
+ * 200000 by Oct 19 (Oct 8 4000 + Oct 12 196000); Oct 20 10:00 balance typed
+ * 158500 (K1); spending 120000 after it (Oct 22 116000 + Oct 26 4000); a jar
+ * move of 5000 on Oct 25. Nov: nothing. Dec: pay Dec 5 ticked; spending 90000
+ * by Dec 9. Version 2 first opens it Thu Dec 10 09:00 (rolloverFrom Dec).
+ */
+const e72 = (): Scenario =>
+  scen({
+    start: at("2026-09-01", 480), openingBalance: 20000, goal: 0,
+    rolloverFrom: "2026-12", migratedAt: at("2026-12-10", 540), migrationRuns: [at("2026-12-10", 545)],
+    pay: [pay("job", 300000, { kind: "monthly", day: 5 }, false, "2026-09-01")],
+    bills: [bill("internet", 10000, { kind: "monthly", day: 15 }, { from: "2026-09-01" })],
+    events: [
+      tickPayEv("job", "2026-09-05", 300000),
+      ev("2026-09-10", spend(240000)),
+      tickPayEv("job", "2026-10-05", 300000),
+      ev("2026-10-08", spend(4000)), // index 3
+      ev("2026-10-12", spend(196000)),
+      ev("2026-10-15", { type: "tickBill", templateId: "internet", occurrence: "2026-10-15", amount: 10000, method: "manual" }),
+      { at: at("2026-10-20", 600), enteredAt: at("2026-10-20", 600), body: ub(158500) },
+      ev("2026-10-22", spend(116000)),
+      ev("2026-10-25", { type: "moveToSavings", amount: 5000 }),
+      ev("2026-10-26", spend(4000)), // index 9
+      ev("2026-12-01", { type: "setGoal", amount: 20000 }),
+      tickPayEv("job", "2026-12-05", 300000),
+      ev("2026-12-08", spend(90000)),
+    ],
+  });
+
+test("79. D20 (E72): legacy months are netted (V), legacy savings are never cash (LB = 0)", () => {
+  const s = e72();
+  const m = at("2026-12-10", 600);
+  const st = replay(s, m);
+  // v1(Sep) = pay 300000 + correction 20000 − spending 240000 − internet 10000 (unpaid, spent) = 70000
+  // v1(Oct) = 300000 − (320000 + 10000) + correction (158500 − 160000 = −1500) − net moves 5000 = −36500
+  // v1(Nov) = 0 (nothing entered or ticked). V = 33500 netted: S = 33500 + Moved 5000 = 38500, R = 0
+  // (the per-month split this replaces would give S 75000, R −36500)
+  assert.deepEqual(st.finished.map((f) => f.month), ["2026-09", "2026-10", "2026-11"]);
+  const n = nums(s, m);
+  // B = 38500 + 300000 − 90000 = 248500; Due = internet Dec 15 10000; SaveM 20000 (Dec 5 share)
+  // L = 300000 − 90000 − 10000 − 20000 + R 0 = 180000; cash = 248500 − 20000 − 38500 = 190000 to Dec 14,
+  // 180000 Dec 15 – Jan 4, Jan 5 +280000 ... A = 180000 (the retired bridge would show 218500)
+  assert.deepEqual(pick(n, "B", "Rcv", "Exp", "Due", "SaveM", "SaveHeld", "S", "R", "L", "P", "A", "LB"), {
+    B: 248500, Rcv: 300000, Exp: 0, Due: 10000, SaveM: 20000, SaveHeld: 20000, S: 38500, R: 0, L: 180000,
+    P: "2027-01-05", A: 180000, LB: 0,
+  });
+  // B at the end of October = 158500 − 120000 = 38500 = S_legacy
+  assert.equal(st.bankAt("2026-10-31"), 38500);
+  // Idempotency (D20 point 8): the migration runs (Dec 10 09:05) change no number at any moment
+  const noRuns = e72();
+  delete noRuns.migrationRuns;
+  for (const k of [at("2026-12-10", 546), at("2026-12-10", 600), at("2026-12-20")]) assert.deepEqual(numbersAt(s, k), numbersAt(noRuns, k));
+});
+
+test("80. D20 + D22 (E72): deleting a legacy entry before a balance moves nothing; after it changes V", () => {
+  // Dec 12: delete the Oct 8 spend of 4000 (entered Oct 8, inside K1): correction(K1) = 158500 − 164000
+  // = −5500; v1(Oct) = 300000 − (316000 + 10000) − 5500 − 5000 = −36500: V, S and B unchanged
+  const a = e72();
+  a.events.push(ev("2026-12-12", { type: "delete", eventIndex: 3 }));
+  assert.deepEqual(pick(nums(a, at("2026-12-12", 780)), "B", "S", "R", "L", "A"), { B: 248500, S: 38500, R: 0, L: 180000, A: 180000 });
+  // Instead delete the Oct 26 spend (after K1): B = 252500; v1(Oct) = −32500; V = 37500; S = 42500
+  // L = 180000; A = 252500 − 20000 − 42500 − 10000 = 180000; check M: 252500 = 180000 + 10000 + 20000 + 42500
+  const b = e72();
+  b.events.push(ev("2026-12-12", { type: "delete", eventIndex: 9 }));
+  assert.deepEqual(pick(nums(b, at("2026-12-12", 780)), "B", "S", "R", "L", "A"), { B: 252500, S: 42500, R: 0, L: 180000, A: 180000 });
+});
+
+test("81. D20 §10.2 M3: a version-1 balance keeps the released app's readings (a) and (b)", () => {
+  // Legacy budget set up Oct 1 09:00 with 100000; rolloverFrom Dec (migratedAt Dec 1 00:00).
+  // Internet 5000 on autopay on Oct 20. Oct 20 10:00: balance typed 95000 (version 1, no answers).
+  const s = scen({
+    start: at("2026-10-01", 540), rolloverFrom: "2026-12",
+    bills: [bill("internet", 5000, { kind: "monthly", day: 20 }, { autoPay: true, from: "2026-10-01" })],
+    events: [{ at: at("2026-10-20", 600), enteredAt: at("2026-10-20", 600), body: ub(95000) }],
+  });
+  // (b): the autopay due that day is "already in" (the released app counted it from midnight):
+  // B⁻ = 100000 − 5000 = 95000, correction 0; B 95000; paid, nothing due. L = 100000 − 5000 = 95000
+  assert.deepEqual(pick(nums(s, at("2026-10-21")), "B", "Due", "L"), { B: 95000, Due: 0, L: 95000 });
+  // (a): income dated Oct 15 entered Oct 22 (after K1, before the migration), unanswered: the
+  // released app counted it on top of the balance: B = 95000 + 3000 (a version-2 balance would
+  // cautiously read it as already inside, B 95000)
+  s.events.push({ at: at("2026-10-15"), enteredAt: at("2026-10-22"), body: { type: "income", amount: 3000, name: "gift", method: "manual" } });
+  assert.deepEqual(pick(nums(s, at("2026-10-23")), "B", "Rcv", "L"), { B: 98000, Rcv: 3000, L: 98000 });
+  const v2 = structuredClone(s);
+  delete v2.rolloverFrom;
+  // the same as a version-2 budget: the autopay is unanswered (still due, not taken), the income inside
+  // B = 95000; correction(K1) = 95000 − 100000 = −5000; Due 5000; Rcv 3000;
+  // corrections(Oct) = 100000 − 5000 − 3000 (the income is inside) = 92000; L = 3000 + 92000 − 5000 = 90000
+  assert.deepEqual(pick(nums(v2, at("2026-10-23")), "B", "Rcv", "Due", "L"), { B: 95000, Rcv: 3000, Due: 5000, L: 90000 });
+});
+
+// ---------------------------------------------------------------- D21
+
+test("82. D21 (E73): refunds reduce what is owed first; a payment above it is a card credit unless confirmed", () => {
+  const refundCard = (amount: number): EventBody => ({ type: "refund", amount, to: "card", name: "x", method: "manual" });
+  // Set up Dec 1 07:00 with 100000; card question answered "nothing owed" (a set of 0). No pay, no bills.
+  const base = (): Scenario =>
+    scen({
+      start: at("2026-12-01", 420),
+      events: [
+        { at: at("2026-12-01", 425), enteredAt: at("2026-12-01", 425), body: { type: "cardSet", owed: 0 } },
+        ev("2026-12-03", cardSpend(10000)),
+        ev("2026-12-05", refundCard(3000)),
+        ev("2026-12-08", { type: "cardPayment", amount: 10000 }),
+        ev("2026-12-10", cardSpend(5000)),
+      ],
+    });
+  const s = base();
+  // Dec 3: C 10000, L 90000, A 90000. Dec 5: C 7000 (refund off the debt), L 93000, A 93000
+  assert.deepEqual(pick(nums(s, at("2026-12-04")), "B", "C", "L", "A"), { B: 100000, C: 10000, L: 90000, A: 90000 });
+  assert.deepEqual(pick(nums(s, at("2026-12-06")), "B", "C", "L", "A"), { B: 100000, C: 7000, L: 93000, A: 93000 });
+  // Dec 8, unanswered: verified debt 7000, extra 3000 is a credit: C −3000; B 90000; L 93000 (a transfer);
+  // A = 90000 − max(C, 0) = 90000 (a credit is not cash); L − A = 3000 = max(−C, 0)
+  assert.deepEqual(pick(nums(s, at("2026-12-09")), "B", "C", "L", "A", "most"), { B: 90000, C: -3000, L: 93000, A: 90000, most: 90000 });
+  // Dec 10: the credit pays for the purchase first: C 2000, L 88000, A 88000
+  assert.deepEqual(pick(nums(s, at("2026-12-11")), "B", "C", "L", "A"), { B: 90000, C: 2000, L: 88000, A: 88000 });
+  // "No, I owed more" on Dec 8: older card balance paid 3000 (lowers L, not spending); C = 0
+  const older = base();
+  older.events.splice(4, 0, ev("2026-12-08", { type: "cardExcessIs", answer: "olderBalance" }, at("2026-12-08", 730)));
+  assert.deepEqual(pick(nums(older, at("2026-12-09")), "B", "C", "L", "A"), { B: 90000, C: 0, L: 90000, A: 90000 });
+  assert.deepEqual(pick(nums(older, at("2026-12-11")), "B", "C", "L", "A"), { B: 90000, C: 5000, L: 85000, A: 85000 });
+});
+
+test("83. D21 class C (MR-33): typing the real balance after a refund and a full payment books nothing", () => {
+  const s = scen({
+    openingBalance: 0,
+    events: [
+      ev("2026-12-02", { type: "income", amount: 300000, name: "pay", method: "manual" }),
+      ev("2026-12-03", cardSpend(10000)),
+      ev("2026-12-04", { type: "refund", amount: 3000, to: "card", name: "x", method: "manual" }),
+      ev("2026-12-05", { type: "cardPayment", amount: 10000 }),
+      ev("2026-12-06", ub(290000)),
+    ],
+  });
+  // C = 10000 − 3000 − 10000 = −3000 (credit); B before = 300000 − 10000 = 290000 -> correction 0
+  // L = 300000 + refund 3000 − card purchases 10000 = 293000; A = 290000; check M: 290000 = 293000 − 3000
+  assert.deepEqual(pick(nums(s, at("2026-12-07")), "B", "C", "L", "A"), { B: 290000, C: -3000, L: 293000, A: 290000 });
+});
+
+// ---------------------------------------------------------------- D22
+
+test("84. D22 (E74): deleting, editing and adding entries before a balance never moves B at the balance", () => {
+  // Set up Dec 1 07:00 with 100000 (K0). Rent 50000 monthly on the 5th (by hand); pay 200000 on the 28th.
+  // Dec 3 coffee 2000; Dec 5 rent ticked 50000; Thu Dec 10 09:00 balance typed 45000 (K1).
+  const s = scen({
+    start: at("2026-12-01", 420),
+    pay: [pay("job", 200000, { kind: "monthly", day: 28 })],
+    bills: [bill("rent", 50000, { kind: "monthly", day: 5 })],
+    events: [
+      ev("2026-12-03", spend(2000)), // 0
+      ev("2026-12-05", { type: "tickBill", templateId: "rent", occurrence: "2026-12-05", amount: 50000, method: "manual" }), // 1
+      { at: at("2026-12-10", 540), enteredAt: at("2026-12-10", 540), body: ub(45000) }, // 2
+    ],
+  });
+  // Dec 10: B⁻ 48000, correction −3000; L = 200000 + 97000 − 2000 − 50000 = 245000; A 45000
+  assert.deepEqual(pick(nums(s, at("2026-12-10", 600)), "B", "Due", "L", "A"), { B: 45000, Due: 0, L: 245000, A: 45000 });
+  // Dec 12: delete the coffee: B⁻ 50000, correction −5000; B 45000; L = 200000 + 95000 − 50000 = 245000
+  s.events.push(ev("2026-12-12", { type: "delete", eventIndex: 0 }));
+  assert.deepEqual(pick(nums(s, at("2026-12-12", 780)), "B", "Due", "L", "A"), { B: 45000, Due: 0, L: 245000, A: 45000 });
+  // Dec 13: edit the rent tick to 48000: B⁻ 52000, correction −7000; Due 2000 (the rest)
+  // L = 200000 + 93000 − 48000 − 2000 = 243000; A = 45000 − 2000 = 43000
+  s.events.push(ev("2026-12-13", { type: "edit", eventIndex: 1, amount: 48000 }));
+  assert.deepEqual(pick(nums(s, at("2026-12-13", 780)), "B", "Due", "L", "A"), { B: 45000, Due: 2000, L: 243000, A: 43000 });
+  // Dec 14: delete the rent tick: B⁻ 100000, correction −55000; Due 50000; L = 200000 + 45000 − 50000
+  // A = 45000 − 50000 = −5000: short 50.00 until Dec 28; runs out today
+  s.events.push(ev("2026-12-14", { type: "delete", eventIndex: 1 }));
+  assert.deepEqual(pick(nums(s, at("2026-12-14", 780)), "B", "Due", "L", "A", "Short", "runOut", "P"), {
+    B: 45000, Due: 50000, L: 195000, A: -5000, Short: 5000, runOut: "2026-12-14", P: "2026-12-28",
+  });
+  // Dec 15: lunch 1500 dated Dec 8, created after K1. Unanswered: cautiously not inside: B 43500, L 193500
+  s.events.push({ at: at("2026-12-08"), enteredAt: at("2026-12-15"), body: spend(1500) });
+  const lunch = s.events.length - 1;
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 780)), "B", "L"), { B: 43500, L: 193500 });
+  // Answered Yes: inside K1: B⁻ 98500, correction −53500; B 45000; L = 200000 + 46500 − 1500 − 50000
+  s.events.push(ev("2026-12-15", { type: "wasInBalance", eventIndex: lunch, answer: true }, at("2026-12-15", 800)));
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 840)), "B", "L"), { B: 45000, L: 195000 });
+});
+
+test("85. D22: an edit after a balance of an entry made after it moves B from its date (counted after)", () => {
+  // Set up Dec 1 with 100000; Dec 5 balance 100000; Dec 6 spend 3000 typed as 30000; edited Dec 8 to 3000.
+  const s = scen({
+    events: [ev("2026-12-05", ub(100000)), ev("2026-12-06", spend(30000)), ev("2026-12-08", { type: "edit", eventIndex: 1, amount: 3000 })],
+  });
+  // Dec 7: B 70000, L 70000. Dec 8: B 97000, L 97000 (the entry counts after K1 with its new amount)
+  assert.deepEqual(pick(nums(s, at("2026-12-07")), "B", "L"), { B: 70000, L: 70000 });
+  assert.deepEqual(pick(nums(s, at("2026-12-08", 780)), "B", "L"), { B: 97000, L: 97000 });
+});
+
+// ---------------------------------------------------------------- D23
+
+test("86. D23 point 5: quarterly and yearly items (monthly with an interval) fall only in their months", () => {
+  const q = { rhythm: { kind: "monthly", day: 15, interval: 3, anchorMonth: 2 } as Rhythm, from: "2026-12-01" };
+  assert.deepEqual(occurrences(q, "2026-12-01", "2027-12-31"), ["2027-02-15", "2027-05-15", "2027-08-15", "2027-11-15"]);
+  const y = { rhythm: { kind: "monthly", day: 31, interval: 12, anchorMonth: 2 } as Rhythm, from: "2026-12-01" };
+  // Feb 31 clamps to Feb 28 2027 and Feb 29 2028
+  assert.deepEqual(occurrences(y, "2026-12-01", "2028-12-31"), ["2027-02-28", "2028-02-29"]);
+  const every = { rhythm: { kind: "monthly", day: 5, interval: 1 } as Rhythm, from: "2026-12-01" };
+  assert.deepEqual(occurrences(every, "2026-12-01", "2027-02-28"), ["2026-12-05", "2027-01-05", "2027-02-05"]);
+});
+
+/** Today Thu Dec 17 2026, set up today at 07:00 with B (earlier items are history). Goal 0. */
+const d23 = (B: number, pays: PayTemplate[], bills: BillTemplate[]): Scenario =>
+  scen({ start: at("2026-12-17", 420), openingBalance: B, pay: pays, bills });
+const yearly = (id: string, amount: number, day: number, month: number) =>
+  bill(id, amount, { kind: "monthly", day, interval: 12, anchorMonth: month });
+
+test("87. D23 (E75): weekly pay; the window reaches March, where the yearly bill and rent dip lowest", () => {
+  const s = d23(60000, [pay("job", 50000, { kind: "weekly", start: "2026-12-18" })],
+    [bill("rent", 180000, { kind: "monthly", day: 1 }), yearly("car", 60000, 10, 2)]);
+  const n = nums(s, at("2026-12-17", 720));
+  // cash: Dec 17 60000; Dec 18 110000; Dec 25 160000; Jan 1 30000; Jan 29 230000; Feb 1 50000;
+  // Feb 5 100000; Feb 10 40000; Feb 26 190000; Mar 1–4 10000 (lowest); Mar 5 60000; Apr 1 30000; May 1 100000
+  // E_min = Jan 18; d* = Mar 4 -> E = Mar 4, H = Mar 5. A = 10000; Ahead = cash(Dec 17) 60000 − 10000
+  assert.deepEqual(pick(n, "P", "H", "A", "DueBeforeP", "Ahead"), { P: "2026-12-18", H: "2027-03-05", A: 10000, DueBeforeP: 0, Ahead: 50000 });
+  assert.deepEqual(["2027-01-01", "2027-02-10", "2027-03-01", "2027-03-04"].map((d) => cashOn(n, d)), [30000, 40000, 10000, 10000]);
+  assert.equal(n.cash.at(-1)!.day, "2027-03-04");
+});
+
+test("88. D23 (E76): biweekly pay; the March insurance is only replaced by July's third payday", () => {
+  const s = d23(120000, [pay("job", 100000, { kind: "biweekly", start: "2026-12-18" })],
+    [bill("rent", 200000, { kind: "monthly", day: 1 }), yearly("car", 90000, 15, 3)]);
+  const n = nums(s, at("2026-12-17", 720));
+  // cash: Jan 1 120000; Mar 15 130000; Apr 1, May 1, Jun 1, Jul 1: 30000 (lowest, latest Jul 1);
+  // Jul 30 330000 (three paydays in July). E_min Jan 18; d* Jul 1 -> H = Jul 2; A 30000; Ahead 90000
+  assert.deepEqual(pick(n, "P", "H", "A", "DueBeforeP", "Ahead"), { P: "2026-12-18", H: "2027-07-02", A: 30000, DueBeforeP: 0, Ahead: 90000 });
+  assert.deepEqual(["2027-03-15", "2027-04-01", "2027-07-01"].map((d) => cashOn(n, d)), [130000, 30000, 30000]);
+});
+
+test("89. D23 (E77): twice-monthly pay; every intermediate deadline, the lowest is March's rent", () => {
+  const s = d23(100000, [pay("job", 110000, { kind: "twiceMonthly", days: [1, 15] })],
+    [bill("rent", 150000, { kind: "monthly", day: 3 }), bill("utilities", 30000, { kind: "monthly", day: 20 }), yearly("tax", 100000, 16, 2)]);
+  const n = nums(s, at("2026-12-17", 720));
+  // cash: Dec 20 70000; Jan 3 30000; Feb 16 80000; Feb 20 50000; Mar 3–14 10000; then +40000 a month
+  // P = Jan 1; E_min Feb 1; d* Mar 14 -> H Mar 15; A 10000; DueBeforeP 30000; Ahead = 70000 − 10000
+  assert.deepEqual(pick(n, "P", "H", "A", "DueBeforeP", "Ahead"), { P: "2027-01-01", H: "2027-03-15", A: 10000, DueBeforeP: 30000, Ahead: 60000 });
+  assert.deepEqual(["2026-12-20", "2027-01-03", "2027-02-16", "2027-02-20", "2027-03-03"].map((d) => cashOn(n, d)), [70000, 30000, 80000, 50000, 10000]);
+});
+
+test("90. D23 (E78): monthly pay; the yearly insurance in February is held from today", () => {
+  const s = d23(120000, [pay("job", 300000, { kind: "monthly", day: 25 })],
+    [bill("rent", 200000, { kind: "monthly", day: 1 }), bill("car", 50000, { kind: "monthly", day: 10 }), yearly("ins", 120000, 20, 2)]);
+  const n = nums(s, at("2026-12-17", 720));
+  // cash: Dec 17–24 120000; Dec 25 420000; Jan 1 220000; Jan 10 170000; Feb 20–24 100000; Feb 25 400000
+  // P = Dec 25; E_min Jan 25; d* Feb 24 -> H Feb 25; A 100000; Ahead 20000
+  assert.deepEqual(pick(n, "P", "H", "A", "DueBeforeP", "Ahead"), { P: "2026-12-25", H: "2027-02-25", A: 100000, DueBeforeP: 0, Ahead: 20000 });
+  assert.deepEqual(["2027-01-10", "2027-02-20"].map((d) => cashOn(n, d)), [170000, 100000]);
+});
+
+test("91. D23 (E79): irregular income: every known obligation up to the 13-month cap is held", () => {
+  const s = d23(200000, [], [bill("rent", 150000, { kind: "monthly", day: 1 }), bill("phone", 5000, { kind: "monthly", day: 20 })]);
+  const n = nums(s, at("2026-12-17", 720));
+  // P = Jan 1 (1st of next month); Cap = (Dec 17 2026 ⊕ 13 months) − 1 day = Jan 16 2028.
+  // cash only falls: Jan 1–16 2028 = 200000 − 13 × 150000 − 13 × 5000 = −1815000 = A; d* = Cap; H = Jan 17 2028
+  // DueBeforeP = phone Dec 20 5000; Ahead = 195000 + 1815000 = 2010000; first below 0 on Feb 1 2027
+  assert.deepEqual(pick(n, "P", "H", "A", "Short", "DueBeforeP", "Ahead", "runOut", "most"), {
+    P: "2027-01-01", H: "2028-01-17", A: -1815000, Short: 1815000, DueBeforeP: 5000, Ahead: 2010000, runOut: "2027-02-01", most: 0,
+  });
+  assert.equal(cashOn(n, "2027-02-01"), -110000);
+});
+
+test("92. D23: E_min = P ⊕ 1 month clamps to the shorter month (pay on the 31st)", () => {
+  // Today Jan 20 2027; pay 100000 on the 31st -> P = Jan 31; E_min = Feb 28 2027. Nothing dips: H = Mar 1.
+  const s = scen({ start: at("2027-01-20", 420), openingBalance: 10000, pay: [pay("job", 100000, { kind: "monthly", day: 31 })] });
+  assert.deepEqual(pick(nums(s, at("2027-01-20", 720)), "P", "H", "A"), { P: "2027-01-31", H: "2027-03-01", A: 10000 });
+});
+
+// ------------------------- found while cross-checking the two oracles (2026-12-17)
+
+test("93. D20 §10.3: the first-day-of-use ruling does not apply to legacy months (a late tick counts on top)", () => {
+  // Legacy budget set up Mon Oct 26 2026 09:00 with 100000; rolloverFrom Dec (migratedAt Dec 1 00:00).
+  // Pay 50000 monthly on the 10th (by tick). Oct 27 (after setup, before the migration): the user
+  // ticks the Oct 10 pay, dated before the first day of use. Goal 0.
+  const mk = (legacy: boolean) =>
+    scen({
+      start: at("2026-10-26", 540), ...(legacy ? { rolloverFrom: "2026-12" } : {}),
+      pay: [pay("job", 50000, { kind: "monthly", day: 10 }, false, "2026-10-01")],
+      events: [tickPayEv("job", "2026-10-10", 50000, "2026-10-10", at("2026-10-27"))],
+    });
+  // Legacy: §10.3 keeps the released app's reading ("nothing in those months is re-read under ... the
+  // first-day-of-use ruling", A.1.2). The tick was made after the setup balance K0 (version 1) and
+  // before the migration, unanswered: M3 (a) reads it as counted on top of K0. Oct 28: B = 150000;
+  // Rcv 50000; corrections(Oct) = 150000 − 50000 = 100000; L = 50000 + 100000 = 150000
+  const legacy = mk(true);
+  assert.deepEqual(pick(nums(legacy, at("2026-10-28")), "B", "Rcv", "L"), { B: 150000, Rcv: 50000, L: 150000 });
+  // Dec 2: v1(Oct) = 50000 + 100000 = 150000; v1(Nov) = 0 (nothing entered) -> V = 150000: S 150000, R 0
+  // L = Exp (Dec 10 pay) 50000; A = 150000 − S 150000 = 0 to Dec 9
+  assert.deepEqual(pick(nums(legacy, at("2026-12-02")), "B", "S", "R", "L", "A"), { B: 150000, S: 150000, R: 0, L: 50000, A: 0 });
+  // The same budget made by version 2: the Oct 10 pay is history (before the first day of use, §3
+  // ruling): its tick is left out. Dec 2: B 100000; Oct: corr 100000 -> R 100000; L = 50000 + 100000
+  assert.deepEqual(pick(nums(mk(false), at("2026-12-02")), "B", "S", "R", "L", "A"), { B: 100000, S: 0, R: 100000, L: 150000, A: 100000 });
+});
+
+test("94. D19 point 3/4: the newest balance that day has no answer (a partner's version-1 phone): the item is unanswered", () => {
+  // E71's budget: K1 Dec 15 09:00 typed 59000, both bills answered No. K2 Dec 15 11:00 typed 50000 from a
+  // partner's phone still on version 1 (no question shown): both bills had gone out by then.
+  const s = e71(59000, false);
+  s.events.push({ at: at("2026-12-15", 660), enteredAt: at("2026-12-15", 660), body: { type: "updateBalance", typed: 50000, v1Phone: true } });
+  // K2 asks again about both (answered No at K1, D19 point 3) and gives no answer: the D19 defaults
+  // apply (point 4): the autopay is still due and is NOT taken at the end of the day (it may be inside
+  // X_K2; here it is). Dec 16: B = X_K2 = 50000; Due 9000; correction(K2) = 50000 − 59000 = −9000
+  // L = 100000 + (80000 − 9000) − 21000 − 9000 = 141000; A = 50000 − 9000 = 41000
+  // (keeping K1's "No" would take the internet out again at the end of Dec 15: B 44000, counted twice)
+  assert.deepEqual(pick(nums(s, at("2026-12-16")), "B", "Due", "L", "A"), { B: 50000, Due: 9000, L: 141000, A: 41000 });
+});
+
+test("95. D19 point 5/6: a later tick of an item answered Yes is the same money, also after a later balance", () => {
+  // E71 answered Yes at K1 (typed 50000). Dec 18 10:00: K2 typed 50000 (nothing new). Dec 19: an Apple
+  // Pay import of the Dec 15 internet payment arrives, 6200 (the bank took 6200, not 6000).
+  const s = e71(50000, true);
+  s.events.push(
+    { at: at("2026-12-18", 600), enteredAt: at("2026-12-18", 600), body: ub(50000) },
+    { at: at("2026-12-15", 300), enteredAt: at("2026-12-19", 600), body: { type: "tickBill", templateId: "internet", occurrence: "2026-12-15", amount: 6200, method: "applePay" } },
+  );
+  const m = at("2026-12-19", 660);
+  // Inside K1 (answered Yes), so inside K2 too: B stays 50000. Its amount replaces the scheduled one:
+  // bills paid 3000 + 6200; B⁻(K1) = 59000 − 9200 = 49800 -> correction(K1) = +200; corrections(Dec) 80200
+  // L = 100000 + 80200 − 21000 − 9200 = 150000; Due 0; A = 50000
+  // (counting the tick after K2 would give B 43800: the payment counted twice)
+  assert.deepEqual(pick(nums(s, m), "B", "Due", "L", "A"), { B: 50000, Due: 0, L: 150000, A: 50000 });
+  assert.equal(corrOf(s, m, "2026-12"), 80200);
+});
+
+test("96. D19 point 5: an unanswered bill due on a balance's day, ticked in the next month, moves money at the tick's moment", () => {
+  // Set up Tue Dec 1 2026 07:00 with 80000. Gym 3000 monthly on the 31st (by hand). Dec 31 09:00: balance
+  // typed 80000, the gym left unanswered (still due, not taken from B). Sat Jan 2 2027: the gym is ticked.
+  const s = scen({
+    start: at("2026-12-01", 420), openingBalance: 80000,
+    bills: [bill("gym", 3000, { kind: "monthly", day: 31 })],
+    events: [
+      { at: at("2026-12-31", 540), enteredAt: at("2026-12-31", 540), body: ub(80000) },
+      ev("2027-01-02", { type: "tickBill", templateId: "gym", occurrence: "2026-12-31", amount: 3000, method: "manual" }),
+    ],
+  });
+  // Unanswered: cautiously not inside K1, so B − 3000 "at the tick's moment" (Jan 2): a January payment.
+  // Dec: result 0, corrections 80000 + 0 -> R 80000; Dec bills paid 0.
+  // Jan 3: B = 77000; L = − bills paid 3000 − Due (Jan 31 gym) 3000 + R 80000 = 74000
+  const st = replay(s, at("2027-01-03"));
+  assert.deepEqual(pick(st.finished[0], "billsPaid", "result", "R"), { billsPaid: 0, result: 0, R: 80000 });
+  assert.deepEqual(pick(nums(s, at("2027-01-03")), "B", "Due", "R", "L"), { B: 77000, Due: 3000, R: 80000, L: 74000 });
+});
+
+test("97. D7 with D11: an answer on one partner's tick is the answer for the other partner's tick of the same payment", () => {
+  // Rent 100000 on Dec 5 (opening 200000). Dec 6 10:00: balance typed 100000 (the rent had cleared).
+  // Dec 7: I tick the rent (dated Dec 5) and answer "yes, it was in that balance". Dec 8: my partner
+  // ticks the same rent for 100500 (the bank's figure), with no answer.
+  const s = rentOnly();
+  s.events.push(
+    { at: at("2026-12-06", 600), enteredAt: at("2026-12-06", 600), body: ub(100000) }, // 0
+    tickRent(100000, at("2026-12-07", 600)), // 1
+    ev("2026-12-07", { type: "wasInBalance", eventIndex: 1, answer: true }, at("2026-12-07", 630)), // 2
+    tickRent(100500, at("2026-12-08", 600), "partner"), // 3
+  );
+  // One payment (D11); the amounts differ, so the cautious bill amount counts: 100500. My answer is
+  // about the same payment, so it is inside the balance: B stays 100000 (counting the partner's tick
+  // after it would make B −500: the rent counted twice). correction = 100000 − (200000 − 100500) = 500;
+  // L = 200000 + 500 − 100500 = 100000; Due 0; cash(today) 100000 (13 later rents are held by D23)
+  const n = nums(s, at("2026-12-08", 720));
+  assert.deepEqual(pick(n, "B", "Due", "L"), { B: 100000, Due: 0, L: 100000 });
+  assert.equal(n.cash[0].amount, 100000);
 });

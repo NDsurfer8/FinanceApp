@@ -1,7 +1,10 @@
 // Shrinking a failing scenario: greedily remove events, check days, months
 // and templates while the property still fails, and return the smallest
-// scenario found. Deterministic; bounded by a time budget.
-import type { Scenario } from "./types.ts";
+// scenario found. Bounded by a number of tries (deterministic: the same
+// scenario and budget always give the same result, so a run resumed from
+// its checkpoints shrinks exactly as an uninterrupted one), and optionally
+// by a time budget too (not deterministic; off when it is Infinity).
+import type { SameDayAnswer, Scenario } from "./types.ts";
 import { cmpDay, cmpMoment, lastOfMonth, monthStartPlus } from "./days.ts";
 import { scenarioEnd } from "./gen.ts";
 import { withoutEvents } from "./properties.ts";
@@ -11,7 +14,7 @@ export interface ShrinkResult {
   steps: number;
   tries: number;
   ms: number;
-  /** True when the time budget ran out before no step could shrink further. */
+  /** True when the budget (tries or time) ran out before no step could shrink further. */
   timedOut: boolean;
 }
 
@@ -21,13 +24,34 @@ const isSetupAnswer = (s: Scenario, i: number) => {
   return (e.body.type === "tickPay" || e.body.type === "tickBill") && cmpMoment(e.enteredAt, s.start) <= 0;
 };
 
-const size = (s: Scenario) =>
-  s.events.length * 4 + s.checkDays.length * 2 + (s.pay.length + s.bills.length) * 8 + (s.goal ? 1 : 0) + (s.rolloverFrom ? 1 : 0);
+/** How big a scenario is, for "smaller" (events weigh most). */
+export const size = (s: Scenario) =>
+  s.events.length * 4 +
+  s.checkDays.length * 2 +
+  (s.pay.length + s.bills.length) * 8 +
+  (s.goal ? 1 : 0) +
+  (s.rolloverFrom ? 1 : 0) +
+  (s.migrationRuns?.length ?? 0) +
+  (s.openingSameDay?.length ?? 0);
 
 const withEnd = (s: Scenario, end: string): Scenario => ({
   ...s,
   note: /end=\d{4}-\d{2}-\d{2}/.test(s.note || "") ? s.note!.replace(/end=\d{4}-\d{2}-\d{2}/, `end=${end}`) : `${s.note || ""}; end=${end}`,
 });
+
+/** The scenario without the D19 answers (balances' and Setup's) about a template. */
+const withoutTemplateAnswers = (s: Scenario, templateId: string): Scenario => {
+  const keep = (a: SameDayAnswer) => !("templateId" in a) || a.templateId !== templateId;
+  const events = s.events.map((e) => {
+    if (e.body.type !== "updateBalance" || !e.body.sameDay?.some((a) => !keep(a))) return e;
+    const { sameDay, ...rest } = e.body;
+    const left = sameDay!.filter(keep);
+    return { ...e, body: left.length ? { ...rest, sameDay: left } : rest };
+  });
+  const opening = s.openingSameDay?.filter(keep);
+  const { openingSameDay: _o, ...base } = s;
+  return { ...base, events, ...(opening && opening.length ? { openingSameDay: opening as Scenario["openingSameDay"] } : {}) };
+};
 
 /**
  * Smallest scenario for which `fails` is still true. `fails` must be true
@@ -37,14 +61,20 @@ const withEnd = (s: Scenario, end: string): Scenario => ({
  * left larger than the savings once a move was dropped); a throw counts as
  * not valid.
  */
-export const shrink = (start: Scenario, fails: (s: Scenario) => boolean, budgetMs = 4000, valid?: (s: Scenario) => boolean): ShrinkResult => {
+export const shrink = (
+  start: Scenario,
+  fails: (s: Scenario) => boolean,
+  budgetMs = 4000,
+  valid?: (s: Scenario) => boolean,
+  maxTries = Infinity
+): ShrinkResult => {
   const t0 = Date.now();
   let best = start;
   let steps = 0;
   let tries = 0;
   let timedOut = false;
   const over = () => {
-    if (Date.now() - t0 > budgetMs) timedOut = true;
+    if (tries >= maxTries || (budgetMs !== Infinity && Date.now() - t0 > budgetMs)) timedOut = true;
     return timedOut;
   };
   const attempt = (candidate: Scenario) => {
@@ -119,16 +149,26 @@ export const shrink = (start: Scenario, fails: (s: Scenario) => boolean, budgetM
             .map((e, i) => ("templateId" in e.body && (e.body as any).templateId === t.id ? i : -1))
             .filter((i) => i >= 0)
         );
-        const stripped = withoutEvents(best, drop);
+        const stripped = withoutTemplateAnswers(withoutEvents(best, drop), t.id);
         if (attempt({ ...stripped, [kind]: best[kind].filter((x) => x.id !== t.id) })) progress = true;
       }
     }
 
     // 5. Simpler budget: no goal; a new budget instead of a legacy one.
     if (best.goal !== 0 && attempt({ ...best, goal: 0 })) progress = true;
+    // A legacy budget becomes a new one: rolloverFrom and migratedAt go
+    // together (types.ts: migratedAt is set exactly when rolloverFrom is).
     if (best.rolloverFrom !== undefined) {
-      const { rolloverFrom: _dropped, ...rest } = best;
+      const { rolloverFrom: _dropped, migratedAt: _m, ...rest } = best;
       if (attempt({ ...rest, note: (best.note || "").replace(/; legacy; rolloverFrom=\d{4}-\d{2}/, "") })) progress = true;
+    }
+    // Fewer migration runs (each is only a moment the steps run again).
+    if (best.migrationRuns?.length) {
+      const { migrationRuns: _r, ...rest } = best;
+      if (attempt(rest)) progress = true;
+      else
+        for (let i = best.migrationRuns!.length - 1; i >= 0 && best.migrationRuns && best.migrationRuns.length > 1 && !over(); i--)
+          if (attempt({ ...best, migrationRuns: best.migrationRuns.filter((_, j) => j !== i) })) progress = true;
     }
   }
   // Keep check days inside the (possibly cut) horizon and sorted.

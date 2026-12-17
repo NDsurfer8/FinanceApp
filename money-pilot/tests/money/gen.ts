@@ -63,12 +63,57 @@
 //   tickConflictIs eventIndex = the tick whose amount is right; the other
 //                  tick of that occurrence is wrong
 //
-// Deterministic: everything comes from rngFor(seed, index).
+// Contract R2 (2026-12-17, README §8.4 D19-D23, §10, §11). Everything below
+// is drawn from a second stream (r2, see rngR2) so that the first stream's
+// draws, and with them every earlier feature, stay exactly as before:
+//   D19 same-day answers  each Setup / Update balance / Catch up balance gets
+//                         `sameDay` answers for the items due on its own day
+//                         that nothing before it settled (pay, direct
+//                         deposit, bills, autopay, and spending / income
+//                         entered ahead for that day): truthful ~75% (from
+//                         the real bank), wrong ~5%, unanswered ~20%. An item
+//                         answered Yes is settled; others are asked again at
+//                         a later balance the same day. Half of the old D6
+//                         autopay ticks and "didn't come" skips at a balance
+//                         are left to this question instead. A later tick of
+//                         an item left unanswered gets the "was it already in
+//                         that balance?" answer (wasInBalance) ~60% (pay) /
+//                         ~40% (bills). Setup answers too (openingSameDay).
+//   D20 migration         every legacy budget has `migratedAt` (half at the
+//                         first minute of the rolloverFrom month, half later
+//                         in it); events entered before it carry no D7 / D21
+//                         answers (the released app had none); ~10% of the
+//                         balances after it come from a partner's phone still
+//                         on version 1 (`v1Phone`, no D19 answers, D6 tick
+//                         kept); `migrationRuns`: the steps run again soon
+//                         after, and sometimes once more later (also on ~8%
+//                         of new budgets, where they must write nothing).
+//   D21 card refunds      at a card payment: a refund to the card dated
+//                         before it (~20%; a third of them entered after the
+//                         payment), so a "full" payment is above the verified
+//                         debt; a refund after it (~15%), making a credit.
+//                         Answers to the D21 question are truthful about the
+//                         real card and measured against the app's C under
+//                         D21 (an unanswered extra is a credit).
+//   D22 earlier entries   a duplicate entered before a balance and deleted
+//                         after it (~15%), a real entry deleted after a
+//                         balance (~5%), and (pending "edit") an entry typed
+//                         wrong before a balance and edited to the right
+//                         amount after it (~15%).
+//   D23 schedules         (pending "annual") a yearly bill (~15%) and a
+//                         quarterly bill (~8%), large against pay, on top of
+//                         every pay rhythm (none = irregular, weekly,
+//                         biweekly, twice-monthly, monthly, several).
+// PENDING_FEATURES (env MONEY_GEN_PENDING="edit,annual" or "all") switches on
+// the features the reference models cannot read yet; they are off by default
+// until the oracle and adapter stages support them.
+//
+// Deterministic: everything comes from rngFor(seed, index) and rngR2(seed, index).
 //
 // The scenario's `note` carries `budget=feasible|infeasible` (see
 // budgetKindOf), the style, and counts the scenario itself cannot show
 // (typos=, ddMissing=, quiet=), for coverage reports.
-import type { BillTemplate, EntryMethod, Event, EventBody, Moment, PayTemplate, Rhythm, Scenario } from "./types.ts";
+import type { BillTemplate, EntryMethod, Event, EventBody, Moment, PayTemplate, Rhythm, SameDayAnswer, Scenario } from "./types.ts";
 import { Rng, mixSeed, rngFor } from "./rng.ts";
 import {
   addDays,
@@ -92,6 +137,82 @@ import type { Day } from "./types.ts";
 
 /** The app's card tracking start (creditCard.ts CARD_TRACKING_START): no card screen before it. */
 const CARD_TRACKING_START: Day = "2026-12-01";
+
+/**
+ * Contract R2 features the reference models (and the adapter) cannot read
+ * yet, switched on by env MONEY_GEN_PENDING ("edit", "annual", comma
+ * separated, or "all"). Off by default so that npm test stays meaningful
+ * until the oracle stages fill in the marked "not implemented" spots; the
+ * stage that implements them flips the default here.
+ */
+export const PENDING_FEATURES: ReadonlySet<"edit" | "annual"> = (() => {
+  const raw = String((globalThis as any).process?.env?.MONEY_GEN_PENDING ?? "");
+  const all = raw.split(",").map((x) => x.trim()).filter(Boolean);
+  const known = ["edit", "annual"] as const;
+  return new Set(all.includes("all") ? known : known.filter((k) => all.includes(k)));
+})();
+
+/** The second, independent stream of scenario `index` (contract R2 features). */
+export const rngR2 = (seed: number, index: number) => new Rng(mixSeed(mixSeed(seed, 0x0d19d24), index));
+
+/** Is `day` in a quarterly / yearly item's cycle (types.ts Rhythm `interval`)? Every other rhythm: always. */
+const inCycle = (rhythm: Rhythm, day: Day): boolean => {
+  if (rhythm.kind !== "monthly" || !rhythm.interval || rhythm.interval === 1) return true;
+  const n = rhythm.interval;
+  return (((ymd(day).m - (rhythm.anchorMonth ?? 1)) % n) + n) % n === 0;
+};
+
+/**
+ * Occurrence days of a template's rhythm in [from, until], with the contract
+ * R2 `interval` (quarterly / yearly) applied. Same as days.ts rhythmDays for
+ * every rhythm without one. (days.ts does not know `interval` yet: NEEDS.)
+ */
+export const templateDays = (rhythm: Rhythm, from: Day, until: Day): Day[] => rhythmDays(rhythm, from, until).filter((d) => inCycle(rhythm, d));
+
+/** days.ts scheduleOf with the `interval` applied. */
+export const templateSchedule = (
+  t: { rhythm: Rhythm; from: Day; amount: number },
+  edits: readonly TemplateEdit[],
+  from: Day,
+  until: Day
+): { day: Day; amount: number }[] => scheduleOf(t, edits, from, until).filter((o) => inCycle(t.rhythm, o.day));
+
+/**
+ * Every event index an event refers to: `eventIndex` of a delete, answer,
+ * confirmation, re-import or edit, and each entry-form D19 answer of a
+ * balance (`sameDay[].eventIndex`). For tools that drop or reorder events
+ * (properties.ts withoutEvents, shrink.ts): see withEventRefs.
+ */
+export const eventRefsOf = (e: Event): number[] => {
+  const out: number[] = [];
+  if ("eventIndex" in e.body && e.body.eventIndex >= 0) out.push(e.body.eventIndex);
+  if (e.body.type === "updateBalance") for (const a of e.body.sameDay ?? []) if ("eventIndex" in a) out.push(a.eventIndex);
+  return out;
+};
+
+/**
+ * The event with every reference renumbered by `map` (old index -> new, or
+ * undefined when the referenced event is gone). A D19 answer whose entry is
+ * gone is dropped (the item no longer exists); for the top-level
+ * `eventIndex` the caller drops the event itself (withoutEvents does).
+ */
+export const withEventRefs = (e: Event, map: (i: number) => number | undefined): Event => {
+  let body = e.body;
+  if ("eventIndex" in body && body.eventIndex >= 0) body = { ...body, eventIndex: map(body.eventIndex) ?? -1 } as EventBody;
+  if (body.type === "updateBalance" && body.sameDay) {
+    const sameDay: SameDayAnswer[] = [];
+    for (const a of body.sameDay) {
+      if (!("eventIndex" in a)) sameDay.push(a);
+      else {
+        const k = map(a.eventIndex);
+        if (k !== undefined && k >= 0) sameDay.push({ ...a, eventIndex: k });
+      }
+    }
+    const { sameDay: _old, ...rest } = body;
+    body = sameDay.length ? { ...rest, sameDay } : rest;
+  }
+  return body === e.body ? e : { ...e, body };
+};
 
 // ---------------------------------------------------------------------------
 // Currencies: digits and a rough size of one US dollar in each.
@@ -155,8 +276,16 @@ interface Draft {
   typoDelta?: number;
   /** A mistake entered and deleted again (no follow-up fix needed). */
   mistake?: boolean;
-  /** Not entered: it falls in an automatic-only month. */
+  /** Not entered: it falls in an automatic-only month (or, contract R2, an answer the released app could not give). */
   dropped?: boolean;
+  /** Contract R2: made from the second stream (its D7 answer draws from it too). */
+  r2?: boolean;
+  /** Contract R2, income entered ahead: when it really arrives (null: never). */
+  truthAt?: Moment | null;
+  /** Contract R2, balances: the D19 answers, resolved to event indexes at the end. */
+  sameDay?: ({ templateId: string; occurrence: Day; inBalance: boolean } | { target: Draft; inBalance: boolean })[];
+  /** Contract R2, balances: saved by a partner's phone still on version 1. */
+  v1Phone?: boolean;
 }
 
 interface RealMove {
@@ -183,17 +312,17 @@ export const feasibleBudget = (
   const moves = new Map<Day, number>();
   const add = (day: Day, delta: number) => moves.set(day, (moves.get(day) || 0) + delta);
   for (const p of pay)
-    for (const d of rhythmDays(p.rhythm, p.from, until)) if (cmpDay(d, startDay) > 0) add(d, p.amount);
+    for (const d of templateDays(p.rhythm, p.from, until)) if (cmpDay(d, startDay) > 0) add(d, p.amount);
   let billTotal = 0;
   for (const b of bills)
-    for (const d of rhythmDays(b.rhythm, b.from, until))
+    for (const d of templateDays(b.rhythm, b.from, until))
       if (cmpDay(d, startDay) >= 0) {
         add(d, -b.amount);
         billTotal += b.amount;
       }
   // Only pay after the first day of use funds anything (README §3 rulings:
   // pay before it is history, already in the opening balance).
-  const payTotal = pay.reduce((sum, p) => sum + rhythmDays(p.rhythm, p.from, until).filter((d) => cmpDay(d, startDay) > 0).length * p.amount, 0);
+  const payTotal = pay.reduce((sum, p) => sum + templateDays(p.rhythm, p.from, until).filter((d) => cmpDay(d, startDay) > 0).length * p.amount, 0);
   if (pay.length === 0) return false;
   if (payTotal < billTotal + goal * (months + 2)) return false;
   let committed = goal;
@@ -251,6 +380,8 @@ export const parsedText = (minor: number, digits: number, noise: number): string
 
 export const generate = (seed: number, index: number): Scenario => {
   const r = rngFor(seed, index);
+  /** Contract R2: every new feature draws from here, never from `r`. */
+  const r2 = rngR2(seed, index);
   const cur = r.weighted(CURRENCIES.map((c) => [c, c.weight] as const));
   const unit = 10 ** cur.digits;
   /** An amount given in US dollars, in this currency's minor units (with "cents" noise). */
@@ -440,6 +571,16 @@ export const generate = (seed: number, index: number): Scenario => {
   let rolloverFrom: string | undefined;
   if (r.chance(0.15)) rolloverFrom = monthKey(monthStartPlus(startDay, months >= 2 ? r.int(1, months - 1) : 1));
   const legacy = rolloverFrom !== undefined;
+  // Contract R2 (D20): when version 2 first opened the legacy budget, inside
+  // the rolloverFrom month (half at its first minute, the old reading).
+  let migratedAt: Moment | undefined;
+  if (rolloverFrom !== undefined) {
+    const first = `${rolloverFrom}-01`;
+    const { y, m } = ymd(first);
+    migratedAt = r2.chance(0.5) ? { day: first, minute: 0 } : { day: addDays(first, r2.int(0, Math.min(19, lastDayOf(y, m) - 1))), minute: r2.int(6 * 60, 23 * 60) };
+  }
+  /** Entered before version 2 opened the budget: the released app made it (no D7, D19, D21 answers). */
+  const beforeMigration = (m: Moment) => migratedAt !== undefined && cmpMoment(m, migratedAt) < 0;
 
   // --- Automatic-only months (D14) --------------------------------------------
   const quiet = new Set<string>();
@@ -614,12 +755,22 @@ export const generate = (seed: number, index: number): Scenario => {
     }
   };
 
+  /**
+   * Contract R2 (D19): when each occurrence's money really moved in the bank
+   * (`templateId|day`), null when it never did; absent when unknown. Used to
+   * answer the same-day question truthfully. Pure bookkeeping (no draws).
+   */
+  const realOcc = new Map<string, Moment | null>();
+  const occKey = (templateId: string, day: Day) => `${templateId}|${day}`;
+
   // Pay occurrences.
   const ddMissing: { p: PayTemplate; day: Day }[] = [];
   let ddDifferent = 0;
   for (const p of pay) {
     for (const { day, amount: exp } of occ(p)) {
       const preStart = cmpDay(day, startDay) <= 0;
+      // A direct deposit due on the setup day came in the night: in the opening balance.
+      if (day === startDay && p.directDeposit) realOcc.set(occKey(p.id, day), moment(day, 0));
       if (preStart) {
         // Before setup (or due on the setup day): in the opening balance.
         // Setup marks pay up to today as received (see SetupScreen).
@@ -642,6 +793,8 @@ export const generate = (seed: number, index: number): Scenario => {
           ["missing", 3],
         ]);
         const midnight = moment(day, 0);
+        if (o === "missingSkip" || o === "missing") realOcc.set(occKey(p.id, day), null);
+        else realOcc.set(occKey(p.id, day), midnight);
         if (o === "missingSkip") {
           const when = moment(addDays(day, r.int(1, 5)), r.int(480, 1320));
           push({ at: when, enteredAt: when, body: { type: "skip", templateId: p.id, occurrence: day } });
@@ -672,6 +825,7 @@ export const generate = (seed: number, index: number): Scenario => {
         ["different", 5],
       ]);
       if (outcome === "didntCome") {
+        realOcc.set(occKey(p.id, day), null);
         if (r.chance(0.7)) {
           const when = moment(addDays(day, r.int(0, 5)), r.int(600, 1320));
           push({ at: when, enteredAt: when, body: { type: "skip", templateId: p.id, occurrence: day } });
@@ -686,6 +840,7 @@ export const generate = (seed: number, index: number): Scenario => {
       }
       const amount = outcome === "different" ? Math.max(1, Math.round(exp * r.float(0.8, 1.2))) : exp;
       bankMove(arrive, amount);
+      realOcc.set(occKey(p.id, day), arrive);
       if (outcome === "never") continue;
       const method = methodFor("pay");
       let enteredAt =
@@ -736,6 +891,7 @@ export const generate = (seed: number, index: number): Scenario => {
         // balance. Setup asks about it (D6) and the person answers "paid":
         // a tick at the setup moment (the adapter leaves it to the app's own
         // setup, which counts autopay from midnight).
+        realOcc.set(occKey(b.id, day), moment(day, 0));
         if (day !== startDay) {
           bankMove(moment(day, 0), -amount);
           track(moment(day, 0), 0, amount);
@@ -755,6 +911,7 @@ export const generate = (seed: number, index: number): Scenario => {
         ["skipped", 3],
         ["scheduled", 5],
       ]);
+      if (outcome === "unpaid" || outcome === "skipped") realOcc.set(occKey(b.id, day), null);
       if (outcome === "unpaid") continue;
       if (outcome === "skipped") {
         const when = moment(addDays(day, r.int(-6, 3)), r.int(480, 1320));
@@ -778,6 +935,7 @@ export const generate = (seed: number, index: number): Scenario => {
       // A cheque or transfer that clears a few days after it was paid.
       const realAt = r.chance(0.05) ? moment(addDays(paid.day, r.int(1, 3)), r.int(0, 600)) : paid;
       bankMove(realAt, -amount);
+      realOcc.set(occKey(b.id, day), realAt);
       track(paid, 0, amount);
       let method = methodFor("bill");
       let enteredAt =
@@ -819,6 +977,72 @@ export const generate = (seed: number, index: number): Scenario => {
       }
     }
   }
+
+  // Contract R2 (D23, pending "annual"): a yearly and a quarterly bill, large
+  // against pay, kept apart from `bills` so that the first stream (spending
+  // size, check days, feasibility for the savings estimate) is unchanged.
+  // Their payments are real bank moves; they are not in the savings
+  // estimate (a take-out may then be refused, which the rules cover).
+  const extraBills: BillTemplate[] = [];
+  if (PENDING_FEATURES.has("annual")) {
+    const anchor = () => ((ymd(startDay).m - 1 + r2.int(0, 11)) % 12) + 1;
+    if (r2.chance(0.15))
+      extraBills.push({
+        id: `bill${bills.length + extraBills.length + 1}`,
+        name: "Car registration",
+        amount: money(incomeUsd * r2.float(0.4, 2)),
+        rhythm: { kind: "monthly", day: r2.int(1, 28), interval: 12, anchorMonth: anchor() },
+        autoPay: r2.chance(0.3),
+        amountVaries: false,
+        from: startDay,
+      });
+    if (r2.chance(0.08))
+      extraBills.push({
+        id: `bill${bills.length + extraBills.length + 1}`,
+        name: "Property tax",
+        amount: money(incomeUsd * r2.float(0.15, 0.6)),
+        rhythm: { kind: "monthly", day: r2.int(1, 28), interval: 3, anchorMonth: anchor() },
+        autoPay: r2.chance(0.3),
+        amountVaries: false,
+        from: startDay,
+      });
+    for (const b of extraBills) {
+      for (const { day, amount } of templateSchedule(b, [], b.from, endDay)) {
+        if (b.autoPay) {
+          realOcc.set(occKey(b.id, day), moment(day, 0));
+          if (day !== startDay) {
+            bankMove(moment(day, 0), -amount);
+            autoTaken.push({ bill: b, day, amount });
+          } else push({ at: moment(day, 0), enteredAt: start, r2: true, body: { type: "tickBill", templateId: b.id, occurrence: day, amount, method: "manual" } });
+          continue;
+        }
+        const outcome = r2.weighted<string>([["onTime", 70], ["late", 15], ["unpaid", 10], ["early", 5]]);
+        if (outcome === "unpaid") {
+          realOcc.set(occKey(b.id, day), null);
+          continue;
+        }
+        let paid = moment(day, r2.int(8 * 60, 20 * 60));
+        if (day === startDay && !afterStart(paid)) paid = later(start, r2.int(1, 120));
+        if (outcome === "late") paid = moment(addDays(day, r2.int(1, 6)), r2.int(8 * 60, 21 * 60));
+        if (outcome === "early") {
+          const e = moment(addDays(day, -r2.int(1, 5)), r2.int(8 * 60, 21 * 60));
+          if (afterStart(e)) paid = e;
+        }
+        bankMove(paid, -amount);
+        realOcc.set(occKey(b.id, day), paid);
+        const method = r2.weighted<EntryMethod>([["manual", 60], ["applePay", 15], ["partner", 10], ["quickAdd", 15]]);
+        const enteredAt = method === "partner" ? later(paid, r2.int(1, 2 * 1440)) : later(paid, r2.int(0, 600));
+        push({ at: paid, enteredAt, r2: true, bankReal: true, body: { type: "tickBill", templateId: b.id, occurrence: day, amount, method } });
+      }
+    }
+  }
+
+  // Contract R2 (D21): the card as the app sees it under D21 (an unanswered
+  // extra is a credit), and the refunds to the card made from the second
+  // stream. `trueOwed` / `knownOwed` below stay the first stream's own
+  // bookkeeping (they decide its draws); the real card owes trueOwed − injT.
+  let appC = 0;
+  let injT = 0;
 
   // Everyday life, day by day.
   const billMonthly = bills.reduce((sum, b) => sum + b.amount * perMonth(b.rhythm.kind), 0);
@@ -936,10 +1160,11 @@ export const generate = (seed: number, index: number): Scenario => {
             if (olderDebt > 0 && r.chance(0.5)) {
               const back = addMinutes(at, -1);
               const when = afterStart(back) ? back : at;
-              push({ at: when, enteredAt: when, body: { type: "cardSet", owed: trueOwed } });
+              push({ at: when, enteredAt: when, body: { type: "cardSet", owed: trueOwed - injT } });
               // A set above what the app knew is older card debt: it lowers the month's result (ruling, README §3).
               track(when, 0, Math.max(0, trueOwed - Math.max(knownOwed, 0)));
               knownOwed = trueOwed;
+              appC = trueOwed - injT;
             }
           }
           if (r.chance(0.02)) {
@@ -957,6 +1182,7 @@ export const generate = (seed: number, index: number): Scenario => {
             else {
               trueOwed += amount;
               knownOwed += amount;
+              appC += amount;
             }
             entry = push({ at, enteredAt, body: { type: "cardSpend", amount, name, category, method } });
           } else {
@@ -1014,6 +1240,7 @@ export const generate = (seed: number, index: number): Scenario => {
           if (toCard) {
             trueOwed -= amount;
             knownOwed -= amount;
+            appC -= amount;
           } else bankMove(at, amount);
           let enteredAt = entryTime(at, method);
           // A refund promised for a later day, entered now.
@@ -1054,6 +1281,7 @@ export const generate = (seed: number, index: number): Scenario => {
             ["never", 12],
           ]);
           const promised = push({ at, enteredAt: ahead, body: { type: "income", amount, name, method: method === "receipt" ? "manual" : method } });
+          promised.truthAt = null; // contract R2 (D19): when it really arrives, below
           if (fate === "never") {
             // It never comes: deleted some days later, or left.
             if (r.chance(0.5)) {
@@ -1063,6 +1291,7 @@ export const generate = (seed: number, index: number): Scenario => {
             return;
           }
           const arrive = fate === "late" ? moment(addDays(day, r.int(1, 5)), r.int(7 * 60, 20 * 60)) : at;
+          promised.truthAt = arrive;
           const got = r.chance(0.12) ? Math.max(1, Math.round(amount * r.float(0.8, 1.2))) : amount;
           bankMove(arrive, got);
           if (fate === "unconfirmed") return;
@@ -1100,18 +1329,53 @@ export const generate = (seed: number, index: number): Scenario => {
           bankMove(realAt, -amount);
           // Scheduled days ahead, sometimes (the card's due date).
           const enteredAt = r.chance(0.15) ? aheadOf(day, 5) ?? entryTime(at, "manual") : entryTime(at, "manual");
+          // Contract R2 (D21): a refund to the card dated before the payment
+          // (a third of them entered after it). The payment was sized from
+          // the first stream's figure, so it is now above what is owed.
+          if (r2.chance(0.2)) {
+            const realOwed = trueOwed - injT;
+            const rf = Math.max(1, Math.round((realOwed > 0 ? realOwed : daily * 3) * r2.float(0.05, 0.6)));
+            const rAt = addMinutes(at, -r2.int(5, 3 * 1440));
+            const afterPay = r2.chance(0.35);
+            let rEntered = afterPay ? later(maxMoment(enteredAt, at), r2.int(10, 2 * 1440)) : later(rAt, r2.int(0, 30));
+            if (cmpDay(rEntered.day, endDay) > 0) rEntered = later(rAt, 1);
+            if (afterStart(rAt) && cmpDay(rAt.day, CARD_TRACKING_START) >= 0 && !isQuiet(rAt) && !isQuiet(rEntered)) {
+              push({ at: rAt, enteredAt: rEntered, r2: true, body: { type: "refund", amount: rf, to: "card", name: "Refund", method: r2.pick<EntryMethod>(["manual", "quickAdd", "partner"]) } });
+              injT += rf;
+              appC -= rf;
+            }
+          }
           push({ at, enteredAt, bankReal: true, realAt, body: { type: "cardPayment", amount } });
-          const answer = amount > trueOwed ? "credit" : amount > knownOwed ? "olderBalance" : null;
+          // The first stream's own reading decides whether it draws (kept as before) ...
+          const answerFirst = amount > trueOwed ? "credit" : amount > knownOwed ? "olderBalance" : null;
+          // ... the answer itself is the truth about the real card against
+          // what the app knows under D21: a credit when the real card owed
+          // less than the payment, older debt when it owed more than the app knew.
+          const answer = amount > trueOwed - injT ? "credit" : amount > appC ? "olderBalance" : null;
           // The part above what the app knew is booked as older card balance
           // paid (or cautiously as money gone): it lowers the month's result.
           track(at, 0, Math.max(0, amount - Math.max(knownOwed, 0)));
           trueOwed -= amount;
           knownOwed -= amount;
-          if (answer && r.chance(0.7)) {
-            const when = later(maxMoment(enteredAt, at), 1);
-            push({ at: when, enteredAt: when, body: { type: "cardExcessIs", answer } });
+          const give = answerFirst ? r.chance(0.7) : answer ? r2.chance(0.7) : false;
+          const when = later(maxMoment(enteredAt, at), 1);
+          // The released app had no D21 question (README §11): none before the migration.
+          const gives = !!answer && give && !beforeMigration(when);
+          if (gives) push({ at: when, enteredAt: when, body: { type: "cardExcessIs", answer: answer! } });
+          if (answerFirst === "olderBalance") knownOwed = trueOwed;
+          // D21: confirmed older debt leaves min(C, 0); otherwise the whole payment comes off C.
+          appC = gives && answer === "olderBalance" ? Math.min(appC, 0) : appC - amount;
+          // Contract R2 (D21): a refund to the card after the payment, often making a credit.
+          if (r2.chance(0.15)) {
+            const rAt = later(at, r2.int(30, 4 * 1440));
+            const rf = Math.max(1, Math.round(amount * r2.float(0.05, 0.5)));
+            const rEntered = later(rAt, r2.int(0, 60));
+            if (cmpDay(rAt.day, endDay) <= 0 && !isQuiet(rAt) && !isQuiet(rEntered)) {
+              push({ at: rAt, enteredAt: rEntered, r2: true, body: { type: "refund", amount: rf, to: "card", name: "Refund", method: r2.pick<EntryMethod>(["manual", "quickAdd", "partner"]) } });
+              injT += rf;
+              appC -= rf;
+            }
           }
-          if (answer === "olderBalance") knownOwed = trueOwed;
         },
       });
     }
@@ -1120,9 +1384,10 @@ export const generate = (seed: number, index: number): Scenario => {
       today.push({
         at,
         run: () => {
-          push({ at, enteredAt: at, body: { type: "cardSet", owed: trueOwed } });
+          push({ at, enteredAt: at, body: { type: "cardSet", owed: trueOwed - injT } });
           track(at, 0, Math.max(0, trueOwed - Math.max(knownOwed, 0)));
           knownOwed = trueOwed;
+          appC = trueOwed - injT;
         },
       });
     }
@@ -1300,7 +1565,15 @@ export const generate = (seed: number, index: number): Scenario => {
   // before the balance is saved. A direct deposit that did not come: "it
   // didn't come" (a skip). A missing direct deposit on any other day stays
   // unanswered: only a later balance finds it.
+  //
+  // Contract R2 (D20): ~10% of the balances after the migration of a legacy
+  // budget come from a partner's phone still on version 1 (no D19 answers).
+  // Contract R2 (D19): at a version-2 balance, half of these D6 entries are
+  // left to the same-day question instead (answered below, or not at all).
+  const isV2Balance = (d: Draft) => d.body.type === "updateBalance" && !d.v1Phone && !beforeMigration(d.enteredAt);
+  for (const d of drafts) if (d.body.type === "updateBalance" && legacy && !beforeMigration(d.enteredAt) && r2.chance(0.1)) d.v1Phone = true;
   const answeredD6 = new Set<string>();
+  let d6Left = 0;
   for (const d of [...drafts]) {
     if (d.body.type !== "updateBalance") continue;
     const when = d.enteredAt.minute > 0 ? addMinutes(d.enteredAt, -1) : d.enteredAt;
@@ -1308,12 +1581,20 @@ export const generate = (seed: number, index: number): Scenario => {
       const key = `${a.bill.id}|${a.day}`;
       if (a.day !== d.enteredAt.day || answeredD6.has(key)) continue;
       answeredD6.add(key);
+      if (isV2Balance(d) && r2.chance(0.5)) {
+        d6Left += 1;
+        continue;
+      }
       push({ at: moment(a.day, 0), enteredAt: when, body: { type: "tickBill", templateId: a.bill.id, occurrence: a.day, amount: a.amount, method: "manual" } });
     }
     for (const m of ddMissing) {
       const key = `${m.p.id}|${m.day}`;
       if (m.day !== d.enteredAt.day || answeredD6.has(key)) continue;
       answeredD6.add(key);
+      if (isV2Balance(d) && r2.chance(0.5)) {
+        d6Left += 1;
+        continue;
+      }
       push({ at: when, enteredAt: when, body: { type: "skip", templateId: m.p.id, occurrence: m.day } });
     }
   }
@@ -1323,6 +1604,76 @@ export const generate = (seed: number, index: number): Scenario => {
     if (cmpMoment(d.enteredAt, start) < 0) d.enteredAt = start;
     if (cmpMoment(d.enteredAt, start) === 0 && !(d.body.type === "tickPay" || d.body.type === "tickBill"))
       d.enteredAt = later(start, 1);
+  }
+
+  // Contract R2 (D22): entries dated before a typed balance, changed after it.
+  // The real bank is unchanged by all of these (a duplicate never moved
+  // money; a typo is in the entry, not the bank), so no typed balance moves.
+  const d22 = { dupDeleted: 0, realDeleted: 0, edited: 0 };
+  {
+    const typed = drafts.filter((d) => d.body.type === "updateBalance" && !d.dropped && !d.mistake && !d.typoDelta);
+    const targeted = new Set(drafts.filter((d) => d.target).map((d) => d.target!));
+    /** The first balance entered after x, with x's money moved by then. */
+    const balanceAfter = (x: Draft) =>
+      typed
+        .filter((k) => cmpMoment(x.enteredAt, k.enteredAt) < 0 && cmpMoment(x.realAt ?? x.at, k.enteredAt) <= 0)
+        .sort((a, b) => cmpMoment(a.enteredAt, b.enteredAt))[0];
+    const plain = (x: Draft) =>
+      !x.mistake && !x.dropped && !x.r2 && !targeted.has(x) && cmpMoment(x.enteredAt, start) > 0 && "method" in x.body && x.body.method !== "applePay" && x.body.method !== "partner";
+    const isBankEntry = (x: Draft) =>
+      !!x.bankReal && (x.body.type === "spend" || x.body.type === "income" || (x.body.type === "refund" && x.body.to === "bank"));
+    /** A moment after balance k (minutes to days), inside the horizon and not in an automatic-only month. */
+    const afterBalance = (k: Draft): Moment | null => {
+      const m = later(k.enteredAt, r2.weighted<number>([[r2.int(5, 240), 60], [r2.int(1440, 3 * 1440), 40]]));
+      return cmpDay(m.day, endDay) <= 0 && !isQuiet(m) ? m : null;
+    };
+    const pickWithBalance = (ok: (x: Draft) => boolean) => {
+      const list = drafts.filter(ok).map((x) => ({ x, k: balanceAfter(x) })).filter((p) => p.k);
+      return list.length ? r2.pick(list) : null;
+    };
+    // A duplicate typed before the balance, deleted after it.
+    if (r2.chance(0.15)) {
+      const p = pickWithBalance((x) => plain(x) && isBankEntry(x) && cmpDay(x.at.day, x.enteredAt.day) <= 0);
+      if (p) {
+        const dupAt = later(p.x.enteredAt, r2.int(1, 20));
+        const delAt = afterBalance(p.k!);
+        if (delAt && cmpMoment(dupAt, p.k!.enteredAt) < 0 && !isQuiet(dupAt)) {
+          const dup = push({ at: p.x.at, enteredAt: dupAt, mistake: true, r2: true, body: { ...p.x.body } as EventBody });
+          push({ at: delAt, enteredAt: delAt, target: dup, r2: true, body: { type: "delete", eventIndex: -1 } });
+          targeted.add(p.x);
+          d22.dupDeleted += 1;
+        }
+      }
+    }
+    // A real purchase deleted after the balance (the person thought it was a duplicate).
+    if (r2.chance(0.05)) {
+      const p = pickWithBalance((x) => plain(x) && isBankEntry(x) && x.body.type === "spend");
+      const delAt = p ? afterBalance(p.k!) : null;
+      if (p && delAt) {
+        push({ at: delAt, enteredAt: delAt, target: p.x, r2: true, body: { type: "delete", eventIndex: -1 } });
+        targeted.add(p.x);
+        d22.realDeleted += 1;
+      }
+    }
+    // Pending "edit": typed wrong before the balance, edited to the right amount after it.
+    if (PENDING_FEATURES.has("edit") && r2.chance(0.15)) {
+      const soleTick = (x: Draft) =>
+        x.body.type === "tickBill" &&
+        !bills.find((b) => b.id === (x.body as any).templateId)?.autoPay &&
+        drafts.filter((y) => !y.dropped && (y.body.type === "tickBill" || y.body.type === "payRest") && (y.body as any).templateId === (x.body as any).templateId && (y.body as any).occurrence === (x.body as any).occurrence).length === 1;
+      const p = pickWithBalance((x) => plain(x) && (isBankEntry(x) || x.body.type === "cardSpend" || (!!x.bankReal && soleTick(x))));
+      const editAt = p ? afterBalance(p.k!) : null;
+      const right = p ? (p.x.body as { amount?: number }).amount : undefined;
+      if (p && editAt && typeof right === "number") {
+        const k = r2.int(0, Math.max(0, String(right).length - 2));
+        let wrong = right + (r2.chance(0.5) ? 1 : -1) * 10 ** k;
+        if (wrong < 1 || wrong === right) wrong = right + 10 ** k;
+        p.x.body = { ...p.x.body, amount: wrong } as EventBody;
+        push({ at: editAt, enteredAt: editAt, target: p.x, r2: true, body: { type: "edit", eventIndex: -1, amount: right } });
+        targeted.add(p.x);
+        d22.edited += 1;
+      }
+    }
   }
 
   // D7: an entry made after a balance but dated before it. The generator
@@ -1339,11 +1690,123 @@ export const generate = (seed: number, index: number): Scenario => {
       .sort((a, b) => cmpMoment(b.enteredAt, a.enteredAt))[0];
     if (!before) continue;
     const truth = cmpMoment(d.realAt ?? d.at, before.enteredAt) <= 0;
-    const roll = r.next();
+    // Contract R2 drafts answer from the second stream (the first stays as it was).
+    const roll = (d.r2 ? r2 : r).next();
     if (roll >= 0.83) continue; // never answered
     const answer = roll < 0.75 ? truth : !truth;
     const when = later(d.enteredAt, 1);
+    // The released app had no D7 question (README §11): none before the migration.
+    if (beforeMigration(when)) continue;
     push({ at: when, enteredAt: when, target: d, body: { type: "wasInBalance", eventIndex: -1, answer } });
+  }
+
+  // Contract R2 (D19): the same-day question at Setup and at every version-2
+  // balance, for each item due on its own day that no entry made before it
+  // settled and no earlier balance that day settled with a Yes.
+  const allBills = [...bills, ...extraBills];
+  const sched = new Map<string, { day: Day; amount: number }[]>();
+  for (const t of [...pay, ...allBills]) sched.set(t.id, templateSchedule(t, edits.get(t.id) ?? [], t.from, endDay));
+  const dueOn = (day: Day) => [...pay, ...allBills].filter((t) => sched.get(t.id)!.some((o) => o.day === day));
+  const deletedAt = new Map<Draft, Moment>();
+  for (const d of drafts)
+    if (!d.dropped && d.body.type === "delete" && d.target && !(deletedAt.has(d.target) && cmpMoment(deletedAt.get(d.target)!, d.enteredAt) <= 0)) deletedAt.set(d.target, d.enteredAt);
+  /** Made before `m`, and not deleted before `m`. */
+  const madeBy = (x: Draft, m: Moment) => !x.dropped && cmpMoment(x.enteredAt, m) < 0 && !(deletedAt.has(x) && cmpMoment(deletedAt.get(x)!, m) < 0);
+  const isTickOf = (x: Draft, templateId: string, day: Day) =>
+    (x.body.type === "tickPay" || x.body.type === "tickBill" || x.body.type === "payRest" || x.body.type === "skip") && x.body.templateId === templateId && x.body.occurrence === day;
+  const yesOn = new Map<Day, Set<string>>();
+  const yesSet = (day: Day) => yesOn.get(day) ?? yesOn.set(day, new Set()).get(day)!;
+  let d19Wrong = 0;
+  /** truthful ~75%, wrong ~5%, unanswered ~20% */
+  const answerOf = (truth: boolean): boolean | undefined => {
+    const roll = r2.next();
+    if (roll < 0.75) return truth;
+    if (roll < 0.8) {
+      d19Wrong += 1;
+      return !truth;
+    }
+    return undefined;
+  };
+  /** Per occurrence key: the version-2 balances that asked it (in order), and whether any answered. */
+  const asked = new Map<string, { by: Draft[]; answered: Draft | null; t: PayTemplate | BillTemplate; day: Day }>();
+  const openingSameDay: Extract<SameDayAnswer, { templateId: string }>[] = [];
+  if (!legacy) {
+    for (const t of dueOn(startDay)) {
+      if (drafts.some((x) => !x.dropped && isTickOf(x, t.id, startDay) && cmpMoment(x.enteredAt, start) <= 0)) continue;
+      const truth = realOcc.get(occKey(t.id, startDay));
+      if (truth === undefined) continue;
+      const ans = answerOf(truth !== null && cmpMoment(truth, start) <= 0);
+      if (ans === undefined) continue;
+      openingSameDay.push({ templateId: t.id, occurrence: startDay, inBalance: ans });
+      if (ans) yesSet(startDay).add(t.id);
+    }
+  }
+  const v2Balances = drafts.filter((d) => !d.dropped && isV2Balance(d)).sort((a, b) => cmpMoment(a.enteredAt, b.enteredAt));
+  const yesEntries = new Set<Draft>();
+  for (const k of v2Balances) {
+    const day = k.enteredAt.day;
+    const answers: NonNullable<Draft["sameDay"]> = [];
+    for (const t of dueOn(day)) {
+      if (yesSet(day).has(t.id)) continue;
+      if (drafts.some((x) => isTickOf(x, t.id, day) && madeBy(x, k.enteredAt))) continue;
+      const truth = realOcc.get(occKey(t.id, day));
+      if (truth === undefined) continue;
+      const key = occKey(t.id, day);
+      const a = asked.get(key) ?? { by: [], answered: null, t, day };
+      a.by.push(k);
+      asked.set(key, a);
+      const ans = answerOf(truth !== null && cmpMoment(truth, k.enteredAt) <= 0);
+      if (ans === undefined) continue;
+      answers.push({ templateId: t.id, occurrence: day, inBalance: ans });
+      a.answered ??= k;
+      if (ans) yesSet(day).add(t.id);
+    }
+    // Spending and income entered ahead for this day.
+    for (const x of drafts) {
+      if (x.mistake || yesEntries.has(x) || x.at.day !== day || cmpDay(x.enteredAt.day, day) >= 0 || !madeBy(x, k.enteredAt)) continue;
+      let truth: boolean;
+      if (x.body.type === "spend" && x.bankReal) truth = cmpMoment(x.realAt ?? x.at, k.enteredAt) <= 0;
+      else if (x.body.type === "income" && x.truthAt !== undefined) {
+        // Confirmed before this balance: received, settled.
+        if (drafts.some((c) => c.target === x && c.body.type === "confirmIncome" && madeBy(c, k.enteredAt))) continue;
+        truth = x.truthAt !== null && cmpMoment(x.truthAt, k.enteredAt) <= 0;
+      } else continue;
+      const ans = answerOf(truth);
+      if (ans === undefined) continue;
+      answers.push({ target: x, inBalance: ans });
+      if (ans) yesEntries.add(x);
+    }
+    if (answers.length) k.sameDay = answers;
+  }
+  // A later tick of an item asked at a balance: answered there, its D19
+  // answer decides (an older D7 answer on the tick goes); left unanswered,
+  // "was it already in the balance you gave at <time>?" is answered sometimes.
+  let d19Later = 0;
+  for (const [key, a] of asked) {
+    const isPay = pay.some((p) => p.id === a.t.id);
+    const ticks = drafts.filter((x) => !x.dropped && !x.mistake && (x.body.type === "tickPay" || x.body.type === "tickBill") && isTickOf(x, a.t.id, a.day) && cmpMoment(x.enteredAt, a.by[0].enteredAt) > 0)
+      .sort((x, y) => cmpMoment(x.enteredAt, y.enteredAt));
+    // One question per item: none when any tick of it (a partner's duplicate
+    // included, D11) already has an answer, and only on the first tick.
+    let answeredLater = ticks.some((t) => drafts.some((w) => !w.dropped && w.target === t && w.body.type === "wasInBalance"));
+    for (const tick of ticks) {
+      const d7 = drafts.filter((w) => !w.dropped && w.target === tick && w.body.type === "wasInBalance");
+      if (a.answered && cmpMoment(tick.enteredAt, a.answered.enteredAt) > 0) {
+        for (const w of d7) w.dropped = true;
+        continue;
+      }
+      if (answeredLater) continue;
+      answeredLater = true;
+      if (!r2.chance(isPay ? 0.6 : 0.4)) continue;
+      const k = a.by.filter((b) => cmpMoment(b.enteredAt, tick.enteredAt) < 0).pop();
+      const real = realOcc.get(key);
+      if (!k || real === undefined) continue;
+      const truth = real !== null && cmpMoment(real, k.enteredAt) <= 0;
+      const when = later(tick.enteredAt, 1);
+      if (isQuiet(when)) continue;
+      push({ at: when, enteredAt: when, target: tick, r2: true, body: { type: "wasInBalance", eventIndex: -1, answer: r2.chance(0.9) ? truth : !truth } });
+      d19Later += 1;
+    }
   }
 
   // Answers, deletes and confirmations of something never entered go too.
@@ -1364,6 +1827,16 @@ export const generate = (seed: number, index: number): Scenario => {
   const events: Event[] = order.map((d) => {
     let body = d.body;
     if (d.target && "eventIndex" in body) body = { ...body, eventIndex: indexOf.get(d.target) ?? -1 } as EventBody;
+    if (body.type === "updateBalance") {
+      // Contract R2: the D19 answers (an entry's answer by its event index;
+      // an entry that is gone takes its answer with it) and the v1 phone.
+      const sameDay: SameDayAnswer[] = [];
+      for (const a of d.sameDay ?? []) {
+        if (!("target" in a)) sameDay.push(a);
+        else if (indexOf.has(a.target)) sameDay.push({ eventIndex: indexOf.get(a.target)!, inBalance: a.inBalance });
+      }
+      body = { ...body, ...(sameDay.length ? { sameDay } : {}), ...(d.v1Phone ? { v1Phone: true as const } : {}) };
+    }
     return { at: d.at, enteredAt: d.enteredAt, body };
   });
 
@@ -1387,10 +1860,44 @@ export const generate = (seed: number, index: number): Scenario => {
     for (let i = 0; i < 2; i++) addCheck(makeDay(ymd(m0).y, ymd(m0).m, r.int(1, lastDayOf(ymd(m0).y, ymd(m0).m))));
   }
   addCheck(startDay);
+
+  // Contract R2 (D20): the steps run again soon after the migration, and
+  // sometimes once more later; on a few new budgets too (they must write nothing).
+  const endMoment: Moment = { day: endDay, minute: 1439 };
+  const runs: Moment[] = [];
+  const randomMomentAfter = (m: Moment): Moment | null => {
+    const lo = dayNum(m.day) + 1;
+    const hi = dayNum(endDay);
+    return lo <= hi ? { day: dayOf(r2.int(lo, hi)), minute: r2.int(6 * 60, 23 * 60) } : null;
+  };
+  if (migratedAt) {
+    runs.push(later(migratedAt, r2.int(1, 240)));
+    if (r2.chance(0.5)) {
+      const m = randomMomentAfter(migratedAt);
+      if (m) runs.push(m);
+    }
+  } else if (r2.chance(0.08)) {
+    const m = randomMomentAfter(start);
+    if (m) runs.push(m);
+  }
+  const migrationRuns = runs.filter((m) => cmpMoment(m, endMoment) <= 0 && cmpMoment(m, start) > 0).sort(cmpMoment);
+  // Contract R2: a few more check moments where the new features act (the
+  // day after the migration and each later run, and each D22 change), on
+  // days not yet checked; drawn from the second stream.
+  const addCheck2 = (m: Moment) => {
+    const day = m.day;
+    if (cmpDay(day, startDay) < 0 || cmpDay(day, endDay) > 0 || checks.has(day)) return;
+    const minute = Math.min(1439, m.minute + r2.int(1, 120));
+    checks.set(day, { day, minute: cmpMoment({ day, minute }, start) > 0 ? minute : Math.min(1439, start.minute + 1) });
+  };
+  if (migratedAt) addCheck2(migratedAt);
+  for (const m of migrationRuns) addCheck2(m);
+  for (const d of kept) if (d.r2 && (d.body.type === "delete" || d.body.type === "edit")) addCheck2(d.enteredAt);
   const checkDays = [...checks.values()].sort(cmpMoment);
+  const feasibleAll = extraBills.length ? feasibleBudget({ start, openingBalance, goal, pay, bills: allBills }, endDay, months) : feasible;
 
   const noteParts = [
-    `budget=${feasible ? "feasible" : "infeasible"}`,
+    `budget=${feasibleAll ? "feasible" : "infeasible"}`,
     `style=${style}`,
     `end=${endDay}`,
     `card=${cardUser ? "yes" : "no"}`,
@@ -1401,6 +1908,13 @@ export const generate = (seed: number, index: number): Scenario => {
     ...(typos ? [`typos=${typos}`] : []),
     ...(ddMissing.length ? [`ddMissing=${ddMissing.length}`] : []),
     ...(ddDifferent ? [`ddDifferent=${ddDifferent}`] : []),
+    // Contract R2 counts the scenario itself cannot show (coverage).
+    ...(d19Wrong ? [`d19wrong=${d19Wrong}`] : []),
+    ...(d19Later ? [`d19later=${d19Later}`] : []),
+    ...(d6Left ? [`d6left=${d6Left}`] : []),
+    ...(injT ? [`d21cardRefunds=${injT}`] : []),
+    ...(d22.dupDeleted ? [`d22dup=${d22.dupDeleted}`] : []),
+    ...(PENDING_FEATURES.size ? [`pending=${[...PENDING_FEATURES].sort().join(",")}`] : []),
   ];
   return {
     seed,
@@ -1410,18 +1924,21 @@ export const generate = (seed: number, index: number): Scenario => {
     openingBalance,
     goal,
     pay,
-    bills,
+    bills: allBills,
     events,
     checkDays,
     note: noteParts.join("; "),
     ...(legacy ? { rolloverFrom } : {}),
+    ...(migratedAt ? { migratedAt } : {}),
+    ...(migrationRuns.length ? { migrationRuns } : {}),
+    ...(openingSameDay.length ? { openingSameDay } : {}),
   };
 };
 
 /** Every distinct day the scenario's budget has a pay or bill on, in a range. */
 export const scheduledDays = (s: Scenario, from: Day, until: Day) => ({
-  pay: s.pay.flatMap((p) => rhythmDays(p.rhythm, p.from, until).filter((d) => cmpDay(d, from) >= 0).map((day) => ({ day, t: p }))),
-  bills: s.bills.flatMap((b) => rhythmDays(b.rhythm, b.from, until).filter((d) => cmpDay(d, from) >= 0).map((day) => ({ day, t: b }))),
+  pay: s.pay.flatMap((p) => templateDays(p.rhythm, p.from, until).filter((d) => cmpDay(d, from) >= 0).map((day) => ({ day, t: p }))),
+  bills: s.bills.flatMap((b) => templateDays(b.rhythm, b.from, until).filter((d) => cmpDay(d, from) >= 0).map((day) => ({ day, t: b }))),
 });
 
 /** The event an index-carrying event points at (delete, answers, confirm, re-import), if any. */
@@ -1518,8 +2035,8 @@ export const coverageOf = (s: Scenario): string[] => {
     const user = ev.some((e) => monthKeyOfDay(e.at.day) === mk || monthKeyOfDay(e.enteredAt.day) === mk);
     if (user) continue;
     const auto =
-      s.pay.some((p) => p.directDeposit && rhythmDays(p.rhythm, p.from, lastOfMonth(m0)).some((d) => cmpDay(d, m0) >= 0)) ||
-      s.bills.some((b) => b.autoPay && rhythmDays(b.rhythm, b.from, lastOfMonth(m0)).some((d) => cmpDay(d, m0) >= 0));
+      s.pay.some((p) => p.directDeposit && templateDays(p.rhythm, p.from, lastOfMonth(m0)).some((d) => cmpDay(d, m0) >= 0)) ||
+      s.bills.some((b) => b.autoPay && templateDays(b.rhythm, b.from, lastOfMonth(m0)).some((d) => cmpDay(d, m0) >= 0));
     if (!auto) continue;
     tags.add("autoOnlyMonth");
     tags.add(balances.some((u) => monthKeyOfDay(u.enteredAt.day) > mk) ? "autoOnlyMonth:thenBalance" : "autoOnlyMonth:noBalance");
@@ -1540,5 +2057,166 @@ export const coverageOf = (s: Scenario): string[] => {
   if (/ddDifferent=\d+/.test(s.note || "")) tags.add("dd:arrivedOtherAmount");
   if (s.pay.length >= 3) tags.add("pay:3sources");
   if (s.pay.some((p) => p.directDeposit) && s.events.some((e) => e.body.type === "updateBalance")) tags.add("dd:withBalance");
+  for (const t of coverageR2(s)) tags.add(t);
   return [...tags].sort();
+};
+
+/**
+ * Contract R2 coverage (README D19-D23, §10), read from the scenario. Every
+ * new field and event kind has at least one item; items that need the real
+ * bank (a wrong answer) come from the note.
+ */
+const coverageR2 = (s: Scenario): string[] => {
+  const tags = new Set<string>();
+  const ev = s.events;
+  const end = scenarioEnd(s);
+  const kindOf = (id: string) => {
+    const p = s.pay.find((x) => x.id === id);
+    if (p) return p.directDeposit ? "directDeposit" : "pay";
+    const b = s.bills.find((x) => x.id === id);
+    return b?.autoPay ? "autopay" : "bill";
+  };
+  const yn = (v: boolean) => (v ? "yes" : "no");
+  const migrated = s.migratedAt ?? (s.rolloverFrom ? { day: `${s.rolloverFrom}-01`, minute: 0 } : undefined);
+  const v2 = (e: Event) => e.body.type === "updateBalance" && !e.body.v1Phone && !(migrated && cmpMoment(e.enteredAt, migrated) < 0);
+  const isTick = (e: Event, id: string, day: Day) =>
+    (e.body.type === "tickPay" || e.body.type === "tickBill" || e.body.type === "payRest" || e.body.type === "skip") && e.body.templateId === id && e.body.occurrence === day;
+  const deletedBy = (i: number, m: Moment) => ev.some((d) => d.body.type === "delete" && d.body.eventIndex === i && cmpMoment(d.enteredAt, m) < 0);
+
+  // D19 at Setup.
+  for (const a of s.openingSameDay ?? []) tags.add(`d19:setup:${kindOf(a.templateId)}:${yn(a.inBalance)}`);
+  // D19 at each balance: answers, items left unanswered, items asked again the same day.
+  const yesOn = new Map<Day, Set<string>>();
+  for (const a of s.openingSameDay ?? []) if (a.inBalance) (yesOn.get(s.start.day) ?? yesOn.set(s.start.day, new Set()).get(s.start.day)!).add(`t:${a.templateId}`);
+  const askedOn = new Map<string, number>();
+  const askedItems = new Map<string, Moment>();
+  ev.forEach((e, i) => {
+    if (e.body.type !== "updateBalance") return;
+    if (e.body.v1Phone) tags.add("d20:v1PhoneBalance");
+    if (!v2(e)) return;
+    const day = e.enteredAt.day;
+    const yes = yesOn.get(day) ?? yesOn.set(day, new Set()).get(day)!;
+    const answered = new Map<string, boolean>();
+    for (const a of e.body.sameDay ?? []) {
+      if ("templateId" in a) {
+        answered.set(`t:${a.templateId}`, a.inBalance);
+        tags.add(`d19:${kindOf(a.templateId)}:${yn(a.inBalance)}`);
+      } else {
+        const t = ev[a.eventIndex];
+        answered.set(`e:${a.eventIndex}`, a.inBalance);
+        tags.add(`d19:ahead:${t ? t.body.type : "?"}:${yn(a.inBalance)}`);
+      }
+    }
+    for (const t of [...s.pay, ...s.bills]) {
+      if (!templateDays(t.rhythm, t.from, day).includes(day)) continue;
+      const k = `t:${t.id}`;
+      if (yes.has(k)) continue;
+      if (ev.some((x, j) => j < i && isTick(x, t.id, day) && !deletedBy(j, e.enteredAt))) continue;
+      const n = (askedOn.get(`${day}|${k}`) ?? 0) + 1;
+      askedOn.set(`${day}|${k}`, n);
+      if (n >= 2) tags.add("d19:askedAgainSameDay");
+      askedItems.set(`${t.id}|${day}`, e.enteredAt);
+      if (!answered.has(k)) tags.add(`d19:${kindOf(t.id)}:unanswered`);
+    }
+    for (const [k, v] of answered) if (v) yes.add(k);
+  });
+  // Later ticks of items a balance asked about: by Apple Pay, by a partner, with a later answer.
+  ev.forEach((e, i) => {
+    if (e.body.type !== "tickPay" && e.body.type !== "tickBill" && e.body.type !== "payRest") return;
+    const askedAt = askedItems.get(`${e.body.templateId}|${e.body.occurrence}`);
+    if (!askedAt || cmpMoment(e.enteredAt, askedAt) <= 0) return;
+    tags.add("d19:laterTickOfAsked");
+    if (e.body.method === "applePay") tags.add("d19:applePayTickOfAsked");
+    if (e.body.method === "partner") tags.add("d19:partnerTickOfAsked");
+    if (ev.some((w) => w.body.type === "wasInBalance" && w.body.eventIndex === i)) tags.add("d19:laterAnswer");
+  });
+  if (/d19wrong=\d+/.test(s.note || "")) tags.add("d19:wrongAnswer");
+  if (/d6left=\d+/.test(s.note || "")) tags.add("d19:autoItemLeftToQuestion");
+
+  // D20: the migration.
+  if (s.migratedAt) {
+    tags.add(s.migratedAt.minute === 0 && s.migratedAt.day.endsWith("-01") ? "d20:migratedMonthStart" : "d20:migratedMidMonth");
+    if (ev.some((e) => cmpMoment(e.enteredAt, s.migratedAt!) < 0 && monthKeyOfDay(e.enteredAt.day) === monthKeyOfDay(s.migratedAt!.day))) tags.add("d20:v1EntriesInMigrationMonth");
+    if (ev.some((e) => e.body.type === "updateBalance" && cmpMoment(e.enteredAt, s.migratedAt!) < 0)) tags.add("d20:v1Balances");
+    if (cmpDay(s.migratedAt.day, end) <= 0) tags.add("d20:migratedInHorizon");
+  }
+  const runs = s.migrationRuns ?? [];
+  if (runs.length) tags.add(s.rolloverFrom ? "d20:migrationRerun" : "d20:newBudgetRerun");
+  if (runs.length >= 2) tags.add("d20:migrationRerunTwice");
+
+  // D21: card refunds around payments, payments above the verified debt (a walk of C in moment order).
+  const card = ev
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => e.body.type === "cardSpend" || e.body.type === "cardPayment" || e.body.type === "cardSet" || (e.body.type === "refund" && e.body.to === "card"))
+    .sort((a, b) => cmpMoment(a.e.at, b.e.at) || cmpMoment(a.e.enteredAt, b.e.enteredAt) || a.i - b.i);
+  const answerFor = (i: number) => {
+    // The D21 answer belongs to the card payment entered just before it.
+    for (let j = i + 1; j < ev.length; j++) {
+      if (ev[j].body.type === "cardPayment") return undefined;
+      if (ev[j].body.type === "cardExcessIs") return (ev[j].body as any).answer as string;
+    }
+    return undefined;
+  };
+  let C = 0;
+  const payments = card.filter(({ e }) => e.body.type === "cardPayment");
+  for (const { e, i } of card) {
+    const b = e.body;
+    if (b.type === "cardSpend") C += b.amount;
+    else if (b.type === "cardSet") C = b.owed;
+    else if (b.type === "refund") {
+      if (b.amount > Math.max(C, 0)) tags.add("d21:refundBeyondOwed");
+      C -= b.amount;
+      for (const p of payments) {
+        const gap = dayNum(p.e.at.day) - dayNum(e.at.day);
+        if (gap >= 0 && gap <= 3 && cmpMoment(e.at, p.e.at) < 0) {
+          tags.add("d21:refundBeforePayment");
+          if (cmpMoment(e.enteredAt, p.e.enteredAt) > 0) tags.add("d21:refundEnteredAfterPayment");
+        }
+        if (gap < 0 && gap >= -4 && cmpMoment(e.at, p.e.at) > 0) tags.add("d21:refundAfterPayment");
+      }
+    } else if (b.type === "cardPayment") {
+      if (C <= 0) tags.add("d21:paymentWhileCredit");
+      if (b.amount > Math.max(C, 0)) {
+        const a = answerFor(i);
+        tags.add(`d21:paymentAboveVerified:${a ?? "unanswered"}`);
+        C = a === "olderBalance" ? Math.min(C, 0) : C - b.amount;
+      } else C -= b.amount;
+    }
+    if (C < 0) tags.add("d21:cardCredit");
+  }
+
+  // D22: entries dated before a typed balance, changed after it.
+  const balances = ev.filter((e) => e.body.type === "updateBalance");
+  ev.forEach((e) => {
+    if (e.body.type !== "delete" && e.body.type !== "edit") return;
+    const t = ev[e.body.eventIndex];
+    if (!t) return;
+    if (e.body.type === "edit") tags.add(`d22:edit:${t.body.type}`);
+    const inside = balances.some((k) => cmpMoment(t.enteredAt, k.enteredAt) < 0 && cmpMoment(t.at, k.enteredAt) <= 0 && cmpMoment(k.enteredAt, e.enteredAt) < 0);
+    if (!inside) return;
+    if (e.body.type === "edit") tags.add(`d22:editAfterBalance:${t.body.type}`);
+    else {
+      const twin = ev.some((x) => x !== t && x.body.type === t.body.type && "amount" in x.body && "amount" in t.body && x.body.amount === t.body.amount && cmpMoment(x.at, t.at) === 0);
+      tags.add(twin ? "d22:deleteDuplicateAfterBalance" : `d22:deleteAfterBalance:${t.body.type}`);
+    }
+  });
+
+  // D23: every income schedule, large monthly and yearly / quarterly obligations.
+  const perMonth = (r: Rhythm) =>
+    r.kind === "weekly" ? 52 / 12 : r.kind === "biweekly" ? 26 / 12 : r.kind === "twiceMonthly" ? 2 : 1 / (r.interval ?? 1);
+  const income = s.pay.length === 0 ? "irregular" : s.pay.length > 1 ? "several" : s.pay[0].rhythm.kind;
+  tags.add(`d23:income:${income}`);
+  const monthlyPay = s.pay.reduce((sum, p) => sum + p.amount * perMonth(p.rhythm), 0);
+  for (const b of s.bills) {
+    if (b.rhythm.kind === "monthly" && (b.rhythm.interval ?? 1) === 1 && b.amount >= 0.5 * monthlyPay) tags.add(`d23:largeMonthlyBill:${income}`);
+    if (b.rhythm.kind === "monthly" && b.rhythm.interval === 12) tags.add(`d23:yearlyBill:${income}`);
+    if (b.rhythm.kind === "monthly" && b.rhythm.interval === 3) tags.add(`d23:quarterlyBill:${income}`);
+  }
+
+  // Shared budgets, Apple Pay, multi-month sequences.
+  if (ev.some((e) => "method" in e.body && e.body.method === "partner")) tags.add("shared:partnerEntries");
+  if (ev.some((e) => "method" in e.body && e.body.method === "applePay")) tags.add("applePay:entries");
+  const months = (ymd(end).y - ymd(s.start.day).y) * 12 + (ymd(end).m - ymd(s.start.day).m) + 1;
+  tags.add(`months:${months}`);
+  return [...tags];
 };

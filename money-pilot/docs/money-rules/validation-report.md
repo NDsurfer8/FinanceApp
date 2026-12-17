@@ -42,7 +42,7 @@ The framework lives in `tests/money/`. It checks the app against the rules page,
 | P4 | Sustainability: spending exactly the app's amount every day keeps every deadline funded (feasible budgets) | §5.4, D13 |
 | P5 | Infeasible budgets: no positive amount, and a shortfall shown, whenever the model's A < 0 | §4.2, principle 5 |
 | P6 | Entry-method equivalence: one purchase entered another way (manual, Quick add, receipt, Apple Pay, partner) gives the same numbers | principle 7 |
-| P7 | Graph: a tried spend shows exactly what entering it would show | §5.5 |
+| P7 | Graph: a tried spend shows exactly what entering it would show. *(Revised by D24, 2026-12-17: days before the dragged day d keep their figures; day d and later show the purchase made on day d.)* | §5.5 |
 | P8 | Can I afford it?: the verdict at today's left, +1 unit, most and most + 1 follows §6 | §6 |
 
 ## 2. Coverage
@@ -205,6 +205,8 @@ The task estimated about 35 minutes. That figure came from the first framework r
 ## 5. What still fails, and why
 
 Each class below is backed by shrunk examples (seed 20261216; indices given). No class is an unexplained difference.
+
+*Rules stage, 2026-12-17:* classes A, B, C, E and H are now settled by the user's decisions D19, D20, D21, D22 and D23 (README §8.4); classes D, F and G are answered in README §8.5, with PROPOSED rules P-1, P-2 and P-3 awaiting the user. The table below is the state before those decisions.
 
 | Class | Main fields | What differs | Decision / status |
 |---|---|---|---|

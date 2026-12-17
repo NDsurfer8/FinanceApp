@@ -81,7 +81,7 @@
 //
 // EVENTS THE APP CANNOT TAKE ("app has no feature yet"; each use is listed
 // in state.notes with the tag "no-feature:<event>", see APP_NO_FEATURE):
-//   cardExcessIs (D15 question does not exist), wasInBalance (D7 question
+//   wasInBalance (D7 question
 //   does not exist), amountVaries on bills (no such field), applePay for
 //   income/refunds (Apple Pay only sends purchases: saved through Quick add
 //   instead), a tick of an autopay bill (the D6 answer "already paid": the
@@ -101,6 +101,26 @@
 //   rolloverFrom       nothing to store: the app has no D3 split (every month
 //                      follows the legacy rule)
 //
+// CONTRACT R2 (types.ts, 2026-12-17), mapped only where the app already has it:
+//   sameDay / openingSameDay  D19 answers for automatic items (direct deposit,
+//                      autopay) go into the D6 answers the balance screens
+//                      already take (answersOf: marked / notInBalance).
+//                      STUB for the fix stages: answers for other items and
+//                      for entries made ahead (no sameDayIn in the app yet)
+//                      are noted "no-feature:sameDay" and not stored.
+//   v1Phone            nothing more: the balance is saved the D6 way.
+//   migratedAt         the app's rolloverFrom moment (setRolloverFrom), and
+//                      the moment the replay runs the app's migration steps
+//                      (services/migrations.runMigrations, M1-M4) on the
+//                      stored data; a budget made by version 2 runs them at
+//                      Setup (README §10.4). appMigrate (exported, for P9).
+//   migrationRuns      the steps run again at each moment (appMigrate).
+//   edit               the entry's amount changed in place (the edit screen,
+//                      as for confirmIncome); date and creation time kept.
+//   monthly interval   a quarterly / yearly template (the app's frequency
+//                      "quarterly" / "yearly"), started on its first
+//                      occurrence (recurring.ts occursInMonth).
+//
 // SCREEN SUMS (the app has no pure function for these; the screen's own
 // one-line sum is repeated here):
 //   Rcv  ExpensesScreen.tsx:83-93 (`received`)
@@ -118,13 +138,13 @@
 // same cashInHand call spendableToday makes is read directly.
 //
 // NUMBERS THE APP CANNOT PRODUCE TODAY (NaN or "n/a"):
-//   P, H, DueBeforeP, Ahead, cash, runOut when no repeating pay is waiting
-//            at all (cashInHand returns null; README §4.2 would use the 1st
-//            of next month)                         -> "n/a" / NaN / [] / "n/a"
+//   (P, H, DueBeforeP, Ahead, cash and runOut when no repeating pay is
+//   waiting at all are read from cashWithoutPay, the same window with P =
+//   the 1st of next month: D23, stage fix-horizon.)
 //   U        no unconfirmed-month figure (D14 not built: every automatic
 //            month counts in the app)                                   -> NaN
-//   LB       no legacy-bridge figure (§10 not built: old savings count as
-//            cash through cashInHand, MR-11)                            -> NaN
+//   LB       the app's figure (Carry.bridge): always 0 since D20 retired
+//            the legacy bridge
 //   most     when affordCheck returns null (no income / nothing left)   -> NaN
 // READ FROM THE APP UNDER ITS OWN (OLDER) RULES, compared as they are:
 //   R        = behindOf: the app has no rollover (D3 not built), only
@@ -132,14 +152,12 @@
 //   S        = the Savings jar total (savingsJar): no D3/D18 split yet
 // DERIVED (no app figure; the rules' identity applied to app figures):
 //   SaveHeld = max(0, SaveNow + min(S, 0))
-//   A        when cashInHand is null: Update balance's "left to spend"
-//            (planCorrection().result, with the app's own balance typed
-//            back), which is then the month
-//   Short    when cashInHand is null: the month's shortfall
+//   (A and Short when cashInHand is null: monthFigures' A, which is
+//   cashWithoutPay's lowest cash(t) over the D23 window, and its Short.)
 // ---------------------------------------------------------------------------
-import type { Day, Event, EventBody, Moment, Numbers, Scenario } from "./types.ts";
+import type { Day, Event, EventBody, Moment, Numbers, SameDayAnswer, Scenario } from "./types.ts";
 import { cmpDay, cmpMoment, dayNum, localDate, localDayOf, localNoon, monthIndexOfDay, rhythmDays, addDays, ymd } from "./days.ts";
-import { parseNoise, parsedText } from "./gen.ts";
+import { parseNoise, parsedText, templateDays } from "./gen.ts";
 import { setActiveCurrency } from "../../src/utils/money.ts";
 import { localDayKey, stampLocalDate } from "../../src/utils/dateUtils.ts";
 import {
@@ -162,6 +180,7 @@ import {
 import {
   billsStillDue,
   cashInHand,
+  cashWithoutPay,
   graphDays,
   isCorrection,
   isFromSavings,
@@ -179,6 +198,7 @@ import { applyEdit, carryStartOf, goalFor, monthIndexOf, setRolloverFrom } from 
 import { monthMoney } from "../../src/services/monthResult.ts";
 import type { BudgetPlan } from "../../src/services/savingsPlan.ts";
 import { affordCheck } from "../../src/services/afford.ts";
+import { runMigrations } from "../../src/services/migrations.ts";
 import { TransactionActionsService } from "../../src/services/TransactionActionsService.ts";
 
 const ME = "me";
@@ -235,6 +255,8 @@ export const prepareApp = (s: Scenario) => {
 
 /** The moment the app was updated for a legacy budget (README §10), or null for a new budget. */
 const rolloverMomentOf = (s: Scenario) => {
+  // Contract R2 (D20): the moment version 2 first opened the budget.
+  if (s.migratedAt) return localDate(s.migratedAt).getTime();
   if (!s.rolloverFrom) return null;
   const [y, m] = s.rolloverFrom.split("-").map(Number);
   return new Date(y, m - 1, 1).getTime();
@@ -242,6 +264,31 @@ const rolloverMomentOf = (s: Scenario) => {
 
 /** When the budget began asking for pay to be confirmed: set by the server on first run. */
 const incomeFromOf = (s: Scenario) => localDate(s.start).getTime() - 10 * 60000;
+
+/**
+ * When version 2 first opened a legacy budget (README §11): migratedAt, or
+ * the first minute of rolloverFrom's month; null for a budget made by
+ * version 2 (the same reading as properties.migrationMomentOf).
+ */
+const legacyMigrationOf = (s: Scenario): Moment | null =>
+  s.rolloverFrom && s.rolloverFrom > s.start.day.slice(0, 7) ? s.migratedAt ?? { day: `${s.rolloverFrom}-01`, minute: 0 } : null;
+
+/**
+ * The app's migration steps M1-M4 (services/migrations.runMigrations, README
+ * D20, §10.2) run on a state's stored data at `at`, as a phone opening the
+ * budget then runs them; the server's time it stamps (rolloverFrom,
+ * legacy.at) is the budget's update moment. Returns a new state; the one
+ * given is not changed. Used by the replay and by P9.
+ */
+export const appMigrate = (st: AppSnapshot, at: Moment): AppSnapshot => {
+  prepareApp(st.scenario);
+  const stamp = rolloverMomentOf(st.scenario) ?? incomeFromOf(st.scenario);
+  const { data } = runMigrations(
+    { plan: st.plan, transactions: st.transactions, recurringTransactions: st.recurringTransactions },
+    { now: localDate(at).getTime(), stamp }
+  );
+  return { ...st, moment: at, plan: data.plan, transactions: data.transactions === st.transactions ? [...st.transactions] : data.transactions };
+};
 
 const BILL_CATEGORY: Record<string, string> = {
   Rent: "Rent",
@@ -265,14 +312,28 @@ const templatesOf = (s: Scenario, setupMs: number) => {
   ];
   all.forEach(({ t, type, auto, category }, k) => {
     const rhythm = t.rhythm;
+    // Contract R2: a quarterly / yearly item starts on its first occurrence.
+    const every = rhythm.kind === "monthly" ? rhythm.interval ?? 1 : 1;
     const first =
       rhythm.kind === "weekly" || rhythm.kind === "biweekly"
         ? rhythmDays(rhythm, t.from, addDays(t.from, 62))[0] ?? rhythm.start
+        : rhythm.kind === "monthly" && every !== 1
+        ? templateDays(rhythm, t.from, addDays(t.from, 400))[0] ?? t.from
         : rhythm.kind === "monthly"
         ? rhythmDays(rhythm, t.from, addDays(t.from, 62))[0]
         : t.from;
     const frequency =
-      rhythm.kind === "weekly" ? "weekly" : rhythm.kind === "biweekly" ? "biweekly" : rhythm.kind === "twiceMonthly" ? "semimonthly" : "monthly";
+      rhythm.kind === "weekly"
+        ? "weekly"
+        : rhythm.kind === "biweekly"
+        ? "biweekly"
+        : rhythm.kind === "twiceMonthly"
+        ? "semimonthly"
+        : every === 12
+        ? "yearly"
+        : every === 3
+        ? "quarterly"
+        : "monthly";
     let template: any = TransactionActionsService.createRecurringTemplate(
       {
         description: t.name,
@@ -342,9 +403,10 @@ export class AppReplay {
     this.recurring = templatesOf(s, startMs);
     // Setup's balance step (SetupScreen.balanceAnswers): what was due before
     // today is ticked as history (historyTicksFor); what is due today is
-    // asked about (D6). Automatic items due today are in the opening
-    // balance (gen: setupAutoItems=in-opening-balance); another item due
-    // today is marked when the scenario ticks it at setup.
+    // asked about (D19: "Already in this balance?", Yes / No, or left
+    // unanswered). An item the scenario ticks at setup is answered Yes. A
+    // legacy budget's setup was the released app's (D6): automatic items
+    // due today in the opening balance.
     const now = new Date(startMs);
     const atSetup = new Set(
       s.events
@@ -355,26 +417,51 @@ export class AppReplay {
         })
     );
     const dueToday = overdueOf(this.transactions, this.recurring, now).filter((item: any) => isDueToday(item, now));
-    const asked = answersOf(
-      dueToday,
-      (item: any) => isAutomatic(item) || atSetup.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`),
-      ME,
-      startMs
-    );
-    // Autopay due today is in the opening balance: answered "paid" (D6), so a
-    // later Update balance the same day keeps it out of notInBalance too.
+    // Contract R2 (D19): Setup's own answers, where the screen has them.
+    const setupAnswer = this.sameDayAnswer(s.openingSameDay, "setup");
+    const legacySetup = !!legacyMigrationOf(s);
+    const setupMarked = (item: any): boolean | undefined =>
+      setupAnswer(item) ??
+      (atSetup.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`) || (legacySetup && isAutomatic(item)) ? true : undefined);
+    const asked = answersOf(dueToday, setupMarked, ME, startMs);
+    // Autopay answered "already paid" at setup: a later Update balance the
+    // same day finds it settled (D19: a Yes is not asked again).
     for (const item of dueToday) {
-      if (isAutomatic(item) && item.type === "expense") this.autopayPaid.add(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
+      if (isAutomatic(item) && item.type === "expense" && setupMarked(item) === true) this.autopayPaid.add(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
     }
     const paid = [...historyTicksFor(this.transactions, this.recurring, ME, now), ...asked.payments].map((tx, i) => ({
       ...tx,
       id: `setup-tick-${i}`,
     }));
-    this.saveBalance(s.openingBalance, now, paid, "setup-balance", asked.notInBalance);
+    this.saveBalance(s.openingBalance, now, paid, "setup-balance", asked.sameDayIn);
+    // README D20, §10.4: a budget made by version 2 runs the migration steps
+    // when it is first opened (Setup); a legacy budget when version 2 first
+    // opens it (migratedAt). Every later run (Scenario.migrationRuns) too.
+    const mig = legacyMigrationOf(s);
+    if (mig) this.runsLeft.push(mig);
+    else this.migrateAt(s.start);
+    this.runsLeft.push(...(s.migrationRuns ?? []));
+    this.runsLeft.sort(cmpMoment);
     this.order = s.events
       .map((e, i) => ({ e, i }))
       .sort((a, b) => cmpMoment(appMomentOf(a.e), appMomentOf(b.e)) || a.i - b.i)
       .map((x) => x.i);
+  }
+
+  /**
+   * Contract R2 (D19): the answer given on a balance screen for an item due
+   * that day ("Already in this balance?", correction.answersOf: Yes ticks a
+   * pay or bill by hand, and every answer is kept on the balance as
+   * `sameDayIn`). An answer about an entry made ahead for that day is noted
+   * and not stored (the screens do not ask about those yet).
+   */
+  private sameDayAnswer(answers: readonly SameDayAnswer[] | undefined, where: string) {
+    const byKey = new Map<string, boolean>();
+    for (const a of answers ?? []) {
+      if ("templateId" in a) byKey.set(`${a.templateId}|${a.occurrence}`, a.inBalance);
+      else this.notes.push(`${where}: no-feature:sameDay answer for event ${a.eventIndex} (entered ahead)`);
+    }
+    return (item: any): boolean | undefined => byKey.get(`${item.recurringTransactionId}|${item.occurrenceKey ?? localDayOf(item.date)}`);
   }
 
   /** The instant an entry is made at: inside its minute, in the order made. */
@@ -404,8 +491,14 @@ export class AppReplay {
     return entry;
   }
 
-  /** useSaveBalance.saveBalance: one correction (or pin) for the difference. */
-  private saveBalance(typedMinor: number, now: Date, payments: any[], id: string, notInBalance?: string[]) {
+  /**
+   * useSaveBalance.saveBalance: one correction (or pin) for the difference,
+   * kept with its typed figure, what was inside it and the D19 answers
+   * (README §11). A balance the released app saved (before a legacy
+   * budget's update) was difference-only: those fields are left off, and
+   * the migration adds them (README §10.2 M3, M3i).
+   */
+  private saveBalance(typedMinor: number, now: Date, payments: any[], id: string, sameDayIn?: Record<string, boolean>) {
     const balance = majorOf(typedMinor, this.digits);
     const withPayments = [...this.transactions, ...payments];
     const thisIdx = monthIndexOf(now);
@@ -420,11 +513,14 @@ export class AppReplay {
       balance,
       carried,
       uid: ME,
-      notInBalance,
+      sameDayIn,
       date: atNoon(now.getTime()),
       labels: { less: "Spending not tracked", more: "Balance adjustment" },
     });
-    const kept = entry ?? pin;
+    const mig = legacyMigrationOf(this.s);
+    const released = mig && now.getTime() < localDate(mig).getTime();
+    const saved = entry ?? pin;
+    const kept = saved && released ? (({ balanceAnchor: _a, balanceInside: _i, sameDayIn: _s, ...rest }: any) => rest)(saved) : saved;
     // Earlier balances of the month stay (only the newest counts).
     // saveTransaction stamps savedAt (server time) on each.
     const arrived = (tx: any) => (tx.savedAt ? tx : { ...tx, savedAt: Number(tx.createdAt) || now.getTime() });
@@ -728,9 +824,12 @@ export class AppReplay {
         return;
       }
       case "cardExcessIs": {
-        // D15 (CardScreen / entryQuestions.withCardExcessAnswer): asked once,
-        // when the card payment entered just before is saved, only when it
-        // is above what was owed and not answered yet.
+        // D21 (CardScreen / AddTransactionScreen / QuickAddScreen through
+        // entryQuestions.withCardExcessAnswer): asked once, when the card
+        // payment entered just before is saved, only when it is above what
+        // was owed (after refunds) and not answered yet. Not answered, the
+        // extra is a credit (creditCard.runCard); "No, I owed more" is
+        // cardExcess "older".
         const last = this.lastCardPayment(i);
         if (!last) return;
         const n = now();
@@ -765,14 +864,36 @@ export class AppReplay {
         // direct deposit starts as in the balance; autopay is in it when
         // answered "paid".
         const n = now();
-        const dueToday = overdueOf(this.transactions, this.recurring, n).filter((item: any) => isDueToday(item, n) && isAutomatic(item));
-        const { notInBalance } = answersOf(
+        // CatchUpScreen asks about everything due today (D19): "Already in
+        // this balance?" Yes / No, or left unanswered. An autopay the
+        // scenario ticked earlier (the D6 "already paid") is answered Yes.
+        // A balance the released app saved (legacy, before the update) had
+        // the D6 question only: today's direct deposit in, autopay in when
+        // answered "paid".
+        const released = (() => {
+          const mig = legacyMigrationOf(this.s);
+          return !!mig && n.getTime() < localDate(mig).getTime();
+        })();
+        const dueToday = overdueOf(this.transactions, this.recurring, n).filter(
+          (item: any) => isDueToday(item, n) && (!released || isAutomatic(item))
+        );
+        const answer = this.sameDayAnswer(body.sameDay, `event ${i}`);
+        const paidBefore = (item: any) => this.autopayPaid.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
+        const asked = answersOf(
           dueToday,
-          (item: any) => item.type === "income" || this.autopayPaid.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`),
+          (item: any) =>
+            answer(item) ??
+            (released
+              ? item.type === "income" || paidBefore(item)
+              : isAutomatic(item) && item.type === "expense" && paidBefore(item)
+              ? true
+              : undefined),
           ME,
           n.getTime()
         );
-        const id = this.saveBalance(body.typed, n, [], `bal-${i}`, notInBalance);
+        for (const item of dueToday) if (item.type === "expense" && answer(item) === true) this.autopayPaid.add(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
+        const paid = asked.payments.map((tx, k) => ({ ...tx, id: `bal-${i}-tick-${k}` }));
+        const id = this.saveBalance(body.typed, n, paid, `bal-${i}`, asked.sameDayIn);
         if (id) this.made.set(i, [id]);
         return;
       }
@@ -881,6 +1002,19 @@ export class AppReplay {
         this.recurring = this.recurring.map((t) => (t.id === template.id ? next : t));
         return;
       }
+      case "edit": {
+        // Contract R2 (D22): the entry edited in place (the edit screen, as
+        // confirmIncome above): a new amount; its date and creation time stay.
+        const ids = this.made.get(body.eventIndex) ?? [];
+        if (!ids.length) {
+          this.notes.push(`event ${i}: edit of event ${body.eventIndex} found no entry`);
+          return;
+        }
+        const nowMs = this.stamp(e.enteredAt);
+        const amount = majorOf(body.amount, this.digits);
+        this.transactions = this.transactions.map((tx) => (ids.includes(String(tx.id)) ? { ...tx, amount, updatedAt: nowMs } : tx));
+        return;
+      }
       case "tickConflictIs": {
         // D11 does not exist: the person deletes the other tick by hand.
         this.notes.push(`event ${i}: no-feature:tickConflictIs ${APP_NO_FEATURE.tickConflictIs}`);
@@ -919,14 +1053,36 @@ export class AppReplay {
     }
   }
 
+  /**
+   * Migration runs still to come (README D20, §10.2): the moment version 2
+   * first opened a legacy budget, then Scenario.migrationRuns, in order. A
+   * run at the same moment as an event comes first (that event is made by
+   * version 2: README §11, migratedAt).
+   */
+  private runsLeft: Moment[] = [];
+
+  /** The app's migration steps (services/migrations.runMigrations) on the stored data, as a phone opening the budget runs them. */
+  private migrateAt(at: Moment) {
+    const after = appMigrate({ scenario: this.s, moment: at, transactions: this.transactions, recurringTransactions: this.recurring, plan: this.plan, notes: this.notes }, at);
+    this.transactions = after.transactions;
+    this.plan = after.plan;
+  }
+
+  /** Every migration run due by `moment` (inclusive). */
+  private runsDue(moment: Moment) {
+    while (this.runsLeft.length && cmpMoment(this.runsLeft[0], moment) <= 0) this.migrateAt(this.runsLeft.shift()!);
+  }
+
   /** Applies every event entered by `moment` (inclusive). */
   advanceTo(moment: Moment) {
     while (this.next < this.order.length) {
       const i = this.order[this.next];
       if (cmpMoment(appMomentOf(this.s.events[i]), moment) > 0) break;
+      this.runsDue(appMomentOf(this.s.events[i]));
       this.apply(i);
       this.next += 1;
     }
+    this.runsDue(moment);
   }
 
   /**
@@ -943,12 +1099,16 @@ export class AppReplay {
   step(): number {
     if (this.next >= this.order.length) return -1;
     const i = this.order[this.next];
+    this.runsDue(appMomentOf(this.s.events[i]));
     this.apply(i);
     this.next += 1;
     return i;
   }
 
   snapshot(moment: Moment): AppSnapshot {
+    // The state as of `moment` includes every migration run due by then
+    // (a replay read between events, as P3, P6 and P10 do).
+    this.runsDue(moment);
     return {
       scenario: this.s,
       moment,
@@ -1121,8 +1281,11 @@ const handOf = (figures: ReturnType<typeof monthFigures>, now: Date, carried: Ca
     later: figures.later,
     card: figures.card,
   });
-  if (!c) return null;
-  return { until: c.payday, horizon: c.horizon, dueFirst: c.dueFirst, ahead: c.ahead, available: c.available, short: c.short, cash: c.cash, runsOut: c.runsOut };
+  if (c) return { until: c.payday, horizon: c.horizon, dueFirst: c.dueFirst, ahead: c.ahead, available: c.available, short: c.short, cash: c.cash, runsOut: c.runsOut };
+  // No repeating pay waiting at all: the same window, from cashWithoutPay
+  // (P = the 1st of next month, D23), as monthFigures and Today read it.
+  const w0 = cashWithoutPay(figures.month.income, figures.month.expenses, now, carried, figures.saving, figures.left, figures.card, figures.later);
+  return { until: w0.payday, horizon: w0.horizon, dueFirst: w0.dueFirst, ahead: w0.ahead, available: w0.available, short: w0.short, cash: w0.cash, runsOut: w0.runsOut };
 };
 
 /** Fields the app cannot produce (always NaN / "n/a" / []), for P2. */

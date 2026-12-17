@@ -27,22 +27,26 @@
 //                            today's left + 1 unit, most, most + 1 unit gives
 //                            the README §6 verdict (yes / spread / no), with
 //                            the MODEL's most and the APP's today's left
-import type { Event, Moment, Numbers, Scenario } from "./types.ts";
-import { addDays, cmpDay, cmpMoment, lastOfMonth, momentKey, rhythmDays } from "./days.ts";
-import { budgetKindOf, scenarioEnd, scenarioFeasible } from "./gen.ts";
+import type { Event, Moment, Numbers, SameDayAnswer, Scenario } from "./types.ts";
+import { addDays, cmpDay, cmpMoment, lastOfMonth, momentKey } from "./days.ts";
+import { budgetKindOf, eventRefsOf, scenarioEnd, scenarioFeasible, templateDays, withEventRefs } from "./gen.ts";
 import {
   APP_UNAVAILABLE,
   AppReplay,
+  appMomentOf,
   appNumbersAt,
   appTodayAmount,
   appTriedSpend,
   appVerdict,
+  buildAppState,
   buildAppStates,
+  prepareApp,
   withBillTicked,
   withCardPayment,
   withPurchase,
 } from "./toApp.ts";
-import type { AppSnapshot } from "./toApp.ts";
+import * as toAppModule from "./toApp.ts";
+import type { AppSnapshot, GraphDay } from "./toApp.ts";
 
 export interface ModelApi {
   numbersAt(s: Scenario, at: Moment): Numbers;
@@ -105,6 +109,26 @@ export interface Failure {
   message: string;
 }
 
+/**
+ * One failed check, measured (harness round 2, item c): the sub-check, the
+ * figure, the app's value and the reference's (the model's in P2; in the
+ * other properties what the rule says the figure must be), the signed
+ * difference app − reference in minor units when both are amounts, and
+ * whether the app OVERSTATES the money there is to spend (a higher
+ * spendable / L / A / most / today, or a lower Due / C / Short / saving)
+ * or UNDERSTATES it. "neither" when the check has no such direction (an
+ * identity gap, a day, a model self-check).
+ */
+export interface Measure {
+  key: string;
+  field: string;
+  moment?: Moment;
+  app?: unknown;
+  ref?: unknown;
+  diff: number | null;
+  dir: "over" | "under" | "neither";
+}
+
 export interface PropertyRun {
   status: "pass" | "fail" | "skip";
   checks: number;
@@ -116,6 +140,10 @@ export interface PropertyRun {
   unavailable?: Record<string, number>;
   /** Failed checks per sub-check (the field name before any ":"). */
   failedFields?: Record<string, number>;
+  /** Checks made per sub-check (the denominator of failedFields). */
+  checksByKey?: Record<string, number>;
+  /** Every failed check, measured (not capped). */
+  measures?: Measure[];
 }
 
 export interface Ctx {
@@ -123,7 +151,7 @@ export interface Ctx {
   tz: string;
 }
 
-export type PropertyName = "P1" | "P2" | "P3" | "P4" | "P5" | "P6" | "P7" | "P8";
+export type PropertyName = "P1" | "P2" | "P3" | "P4" | "P5" | "P6" | "P7" | "P8" | "P9" | "P10" | "P11";
 
 export const PROPERTY_TITLES: Record<PropertyName, string> = {
   P1: "P1 model self-check: checks M and H hold in the model",
@@ -134,15 +162,68 @@ export const PROPERTY_TITLES: Record<PropertyName, string> = {
   P6: "P6 entry-method equivalence",
   P7: "P7 graph: a tried spend equals entering the purchase",
   P8: "P8 Can I afford it?: the verdict at today's left, +1 unit, most and most + 1 unit follows README §6",
+  P9: "P9 migration idempotency: running M1-M4 again writes nothing and changes no number; history, savings and rollover kept (D20, README §10.6)",
+  P10: "P10 earlier entries changed after a balance: the typed balance holds and only legitimate figures move (D22)",
+  P11: "P11 same-day answers: a pay or bill due on a balance's day is never counted twice (D19)",
 };
 
 const MAX_FAILURES = 12;
+
+/** The sub-check a field belongs to: the part before any ":". */
+export const keyOf = (field: string | undefined) => String(field ?? "-").split(":")[0];
+
+/**
+ * +1: a higher app value means more money shown as there to spend
+ * (overstates); −1: a higher app value means less (understates). By the
+ * figure's name: a Numbers field, "today", or a P3/P6 sub-check named for one.
+ */
+const SIGN: Record<string, 1 | -1> = {
+  B: 1, Rcv: 1, Exp: 1, R: 1, L: 1, A: 1, most: 1, LB: 1, cash: 1, today: 1, todayLeft: 1, day: 1,
+  purchaseL: 1, tickL: 1, cardPayL: 1, cardPayToday: 1, balanceB: 1, dayD: 1, before: 1, after: 1, dragToday: 1,
+  Due: -1, DueBeforeP: -1, Ahead: -1, C: -1, Short: -1, SaveM: -1, SaveNow: -1, SaveHeld: -1, S: -1, U: -1,
+};
+/** The figure a field names: "addThenDelete:L" -> L, "applePay:today" -> today, "day+3" -> day, "before:day+1" -> before. */
+const figureOf = (field: string) => {
+  const parts = field.split(":");
+  const last = parts.length > 1 && SIGN[parts[parts.length - 1]] ? parts[parts.length - 1] : parts[0];
+  return last.replace(/\+\d+$/, "");
+};
+const amountOf = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : v && typeof v === "object" && typeof (v as any).amount === "number" ? (v as any).amount : null;
+
+/** The default measure of a failed check: app − reference on the figure's amounts, signed by SIGN. */
+export const measureOf = (field: string, expected: unknown, actual: unknown): Pick<Measure, "diff" | "dir"> => {
+  const fig = figureOf(field);
+  const sign = SIGN[fig];
+  let a = amountOf(actual);
+  let r = amountOf(expected);
+  // cash(t): the first differing day's amounts, when it is the same day.
+  if (fig === "cash" && (typeof actual !== "object" || typeof expected !== "object" || (actual as any)?.day !== (expected as any)?.day)) a = r = null;
+  if (fig === "runOut") {
+    // A later run-out day (or none) shows money lasting longer: overstates.
+    const rank = (v: unknown) => (v === "overdrawn" ? 0 : v === null ? Infinity : typeof v === "string" && /^\d{4}-/.test(v) ? Date.parse(v) : NaN);
+    const d = rank(actual) - rank(expected);
+    return { diff: null, dir: Number.isNaN(d) || d === 0 ? "neither" : d > 0 ? "over" : "under" };
+  }
+  if (a === null || r === null || !sign) return { diff: a !== null && r !== null ? a - r : null, dir: "neither" };
+  const diff = a - r;
+  return { diff, dir: diff === 0 ? "neither" : diff * sign > 0 ? "over" : "under" };
+};
+
+interface CheckOptions {
+  /** Keep this failure's details in the (capped) failure list (default true). */
+  detail?: boolean;
+  /** An explicit measure, for checks whose reference is not a plain amount. */
+  measure?: Partial<Pick<Measure, "diff" | "dir" | "app" | "ref">>;
+}
 
 class Collector {
   failures: Failure[] = [];
   checks = 0;
   failed = 0;
   failedFields: Record<string, number> = {};
+  checksByKey: Record<string, number> = {};
+  measures: Measure[] = [];
   readonly property: string;
   readonly s: Scenario;
   readonly ctx: Ctx;
@@ -151,17 +232,29 @@ class Collector {
     this.s = s;
     this.ctx = ctx;
   }
-  check(ok: boolean, f: Omit<Failure, "property" | "seed" | "index" | "tz">) {
+  check(ok: boolean, f: Omit<Failure, "property" | "seed" | "index" | "tz">, options: CheckOptions = {}) {
     this.checks += 1;
+    const key = keyOf(f.field);
+    this.checksByKey[key] = (this.checksByKey[key] || 0) + 1;
     if (ok) return;
     this.failed += 1;
-    const key = String(f.field ?? "-").split(":")[0];
     this.failedFields[key] = (this.failedFields[key] || 0) + 1;
-    if (this.failures.length < MAX_FAILURES)
+    const field = String(f.field ?? "-");
+    const m = { ...measureOf(field, f.expected, f.actual), ...(options.measure ?? {}) };
+    this.measures.push({ key, field, ...(f.moment ? { moment: f.moment } : {}), app: m.app ?? f.actual, ref: m.ref ?? f.expected, diff: m.diff ?? null, dir: m.dir ?? "neither" });
+    if (options.detail !== false && this.failures.length < MAX_FAILURES)
       this.failures.push({ property: this.property, seed: this.s.seed, index: this.s.index, tz: this.ctx.tz, ...f });
   }
   result(extra: Partial<PropertyRun> = {}): PropertyRun {
-    return { status: this.failed > 0 ? "fail" : "pass", checks: this.checks, failures: this.failures, failedFields: this.failedFields, ...extra };
+    return {
+      status: this.failed > 0 ? "fail" : "pass",
+      checks: this.checks,
+      failures: this.failures,
+      failedFields: this.failedFields,
+      checksByKey: this.checksByKey,
+      measures: this.measures,
+      ...extra,
+    };
   }
 }
 
@@ -202,6 +295,91 @@ const modelGapH = (model: ModelApi, s: Scenario, at: Moment, n: Numbers): { gap:
 };
 
 const finiteAll = (n: Numbers, fields: (keyof Numbers)[]) => fields.every((f) => typeof n[f] === "number" && Number.isFinite(n[f] as number));
+
+// ---------------------------------------------------------------------------
+// Shared work per scenario (performance only: every result is what the
+// straightforward code gives; harness round 2, docs/money-rules/fixlog-R2-harness.md).
+//
+// One replay of the scenario serves every property: the states at the check
+// days (as buildAppStates(s, s.checkDays) makes them), the state just after
+// each Update balance (P3 balanceB), and a copy of the replay just before
+// each purchase P6 varies (so each entry method replays only the events from
+// that purchase on). The model's numbers at a check day are worked out once
+// (P2, P5 and P8 read the same ones). A scenario object is never changed
+// once generated (P4 grows its own copy), so the caches are keyed by it.
+
+interface BaseReplay {
+  /** Aligned with s.checkDays. */
+  states: AppSnapshot[];
+  /** Every Update balance, in the order the app takes them: the state right after it. */
+  balances: { at: Moment; typed: number; state: AppSnapshot }[];
+  /** P6: the replay just before event i is applied, by event index. */
+  forks: Map<number, AppReplay>;
+  /**
+   * P3's variants: the replay at the first position (in the app's order) of
+   * an event with index >= F, by F; its position, and that event's moment.
+   */
+  forksFrom: Map<number, { rp: AppReplay; pos: number; moment: Moment }>;
+}
+
+const baseMemo = new WeakMap<Scenario, { ok: true; value: BaseReplay } | { ok: false; error: string }>();
+
+/** A copy of a replay, continuing as scenario `s` (same events up to where it stands). */
+const forkReplay = (rp: AppReplay, s: Scenario): AppReplay => {
+  const c = Object.create(Object.getPrototypeOf(rp));
+  for (const k of Object.keys(rp)) c[k] = k === "s" ? s : structuredClone((rp as any)[k]);
+  return c as AppReplay;
+};
+
+const baseOf = (s: Scenario) => {
+  let hit = baseMemo.get(s);
+  if (hit) return hit;
+  hit = safe((): BaseReplay => {
+    const forkAt = new Set(p6Picks(s).map((p) => p.i));
+    const from = [...new Set(p3Variants(s).map((v) => v.first))];
+    const rp = new AppReplay(s);
+    const states: AppSnapshot[] = new Array(s.checkDays.length);
+    const order = s.checkDays.map((m, i) => ({ m, i })).sort((a, b) => cmpMoment(a.m, b.m));
+    const balances: BaseReplay["balances"] = [];
+    const forks = new Map<number, AppReplay>();
+    const forksFrom: BaseReplay["forksFrom"] = new Map();
+    let q = 0;
+    while (rp.next < rp.order.length) {
+      const i = rp.order[rp.next];
+      const e = s.events[i];
+      const m = appMomentOf(e);
+      for (; q < order.length && cmpMoment(m, order[q].m) > 0; q++) states[order[q].i] = rp.snapshot(order[q].m);
+      if (forkAt.has(i) && !forks.has(i)) forks.set(i, forkReplay(rp, s));
+      for (const f of from) if (i >= f && !forksFrom.has(f)) forksFrom.set(f, { rp: forkReplay(rp, s), pos: rp.next, moment: m });
+      rp.step();
+      if (e.body.type === "updateBalance") balances.push({ at: e.enteredAt, typed: e.body.typed, state: rp.snapshot(e.enteredAt) });
+    }
+    for (; q < order.length; q++) states[order[q].i] = rp.snapshot(order[q].m);
+    return { states, balances, forks, forksFrom };
+  });
+  baseMemo.set(s, hit);
+  return hit;
+};
+
+/** The app's states at the check days (shared by P2, P3, P5, P7, P8). */
+const checkStates = (s: Scenario): { ok: true; value: AppSnapshot[] } | { ok: false; error: string } => {
+  const b = baseOf(s);
+  if (b.ok) return { ok: true, value: b.value.states };
+  // The shared replay failed: the plain path, so the failure reads as before.
+  return safe(() => buildAppStates(s, s.checkDays));
+};
+
+const modelMemo = new WeakMap<Scenario, { model: ModelApi; at: Map<string, { ok: true; value: Numbers } | { ok: false; error: string }> }>();
+
+/** The model's numbers at a check moment of an unchanged scenario, worked out once. */
+const modelAt = (model: ModelApi, s: Scenario, at: Moment) => {
+  let m = modelMemo.get(s);
+  if (!m || m.model !== model) modelMemo.set(s, (m = { model, at: new Map() }));
+  const key = momentKey(at);
+  let hit = m.at.get(key);
+  if (!hit) m.at.set(key, (hit = safe(() => model.numbersAt(s, at))));
+  return hit;
+};
 
 // ---------------------------------------------------------------------------
 
@@ -263,13 +441,13 @@ export const P2 = (s: Scenario, ctx: Ctx): PropertyRun => {
   const c = new Collector("P2", s, ctx);
   const mismatches: Record<string, number> = {};
   const unavailable: Record<string, number> = {};
-  const states = safe(() => buildAppStates(s, s.checkDays));
+  const states = checkStates(s);
   if (!states.ok) {
     c.check(false, { field: "app", message: `app replay threw: ${states.error}` });
     return c.result();
   }
   s.checkDays.forEach((at, k) => {
-    const model = safe(() => ctx.model!.numbersAt(s, at));
+    const model = modelAt(ctx.model!, s, at);
     const app = safe(() => appNumbersAt(states.value[k], at));
     if (!model.ok || !app.ok) {
       c.check(false, { moment: at, field: !model.ok ? "model" : "app", message: `threw: ${!model.ok ? model.error : (app as any).error}` });
@@ -286,9 +464,9 @@ export const P2 = (s: Scenario, ctx: Ctx): PropertyRun => {
       }
       const ok = same(a, m);
       if (!ok) mismatches[f] = (mismatches[f] || 0) + 1;
-      // One failure line per field and scenario (the first moment).
-      if (!ok && mismatches[f] === 1) c.check(false, { moment: at, field: f, expected: m, actual: a, message: `${f}: model ${String(m)} vs app ${String(a)}` });
-      else c.check(true, { message: "" });
+      // Every mismatching moment is a failed check (measured); the failure
+      // list keeps one line per field and scenario (the first moment).
+      c.check(ok, { moment: at, field: f, expected: m, actual: a, message: `${f}: model ${String(m)} vs app ${String(a)}` }, { detail: mismatches[f] === 1 });
     }
     // cash(t), day by day (the app reads it from cashInHand; [] when it has none).
     if (!APP_UNAVAILABLE.includes("cash") && Array.isArray(model.value.cash)) {
@@ -298,17 +476,21 @@ export const P2 = (s: Scenario, ctx: Ctx): PropertyRun => {
       else {
         const ok = JSON.stringify(a) === JSON.stringify(m);
         if (!ok) mismatches.cash = (mismatches.cash || 0) + 1;
-        if (!ok && mismatches.cash === 1) {
+        if (!ok) {
           const i = m.findIndex((x, j) => a[j]?.day !== x.day || a[j]?.amount !== x.amount);
           const k = i < 0 ? m.length : i;
-          c.check(false, {
-            moment: at,
-            field: "cash",
-            expected: m[k] ?? `${m.length} days`,
-            actual: a[k] ?? `${a.length} days`,
-            message: `cash(t): model ${m.length} days vs app ${a.length} days, first difference at day #${k}`,
-          });
-        } else c.check(true, { message: "" });
+          c.check(
+            false,
+            {
+              moment: at,
+              field: "cash",
+              expected: m[k] ?? `${m.length} days`,
+              actual: a[k] ?? `${a.length} days`,
+              message: `cash(t): model ${m.length} days vs app ${a.length} days, first difference at day #${k}`,
+            },
+            { detail: mismatches.cash === 1 }
+          );
+        } else c.check(true, { moment: at, field: "cash", message: "" });
       }
     }
   });
@@ -330,7 +512,7 @@ const diffNumbers = (a: Numbers, b: Numbers, keys = NUMBER_KEYS) => keys.find((k
 /** P3: invariants of the app's own numbers. */
 export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
   const c = new Collector("P3", s, ctx);
-  const states = safe(() => buildAppStates(s, s.checkDays));
+  const states = checkStates(s);
   if (!states.ok) {
     c.check(false, { field: "app", message: `app replay threw: ${states.error}` });
     return c.result();
@@ -356,7 +538,7 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
     }
     if (t.kind === "today" && Number.isFinite(n.A)) {
       const cap = Math.min(n.L, n.A);
-      c.check(t.amount <= cap, { moment: at, field: "todayLeft", expected: `<= ${cap}`, actual: t.amount, message: "today's left <= min(L, A)" });
+      c.check(t.amount <= cap, { moment: at, field: "todayLeft", expected: `<= ${cap}`, actual: t.amount, message: "today's left <= min(L, A)" }, { measure: { diff: t.amount - cap, dir: "over", ref: cap } });
     }
     if (t.kind === "short" && Number.isFinite(n.A)) {
       // README §4.2: short until payday shows Short = −A; when the month is
@@ -398,9 +580,10 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
         });
     }
     // A card payment is a transfer: up to what is owed it changes neither L
-    // nor today's amount. Above it (D15, not answered yet: the cautious
-    // reading), the extra has left the bank as an older card balance paid,
-    // so L is lower by the extra (README §8 D15).
+    // nor today's amount. Above it, unanswered (D21 point 3, which replaced
+    // D15's "older balance" reading on 2026-12-17): the extra is a card
+    // credit, so L still does not change (the payment stays a transfer);
+    // today's amount may fall, since A falls by the extra (a credit is not cash).
     const owed = Math.max(base.C, 0);
     const pay = Math.max(1, owed > 0 ? Math.min(owed, x * 3) : x);
     const extra = Math.max(0, pay - owed);
@@ -409,12 +592,14 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
       return { n: appNumbersAt(after, at, { most: false }), t: appTodayAmount(after, at), t0: appTodayAmount(st, at) };
     });
     if (r3.ok) {
-      c.check(r3.value.n.L === base.L - extra, {
+      c.check(r3.value.n.L === base.L, {
         moment: at,
         field: "cardPayL",
-        expected: base.L - extra,
+        expected: base.L,
         actual: r3.value.n.L,
-        message: extra ? `a card payment of ${pay}, ${extra} above what was owed, lowers L by ${extra} (D15)` : `a card payment of ${pay} leaves L unchanged`,
+        message: extra
+          ? `a card payment of ${pay}, ${extra} above what was owed and not answered, is a card credit: L unchanged (D21)`
+          : `a card payment of ${pay} leaves L unchanged`,
       });
       if (!extra)
         c.check(same(r3.value.t.amount, r3.value.t0.amount), {
@@ -428,7 +613,9 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
   });
 
   // Update balance to X gives B = X at that moment.
+  const base = baseOf(s);
   const replay = safe(() => {
+    if (base.ok) return base.value.balances.map((u) => ({ at: u.at, typed: u.typed, B: appNumbersAt(u.state, u.at, { most: false }).B }));
     const rp = new AppReplay(s);
     const out: { at: Moment; typed: number; B: number }[] = [];
     for (let i = rp.step(); i >= 0; i = rp.step()) {
@@ -445,8 +632,8 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
   else c.check(false, { field: "app", message: `app threw: ${replay.error}` });
 
   // Add-then-delete leaves no trace; entry order does not matter.
-  const compareVariant = (variant: Scenario, label: string, straddles: (at: Moment) => boolean) => {
-    const vs = safe(() => buildAppStates(variant, s.checkDays));
+  const compareVariant = (variant: Scenario, label: string, straddles: (at: Moment) => boolean, first: number) => {
+    const vs = safe(() => variantStates(s, variant, first));
     if (!vs.ok) return c.check(false, { field: label, message: `app threw: ${vs.error}` });
     s.checkDays.forEach((at, k) => {
       if (straddles(at) || !nums[k]) return;
@@ -457,35 +644,13 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
       c.check(same(r.value.t.amount, r.value.t0.amount), { moment: at, field: `${label}:today`, expected: r.value.t0.amount, actual: r.value.t.amount, message: `${label} changes today's amount` });
     });
   };
-  const pairs = deletePairs(s);
-  if (pairs.length) {
-    const drop = new Set(pairs.flatMap((p) => [p.add, p.del]));
-    compareVariant(withoutEvents(s, drop), "addThenDelete", (at) =>
-      pairs.some((p) => cmpMoment(s.events[p.add].enteredAt, at) <= 0 && cmpMoment(at, s.events[p.del].enteredAt) < 0)
-    );
-  }
-  const swaps = swappablePairs(s);
-  if (swaps.length) {
-    const variant = { ...s, events: s.events.map((e) => ({ ...e })) };
-    for (const [a, b] of swaps) {
-      const t = variant.events[a].enteredAt;
-      variant.events[a] = { ...variant.events[a], enteredAt: variant.events[b].enteredAt };
-      variant.events[b] = { ...variant.events[b], enteredAt: t };
-    }
-    compareVariant(variant, "entryOrder", (at) =>
-      swaps.some(([a, b]) => {
-        const lo = cmpMoment(s.events[a].enteredAt, s.events[b].enteredAt) < 0 ? s.events[a].enteredAt : s.events[b].enteredAt;
-        const hi = lo === s.events[a].enteredAt ? s.events[b].enteredAt : s.events[a].enteredAt;
-        return cmpMoment(lo, at) <= 0 && cmpMoment(at, hi) < 0;
-      })
-    );
-  }
+  for (const v of p3Variants(s)) compareVariant(v.make(), v.label, v.straddles, v.first);
   return c.result();
 };
 
 const BARRIERS = new Set([
   "updateBalance", "cardSet", "setGoal", "setSavings", "skip", "delete", "wasInBalance", "cardExcessIs",
-  "confirmIncome", "payRest", "reimport", "editTemplate", "tickConflictIs",
+  "confirmIncome", "payRest", "reimport", "editTemplate", "tickConflictIs", "edit",
 ]);
 
 /** The event an event points at by index (delete, answers, confirm, re-import), or -1. */
@@ -523,10 +688,9 @@ const swappablePairs = (s: Scenario): [number, number][] => {
   return out.slice(0, 6);
 };
 
-/** The scenario without some events, with index references fixed (references to dropped events are dropped too). */
-export const withoutEvents = (s: Scenario, drop: Set<number>): Scenario => {
+/** The events dropped with `drop`: answers and deletes that point at a dropped event go too. */
+const droppedWith = (s: Scenario, drop: Set<number>): Set<number> => {
   const all = new Set(drop);
-  // Answers and deletes that point at a dropped event go too.
   let grew = true;
   while (grew) {
     grew = false;
@@ -538,15 +702,23 @@ export const withoutEvents = (s: Scenario, drop: Set<number>): Scenario => {
       }
     });
   }
+  return all;
+};
+
+/** The scenario without some events, with index references fixed (references to dropped events are dropped too). */
+export const withoutEvents = (s: Scenario, drop: Set<number>): Scenario => {
+  const all = droppedWith(s, drop);
   const newIndex = new Map<number, number>();
   let k = 0;
   s.events.forEach((_, i) => {
     if (!all.has(i)) newIndex.set(i, k++);
   });
+  // Every reference renumbered, D19 entry answers included (an answer
+  // about a dropped entry goes with it: gen.ts withEventRefs).
   const events = s.events
     .map((e, i) => ({ e, i }))
     .filter(({ i }) => !all.has(i))
-    .map(({ e }) => (refOf(e) >= 0 ? { ...e, body: { ...e.body, eventIndex: newIndex.get(refOf(e))! } as Event["body"] } : e));
+    .map(({ e }) => (eventRefsOf(e).length ? withEventRefs(e, (j) => newIndex.get(j)) : e));
   return { ...s, events };
 };
 
@@ -614,12 +786,12 @@ export const P4 = (s: Scenario, ctx: Ctx): PropertyRun => {
     // Scheduled pay arrives on its day; bills are paid on their day.
     for (const p of s.pay) {
       if (p.directDeposit || first) continue;
-      if (rhythmDays(p.rhythm, p.from, day).includes(day))
+      if (templateDays(p.rhythm, p.from, day).includes(day))
         push({ at: early(60), enteredAt: early(61), body: { type: "tickPay", templateId: p.id, occurrence: day, amount: p.amount, method: "manual" } });
     }
     for (const b of s.bills) {
       if (b.autoPay) continue;
-      if (rhythmDays(b.rhythm, b.from, day).includes(day))
+      if (templateDays(b.rhythm, b.from, day).includes(day))
         push({ at: early(62), enteredAt: early(63), body: { type: "tickBill", templateId: b.id, occurrence: day, amount: b.amount, method: "manual" } });
     }
     const readAt = early(first ? 4 : 480);
@@ -642,10 +814,15 @@ export const P4 = (s: Scenario, ctx: Ctx): PropertyRun => {
     // Below 0 before any of the app's amounts was spent: the budget is not
     // fundable by the model's reading, which is not the app's doing.
     if (n.value.B < 0 && spent === 0) return skip(`model's bank below 0 on ${day} with nothing spent`);
-    c.check(n.value.B >= 0, { moment: close, field: "B", expected: ">= 0", actual: n.value.B, message: `bank below 0 at the end of ${day} (the app showed ${shown.value.kind === "none" ? "no number" : `${shown.value.kind} ${shown.value.amount}`} that morning; ${spent} spent so far)` });
+    c.check(
+      n.value.B >= 0,
+      { moment: close, field: "B", expected: ">= 0", actual: n.value.B, message: `bank below 0 at the end of ${day} (the app showed ${shown.value.kind === "none" ? "no number" : `${shown.value.kind} ${shown.value.amount}`} that morning; ${spent} spent so far)` },
+      // Spending what the app showed overdrew the bank by -B: overstated.
+      { measure: { diff: n.value.B, dir: "over", ref: 0 } }
+    );
     if (day === lastOfMonth(day) || day === end) {
       const free = n.value.B - n.value.SaveHeld - Math.max(n.value.S, 0) - Math.max(n.value.C, 0);
-      c.check(free >= 0, { moment: close, field: "committed", expected: ">= 0", actual: free, message: "the committed saving and the card are not fundable at month end" });
+      c.check(free >= 0, { moment: close, field: "committed", expected: ">= 0", actual: free, message: "the committed saving and the card are not fundable at month end" }, { measure: { diff: free, dir: "over", ref: 0 } });
     }
     if (c.failed > 0) break; // the first failing day is what matters
   }
@@ -656,58 +833,172 @@ export const P4 = (s: Scenario, ctx: Ctx): PropertyRun => {
 export const P5 = (s: Scenario, ctx: Ctx): PropertyRun => {
   if (!ctx.model) return skip(modelError || "no model");
   const c = new Collector("P5", s, ctx);
-  const states = safe(() => buildAppStates(s, s.checkDays));
+  const states = checkStates(s);
   if (!states.ok) {
     c.check(false, { field: "app", message: `app replay threw: ${states.error}` });
     return c.result();
   }
   s.checkDays.forEach((at, k) => {
-    const model = safe(() => ctx.model!.numbersAt(s, at));
+    const model = modelAt(ctx.model!, s, at);
     if (!model.ok) return c.check(false, { moment: at, field: "model", message: `model threw: ${model.error}` });
     if (!(model.value.A < 0)) return;
     const t = safe(() => appTodayAmount(states.value[k], at));
     if (!t.ok) return c.check(false, { moment: at, field: "app", message: `app threw: ${t.error}` });
     const shown = t.value;
-    c.check(!(shown.amount > 0), {
-      moment: at,
-      field: "todayPositive",
-      expected: `<= 0 (model A = ${model.value.A})`,
-      actual: shown.amount,
-      message: `app shows ${shown.amount} (${shown.kind}) while the model's A is ${model.value.A}`,
-    });
-    c.check(shown.short, {
-      moment: at,
-      field: "noShortfall",
-      expected: `shortfall ${-model.value.A}`,
-      actual: `${shown.kind} ${shown.amount}`,
-      message: `no shortfall shown while the model is short ${-model.value.A}`,
-    });
+    c.check(
+      !(shown.amount > 0),
+      {
+        moment: at,
+        field: "todayPositive",
+        expected: `<= 0 (model A = ${model.value.A})`,
+        actual: shown.amount,
+        message: `app shows ${shown.amount} (${shown.kind}) while the model's A is ${model.value.A}`,
+      },
+      { measure: { diff: shown.amount, dir: "over", ref: 0 } }
+    );
+    c.check(
+      shown.short,
+      {
+        moment: at,
+        field: "noShortfall",
+        expected: `shortfall ${-model.value.A}`,
+        actual: `${shown.kind} ${shown.amount}`,
+        message: `no shortfall shown while the model is short ${-model.value.A}`,
+      },
+      // The shortfall shown is 0 against the model's −A: overstated by −A.
+      { measure: { diff: model.value.A, dir: "over", app: 0, ref: -model.value.A } }
+    );
   });
   return c.result();
 };
 
 const METHODS = ["manual", "quickAdd", "receipt", "applePay", "partner"] as const;
 
-/** P6: the same purchase via each entry method gives identical numbers. */
-export const P6 = (s: Scenario, ctx: Ctx): PropertyRun => {
-  const c = new Collector("P6", s, ctx);
-  // A purchase nothing else points at (a re-import is only an Apple Pay thing).
+/**
+ * P3's variant scenarios: add-then-delete (the pairs left out) and entry
+ * order (same-day pairs entered the other way round). `first` is the
+ * lowest event index the variant changes: every event below it is the same
+ * in both, and every other event of the variant has an index >= first.
+ */
+const p3Variants = (s: Scenario) => {
+  const out: { label: string; first: number; make: () => Scenario; straddles: (at: Moment) => boolean }[] = [];
+  const pairs = deletePairs(s);
+  if (pairs.length) {
+    const drop = new Set(pairs.flatMap((p) => [p.add, p.del]));
+    out.push({
+      label: "addThenDelete",
+      first: Math.min(...droppedWith(s, drop)),
+      make: () => withoutEvents(s, drop),
+      straddles: (at) => pairs.some((p) => cmpMoment(s.events[p.add].enteredAt, at) <= 0 && cmpMoment(at, s.events[p.del].enteredAt) < 0),
+    });
+  }
+  const swaps = swappablePairs(s);
+  if (swaps.length)
+    out.push({
+      label: "entryOrder",
+      first: Math.min(...swaps.flat()),
+      make: () => {
+        const variant = { ...s, events: s.events.map((e) => ({ ...e })) };
+        for (const [a, b] of swaps) {
+          const t = variant.events[a].enteredAt;
+          variant.events[a] = { ...variant.events[a], enteredAt: variant.events[b].enteredAt };
+          variant.events[b] = { ...variant.events[b], enteredAt: t };
+        }
+        return variant;
+      },
+      straddles: (at) =>
+        swaps.some(([a, b]) => {
+          const lo = cmpMoment(s.events[a].enteredAt, s.events[b].enteredAt) < 0 ? s.events[a].enteredAt : s.events[b].enteredAt;
+          const hi = lo === s.events[a].enteredAt ? s.events[b].enteredAt : s.events[a].enteredAt;
+          return cmpMoment(lo, at) <= 0 && cmpMoment(at, hi) < 0;
+        }),
+    });
+  return out;
+};
+
+/**
+ * A P3 variant's states at s's check days. From the shared replay copied at
+ * the first event the variant can differ in: the check days before it are
+ * the scenario's own states (nothing differs yet), the later ones are
+ * replayed from there. Falls back to a whole replay when the variant's
+ * order does not start the same way.
+ */
+const variantStates = (s: Scenario, variant: Scenario, first: number): AppSnapshot[] => {
+  const base = baseOf(s);
+  const f = base.ok ? base.value.forksFrom.get(first) : undefined;
+  if (!base.ok || !f) return buildAppStates(variant, s.checkDays);
+  const fresh = new AppReplay(variant);
+  for (let k = 0; k < f.pos; k++) if (fresh.order[k] !== f.rp.order[k]) return buildAppStates(variant, s.checkDays);
+  const rp = forkReplay(f.rp, variant);
+  rp.order = fresh.order;
+  prepareApp(variant);
+  const order = s.checkDays.map((m, i) => ({ m, i })).sort((a, b) => cmpMoment(a.m, b.m));
+  const out: AppSnapshot[] = new Array(s.checkDays.length);
+  for (const { m, i } of order) {
+    if (cmpMoment(m, f.moment) < 0) {
+      out[i] = base.value.states[i];
+      continue;
+    }
+    rp.advanceTo(m);
+    out[i] = rp.snapshot(m);
+  }
+  return out;
+};
+
+/** P6's purchases: up to two that nothing else points at (a re-import is only an Apple Pay thing), entered on their own day. */
+const p6Picks = (s: Scenario) => {
   const referenced = new Set(s.events.map(refOf).filter((i) => i >= 0));
-  const picks = spread(
+  return spread(
     s.events
       .map((e, i) => ({ e, i }))
       .filter(({ e, i }) => (e.body.type === "spend" || e.body.type === "cardSpend") && !referenced.has(i) && e.at.day === e.enteredAt.day && cmpMoment(e.at, e.enteredAt) <= 0),
     2
   );
+};
+
+/** States at `moments` of `variant`, from a replay copied just before the event the variant changes (as buildAppStates orders them). */
+const statesFromFork = (fork: AppReplay, variant: Scenario, moments: Moment[]): AppSnapshot[] => {
+  prepareApp(variant);
+  const rp = forkReplay(fork, variant);
+  const order = moments.map((m, i) => ({ m, i })).sort((a, b) => cmpMoment(a.m, b.m));
+  const out: AppSnapshot[] = new Array(moments.length);
+  let last: AppSnapshot | undefined;
+  for (const { m, i } of order) {
+    // The same moment twice: the same state (reads are kept per state object).
+    if (last && cmpMoment(last.moment, m) === 0) {
+      out[i] = last;
+      continue;
+    }
+    rp.advanceTo(m);
+    out[i] = last = rp.snapshot(m);
+  }
+  return out;
+};
+
+/** P6: the same purchase via each entry method gives identical numbers. */
+export const P6 = (s: Scenario, ctx: Ctx): PropertyRun => {
+  const c = new Collector("P6", s, ctx);
+  const picks = p6Picks(s);
   if (!picks.length) return skip("no purchase to vary");
+  const base = baseOf(s);
   for (const { e, i } of picks) {
-    const after = s.checkDays.filter((m) => cmpMoment(m, e.enteredAt) >= 0);
-    const moments = [after[0], after[after.length - 1]].filter(Boolean) as Moment[];
+    const afterK = s.checkDays.map((m, k) => (cmpMoment(m, e.enteredAt) >= 0 ? k : -1)).filter((k) => k >= 0);
+    const momentsK = [afterK[0], afterK[afterK.length - 1]].filter((k) => k !== undefined);
+    const moments = momentsK.map((k) => s.checkDays[k]);
     if (!moments.length) continue;
+    const fork = base.ok ? base.value.forks.get(i) : undefined;
     const results = METHODS.map((method) => {
       const variant = { ...s, events: s.events.map((x, j) => (j === i ? { ...x, body: { ...(x.body as any), method } } : x)) };
       return safe(() => {
-        const states = buildAppStates(variant, moments);
+        // The entry method the scenario has: its own states at the check days.
+        // Another: the shared replay copied just before the purchase, and only
+        // the events from it on replayed (the same states as a whole replay).
+        const states =
+          base.ok && (e.body as any).method === method
+            ? momentsK.map((k) => base.value.states[k])
+            : fork
+            ? statesFromFork(fork, variant, moments)
+            : buildAppStates(variant, moments);
         return moments.map((at, k) => ({ n: appNumbersAt(states[k], at, { most: false }), t: appTodayAmount(states[k], at) }));
       });
     });
@@ -742,15 +1033,35 @@ export const P6 = (s: Scenario, ctx: Ctx): PropertyRun => {
   return c.result();
 };
 
-/** P7: a spend tried on the graph shows what entering it shows. */
+/**
+ * P7: the graph's tried spend (README §5.5, D24, examples E47 and E80).
+ * Dragging day d (d days from today) down by x tries a purchase of x MADE
+ * ON DAY d:
+ *   - today and every day before d show exactly the graph before the drag
+ *     ("before": the user's report, a later day pulled down must never pull
+ *     down an earlier one);
+ *   - day d shows its amount − x ("dayD"); when x is more than the day's
+ *     amount it shows a figure below zero, no deeper than amount − x (over
+ *     today, or short until payday);
+ *   - each later day ("after"): when x was within day d's amount, the later
+ *     days simply carry x less over (amount − x); when it was more, the
+ *     overspend is shared over the remaining days, so each later day loses
+ *     between nothing and x.
+ * Dragging today (d = 0) is the same as entering the purchase today
+ * ("dragToday": every day equals the graph with the purchase entered).
+ * At half the moments a second drag goes past day d's amount, so both
+ * cases are tried.
+ */
 export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
   const c = new Collector("P7", s, ctx);
-  const states = safe(() => buildAppStates(s, s.checkDays));
+  const states = checkStates(s);
   if (!states.ok) {
     c.check(false, { field: "app", message: `app replay threw: ${states.error}` });
     return c.result();
   }
   let tried = 0;
+  const unit = 10 ** s.currency.digits;
+  const show = (g: GraphDay) => `${g.amount}${g.short ? " short" : ""}`;
   spread(
     s.checkDays.map((at, k) => ({ at, k })),
     4
@@ -759,35 +1070,109 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
     const base = safe(() => appTriedSpend(st, at));
     if (!base.ok) return c.check(false, { moment: at, field: "app", message: `app threw: ${base.error}` });
     if (!base.value || base.value.length === 0) return;
-    const ahead = n % 2 === 0 ? 0 : Math.min(base.value.length - 1, 1 + (k % Math.max(1, base.value.length - 1)));
-    const unit = 10 ** s.currency.digits;
-    const x = Math.max(unit, Math.round(Math.abs(base.value[ahead].amount) * 0.6) || unit * 5);
-    const r = safe(() => ({
-      tried: appTriedSpend(st, at, { ahead, amount: x }),
-      entered: appTriedSpend(withPurchase(st, at, ahead, x), at),
-    }));
-    if (!r.ok) return c.check(false, { moment: at, field: "app", message: `app threw: ${r.error}` });
-    tried += 1;
-    const { tried: t, entered: e } = r.value;
-    if (!t || !e) {
-      c.check(!t === !e, { moment: at, field: "graphShown", expected: e ? "graph" : "no graph", actual: t ? "graph" : "no graph", message: `tried ${x} on day +${ahead}: the graph ${t ? "stays" : "goes"} but entering it ${e ? "keeps" : "removes"} it` });
+    const u = base.value;
+    const ahead = n % 2 === 0 ? 0 : Math.min(u.length - 1, 1 + (k % Math.max(1, u.length - 1)));
+    const x = Math.max(unit, Math.round(Math.abs(u[ahead].amount) * 0.6) || unit * 5);
+    if (ahead === 0) {
+      // Dragging today = entering the purchase today (E47).
+      const r = safe(() => ({ t: appTriedSpend(st, at, { ahead, amount: x }), e: appTriedSpend(withPurchase(st, at, ahead, x), at) }));
+      if (!r.ok) return c.check(false, { moment: at, field: "app", message: `app threw: ${r.error}` });
+      tried += 1;
+      const { t, e } = r.value;
+      if (!t || !e) {
+        c.check(!t === !e, { moment: at, field: "graphShown", expected: e ? "graph" : "no graph", actual: t ? "graph" : "no graph", message: `tried ${x} today: the graph ${t ? "stays" : "goes"} but entering it ${e ? "keeps" : "removes"} it` });
+        return;
+      }
+      for (let d = 0; d < Math.min(t.length, e.length); d++) {
+        const ok = t[d].amount === e[d].amount && t[d].short === e[d].short;
+        c.check(ok, {
+          moment: { day: t[d].day, minute: 0 },
+          field: `dragToday:day+${d}`,
+          expected: e[d].amount,
+          actual: t[d].amount,
+          message: `tried ${x} today (read ${at.day}): day +${d} shows ${show(t[d])}, entering it shows ${show(e[d])}`,
+        });
+        if (!ok) break;
+      }
       return;
     }
-    const len = Math.min(t.length, e.length);
-    for (let d = 0; d < len; d++) {
-      // README §5.5: every day shows exactly what Today would show on it if
-      // the purchase were entered (graphDays: each day is what is left of
-      // it after the spending entered for it, today and coming days alike).
-      const want = e[d].amount;
-      const ok = t[d].amount === want && t[d].short === e[d].short;
-      c.check(ok, {
-        moment: { day: t[d].day, minute: 0 },
-        field: `day+${d}`,
-        expected: `${want}${e[d].short ? " short" : ""}`,
-        actual: `${t[d].amount}${t[d].short ? " short" : ""}`,
-        message: `tried ${x} on day +${ahead} (read ${at.day}): day +${d} shows ${t[d].amount}, entering it shows ${want}`,
-      });
-      if (!ok) break;
+    // A drag on a coming day: within day d's amount, and (when the day has
+    // money) one past it.
+    const drags = [x];
+    if (n % 4 === 1 && u[ahead].amount > 0) drags.push(u[ahead].amount + Math.max(unit, Math.round(u[ahead].amount * 0.5)));
+    for (const amount of drags) {
+      const r = safe(() => appTriedSpend(st, at, { ahead, amount }));
+      if (!r.ok) {
+        c.check(false, { moment: at, field: "app", message: `app threw: ${r.error}` });
+        continue;
+      }
+      tried += 1;
+      const t = r.value;
+      if (!t) {
+        c.check(false, { moment: at, field: "graphShown", expected: "graph", actual: "no graph", message: `tried ${amount} on day +${ahead}: the graph goes` });
+        continue;
+      }
+      const len = Math.min(t.length, u.length);
+      const where = `tried ${amount} on day +${ahead} (read ${at.day})`;
+      // Today and the days before d: exactly as before the drag (D24).
+      for (let d = 0; d < Math.min(ahead, len); d++) {
+        const ok = t[d].amount === u[d].amount && t[d].short === u[d].short;
+        c.check(ok, {
+          moment: { day: t[d].day, minute: 0 },
+          field: `before:day+${d}`,
+          expected: u[d].amount,
+          actual: t[d].amount,
+          message: `${where}: day +${d}, before the dragged day, shows ${show(t[d])} instead of ${show(u[d])} (D24: a day before d never moves)`,
+        });
+        if (!ok) break;
+      }
+      if (ahead >= len) continue;
+      // Day d.
+      const ud = u[ahead].amount;
+      const within = amount <= ud;
+      const want = ud - amount;
+      const dd = t[ahead].amount;
+      if (within || ud < 0)
+        c.check(dd === want, {
+          moment: { day: t[ahead].day, minute: 0 },
+          field: "dayD",
+          expected: want,
+          actual: dd,
+          message: `${where}: the dragged day shows ${show(t[ahead])}, its amount ${ud} − ${amount} is ${want}`,
+        });
+      else
+        c.check(
+          want <= dd && dd < 0,
+          {
+            moment: { day: t[ahead].day, minute: 0 },
+            field: "dayD",
+            expected: `${want} .. -1`,
+            actual: dd,
+            message: `${where}: past the day's amount ${ud}, the dragged day must show below zero and no deeper than ${want}, shows ${show(t[ahead])}`,
+          },
+          { measure: { diff: dd >= 0 ? dd + 1 : dd - want, dir: dd >= 0 ? "over" : "under", ref: dd >= 0 ? -1 : want } }
+        );
+      // The days after d.
+      for (let d = ahead + 1; d < len; d++) {
+        const lo = u[d].amount - amount;
+        const hi = u[d].amount;
+        const v = t[d].amount;
+        const ok = within ? v === lo : lo <= v && v <= hi;
+        c.check(
+          ok,
+          {
+            moment: { day: t[d].day, minute: 0 },
+            field: `after:day+${d}`,
+            expected: within ? lo : `${lo} .. ${hi}`,
+            actual: v,
+            message: within
+              ? `${where}: day +${d} shows ${show(t[d])}; with the spend within day d's amount it carries ${amount} less: ${lo}`
+              : `${where}: day +${d} shows ${show(t[d])}; with the overspend shared it must lie in ${lo} .. ${hi}`,
+          },
+          within ? {} : { measure: { diff: v > hi ? v - hi : v - lo, dir: v > hi ? "over" : "under", ref: v > hi ? hi : lo } }
+        );
+        if (!ok) break;
+      }
     }
   });
   if (!tried) return skip("no graph at the check moments");
@@ -808,7 +1193,7 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
 export const P8 = (s: Scenario, ctx: Ctx): PropertyRun => {
   if (!ctx.model) return skip(modelError || "no model");
   const c = new Collector("P8", s, ctx);
-  const states = safe(() => buildAppStates(s, s.checkDays));
+  const states = checkStates(s);
   if (!states.ok) {
     c.check(false, { field: "app", message: `app replay threw: ${states.error}` });
     return c.result();
@@ -817,7 +1202,7 @@ export const P8 = (s: Scenario, ctx: Ctx): PropertyRun => {
     s.checkDays.map((at, k) => ({ at, k })),
     2
   ).forEach(({ at, k }) => {
-    const model = safe(() => ctx.model!.numbersAt(s, at));
+    const model = modelAt(ctx.model!, s, at);
     if (!model.ok) return c.check(false, { moment: at, field: "model", message: `model threw: ${model.error}` });
     const st = states.value[k];
     const shown = safe(() => appTodayAmount(st, at));
@@ -839,16 +1224,344 @@ export const P8 = (s: Scenario, ctx: Ctx): PropertyRun => {
         c.check(false, { moment: at, field: "app", message: `app threw: ${actual.error}` });
         continue;
       }
-      c.check(actual.value === expected, {
-        moment: at,
-        field: `verdict@${label}`,
-        expected,
-        actual: actual.value,
-        message: `price ${price} (${label}; today's left ${todayLeft} shown as ${shown.value.kind}, model most ${most}): app says ${actual.value}, README §6 says ${expected}`,
-      });
+      // A more generous verdict than §6 gives overstates; "none" (no answer) is neither.
+      const rank = { no: 0, spread: 1, today: 2 } as Record<string, number>;
+      const d = actual.value in rank ? rank[actual.value] - rank[expected] : NaN;
+      c.check(
+        actual.value === expected,
+        {
+          moment: at,
+          field: `verdict@${label}`,
+          expected,
+          actual: actual.value,
+          message: `price ${price} (${label}; today's left ${todayLeft} shown as ${shown.value.kind}, model most ${most}): app says ${actual.value}, README §6 says ${expected}`,
+        },
+        { measure: { diff: null, dir: Number.isNaN(d) || d === 0 ? "neither" : d > 0 ? "over" : "under" } }
+      );
     }
   });
   return c.result();
 };
 
-export const PROPERTIES: Record<PropertyName, (s: Scenario, ctx: Ctx) => PropertyRun> = { P1, P2, P3, P4, P5, P6, P7, P8 };
+// ---------------------------------------------------------------------------
+// Round 2 properties (D19, D20, D22). Each is written from the README; where
+// the app has no such feature yet the property FAILS (a todo in npm test,
+// MONEY_STRICT=1 makes it fail): it is never skipped for that reason.
+
+/** Fields compared before and after one change (P10) or a migration run (P9). */
+const DELTA_FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "DueBeforeP", "Ahead", "A", "Short", "U", "LB"];
+
+/** The moment just before a moment (one minute earlier). */
+const minuteBefore = (m: Moment): Moment => (m.minute > 0 ? { day: m.day, minute: m.minute - 1 } : { day: addDays(m.day, -1), minute: 1439 });
+
+/** When version 2 first opened the budget (README §11): migratedAt, or the first minute of rolloverFrom's month; null for a budget made by version 2. */
+export const migrationMomentOf = (s: Scenario): Moment | null =>
+  s.rolloverFrom && s.rolloverFrom > s.start.day.slice(0, 7) ? s.migratedAt ?? { day: `${s.rolloverFrom}-01`, minute: 0 } : null;
+
+/** A balance given in rules version 2 (Setup of a new budget, or an Update balance at or after the migration, not from a version-1 phone). */
+const isV2Balance = (s: Scenario, e: Event) => {
+  const mig = migrationMomentOf(s);
+  return e.body.type === "updateBalance" && !e.body.v1Phone && (!mig || cmpMoment(e.enteredAt, mig) >= 0);
+};
+
+/** The stored data of a state, as one comparable text (what a migration may write). */
+const storedOf = (st: AppSnapshot) => JSON.stringify({ transactions: st.transactions, recurring: st.recurringTransactions, plan: st.plan });
+
+/** The app's migration steps M1-M4 (README §10.2), when the adapter has them: toApp.ts `appMigrate(state, at)`. */
+const appMigrateOf = (): ((st: AppSnapshot, at: Moment) => AppSnapshot) | null => {
+  const f = (toAppModule as any).appMigrate;
+  return typeof f === "function" ? f : null;
+};
+
+/**
+ * P9: migration idempotency (D20 points 2 and 8, README §10.1, §10.5, §10.6).
+ * On a legacy budget, at the migration moment: running M1-M4 on the stored
+ * data gives rules version 2, overwrites no existing entry's amount, date,
+ * type or category, and keeps B, S and R (B up to the migration; S and R
+ * are the legacy months' savings and Behind); running them a second time
+ * writes nothing and never lowers the version. At each later run
+ * (Scenario.migrationRuns, legacy or new budget) the steps write nothing
+ * and no number changes. The model's numbers do not depend on the runs.
+ * Not built in the app yet (no M1-M4, no rulesVersion): the property fails
+ * with "notBuilt" on every scenario that has a migration or a run.
+ */
+export const P9 = (s: Scenario, ctx: Ctx): PropertyRun => {
+  const mig = migrationMomentOf(s);
+  const runs = s.migrationRuns ?? [];
+  if (!mig && !runs.length) return skip("no migration and no migration run in this scenario (a new budget never rerun)");
+  const c = new Collector("P9", s, ctx);
+  // The model: a run changes nothing (README §11: no event, no logic).
+  if (ctx.model && runs.length) {
+    const without = { ...s, migrationRuns: [] };
+    for (const at of runs) {
+      const a = safe(() => ctx.model!.numbersAt(s, at));
+      const b = safe(() => ctx.model!.numbersAt(without, at));
+      if (!a.ok || !b.ok) {
+        c.check(false, { moment: at, field: "model", message: `model threw: ${!a.ok ? a.error : (b as any).error}` });
+        continue;
+      }
+      const f = diffNumbers(a.value, b.value, DELTA_FIELDS);
+      c.check(!f, { moment: at, field: `model:${f}`, expected: f ? b.value[f] : undefined, actual: f ? a.value[f] : undefined, message: `the model's ${f} depends on a migration run` }, { measure: { dir: "neither" } });
+    }
+  }
+  const migrate = appMigrateOf();
+  if (!migrate) {
+    c.check(false, {
+      moment: mig ?? runs[0],
+      field: "notBuilt",
+      expected: "M1-M4 and rulesVersion (README §10.2, §11)",
+      actual: "none",
+      message: "the app has no migration steps or rulesVersion yet (toApp.ts exports no appMigrate): D20 idempotency cannot hold",
+    });
+    return c.result();
+  }
+  const versionOf = (st: AppSnapshot) => Number((st.plan as any)?.rulesVersion ?? 1);
+  const sameEntry = (a: any, b: any) => a.amount === b.amount && a.date === b.date && a.type === b.type && a.category === b.category;
+  if (mig) {
+    const r = safe(() => {
+      const before = buildAppState(s, minuteBefore(mig));
+      const once = migrate(before, mig);
+      const twice = migrate(once, mig);
+      return { before, once, twice, n0: appNumbersAt(before, mig, { most: false }), n1: appNumbersAt(once, mig, { most: false }) };
+    });
+    if (!r.ok) c.check(false, { moment: mig, field: "app", message: `app threw: ${r.error}` });
+    else {
+      const { before, once, twice, n0, n1 } = r.value;
+      c.check(versionOf(once) === 2, { moment: mig, field: "version", expected: 2, actual: versionOf(once), message: "rulesVersion after M1-M4" }, { measure: { dir: "neither" } });
+      c.check(versionOf(twice) >= versionOf(once) && versionOf(once) >= versionOf(before), { moment: mig, field: "version", expected: "never lowered", actual: `${versionOf(before)} -> ${versionOf(once)} -> ${versionOf(twice)}`, message: "rulesVersion is never lowered" }, { measure: { dir: "neither" } });
+      c.check(storedOf(once) === storedOf(twice), { moment: mig, field: "idempotent", expected: "nothing written", actual: "written", message: "running M1-M4 a second time wrote to the stored data (README §10.6)" }, { measure: { dir: "neither" } });
+      const byId = new Map(once.transactions.map((t: any) => [String(t.id), t]));
+      const changed = before.transactions.filter((t: any) => !byId.has(String(t.id)) || !sameEntry(t, byId.get(String(t.id))));
+      c.check(changed.length === 0, { moment: mig, field: "entries", expected: 0, actual: changed.length, message: `the migration removed or overwrote ${changed.length} existing entries (README §10.1)` }, { measure: { dir: "neither" } });
+      for (const f of ["B", "S", "R"] as const)
+        c.check(same(n0[f], n1[f]), { moment: mig, field: `history:${f}`, expected: n0[f], actual: n1[f], message: `${f} changed at the migration (README §10.5: unchanged)` });
+    }
+  }
+  for (const at of runs) {
+    const r = safe(() => {
+      const st = buildAppState(s, at);
+      const again = migrate(st, at);
+      return { st, again, n0: appNumbersAt(st, at, { most: false }), n1: appNumbersAt(again, at, { most: false }) };
+    });
+    if (!r.ok) {
+      c.check(false, { moment: at, field: "app", message: `app threw: ${r.error}` });
+      continue;
+    }
+    const { st, again, n0, n1 } = r.value;
+    c.check(storedOf(st) === storedOf(again), { moment: at, field: "rerun", expected: "nothing written", actual: "written", message: `running the steps again at ${momentKey(at)} wrote to the stored data` }, { measure: { dir: "neither" } });
+    c.check(versionOf(again) >= versionOf(st), { moment: at, field: "version", expected: `>= ${versionOf(st)}`, actual: versionOf(again), message: "rulesVersion lowered by a run" }, { measure: { dir: "neither" } });
+    const f = diffNumbers(n0, n1, DELTA_FIELDS);
+    c.check(!f, { moment: at, field: `rerunNumbers:${f}`, expected: f ? n0[f] : undefined, actual: f ? n1[f] : undefined, message: `a migration run changed ${f}` });
+  }
+  return c.result();
+};
+
+/** The kinds of entry an earlier change (D22) can be about. */
+const ENTRY_KINDS = new Set(["spend", "cardSpend", "income", "refund", "tickPay", "tickBill", "payRest", "moveToSavings", "takeFromSavings", "cardPayment"]);
+
+/** Another event entered in the same minute (the readings are per minute, so such a change is not isolated). */
+const sharesMinute = (s: Scenario, i: number) => {
+  const m = appMomentOf(s.events[i]);
+  return s.events.some((e, j) => j !== i && cmpMoment(appMomentOf(e), m) === 0);
+};
+
+const aroundMemo = new WeakMap<Scenario, Map<number, { before: AppSnapshot; after: AppSnapshot }>>();
+
+/**
+ * The app's states just before and just after each of the events `wanted`
+ * (read at the event's own moment), from one replay of the scenario.
+ */
+const aroundEvents = (s: Scenario, wanted: number[]) => {
+  let out = aroundMemo.get(s);
+  if (out && wanted.every((i) => out!.has(i))) return out;
+  out = new Map();
+  const want = new Set(wanted);
+  const rp = new AppReplay(s);
+  while (rp.next < rp.order.length && want.size) {
+    const i = rp.order[rp.next];
+    if (!want.has(i)) {
+      rp.step();
+      continue;
+    }
+    const at = s.events[i].enteredAt;
+    const before = rp.snapshot(at);
+    rp.step();
+    out.set(i, { before, after: rp.snapshot(at) });
+    want.delete(i);
+  }
+  aroundMemo.set(s, out);
+  return out;
+};
+
+/** The model's numbers with and without event i, at its moment. */
+const modelAround = (model: ModelApi, s: Scenario, i: number) => {
+  const at = s.events[i].enteredAt;
+  return { before: model.numbersAt(withoutEvents(s, new Set([i])), at), after: model.numbersAt(s, at) };
+};
+
+/**
+ * P10 (D22): a change to an entry dated before a reconciled balance. For
+ * each delete or edit (entered after a version-2 balance K) of an entry
+ * made before K with its money moment at or before K's: B does not move,
+ * in the app and in the model (K stays authoritative; correction(K) takes
+ * the opposite amount). For each such change, and for each entry added
+ * after K for a moment at or before K's (D7's cautious default, which D22
+ * keeps), every other figure moves in the app exactly as it moves in the
+ * model ("delta:<field>": only legitimate figures change, by the
+ * legitimate amount). Changes that share their minute with another event
+ * are left out (readings are per minute); at most 6 per scenario.
+ */
+export const P10 = (s: Scenario, ctx: Ctx): PropertyRun => {
+  const balances = s.events.map((e, i) => ({ e, i })).filter(({ e }) => isV2Balance(s, e));
+  const latestBefore = (m: Moment) => [...balances].reverse().find(({ e }) => cmpMoment(e.enteredAt, m) < 0);
+  const moneyMoment = (e: Event): Moment =>
+    e.body.type === "tickPay" || e.body.type === "tickBill" || e.body.type === "payRest"
+      ? cmpDay(e.body.occurrence, e.at.day) < 0 ? { day: e.body.occurrence, minute: 0 } : e.at
+      : e.at;
+  const cases: { i: number; kind: "delete" | "edit" | "add"; K: number }[] = [];
+  s.events.forEach((e, i) => {
+    const K = latestBefore(e.enteredAt);
+    if (!K) return;
+    const tau = K.e.enteredAt;
+    if (e.body.type === "delete" || e.body.type === "edit") {
+      const t = s.events[e.body.eventIndex];
+      if (!t || !ENTRY_KINDS.has(t.body.type)) return;
+      if (cmpMoment(t.enteredAt, tau) < 0 && cmpMoment(moneyMoment(t), tau) <= 0) cases.push({ i, kind: e.body.type, K: K.i });
+    } else if (ENTRY_KINDS.has(e.body.type) && cmpMoment(moneyMoment(e), tau) <= 0 && cmpMoment(e.enteredAt, s.start) > 0) cases.push({ i, kind: "add", K: K.i });
+  });
+  const picked = spread(cases.filter((x) => !sharesMinute(s, x.i)), 6);
+  if (!picked.length) return skip(cases.length ? "every change dated before a balance shares its minute with another entry" : "no entry added, edited or deleted after a version-2 balance for a moment before it");
+  const c = new Collector("P10", s, ctx);
+  const around = safe(() => aroundEvents(s, picked.map((x) => x.i)));
+  for (const { i, kind, K } of picked) {
+    const at = s.events[i].enteredAt;
+    const app = safe(() => {
+      if (!around.ok) throw new Error(around.error);
+      const r = around.value.get(i);
+      return r && { before: appNumbersAt(r.before, at, { most: false }), after: appNumbersAt(r.after, at, { most: false }) };
+    });
+    if (!app.ok || !app.value) {
+      c.check(false, { moment: at, field: "app", message: `app threw: ${app.ok ? "event not replayed" : app.error}` });
+      continue;
+    }
+    const a = app.value;
+    const what = `${kind} (event ${i}) after the balance of event ${K}`;
+    if (kind !== "add")
+      c.check(a.after.B === a.before.B, { moment: at, field: "B", expected: a.before.B, actual: a.after.B, message: `${what} moved B from ${a.before.B} to ${a.after.B} (D22: the typed balance stays authoritative)` });
+    if (!ctx.model) continue;
+    const m = safe(() => modelAround(ctx.model!, s, i));
+    if (!m.ok) {
+      c.check(false, { moment: at, field: "model", message: `model threw: ${m.error}` });
+      continue;
+    }
+    if (kind !== "add")
+      c.check(m.value.after.B === m.value.before.B, { moment: at, field: "modelB", expected: m.value.before.B, actual: m.value.after.B, message: `the model moved B on ${what}` }, { measure: { dir: "neither" } });
+    for (const f of DELTA_FIELDS) {
+      const da = (a.after[f] as number) - (a.before[f] as number);
+      const dm = (m.value.after[f] as number) - (m.value.before[f] as number);
+      if (!Number.isFinite(dm)) continue;
+      c.check(
+        same(da, dm),
+        { moment: at, field: `delta:${f}`, expected: dm, actual: da, message: `${what}: ${f} moved by ${da} in the app, by ${dm} in the model` },
+        { detail: true }
+      );
+    }
+  }
+  return c.result();
+};
+
+/**
+ * P11 (D19 points 2, 4 and 5): a pay or bill due on a version-2 balance's
+ * own day, ticked later (before any newer balance), moves B by:
+ *   answered Yes (already in the balance)  0      (counted once)
+ *   pay answered No                        +a     (new money)
+ *   pay unanswered ("in question")          0     (cautiously inside)
+ *   bill answered No / unanswered          −a     (cautiously not inside)
+ * with a the tick's amount; an autopay or direct deposit answered No is
+ * left out (it moves on its own at the end of the day). The same for
+ * confirming one-off income entered ahead for that day (an entry answer).
+ * Checked in the app ("B") and in the model ("modelB"). Ticks that share
+ * their minute with another event, or are a second tick of the same
+ * occurrence, are left out.
+ */
+export const P11 = (s: Scenario, ctx: Ctx): PropertyRun => {
+  type Bal = { moment: Moment; index: number; answers: SameDayAnswer[] };
+  const bals: Bal[] = [];
+  if (!migrationMomentOf(s)) bals.push({ moment: s.start, index: -1, answers: s.openingSameDay ?? [] });
+  s.events.forEach((e, i) => {
+    if (e.body.type === "updateBalance" && isV2Balance(s, e)) bals.push({ moment: e.enteredAt, index: i, answers: e.body.sameDay ?? [] });
+  });
+  bals.sort((a, b) => cmpMoment(a.moment, b.moment));
+  const allBalances = s.events.filter((e) => e.body.type === "updateBalance").map((e) => e.enteredAt);
+  const templates = new Map<string, { pay: boolean; auto: boolean; t: any }>([
+    ...s.pay.map((t) => [t.id, { pay: true, auto: t.directDeposit, t }] as const),
+    ...s.bills.map((t) => [t.id, { pay: false, auto: t.autoPay, t }] as const),
+  ]);
+  const occOf = (e: Event) => (e.body.type === "tickPay" || e.body.type === "tickBill" || e.body.type === "skip" || e.body.type === "payRest" ? `${e.body.templateId}|${e.body.occurrence}` : "");
+  type Case = { i: number; expect: number; label: string; bal: Bal };
+  const cases: Case[] = [];
+  const seenOcc = new Set<string>();
+  s.events.forEach((e, i) => {
+    const b = e.body;
+    const isTick = b.type === "tickPay" || b.type === "tickBill";
+    if (!isTick && b.type !== "confirmIncome") return;
+    if (cmpMoment(e.enteredAt, s.start) <= 0) return;
+    // The governing balance: the latest one before the tick, on the item's day.
+    const K = [...bals].reverse().find((x) => cmpMoment(x.moment, e.enteredAt) < 0);
+    if (!K) return;
+    if (allBalances.some((m) => cmpMoment(K.moment, m) < 0 && cmpMoment(m, e.enteredAt) < 0)) return; // a newer balance (v1 too) came between
+    if (isTick) {
+      const key = occOf(e);
+      if (seenOcc.has(key)) return;
+      seenOcc.add(key);
+      if (b.occurrence !== K.moment.day) return;
+      const tpl = templates.get(b.templateId);
+      if (!tpl) return;
+      // Settled before K (not asked), or a later answer about this tick exists (point 5: checked at the tick only).
+      const settledBefore = s.events.some((x, j) => j !== i && occOf(x) === key && cmpMoment(x.enteredAt, K.moment) <= 0);
+      if (settledBefore) return;
+      const sameDayYes = bals.some((x) => x !== K && x.moment.day === K.moment.day && cmpMoment(x.moment, K.moment) < 0 && x.answers.some((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence && a.inBalance));
+      if (sameDayYes) return;
+      const ans = K.answers.find((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence);
+      const a = b.amount;
+      if (ans && !ans.inBalance && tpl.auto) return;
+      const expect = ans ? (ans.inBalance ? 0 : tpl.pay ? a : -a) : tpl.pay ? 0 : -a;
+      cases.push({ i, expect, label: `${tpl.pay ? "pay" : "bill"}${ans ? (ans.inBalance ? "Yes" : "No") : "Unanswered"}`, bal: K });
+    } else {
+      const target = s.events[b.eventIndex];
+      if (!target || target.body.type !== "income" || target.at.day !== K.moment.day) return;
+      if (cmpMoment(target.enteredAt, K.moment) >= 0) return;
+      const ans = K.answers.find((x) => "eventIndex" in x && x.eventIndex === b.eventIndex);
+      const expect = ans ? (ans.inBalance ? 0 : b.amount) : 0;
+      cases.push({ i, expect, label: `incomeAhead${ans ? (ans.inBalance ? "Yes" : "No") : "Unanswered"}`, bal: K });
+    }
+  });
+  const picked = spread(cases.filter((x) => !sharesMinute(s, x.i)), 8);
+  if (!picked.length) return skip(cases.length ? "every later tick of a same-day item shares its minute with another entry" : "no pay or bill due on a version-2 balance's day is ticked later");
+  const c = new Collector("P11", s, ctx);
+  const around = safe(() => aroundEvents(s, picked.map((x) => x.i)));
+  for (const { i, expect, label, bal } of picked) {
+    const at = s.events[i].enteredAt;
+    const where = `event ${i} (${label}) after the balance at ${momentKey(bal.moment)}`;
+    const app = safe(() => {
+      if (!around.ok) throw new Error(around.error);
+      const r = around.value.get(i);
+      return r && { before: appNumbersAt(r.before, at, { most: false }).B, after: appNumbersAt(r.after, at, { most: false }).B };
+    });
+    if (!app.ok || !app.value) c.check(false, { moment: at, field: "app", message: `app threw: ${app.ok ? "event not replayed" : app.error}` });
+    else {
+      const d = app.value.after - app.value.before;
+      c.check(d === expect, { moment: at, field: `B:${label}`, expected: expect, actual: d, message: `${where}: B moved by ${d}, D19 says ${expect}` }, { measure: { diff: d - expect, dir: d > expect ? "over" : "under" } });
+    }
+    if (!ctx.model) continue;
+    const m = safe(() => modelAround(ctx.model!, s, i));
+    if (!m.ok) c.check(false, { moment: at, field: "model", message: `model threw: ${m.error}` });
+    else {
+      const d = m.value.after.B - m.value.before.B;
+      c.check(d === expect, { moment: at, field: `modelB:${label}`, expected: expect, actual: d, message: `${where}: the model moved B by ${d}, D19 says ${expect}` }, { measure: { diff: d - expect, dir: "neither" } });
+    }
+  }
+  return c.result();
+};
+
+export const PROPERTIES: Record<PropertyName, (s: Scenario, ctx: Ctx) => PropertyRun> = { P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11 };

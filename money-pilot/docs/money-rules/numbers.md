@@ -200,7 +200,7 @@ Checks (every term in whole cents; written here in dollars):
 - **Means:** P is the day the next paycheck is due; the money in hand must last until then. H is how far ahead payday protection looks for bills that later pay can't cover.
 - **Formula:**
   - `P` = the first day after today with a repeating pay that is neither late nor due today and still unticked (D1). Only repeating pay sets P; gifts, refunds and take-outs never do. If this month has no later payday, P is next month's first payday (D2). With no repeating pay at all, P is the 1st of next month.
-  - `H` = with repeating pay, the later of next month's first payday and the first payday after P (D2). With no repeating pay, H = P, so Ahead = 0.
+  - `H` (revised by D23, README §4.2): H = E + 1 day, E = max(P ⊕ 1 month, d*), where d* is the latest day up to the cap (13 months after today) at which cash(t) is lowest. Every day from today to H − 1 is checked. *(Replaces "the later of next month's first payday and the first payday after P; with no repeating pay, H = P".)*
   - Every "until \<date\>" on every screen is P, taken from one function.
 - **Source of truth:** `cashInHand` `payday` and `horizon`, src/services/monthSummary.ts:398 and :413-414 (`dayOf` :379). Today's "until" is `waiting.until`.
 - **Goes up when (later):** pay goes late or is due today unticked (D1), or the month's last payday is received. **Goes down when (earlier):** a pay is added before the current P.
@@ -540,8 +540,8 @@ Checks (every term in whole cents; written here in dollars):
 - **Formula:**
   - For each day d after today in M, compute Safe to spend today *at d*.
   - The graph assumes scheduled pay arrives on its day ("what if"); late pay is never assumed. The widget shows only what is known now.
-  - A tried spend is a real expense on day d, with L − spend.
-  - The result must equal what Today would show on those days if the purchase were entered, short days and spending already entered for a future day included (README §5.5).
+  - A tried spend (dragging day d down by x) is a purchase of x **made on day d itself** (README §5.5, D24): today and every day before d keep the figures they showed; day d shows what Today would show on d after spending x that day; each later day shows what Today would show then with x spent on d and nothing else. *(Replaces "a tried spend counts exactly as entering it", which also lowered the days before d.)*
+  - Spending already **entered** for a coming day is a real entry (D13): it is in L and Due at once and is taken off its own day. Short days show −Short, over days −shortfall (README §5.5).
 - **Source of truth:** `daysAhead`, src/services/monthSummary.ts:1339-1398; `withTriedSpend`, :1301-1320. The widget uses src/hooks/useTodayWidget.ts:76-166; it does not assume pay arrived, and each entry is shown only on its own day.
 - **Goes up when / Goes down when:** as for Safe to spend today.
 - **Must never be affected by:** nothing saved; it is a preview only.

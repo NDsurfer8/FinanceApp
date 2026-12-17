@@ -370,6 +370,36 @@ test("the budget's currency is a currency code, and either person may change it 
   await refused(put(at, OWNER, plan(2, 3, { currency: 840 })), "a number");
 });
 
+test("the rules version is never lowered or dropped, and the legacy figure is written once (README D20, §11)", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  const legacy = { net: 335, moved: 50, carryStart: 24320, through: 24322, at: NOW };
+  await refused(put(at, OWNER, plan(0, 1, { legacy: { ...legacy, at: 1 } })), "a legacy time of the phone's choosing");
+  await refused(put(at, OWNER, plan(0, 1, { legacy: { net: 335, at: NOW } })), "a legacy figure missing its parts");
+  await refused(put(at, OWNER, plan(0, 1, { legacy: { ...legacy, extra: 1 } })), "an unknown legacy field");
+  await refused(put(at, OWNER, plan(0, 1, { rulesVersion: 1.5 })), "a version that is not whole");
+  await allowed(put(at, OWNER, plan(0, 1, { legacy })), "M2: the legacy figure");
+  const stored = (await read(at, OWNER)).value.legacy;
+  assert.ok(Math.abs(stored.at - Date.now()) < 60000, "legacy.at is the server's time");
+  await allowed(put(at, PARTNER, plan(1, 2, { legacy: stored, rulesVersion: 2 })), "M4: version 2, the figure kept");
+  await refused(put(at, OWNER, plan(2, 3, { legacy: { ...stored, net: 0 } })), "changing the legacy figure");
+  await refused(put(at, OWNER, plan(2, 3, { rulesVersion: 2 })), "dropping the legacy figure");
+  await refused(put(at, OWNER, plan(2, 3, { legacy: stored, rulesVersion: 1 })), "lowering the version");
+  await refused(put(at, OWNER, plan(2, 3, { legacy: stored })), "dropping the version (an older app's whole-plan write)");
+  await allowed(put(at, OWNER, plan(2, 3, { legacy: stored, rulesVersion: 2, carry: 24320 })), "another change keeping both");
+});
+
+test("a balance's same-day answers are true/false per occurrence; the migration's mark is 'v1' (README D19, §11)", async () => {
+  const path = `users/${OWNER}/transactions/2026-12/b1`;
+  const balance = (extra) => entry("b1", OWNER, { type: "income", isAdjustment: true, amount: 15, adjustmentTo: 1585, ...extra });
+  await allowed(
+    put(path, OWNER, balance({ balanceAnchor: 1585, sameDayIn: { "tick-pay-2026-12-15": true, "entry-e9": false }, sameDayBy: { "tick-pay-2026-12-15": "v1" } })),
+    "answers, the migration's mark and the anchor"
+  );
+  await refused(put(path, OWNER, balance({ sameDayIn: { "tick-pay-2026-12-15": "yes" } })), "an answer that is not true/false");
+  await refused(put(path, OWNER, balance({ sameDayBy: { "tick-pay-2026-12-15": "me" } })), "a mark other than v1");
+  await allowed(put(`users/${OWNER}/transactions/2026-12/e9`, PARTNER, entry("e9", PARTNER, { inBalance: false, inBalanceBy: "v1" })), "an entry's recorded reading");
+});
+
 test("the plan's contents must be well formed", async () => {
   const at = `users/${OWNER}/budgetPlan`;
   const bad = async (extra, what) => refused(put(at, OWNER, plan(0, 1, extra)), what);

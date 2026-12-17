@@ -1,0 +1,107 @@
+{
+ "property": "P3",
+ "field": "checkH",
+ "cause": "deletedMoveBeforeBalance",
+ "mr": "D22",
+ "why": "deleting a move into savings made before a balance leaves the move in the earlier month rollover (pinned by the balance), so check H fails",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 6146,
+ "moment": {
+  "day": "2028-08-15",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 46319,
+ "message": "app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = 46319",
+ "shrinkInfo": {
+  "steps": 20,
+  "tries": 47,
+  "ms": 8587,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 6146,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-07-07",
+   "minute": 614
+  },
+  "openingBalance": -54460,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 482446,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2028-07-07"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-07-31",
+     "minute": 1337
+    },
+    "enteredAt": {
+     "day": "2028-07-31",
+     "minute": 1337
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 46319
+    }
+   },
+   {
+    "at": {
+     "day": "2028-08-01",
+     "minute": 780
+    },
+    "enteredAt": {
+     "day": "2028-08-01",
+     "minute": 780
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 647903
+    }
+   },
+   {
+    "at": {
+     "day": "2028-08-02",
+     "minute": 364
+    },
+    "enteredAt": {
+     "day": "2028-08-02",
+     "minute": 364
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-08-15",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-08-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

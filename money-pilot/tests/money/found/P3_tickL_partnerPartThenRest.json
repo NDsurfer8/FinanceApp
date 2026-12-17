@@ -1,0 +1,80 @@
+{
+ "property": "P3",
+ "field": "tickL",
+ "cause": "partnerPartThenRest",
+ "mr": "D10/D11",
+ "why": "ticking the rest on Plan after a partner part-paid a bill settles it at the rest only, so part of the bill vanishes from L",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 255,
+ "moment": {
+  "day": "2028-05-12",
+  "minute": 5
+ },
+ "expected": 815481,
+ "actual": 822438,
+ "message": "ticking a bill at its amount (11504) leaves L unchanged",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 24,
+  "ms": 3046,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 255,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-04-30",
+   "minute": 1123
+  },
+  "openingBalance": 833942,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Streaming",
+    "amount": 18461,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 6
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-04-30"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-05-06",
+     "minute": 864
+    },
+    "enteredAt": {
+     "day": "2028-05-06",
+     "minute": 870
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-05-06",
+     "amount": 6957,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-05-12",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1"
+ }
+}

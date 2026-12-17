@@ -25,8 +25,9 @@ import { useCurrency } from "../contexts/CurrencyContext";
 import { useData } from "../contexts/DataContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { useSelectedMonth } from "../contexts/SelectedMonthContext";
-import { answersOf, historyTicksFor, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
+import { answersOf, historyTicksFor, overdueOf, useSaveBalance } from "../hooks/useSaveBalance";
 import { isDueToday } from "../services/correction";
+import { SameDayChoice } from "../components/SameDayChoice";
 import { useAuth } from "../hooks/useAuth";
 import { isCorrection, summarizeMonth, toCents } from "../services/monthSummary";
 import { isOccurrence, periodDays, semiDaysOf } from "../services/recurring";
@@ -160,29 +161,29 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // always paid them already, and the bank balance shows it (counting them
   // again would make the number too low). One can be unticked on Plan.
   // Those due today, autopay and direct deposit included, may or may not
-  // be in the balance yet: they are asked about, as on Update balance (D6),
-  // each starting at the cautious answer.
+  // be in the balance yet: "Already in this balance?" (README D19), as on
+  // Update balance, each unanswered until tapped.
   const dueToday = useMemo(
     () => overdueOf(transactions, recurringTransactions).filter((item: any) => isDueToday(item, new Date())),
     [transactions, recurringTransactions]
   );
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  const marked = (item: any) => answers[item.id] ?? startsTicked(item);
+  const marked = (item: any): boolean | undefined => answers[item.id];
   const balanceAnswers = (uid: string) => {
     const now = new Date();
     const asked = answersOf(dueToday, marked, uid, now.getTime());
     return {
       // What was due before today is history, held by the balance given.
       paid: [...historyTicksFor(transactions, recurringTransactions, uid, now), ...asked.payments],
-      notInBalance: asked.notInBalance,
+      sameDayIn: asked.sameDayIn,
     };
   };
   const balance = parseFloat(typed);
   const canSaveBalance = typed !== "" && Number.isFinite(balance) && !!user?.uid;
   const saveTyped = () => {
     if (!canSaveBalance || !user?.uid) return;
-    const { paid, notInBalance } = balanceAnswers(user.uid);
-    if (saveBalance(balance, paid, notInBalance)) {
+    const { paid, sameDayIn } = balanceAnswers(user.uid);
+    if (saveBalance(balance, paid, sameDayIn)) {
       setup.rememberBalance(balance);
       after("balance");
     }
@@ -208,9 +209,9 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   }, [enteredKey]);
   useEffect(() => {
     if (!giveAgain || setup.balanceGiven === null || !user?.uid) return;
-    const { paid, notInBalance } = balanceAnswers(user.uid);
+    const { paid, sameDayIn } = balanceAnswers(user.uid);
     // Busy with the last one: tried again when the list next changes.
-    if (saveBalance(setup.balanceGiven, paid, notInBalance)) setGiveAgain(false);
+    if (saveBalance(setup.balanceGiven, paid, sameDayIn)) setGiveAgain(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [giveAgain, transactions, recurringTransactions]);
 
@@ -458,35 +459,23 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           {/* Pay and bills due today: in the balance already, or not yet? */}
           {dueToday.length > 0 && (
             <View style={[styles.list, { marginTop: 20 }]}>
-              <Text style={styles.itemOften}>{t("home.catch_up_overdue")}</Text>
-              {dueToday.map((item: any) => {
-                const on = marked(item);
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      tapFeedback();
-                      setAnswers((given) => ({ ...given, [item.id]: !on }));
-                    }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
-                  >
-                    <Ionicons
-                      name={on ? "checkmark-circle" : "ellipse-outline"}
-                      size={22}
-                      color={on ? colors.success : colors.textTertiary}
-                    />
-                    <Text style={[styles.itemName, { flex: 1 }]} numberOfLines={1}>
-                      {item.description}
-                    </Text>
-                    <Text style={[styles.itemAmount, item.type === "income" && { color: colors.success }]}>
-                      {item.type === "income" ? "+" : ""}
-                      {formatCurrency(Number(item.amount) || 0)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              <Text style={styles.itemOften}>{t("home.same_day_question")}</Text>
+              {dueToday.map((item: any) => (
+                <View key={item.id} style={styles.item}>
+                  <Text style={[styles.itemName, { flex: 1 }]} numberOfLines={1}>
+                    {item.description}
+                  </Text>
+                  <Text style={[styles.itemAmount, item.type === "income" && { color: colors.success }]}>
+                    {item.type === "income" ? "+" : ""}
+                    {formatCurrency(Number(item.amount) || 0)}
+                  </Text>
+                  <SameDayChoice
+                    value={marked(item)}
+                    label={item.description}
+                    onChange={(value) => setAnswers((given) => ({ ...given, [item.id]: value }))}
+                  />
+                </View>
+              ))}
             </View>
           )}
         </>,

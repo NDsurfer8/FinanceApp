@@ -655,7 +655,8 @@
     "card_excess_question": "Budget Geek が把握していた未払い額より {{amount}} 多く支払いました。以前からの残高ですか、それともカードの過払い残高ですか？",
     "card_excess_older": "以前からの残高",
     "in_balance_question": "これは {{date}} に入力した残高にすでに含まれていましたか？",
-    "is_this_bill": "これは{{month}}分の{{name}}ですか？"
+    "is_this_bill": "これは{{month}}分の{{name}}ですか？",
+    "same_day_question": "この残高にもう入っていますか？"
   },
   "quick": {
     "title": "クイック追加",

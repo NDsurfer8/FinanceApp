@@ -322,5 +322,32 @@ export const createPlanStore = (storage: PlanStorage) => {
     }
   };
 
-  return { load, read, receive, save, clear, setCurrency };
+  /**
+   * One atomic change worked out from the plan as the database has it at
+   * that moment (`change` returns the plan to store, or null for none), sent
+   * on its own and never queued, like setCurrency: the migration steps
+   * (services/migrations, README §10.6) add their fields this way, each
+   * only where it is still absent, so two phones running them at once write
+   * them once. Returns the plan afterwards, or null when not sent.
+   */
+  const commitChange = async (
+    owner: string,
+    change: (current: BudgetPlan) => BudgetPlan | null
+  ): Promise<BudgetPlan | null> => {
+    if (!owner) return null;
+    try {
+      const plan = await storage.commit(owner, change);
+      await serially(async () => {
+        const latest = await cacheOf(owner);
+        if (latest.pending.length === 0) {
+          await storage.writeCache(owner, { ...latest, plan, baseRev: plan.rev });
+        }
+      });
+      return plan;
+    } catch {
+      return null;
+    }
+  };
+
+  return { load, read, receive, save, clear, setCurrency, commitChange };
 };

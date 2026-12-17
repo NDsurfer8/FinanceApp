@@ -1,0 +1,80 @@
+{
+ "property": "P3",
+ "field": "balanceB",
+ "cause": "d19UnansweredAutopay",
+ "mr": "D19",
+ "why": "an autopay due on the balance day and unanswered is taken from B again, so B is not the typed balance (D19 point 4, D22)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1052,
+ "moment": {
+  "day": "2027-11-30",
+  "minute": 1259
+ },
+ "expected": -125443,
+ "actual": -129619,
+ "message": "Update balance to X gives B = X",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 29,
+  "ms": 6084,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1052,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-08-04",
+   "minute": 781
+  },
+  "openingBalance": 97243,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Electric",
+    "amount": 4176,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-08-04"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 1259
+    },
+    "enteredAt": {
+     "day": "2027-11-30",
+     "minute": 1259
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -125443
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-08-04",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2027-11-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

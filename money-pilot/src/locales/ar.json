@@ -655,7 +655,8 @@
     "card_excess_question": "دفعت {{amount}} أكثر مما كان Budget Geek يعرف أنك مدين به. هل كان رصيدًا سابقًا، أم هو رصيد دائن على بطاقتك؟",
     "card_excess_older": "رصيد سابق",
     "in_balance_question": "هل كان هذا مشمولًا بالفعل في الرصيد الذي أدخلته في {{date}}؟",
-    "is_this_bill": "هل هذا {{name}} لشهر {{month}}؟"
+    "is_this_bill": "هل هذا {{name}} لشهر {{month}}؟",
+    "same_day_question": "هل هو ضمن هذا الرصيد بالفعل؟"
   },
   "quick": {
     "title": "إضافة سريعة",

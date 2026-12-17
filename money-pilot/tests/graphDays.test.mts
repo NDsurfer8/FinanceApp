@@ -63,17 +63,24 @@ test("spending already entered for a coming day is taken off that day, as Today 
   assert.equal(dec20.share + dec20.fromEarlier - 300, dec20.amount);
 });
 
-test("a tried spend on a coming day changes every day, today included, exactly as entering it", () => {
+test("a tried spend on a coming day changes that day and the days after it only: today and the days before it keep their figures (D24)", () => {
   // 3,100 for December (100 a day), kept to it to the 9th; trying 50 on the 12th.
+  // README §5.5 and D24 (the user's report: pulling a day down must never
+  // pull down the day before it): the drag is a purchase made on the 12th.
   const txs = [entry("income", 3100, noon(1)), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, noon(d)))];
   const now = at(10, 9);
+  const plain = graphOf(txs, [], now);
   const tried = graphOf(txs, [], now, { ahead: 2, amount: 50 });
-  const entered = graphOf([...txs, entry("expense", 50, noon(12), { createdAt: now.getTime() })], [], now);
-  assert.deepEqual(pick(tried), pick(entered));
-  // The 50 is in the month's money: today drops by 50 / 22.
-  assert.equal(tried[0].amount, 97.73);
+  // Today and tomorrow: exactly as before the drag (100, 200).
+  assert.deepEqual(pick(tried.slice(0, 2)), pick(plain.slice(0, 2)));
+  assert.equal(tried[0].amount, 100);
   assert.equal(tried[0].isToday, true);
+  assert.equal(tried[1].amount, 200);
+  // The 12th: 300 − 50 = 250; the later days carry 50 less (E80).
+  assert.equal(tried[2].amount, 250);
   assert.equal(tried[2].spent, 50);
+  assert.equal(tried[3].amount, 350);
+  assert.equal(tried.at(-1)!.amount, 2150);
 });
 
 test("a try that puts the month over shows every day below zero by the month's shortfall, not 0", () => {

@@ -1,0 +1,103 @@
+{
+ "actual": 109189,
+ "cause": "d19:payYes",
+ "expected": 0,
+ "field": "B",
+ "index": 50,
+ "message": "event 1 (payYes) after the balance at 2026-12-25@0564: B moved by 109189, D19 says 0",
+ "moment": {
+  "day": "2026-12-25",
+  "minute": 972
+ },
+ "mr": "D19",
+ "property": "P11",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a tick of an item due on the balance's day moves B against the D19 table",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 607,
+  "steps": 18,
+  "timedOut": false,
+  "tries": 37
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2026-10-26",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 564
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": true,
+       "occurrence": "2026-12-25",
+       "templateId": "pay1"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 40886
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 564
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 559
+    },
+    "body": {
+     "amount": 109189,
+     "method": "manual",
+     "occurrence": "2026-12-25",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 972
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 50,
+  "note": "budget=infeasible; style=tight; end=2026-12-31; card=yes; olderDebt=50466; setupAutoItems=in-opening-balance; quiet=2026-11; d21cardRefunds=26408",
+  "openingBalance": 35182,
+  "pay": [
+   {
+    "amount": 109189,
+    "directDeposit": false,
+    "from": "2026-10-26",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "days": [
+      10,
+      25
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-10-26",
+   "minute": 1065
+  }
+ }
+}

@@ -1,103 +1,157 @@
 // The money validation framework's properties (docs/money-rules/README.md,
-// §3-§6), over generated scenarios, the app against the reference model.
+// §3-§6, §8.4, §10), over generated scenarios, the app against the
+// reference model.
 //
-//   MONEY_SCENARIOS  scenarios in the main run (default 300)
+//   MONEY_SCENARIOS  scenarios in the main zone (default 300)
 //   MONEY_SEED       the run's seed (default 20261216)
+//   MONEY_FROM       the first scenario index (default 0)
 //   MONEY_SHARDS     worker threads (default: cores - 1)
-//   MONEY_SHRINK     0 to skip shrinking failures
+//   MONEY_TZ         the main time zone (default America/New_York), or a
+//                    comma list of zones, e.g.
+//                    "America/New_York,Pacific/Auckland,Pacific/Honolulu,UTC"
+//   MONEY_TZ_SPLIT   with a list: scenarios per zone, a comma list aligned
+//                    with MONEY_TZ, or one number for every zone. Each zone
+//                    runs indices MONEY_FROM .. MONEY_FROM + its count - 1
+//                    (the same scenarios in another zone). Default: the
+//                    first zone MONEY_SCENARIOS, each other a tenth of it.
+//                    With one zone (or none) the old run is kept exactly:
+//                    MONEY_SCENARIOS in the main zone plus a tenth of them
+//                    (the same indices) in Pacific/Auckland.
+//   MONEY_RUN_DIR    checkpoint directory: every finished chunk and shrink
+//                    is written there, and the same run started again
+//                    (same seed, indices, zones and code) takes them from
+//                    there, so a sleep or power loss loses at most the
+//                    chunks that were running (tests/money/run.ts)
+//   MONEY_CHUNK      scenarios per chunk (default about a third of a thread's
+//                    share, at most 1000 with MONEY_RUN_DIR; a resumed run
+//                    keeps the chunk size it started with)
+//   MONEY_SHRINK     first (default): the first failure of each property is
+//                    shrunk; all: the smallest failing scenario of every
+//                    property + sub-check + cause is shrunk; 0 or none: no
+//                    shrinking
+//   MONEY_SHRINK_TRIES  property runs per shrink (default 120; deterministic)
 //   MONEY_STRICT     1 to fail on a failing property. By default (npm test)
 //                    a failing property is reported as a todo with its
 //                    counts, so the suite stays green while the app has the
 //                    known bugs; a harness crash always fails.
-//   MONEY_FIELD_EXAMPLES  shrunk examples kept per property and field (default 0)
 //   MONEY_REPORT_JSON     a path: the merged report is written there as JSON
-//   MONEY_SAVE_FAILURES   1: every failing sub-check is tagged with a suspected
-//                         cause, shrunk, and written once per property +
-//                         sub-check + cause (at most 80 per property) into
-//                         tests/money/found/, where tests/moneyFound.test.mts
-//                         replays it forever
-//   MONEY_CAUSE_SAMPLE    n: in each worker, the first n failing scenarios of
-//                         every property and sub-check are shrunk and tagged
-//                         with a suspected cause (report JSON: causes,
-//                         causeExamples). Default 0
+//   MONEY_SAVE_FAILURES   1: every category's smallest failure is shrunk
+//                         and written once per property + sub-check + cause
+//                         (at most 80 per property) into tests/money/found/,
+//                         where tests/moneyFound.test.mts replays it forever
+//   MONEY_CAUSE_SAMPLE    (older name) any n > 0: as MONEY_SHRINK=all
+//   MONEY_PROPERTIES      a comma list (e.g. "P7,P9,P10,P11"): run only these
 //   MONEY_COVERAGE        1: print how many scenarios hit each coverage item
-//   MONEY_TZ              the main run's time zone (default America/New_York)
+//   MONEY_PROGRESS        1: print a line per chunk (on by default with MONEY_RUN_DIR)
 //
-// The main run is in America/New_York; one more shard (a tenth of the
-// scenarios, the same indices) runs in Pacific/Auckland. While the app has
-// the bugs listed in docs/money-rules/bugs.md, several properties fail:
-// that is expected, and each failure prints its seed, index, first failing
-// moment, field, expected vs actual, and the shrunk scenario.
+// While the app has the bugs listed in docs/money-rules/bugs.md and the
+// decisions of README §8.4 are not built, several properties fail: that is
+// expected, and each failure prints its seed, index, first failing moment,
+// field, expected vs actual, the measured differences per sub-check and
+// cause, and the shrunk scenario.
 //
 // Run: node --no-warnings --import ./tests/ts-loader.mjs --test tests/moneyProperties.test.mts
-// MONEY_TZ: the main run's time zone (default America/New_York).
-const MAIN_TZ = process.env.MONEY_TZ || "America/New_York";
-process.env.TZ = MAIN_TZ;
+const ZONES_RAW = (process.env.MONEY_TZ || "America/New_York").split(",").map((z) => z.trim()).filter(Boolean);
+process.env.TZ = ZONES_RAW[0];
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
-import { describeProperty, mergeReports, runScenarios, saveFoundFailures } from "./money/run.ts";
-import type { RunReport } from "./money/run.ts";
+import { ALL_PROPERTIES, describeProperty, mergeReports, runScenarios, saveFoundFailures, statsSummary } from "./money/run.ts";
+import type { RunReport, ShrinkMode } from "./money/run.ts";
 import { PROPERTY_TITLES } from "./money/properties.ts";
-import type { PropertyName } from "./money/properties.ts";
 
 const COUNT = Number(process.env.MONEY_SCENARIOS || 300);
 const SEED = Number(process.env.MONEY_SEED || 20261216);
+const FROM = Number(process.env.MONEY_FROM || 0);
 const SHARDS = process.env.MONEY_SHARDS ? Number(process.env.MONEY_SHARDS) : undefined;
-const SHRINK = process.env.MONEY_SHRINK !== "0";
-
+const SHRINK: ShrinkMode = process.env.MONEY_SHRINK === "0" || process.env.MONEY_SHRINK === "none" ? "none" : process.env.MONEY_SHRINK === "all" ? "all" : "first";
+const SHRINK_TRIES = process.env.MONEY_SHRINK_TRIES ? Number(process.env.MONEY_SHRINK_TRIES) : undefined;
 const STRICT = process.env.MONEY_STRICT === "1";
-const FIELD_EXAMPLES = Number(process.env.MONEY_FIELD_EXAMPLES || 0);
 const SAVE = process.env.MONEY_SAVE_FAILURES === "1";
 const CAUSE_SAMPLE = Number(process.env.MONEY_CAUSE_SAMPLE || 0);
+const RUN_DIR = process.env.MONEY_RUN_DIR || undefined;
+const CHUNK = process.env.MONEY_CHUNK ? Number(process.env.MONEY_CHUNK) : undefined;
+const ONLY = process.env.MONEY_PROPERTIES ? (process.env.MONEY_PROPERTIES.split(",").map((x) => x.trim()) as typeof ALL_PROPERTIES) : undefined;
+const PROGRESS = process.env.MONEY_PROGRESS === "1" || (!!RUN_DIR && process.env.MONEY_PROGRESS !== "0");
 
-// The run happens before the tests are declared, so each property test can
+// The zones and how many scenarios each runs.
+const zones: { tz: string; count: number }[] = (() => {
+  if (ZONES_RAW.length === 1) return [{ tz: ZONES_RAW[0], count: COUNT }, { tz: "Pacific/Auckland", count: Math.max(1, Math.ceil(COUNT / 10)) }];
+  const split = (process.env.MONEY_TZ_SPLIT || "").split(",").map((x) => x.trim()).filter(Boolean).map(Number);
+  return ZONES_RAW.map((tz, k) => ({
+    tz,
+    count: split.length === 1 ? split[0] : split.length ? split[k] ?? 0 : k === 0 ? COUNT : Math.max(1, Math.ceil(COUNT / 10)),
+  }));
+})();
+
+// The runs happen before the tests are declared, so each property test can
 // be declared a todo (node:test's { todo } option) when it is known to fail.
-const main = await runScenarios({ count: COUNT, seed: SEED, tz: MAIN_TZ, shards: SHARDS, shrink: SHRINK, fieldExamples: FIELD_EXAMPLES, saveFailures: SAVE, causeSample: CAUSE_SAMPLE });
-const auckland = await runScenarios({
-  count: Math.max(1, Math.ceil(COUNT / 10)),
-  seed: SEED,
-  tz: "Pacific/Auckland",
-  shards: SHARDS,
-  shrink: SHRINK,
-  fieldExamples: FIELD_EXAMPLES,
-  saveFailures: SAVE,
-  causeSample: CAUSE_SAMPLE,
-});
-const report: RunReport = mergeReports(main, auckland);
+const reports: RunReport[] = [];
+for (const z of zones) {
+  if (!(z.count > 0)) continue;
+  reports.push(
+    await runScenarios({
+      from: FROM,
+      count: z.count,
+      seed: SEED,
+      tz: z.tz,
+      properties: ONLY,
+      shards: SHARDS,
+      shrink: SHRINK,
+      shrinkTries: SHRINK_TRIES,
+      saveFailures: SAVE,
+      causeSample: CAUSE_SAMPLE,
+      runDir: RUN_DIR,
+      chunkSize: CHUNK,
+      onProgress: PROGRESS ? (text) => console.log(`money properties: ${text}`) : undefined,
+    })
+  );
+}
+const report: RunReport = reports.slice(1).reduce(mergeReports, reports[0]);
 if (SAVE) {
   const written = saveFoundFailures(report.found);
   console.log(`money properties: ${report.found.length} found failures, ${written.length} new files in tests/money/found/${written.length ? `: ${written.join(", ")}` : ""}`);
 }
 if (process.env.MONEY_COVERAGE === "1")
   console.log(
-    [`money coverage (scenarios hitting each item, of ${main.count + auckland.count}):`, ...Object.entries(report.coverage).sort().map(([k, v]) => `  ${k.padEnd(32)} ${String(v).padStart(6)}`)].join("\n")
+    [`money coverage (scenarios hitting each item, of ${report.count}):`, ...Object.entries(report.coverage).sort().map(([k, v]) => `  ${k.padEnd(32)} ${String(v).padStart(6)}`)].join("\n")
   );
-if (process.env.MONEY_REPORT_JSON)
-  writeFileSync(process.env.MONEY_REPORT_JSON, JSON.stringify({ main: { ms: main.ms, perScenarioMs: main.perScenarioMs, shards: main.shards }, auckland: { ms: auckland.ms }, report: { ...report, found: report.found.map(({ scenario, ...f }) => f) } }, null, 1));
+if (process.env.MONEY_REPORT_JSON) {
+  // Summaries (max / median / p95) next to the exact histograms.
+  const withSummaries = JSON.parse(JSON.stringify({ ...report, found: report.found.map(({ scenario, ...f }) => f) }));
+  for (const t of Object.values(withSummaries.properties) as any[]) {
+    for (const st of Object.values(t.byKey) as any[]) st.summary = statsSummary(st);
+    for (const st of Object.values(t.categories) as any[]) st.summary = statsSummary(st);
+  }
+  writeFileSync(
+    process.env.MONEY_REPORT_JSON,
+    JSON.stringify({ zones: reports.map((r) => ({ tz: r.tz, from: r.from, count: r.count, ms: r.ms, perScenarioMs: r.perScenarioMs, shards: r.shards, chunks: r.chunks, shrinks: r.shrinks })), report: withSummaries }, null, 1)
+  );
+}
 console.log(
   [
-    `money properties: seed ${SEED}, ${main.count} scenarios in ${main.tzSeen.join("/")} + ${auckland.count} in ${auckland.tzSeen.join("/")}`,
+    `money properties: seed ${SEED}, ${reports.map((r) => `${r.count} scenarios (from #${r.from}) in ${r.tzSeen.join("/")}`).join(" + ")}`,
     `  model: ${report.model}`,
-    `  wall ${(main.ms / 1000).toFixed(1)}s + ${(auckland.ms / 1000).toFixed(1)}s on ${main.shards} threads; ` +
-      `${main.perScenarioMs.toFixed(0)} ms per scenario per core (all properties, shrinking included)`,
+    `  wall ${reports.map((r) => `${(r.ms / 1000).toFixed(1)}s`).join(" + ")} on ${reports[0]?.shards} threads; ` +
+      `${(reports.reduce((s, r) => s + r.perScenarioMs * r.count, 0) / Math.max(1, report.count)).toFixed(0)} ms per scenario per core (all properties, shrinking excluded)` +
+      `; chunks ${report.chunks.computed} computed, ${report.chunks.resumed} resumed; shrinks ${report.shrinks.computed} computed, ${report.shrinks.resumed} resumed`,
     ...report.errors.map((e) => `  error: ${e}`),
   ].join("\n")
 );
 
-test("harness: no worker crashed and the time zones were applied", () => {
+test("harness: no worker crashed and every time zone was applied", () => {
   assert.deepEqual(report.errors, []);
-  assert.ok(report.tzSeen.includes(MAIN_TZ), `zones seen: ${report.tzSeen}`);
-  assert.ok(report.tzSeen.includes("Pacific/Auckland"), `zones seen: ${report.tzSeen}`);
+  for (const z of zones) if (z.count > 0) assert.ok(report.tzSeen.includes(z.tz), `zones seen: ${report.tzSeen}, wanted ${z.tz}`);
 });
 
-for (const p of ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"] as PropertyName[]) {
+for (const p of ALL_PROPERTIES) {
   const totals = report.properties[p];
+  if (!totals) continue;
   const checked = totals.pass + totals.fail;
   const todo =
     !STRICT && totals.fail > 0
-      ? `${p} fails on ${totals.fail} of ${checked} scenarios in this run (known; see docs/money-rules/framework-first-run.md). MONEY_STRICT=1 makes it fail`
+      ? `${p} fails on ${totals.fail} of ${checked} evaluated scenarios (${totals.skip} skipped) in this run (known; see docs/money-rules/validation-report.md). MONEY_STRICT=1 makes it fail`
       : undefined;
   test(PROPERTY_TITLES[p], { todo }, (t) => {
     const text = describeProperty(p, totals, STRICT);

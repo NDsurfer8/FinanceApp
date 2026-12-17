@@ -1,0 +1,101 @@
+{
+ "actual": -18817,
+ "cause": "d19:billYes",
+ "expected": 0,
+ "field": "B",
+ "index": 207,
+ "message": "event 1 (billYes) after the balance at 2026-12-31@1358: B moved by -18817, D19 says 0",
+ "moment": {
+  "day": "2027-01-03",
+  "minute": 1212
+ },
+ "mr": "D19",
+ "property": "P11",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a tick of an item due on the balance's day moves B against the D19 table",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 167,
+  "steps": 11,
+  "timedOut": false,
+  "tries": 18
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 18817,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill4",
+    "name": "Insurance",
+    "rhythm": {
+     "day": 31,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-29",
+    "minute": 532
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 1358
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": true,
+       "occurrence": "2026-12-31",
+       "templateId": "bill4"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": -62362
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 1358
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 1096
+    },
+    "body": {
+     "amount": 18817,
+     "method": "manual",
+     "occurrence": "2026-12-31",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-03",
+     "minute": 1212
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 207,
+  "note": "budget=infeasible; style=infeasible; end=2026-12-31; card=yes; olderDebt=75435; setupAutoItems=in-opening-balance",
+  "openingBalance": -41033,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-29",
+   "minute": 510
+  }
+ }
+}

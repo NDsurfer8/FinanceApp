@@ -141,16 +141,25 @@ test(
   "MR-29: a card payment above what the app knows is owed lowers the bank figure and Left to spend at once",
   () => {
     // Pay 3,000 on Dec 1. Dec 10: 400 paid to the card; the app knows of no
-    // card debt. D15 (until answered, and for "older balance"): the money
-    // has left the bank, it is not a credit, and it is not spending.
+    // card debt, and the person answers "No, I owed more" (D21: older
+    // debt): the money has left the bank, it is not a credit, and it is
+    // not spending.
     //   B = 3,000 − 400 = 2,600; C = 0; Exp = Due = SaveM = S = 0.
     //   Check M: B + Exp = L + Due + SaveM + S + C  →  L = 2,600.
     // Today the 400 goes to `beyond`, which no figure uses: L 3,000, B 3,000.
     const now = at(16, 10);
-    const paid = [entry("income", 3000, noon(1)), cardEntry("paid", 400, at(10, 15), "u")];
+    const paid = [entry("income", 3000, noon(1)), { ...cardEntry("paid", 400, at(10, 15), "u"), cardExcess: "older" }];
     assert.equal(cents(monthFigures(paid, [], 0, now).left), 260000, "Left to spend = 3,000 − 400");
     assert.equal(cents(planCorrection({ transactions: paid, recurringTransactions: [], goal: 0, now }).appBalance), 260000, "In your bank = 2,600");
     assert.equal(cents(summarizeMonth(paid, [], 2026, DEC).spent), 0, "it is not spending in Spent");
+    // Not answered (D21): the 400 is a credit on the card, never spending
+    // and never bank cash. B = 2,600, C = −400, so check M gives
+    // L = B − C = 3,000 (a transfer leaves L as it was).
+    const open = [entry("income", 3000, noon(1)), cardEntry("paid", 400, at(10, 15), "u")];
+    assert.equal(cents(cardOwed(open, [], now).owed), -40000, "a 400 credit on the card");
+    assert.equal(cents(monthFigures(open, [], 0, now).left), 300000, "Left to spend stays 3,000");
+    assert.equal(cents(planCorrection({ transactions: open, recurringTransactions: [], goal: 0, now }).appBalance), 260000, "In your bank = 2,600");
+    assert.equal(cents(summarizeMonth(open, [], 2026, DEC).spent), 0, "not spending");
 
     // The same debt told by raising the card's owed amount by hand ("set"
     // 400): nothing left the bank, so B = 3,000, C = 400 and

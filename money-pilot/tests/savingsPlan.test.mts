@@ -392,9 +392,17 @@ test("reminders, corrections and the card agree when the saving changes by month
   const jan = clock(10, 12, 0, 2027);
   // December's own figures read December's saving. (The months after it,
   // seen for protection past month end (D2), carry their own goal.)
-  const { later: decLater, ...decFigures } = monthFigures([], rec, plan, dec);
-  const { later: decLater200, ...decFigures200 } = monthFigures([], rec, 200, dec);
+  // D23 (README §4.2): the window now reaches past January's paychecks, and
+  // "a later pay's saving share is its share in its own month": January's
+  // pay keeps back 500 under the plan, 200 under a flat 200, so Today's
+  // share over the window differs. Every December figure is the same.
+  const { later: decLater, today: decToday, ...decFigures } = monthFigures([], rec, plan, dec);
+  const { later: decLater200, today: decToday200, ...decFigures200 } = monthFigures([], rec, 200, dec);
   assert.deepEqual(decFigures, decFigures200);
+  assert.equal(decToday!.waiting!.saving, decToday200!.waiting!.saving, "December's saving held");
+  assert.equal(decToday!.waiting!.available, decToday200!.waiting!.available, "A");
+  assert.equal(decToday!.waiting!.until, decToday200!.waiting!.until, "P");
+  assert.ok(decToday!.perDay <= decToday200!.perDay, "January keeping back more never raises today");
   assert.equal(decLater[0].goal, 500);
   assert.equal(decLater200[0].goal, 200);
   assert.deepEqual(monthFigures([], rec, plan, jan), monthFigures([], rec, 500, jan));

@@ -1,38 +1,98 @@
-// Runs many scenarios over every CPU core (node:worker_threads) and gathers
-// per-property pass / fail / skip counts, the first failures with their
-// seed and index, shrunk scenarios, and timing.
+// Runs many scenarios over every CPU core (node:worker_threads) and gathers,
+// per property: pass / fail / skip counts with exact denominators, every
+// failing check measured (app vs reference, signed difference, overstates
+// or understates), every failing scenario put in a root-cause category,
+// the smallest shrunk example of each category, and timing.
 //
 // This file is also the worker: a thread started with workerData.moneyWorker
-// runs its share of scenarios and posts the results back.
+// takes tasks (a chunk of scenarios, or one shrink) and posts the results.
+//
+// Harness round 2 (docs/money-rules/fixlog-R2-harness.md):
+//   - Chunks and checkpoints. Scenarios are evaluated in chunks of
+//     consecutive indices. Each scenario's result is a pure function of
+//     (seed, index, time zone, code), and chunks are added up in index
+//     order, so the report does not depend on how many threads ran, in what
+//     order chunks finished, or how the run was chunked. With a run
+//     directory (RunOptions.runDir, MONEY_RUN_DIR) every finished chunk and
+//     every finished shrink is written there at once (atomically), and a
+//     run started again with the same seed, indices and time zone skips
+//     them and merges: a sleep or power loss loses at most the chunks that
+//     were running. A manifest guards against mixing runs or code versions.
+//   - Shrinking is bounded by tries, not time, so it is deterministic too.
+//     "first": the first failing scenario of each property is shrunk (the
+//     default, as before); "all": the smallest failing scenario of every
+//     property + sub-check + cause is shrunk (MONEY_SHRINK=all); "none".
+//   - Measures (properties.ts Measure): every failed check, not a sample.
+//     Exact histograms of |difference| per sub-check and per category give
+//     max, median and 95th percentile with no sampling.
+//   - Causes: causeOf runs on EVERY failing scenario and sub-check, on the
+//     scenario cut at its first failing moment (later events cannot cause
+//     it). "unclassified" is its own category.
 //
 // Time zone: one process has one time zone (ICU's default is shared by all
 // threads), so a run sets process.env.TZ before it starts its workers and
 // all of its workers share it. Runs in different zones are made one after
 // the other.
-//
-// Found failures (RunOptions.saveFailures, MONEY_SAVE_FAILURES=1 in the
-// property test): every failing sub-check is tagged with a suspected cause
-// (causeOf), shrunk, and kept once per property + sub-check + cause (at
-// most MAX_SAVED_PER_PROPERTY per property, counting files already saved).
-// saveFoundFailures writes each as JSON into tests/money/found/, which
-// tests/moneyFound.test.mts replays forever.
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { availableParallelism } from "node:os";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Event, Scenario } from "./types.ts";
-import { addDays, cmpDay, cmpMoment, firstOfMonth, monthKeyOfDay, rhythmDays } from "./days.ts";
-import { coverageOf, generate } from "./gen.ts";
-import { PROPERTIES, loadModel, modelLoadError, takeoutsBeyondSavings } from "./properties.ts";
-import type { Ctx, Failure, PropertyName, PropertyRun } from "./properties.ts";
-import { shrink } from "./shrink.ts";
+import type { Event, Moment, Scenario } from "./types.ts";
+import { addDays, cmpDay, cmpMoment, firstOfMonth, monthKeyOfDay } from "./days.ts";
+import { coverageOf, generate, templateDays } from "./gen.ts";
+import { PROPERTIES, keyOf, loadModel, modelLoadError, takeoutsBeyondSavings, withoutEvents } from "./properties.ts";
+import type { Ctx, Failure, Measure, PropertyName, PropertyRun } from "./properties.ts";
+import { shrink, size as scenarioSize } from "./shrink.ts";
 
 export interface FailureReport extends Failure {
-  /** The smallest scenario that still fails this property (and field), when shrunk. */
+  /** The smallest scenario that still fails this property (and sub-check), when shrunk. */
   shrunk?: Scenario;
-  /** The property's first failure on the shrunk scenario. */
+  /** The property's first failure of that sub-check on the shrunk scenario. */
   shrunkFailure?: Failure;
   shrinkInfo?: { steps: number; tries: number; ms: number; timedOut: boolean; events: number; checkDays: number };
+}
+
+/**
+ * Failing checks of one sub-check or one category, measured. "Moments" are
+ * failed checks (a check moment, or one probe at one).
+ */
+export interface Stats {
+  /** Checks made (sub-checks only; 0 for a category). */
+  checks: number;
+  /** Failed checks. */
+  failedChecks: number;
+  /** Scenarios where it was checked (sub-checks) or that fell in it (categories). */
+  scenarios: number;
+  /** Scenarios with at least one failed check. */
+  failScenarios: number;
+  /** Failed checks where the app overstates / understates the money to spend, or neither. */
+  over: number;
+  under: number;
+  neither: number;
+  /** Scenarios with at least one overstating / understating failed check. */
+  overScenarios: number;
+  underScenarios: number;
+  /** Failed checks with a money difference (the histogram's total). */
+  amounts: number;
+  /** Exact histogram: |app − reference| in minor units -> failed checks. */
+  hist: Record<string, number>;
+}
+
+export interface CategoryStats extends Stats {
+  key: string;
+  cause: string;
+  mr: string;
+  why: string;
+  /** The smallest failing scenario in it (shrink.ts size, then index, then zone order). */
+  smallest: { index: number; tz: string; size: number } | null;
+  /** The shrunk smallest example (MONEY_SHRINK=all). */
+  example?: FailureReport;
+  /** How the example was shrunk: "shrunk", "budget" (tries ran out first), "lost" (the shrunk scenario no longer fails), "error", or "off". */
+  shrink?: { status: "shrunk" | "budget" | "lost" | "error" | "off"; causeAfter?: string; note?: string };
+  /** Failing scenarios in it that were not shrunk (all but the smallest; all when shrinking is off). */
+  notShrunk: number;
 }
 
 export interface PropertyTotals {
@@ -53,18 +113,18 @@ export interface PropertyTotals {
   /** Scenarios failing each sub-check (field name before any ":"). */
   failedFieldScenarios: Record<string, number>;
   ms: number;
+  /** The first failing scenarios (by index), the first one shrunk unless shrinking is off. */
   failures: FailureReport[];
-  /** With RunOptions.fieldExamples: shrunk examples per sub-check (field name before any ":"). */
+  /** Kept for older readers; always empty (categories carry the examples). */
   fieldExamples: Record<string, FailureReport[]>;
-  /**
-   * With RunOptions.causeSample (or saveFailures): the suspected cause
-   * (causeOf on the SHRUNK scenario) of each sampled failure, per sub-check.
-   * The sample is the first `causeSample` failing scenarios of each sub-check
-   * in each worker, so the shares estimate the causes of all its failures.
-   */
+  /** Failing scenarios per sub-check and cause (every one, not a sample). */
   causes: Record<string, Record<string, number>>;
-  /** The smallest shrunk example of each sub-check and cause ("field|cause"). */
+  /** The shrunk example of each sub-check and cause ("key|cause"), with MONEY_SHRINK=all. */
   causeExamples: Record<string, FailureReport & { cause: string; mr: string }>;
+  /** Per sub-check: denominators and measured failures. */
+  byKey: Record<string, Stats>;
+  /** Per sub-check and cause ("key|cause"). */
+  categories: Record<string, CategoryStats>;
 }
 
 /** A shrunk failure kept for the found/ regression set. */
@@ -96,7 +156,7 @@ export interface RunReport {
   tzSeen: string[];
   shards: number;
   ms: number;
-  /** Mean wall time per scenario on one core (all properties). */
+  /** Mean busy time per scenario on one core (all properties, shrinking excluded). */
   perScenarioMs: number;
   model: string;
   errors: string[];
@@ -105,7 +165,13 @@ export interface RunReport {
   coverage: Record<string, number>;
   /** With RunOptions.saveFailures: shrunk failures, one per property + sub-check + cause. */
   found: FoundFailure[];
+  /** Chunks: evaluated now, and taken from the run directory. */
+  chunks: { total: number; computed: number; resumed: number };
+  /** Shrinks: computed now, and taken from the run directory. */
+  shrinks: { total: number; computed: number; resumed: number };
 }
+
+export type ShrinkMode = "none" | "first" | "all";
 
 export interface RunOptions {
   from?: number;
@@ -114,42 +180,43 @@ export interface RunOptions {
   shards?: number;
   tz?: string;
   properties?: PropertyName[];
-  /** Failures kept per property (each with its shrunk scenario when shrinking). */
+  /** Failures kept per property (the first by index; the first is shrunk unless shrinking is off). */
   maxFailures?: number;
-  shrink?: boolean;
+  /** "first" (default; true), "all", or "none" (false). */
+  shrink?: boolean | ShrinkMode;
+  /** Tries per shrink (each one property run on a smaller scenario). Default 120. */
+  shrinkTries?: number;
+  /** Deprecated: shrinking is bounded by tries (deterministic). Ignored. */
   shrinkBudgetMs?: number;
-  /**
-   * Shrunk examples kept per property and sub-check (field), for the
-   * failure report. Each worker shrinks its first `fieldExamples` failures
-   * of every field; the merged report keeps that many per field. 0 (the
-   * default) keeps none.
-   */
+  /** Deprecated: categories carry the examples. Ignored. */
   fieldExamples?: number;
-  /** Shrink and keep failures for the found/ set (see saveFoundFailures). */
+  /** Shrink every category and keep the shrunk failures for the found/ set (see saveFoundFailures). */
   saveFailures?: boolean;
-  /**
-   * Failing scenarios shrunk and tagged with a suspected cause, per property
-   * and sub-check, in each worker (PropertyTotals.causes). 0 (the default)
-   * tags none, except SAVE_SHRINKS when saving failures.
-   */
+  /** Deprecated (sampled causes): any value > 0 means shrink every category ("all"). Causes are now worked out for every failing scenario. */
   causeSample?: number;
+  /** Checkpoint directory: finished chunks and shrinks are kept there and reused when the same run starts again. */
+  runDir?: string;
+  /** Scenarios per chunk (default: about a third of a thread's share, at most 1000 with a run directory, 250 without). */
+  chunkSize?: number;
+  /** Called after each chunk or shrink, for progress lines. */
+  onProgress?: (text: string) => void;
 }
 
-const ALL: PropertyName[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"];
+export const ALL_PROPERTIES: PropertyName[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"];
 
 /** Most found failures kept per property (files already saved included). */
 export const MAX_SAVED_PER_PROPERTY = 80;
 
-/** Failing scenarios shrunk per property and sub-check in each worker when saving failures. */
-const SAVE_SHRINKS = 6;
+const DEFAULT_SHRINK_TRIES = 120;
 
 // ---------------------------------------------------------------------------
-// Suspected causes. A heuristic on the SHRUNK scenario: the shrinker keeps
-// only what the failure needs, so a feature still present is a likely
-// cause. Event features come first (most specific), then the field. The MR
-// ids are from docs/money-rules/bugs.md; "D…" names a decision not built yet.
+// Suspected causes. A heuristic on a scenario cut at the failing moment (or
+// on a shrunk scenario): a feature still present is a likely cause. Event
+// features come first (most specific), then the field. The MR ids are from
+// docs/money-rules/bugs.md; "D…" names a decision (README §8).
 
 const CARD_TRACKING_START = "2026-12-01";
+const ENTRY_TYPES = new Set(["spend", "cardSpend", "income", "refund", "tickPay", "tickBill", "payRest", "moveToSavings", "takeFromSavings", "cardPayment"]);
 
 /** Suspected cause and MR id of a failing sub-check on a (shrunk) scenario. */
 export const causeOf = (p: PropertyName, field: string, s: Scenario, f?: Failure): { cause: string; mr: string; why: string } => {
@@ -211,7 +278,7 @@ export const causeOf = (p: PropertyName, field: string, s: Scenario, f?: Failure
     if (cmpMoment(u.enteredAt, s.start) <= 0) return false;
     const day = u.at.day;
     const auto = [...s.pay.filter((p) => p.directDeposit), ...s.bills.filter((b) => b.autoPay)].filter((t) =>
-      rhythmDays(t.rhythm, day, day).some((d) => cmpDay(d, t.from) >= 0)
+      templateDays(t.rhythm, day, day).some((d) => cmpDay(d, t.from) >= 0)
     );
     return auto.some((t) => !ev.some((e) => "templateId" in e.body && (e.body as any).templateId === t.id && (e.body as any).occurrence === day && cmpMoment(e.enteredAt, u.enteredAt) <= 0));
   });
@@ -229,11 +296,11 @@ export const causeOf = (p: PropertyName, field: string, s: Scenario, f?: Failure
   const dayBeforeStart = addDays(s.start.day, -1);
   const preSetup =
     failMonth === startMonth &&
-    [...s.pay, ...s.bills].some((t) => rhythmDays(t.rhythm, firstOfMonth(s.start.day), dayBeforeStart).some((d) => cmpDay(d, t.from) >= 0));
+    [...s.pay, ...s.bills].some((t) => templateDays(t.rhythm, firstOfMonth(s.start.day), dayBeforeStart).some((d) => cmpDay(d, t.from) >= 0));
   // An autopay bill already taken this month, on or before the failing day (MR-70: still counted as due before payday).
   const failDay = f?.moment?.day ?? s.start.day;
   const autopayTaken = s.bills.some(
-    (b) => b.autoPay && rhythmDays(b.rhythm, cmpDay(firstOfMonth(failDay), s.start.day) > 0 ? firstOfMonth(failDay) : s.start.day, failDay).some((d) => cmpDay(d, b.from) >= 0)
+    (b) => b.autoPay && templateDays(b.rhythm, cmpDay(firstOfMonth(failDay), s.start.day) > 0 ? firstOfMonth(failDay) : s.start.day, failDay).some((d) => cmpDay(d, b.from) >= 0)
   );
   // A template edit counts only where it applies (its month on).
   // ... and only for the figures that show a template's amounts and days
@@ -243,9 +310,49 @@ export const causeOf = (p: PropertyName, field: string, s: Scenario, f?: Failure
   const pick = (cause: string, mr: string, why: string) => ({ cause, mr, why });
 
   // Property-wide causes first where the property is about one thing.
-  if (p === "P7") return pick("graph", field === "graphShown" ? "MR-60" : "MR-21", "the graph's coming days differ from entering the spend");
+  if (p === "P7") {
+    if (field === "before") return pick("graphEarlierDayMoves", "D24 (MR-21)", "a day dragged on the graph pulls down today or a day before it (D24: never)");
+    if (field === "dayD" || field === "after") return pick("graphDraggedDay", "D24", "the dragged day or the days after it differ from the purchase made on that day");
+    if (field === "dragToday") return pick("graphToday", "E47", "dragging today differs from entering the purchase today");
+    return pick("graph", field === "graphShown" ? "MR-60" : "MR-21", "the graph's coming days differ from entering the spend");
+  }
   if (p === "P6") return pick(field.startsWith("partner") ? "partnerOrder" : "entryMethod", field.startsWith("partner") ? "MR-15" : "unfiled", "one purchase entered another way changes the numbers");
   if (p === "P8" && field.startsWith("verdict") && f?.actual === "none") return pick("affordNoAnswer", "MR-23", "Can I afford it? gives no answer");
+  if (p === "P9") return field === "notBuilt" ? pick("migrationNotBuilt", "D20", "the app has no migration steps M1-M4 or rulesVersion yet") : pick("migration", "D20", "running the migration steps changed stored data or a number");
+  if (p === "P10") {
+    const at = f?.moment;
+    const e = at ? ev.find((x) => cmpMoment(x.enteredAt, at) === 0 && (x.body.type === "delete" || x.body.type === "edit" || ENTRY_TYPES.has(x.body.type))) : undefined;
+    const kind = e?.body.type === "delete" ? "Delete" : e?.body.type === "edit" ? "Edit" : "Add";
+    return pick(`d22${kind}${field === "modelB" ? "Model" : ""}`, "D22 (MR-25)", `an entry dated before a balance ${kind.toLowerCase()}ed after it moves B or another figure the wrong way`);
+  }
+  if (p === "P11") {
+    const label = f?.field?.split(":")[1] ?? "?";
+    return pick(`d19${field === "modelB" ? "Model" : ""}:${label}`, "D19", "a tick of an item due on the balance's day moves B against the D19 table");
+  }
+  if (p === "P3" && field === "cardPayL") return pick("cardCreditD21", "D21 (MR-29, MR-33)", "a card payment above what was owed, unanswered, is not taken as a card credit (D21)");
+
+  // Round 2 features (decisions D19-D23), by the coverage tags of the
+  // scenario up to the failing moment.
+  const tags = new Set(coverageOf(s));
+  const tagged = (prefix: string) => [...tags].some((t) => t.startsWith(prefix));
+  if (field === "H" || field === "cash" || field === "runOut" || field === "Ahead")
+    if (!tagged("d19:") || field === "H") return pick("horizonD23", "D23 (class H)", "the protection window: at least one month past payday and every deadline (D23)");
+  if (tagged("d22:edit")) return pick("d22Edit", "D22", "an entry edited after a balance it is inside");
+  if (tagged("d22:deleteDuplicateAfterBalance") || tagged("d22:deleteAfterBalance")) return pick("d22Delete", "D22 (MR-25)", "an entry deleted after a balance it is inside (class E)");
+  if (tagged("d20:v1PhoneBalance")) return pick("v1PhoneBalance", "D20 (P-8)", "a balance saved by a partner's version-1 phone after the migration");
+  if (tagged("d20:migratedMidMonth") && failMonth === monthKeyOfDay(s.migratedAt!.day)) return pick("migratedMidMonth", "D20", "the migration month, migrated after its first minute");
+  if (tagged("d21:")) {
+    if (tagged("d21:paymentAboveVerified") || tagged("d21:paymentWhileCredit")) return pick("cardCreditD21", "D21 (MR-29, MR-33)", "a card payment above the verified debt (D21: a credit unless older debt is confirmed)");
+    if (tagged("d21:refund")) return pick("cardRefundD21", "D21", "a refund to the card comes off what is owed first (D21)");
+  }
+  if (tagged("d19:") && !tagged("d19:setup:")) {
+    if ([...tags].some((t) => /^d19:[A-Za-z]+:unanswered$/.test(t))) return pick("d19Unanswered", "D19", "an item due on a balance's day left unanswered (D19 point 4 defaults)");
+    if (tagged("d19:wrongAnswer")) return pick("d19WrongAnswer", "D19", "a D19 answer that does not match the real bank");
+    if ([...tags].some((t) => /^d19:.*:no$/.test(t))) return pick("d19No", "D19", "an item due on a balance's day answered No (still to come / still due)");
+    if ([...tags].some((t) => /^d19:.*:yes$/.test(t))) return pick("d19Yes", "D19", "an item due on a balance's day answered Yes (inside the balance)");
+  }
+  if (tagged("d19:setup:")) return pick("d19Setup", "D19", "Setup's answers about items due on the setup day");
+  if (tagged("d23:yearlyBill") || tagged("d23:quarterlyBill")) return pick("annualBill", "D23", "a yearly or quarterly bill (D23 point 5)");
 
   // Event features (most specific first).
   if (has("tickConflictIs") || dupTicks) return pick("partnerDuplicateTick", "MR-18", "two ticks of one occurrence (partners) counted twice or not resolved (D11)");
@@ -300,6 +407,11 @@ export const causeOf = (p: PropertyName, field: string, s: Scenario, f?: Failure
   return pick("unclassified", "unclassified", "no cause matched");
 };
 
+// ---------------------------------------------------------------------------
+// Totals and measures.
+
+const emptyStats = (): Stats => ({ checks: 0, failedChecks: 0, scenarios: 0, failScenarios: 0, over: 0, under: 0, neither: 0, overScenarios: 0, underScenarios: 0, amounts: 0, hist: {} });
+
 const emptyTotals = (): PropertyTotals => ({
   pass: 0,
   fail: 0,
@@ -316,41 +428,157 @@ const emptyTotals = (): PropertyTotals => ({
   fieldExamples: {},
   causes: {},
   causeExamples: {},
+  byKey: {},
+  categories: {},
 });
 
 const add = (into: Record<string, number>, from: Record<string, number> = {}) => {
   for (const [k, v] of Object.entries(from)) into[k] = (into[k] || 0) + v;
 };
 
+const addStats = (a: Stats, b: Stats) => {
+  a.checks += b.checks;
+  a.failedChecks += b.failedChecks;
+  a.scenarios += b.scenarios;
+  a.failScenarios += b.failScenarios;
+  a.over += b.over;
+  a.under += b.under;
+  a.neither += b.neither;
+  a.overScenarios += b.overScenarios;
+  a.underScenarios += b.underScenarios;
+  a.amounts += b.amounts;
+  add(a.hist, b.hist);
+};
+
+/** One scenario's failed checks of one sub-check, into a Stats. */
+const addMeasures = (st: Stats, ms: Measure[]) => {
+  st.failedChecks += ms.length;
+  st.failScenarios += 1;
+  let over = false;
+  let under = false;
+  for (const m of ms) {
+    st[m.dir] += 1;
+    if (m.dir === "over") over = true;
+    if (m.dir === "under") under = true;
+    if (m.diff !== null && Number.isFinite(m.diff)) {
+      st.amounts += 1;
+      const k = String(Math.abs(m.diff));
+      st.hist[k] = (st.hist[k] || 0) + 1;
+    }
+  }
+  if (over) st.overScenarios += 1;
+  if (under) st.underScenarios += 1;
+};
+
+/** max, median and 95th percentile of |difference|, exact (the smallest value with at least that share of failed checks at or below it). */
+export const statsSummary = (st: Stats) => {
+  const values = Object.entries(st.hist)
+    .map(([k, n]) => [Number(k), n] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  const total = values.reduce((s, [, n]) => s + n, 0);
+  const pct = (p: number) => {
+    if (!total) return null;
+    const want = Math.ceil(p * total);
+    let seen = 0;
+    for (const [v, n] of values) {
+      seen += n;
+      if (seen >= want) return v;
+    }
+    return values[values.length - 1][0];
+  };
+  return { amounts: total, max: total ? values[values.length - 1][0] : null, median: pct(0.5), p95: pct(0.95) };
+};
+
+const addTotals = (a: PropertyTotals, b: PropertyTotals) => {
+  a.pass += b.pass;
+  a.fail += b.fail;
+  a.skip += b.skip;
+  a.checks += b.checks;
+  a.failedChecks += b.failedChecks;
+  a.ms += b.ms;
+  add(a.skipReasons, b.skipReasons);
+  add(a.fieldMismatches, b.fieldMismatches);
+  add(a.fieldScenarios, b.fieldScenarios);
+  add(a.unavailable, b.unavailable);
+  add(a.failedFieldScenarios, b.failedFieldScenarios);
+  a.failures.push(...b.failures);
+  for (const [k, by] of Object.entries(b.causes || {})) add((a.causes[k] ||= {}), by);
+  for (const [k, st] of Object.entries(b.byKey || {})) addStats((a.byKey[k] ||= emptyStats()), st);
+  for (const [k, cb] of Object.entries(b.categories || {})) {
+    const ca = a.categories[k];
+    if (!ca) {
+      a.categories[k] = JSON.parse(JSON.stringify(cb));
+      continue;
+    }
+    addStats(ca, cb);
+    ca.notShrunk += cb.notShrunk;
+    // The smaller scenario; on a tie the one added first (lower index, earlier zone).
+    if (cb.smallest && (!ca.smallest || cb.smallest.size < ca.smallest.size)) ca.smallest = cb.smallest;
+  }
+  for (const [k, ex] of Object.entries(b.causeExamples || {})) {
+    const had = a.causeExamples[k];
+    if (!had || (ex.shrunk?.events.length ?? Infinity) < (had.shrunk?.events.length ?? Infinity)) a.causeExamples[k] = ex;
+  }
+};
+
+/** The scenario as it stood at a failing moment: events entered later and later check days left out. */
+const cutAt = (s: Scenario, at?: Moment): Scenario => {
+  if (!at) return s;
+  const later = new Set(s.events.map((e, i) => (cmpMoment(e.enteredAt, at) > 0 ? i : -1)).filter((i) => i >= 0));
+  const cut = later.size ? withoutEvents(s, later) : s;
+  return { ...cut, checkDays: s.checkDays.filter((m) => cmpMoment(m, at) <= 0), migrationRuns: s.migrationRuns?.filter((m) => cmpMoment(m, at) <= 0) };
+};
+
+/** The cause of a failing sub-check, on the scenario cut at its first failing moment. */
+export const causeAt = (p: PropertyName, key: string, s: Scenario, first?: Failure) => causeOf(p, key, cutAt(s, first?.moment), first);
+
 // ---------------------------------------------------------------------------
 // Worker side.
 
-interface WorkerJob {
-  moneyWorker: true;
+interface ChunkTask {
+  kind: "chunk";
   seed: number;
-  indices: number[];
+  from: number;
+  to: number;
   tz: string;
   properties: PropertyName[];
   maxFailures: number;
-  shrink: boolean;
-  shrinkBudgetMs: number;
-  fieldExamples: number;
-  saveFailures: boolean;
-  causeSample: number;
 }
 
-interface WorkerResult {
-  totals: Record<PropertyName, PropertyTotals>;
+interface ShrinkTask {
+  kind: "shrink";
+  id: string;
+  seed: number;
+  index: number;
+  tz: string;
+  property: PropertyName;
+  key: string;
+  /** Keep only candidates whose cause stays this one (a category's example). */
+  cause?: string;
+  tries: number;
+}
+
+interface ChunkResult {
+  from: number;
+  to: number;
   scenarios: number;
   ms: number;
   tzSeen: string;
   model: string;
   errors: string[];
   coverage: Record<string, number>;
-  found: FoundFailure[];
+  totals: Record<string, PropertyTotals>;
+  /** Per property: the first failing scenario and its first failing sub-check. */
+  first: Record<string, { index: number; key: string } | undefined>;
 }
 
-const fieldKey = (field: string | undefined) => String(field ?? "-").split(":")[0];
+interface ShrinkResultOut {
+  id: string;
+  report?: FailureReport;
+  causeAfter?: { cause: string; mr: string; why: string };
+  status: "shrunk" | "budget" | "lost" | "error";
+  note?: string;
+}
 
 /**
  * The shrinker's check that a candidate is still a real scenario: it has no
@@ -368,45 +596,29 @@ const validFor = (s: Scenario, ctx: Ctx): ((c: Scenario) => boolean) | undefined
   return (c: Scenario) => takeoutsBeyondSavings(c, model) <= base;
 };
 
-/** Shrinks scenario `s` while property `p` still fails with sub-check `key`; the report of that failure. */
-const shrinkFailure = (p: PropertyName, s: Scenario, ctx: Ctx, first: Failure, key: string, budgetMs: number, errors: string[]): FailureReport => {
-  const report: FailureReport = { ...first };
-  const stillFails = (candidate: Scenario) => {
-    const r = PROPERTIES[p](candidate, ctx);
-    return r.status === "fail" && (r.failedFields?.[key] ?? 0) > 0;
-  };
+const runProperty = (p: PropertyName, s: Scenario, ctx: Ctx, tz: string): PropertyRun => {
   try {
-    const result = shrink(s, stillFails, budgetMs, validFor(s, ctx));
-    report.shrunk = result.scenario;
-    const again = PROPERTIES[p](result.scenario, ctx);
-    report.shrunkFailure = again.failures.find((f) => fieldKey(f.field) === key) ?? again.failures[0];
-    report.shrinkInfo = {
-      steps: result.steps,
-      tries: result.tries,
-      ms: result.ms,
-      timedOut: result.timedOut,
-      events: result.scenario.events.length,
-      checkDays: result.scenario.checkDays.length,
-    };
+    return PROPERTIES[p](s, ctx);
   } catch (error: any) {
-    errors.push(`shrinking ${p}/${key} seed ${s.seed} index ${s.index} threw: ${error?.message || error}`);
+    const f: Failure = { property: p, seed: s.seed, index: s.index, tz, field: "harness", message: `property threw: ${String(error?.stack || error).split("\n").slice(0, 3).join(" | ")}` };
+    return { status: "fail", checks: 1, failures: [f], failedFields: { harness: 1 }, checksByKey: { harness: 1 }, measures: [{ key: "harness", field: "harness", diff: null, dir: "neither" }] };
   }
-  return report;
 };
 
-const runJob = async (job: WorkerJob): Promise<WorkerResult> => {
+let workerModel: Awaited<ReturnType<typeof loadModel>> | undefined;
+const modelOnce = async () => (workerModel === undefined ? (workerModel = await loadModel()) : workerModel);
+
+const runChunk = async (job: ChunkTask): Promise<ChunkResult> => {
   const t0 = performance.now();
-  const model = await loadModel();
+  const model = await modelOnce();
   const tzSeen = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const ctx: Ctx = { model, tz: job.tz };
-  const totals = Object.fromEntries(job.properties.map((p) => [p, emptyTotals()])) as Record<PropertyName, PropertyTotals>;
+  const totals = Object.fromEntries(job.properties.map((p) => [p, emptyTotals()])) as Record<string, PropertyTotals>;
+  const first: ChunkResult["first"] = {};
   const errors: string[] = [];
   const coverage: Record<string, number> = {};
-  const found: FoundFailure[] = [];
-  const foundKeys = new Set<string>();
-  const foundPer: Record<string, number> = {};
-  const sampled: Record<string, number> = {};
-  for (const index of job.indices) {
+  let scenarios = 0;
+  for (let index = job.from; index < job.to; index++) {
     let s: Scenario;
     try {
       s = generate(job.seed, index);
@@ -414,27 +626,24 @@ const runJob = async (job: WorkerJob): Promise<WorkerResult> => {
       errors.push(`generate(${job.seed}, ${index}) threw: ${error?.message || error}`);
       continue;
     }
+    scenarios += 1;
     for (const tag of coverageOf(s)) coverage[tag] = (coverage[tag] || 0) + 1;
     for (const p of job.properties) {
       const tot = totals[p];
       const t1 = performance.now();
-      let run: PropertyRun;
-      try {
-        run = PROPERTIES[p](s, ctx);
-      } catch (error: any) {
-        run = {
-          status: "fail",
-          checks: 1,
-          failures: [{ property: p, seed: s.seed, index: s.index, tz: job.tz, field: "harness", message: `property threw: ${String(error?.stack || error).split("\n").slice(0, 3).join(" | ")}` }],
-        };
-      }
+      const run = runProperty(p, s, ctx, job.tz);
       tot.ms += performance.now() - t1;
       tot.checks += run.checks;
-      tot.failedChecks += run.status === "fail" ? Math.max(1, run.failures.length) : 0;
+      tot.failedChecks += run.measures?.length ?? (run.status === "fail" ? Math.max(1, run.failures.length) : 0);
       add(tot.fieldMismatches, run.fieldMismatches);
       add(tot.unavailable, run.unavailable);
       for (const f of Object.keys(run.fieldMismatches || {})) tot.fieldScenarios[f] = (tot.fieldScenarios[f] || 0) + 1;
       for (const f of Object.keys(run.failedFields || {})) tot.failedFieldScenarios[f] = (tot.failedFieldScenarios[f] || 0) + 1;
+      for (const [k, n] of Object.entries(run.checksByKey || {})) {
+        const st = (tot.byKey[k] ||= emptyStats());
+        st.checks += n;
+        st.scenarios += 1;
+      }
       if (run.status === "pass") tot.pass += 1;
       else if (run.status === "skip") {
         tot.skip += 1;
@@ -442,223 +651,381 @@ const runJob = async (job: WorkerJob): Promise<WorkerResult> => {
         tot.skipReasons[reason] = (tot.skipReasons[reason] || 0) + 1;
       } else {
         tot.fail += 1;
-        // Cause sample (and the found/ set): the first few failures of each
-        // sub-check are shrunk and tagged on the shrunk scenario.
-        const perKey = Math.max(job.causeSample, job.saveFailures ? SAVE_SHRINKS : 0);
-        for (const key of perKey > 0 ? Object.keys(run.failedFields || {}) : []) {
-          const first = run.failures.find((f) => fieldKey(f.field) === key);
-          const sk = `${p}|${key}`;
-          if (!first || (sampled[sk] || 0) >= perKey) continue;
-          sampled[sk] = (sampled[sk] || 0) + 1;
-          const shrunk = shrinkFailure(p, s, ctx, first, key, job.shrinkBudgetMs, errors);
-          const scenario = shrunk.shrunk ?? s;
-          const sf = shrunk.shrunkFailure ?? first;
-          const c = causeOf(p, key, scenario, sf);
-          const byCause = (tot.causes[key] ||= {});
-          byCause[c.cause] = (byCause[c.cause] || 0) + 1;
-          const ek = `${key}|${c.cause}`;
-          const had = tot.causeExamples[ek];
-          if (!had || scenario.events.length < (had.shrunk?.events.length ?? Infinity)) tot.causeExamples[ek] = { ...shrunk, cause: c.cause, mr: c.mr };
-          if (!job.saveFailures || foundKeys.has(`${p}|${key}|${c.cause}`) || (foundPer[p] || 0) >= 2 * MAX_SAVED_PER_PROPERTY) continue;
-          foundKeys.add(`${p}|${key}|${c.cause}`);
-          foundPer[p] = (foundPer[p] || 0) + 1;
-          found.push({
-            property: p,
-            field: key,
-            ...c,
-            tz: job.tz,
-            seed: s.seed,
-            index: s.index,
-            moment: sf.moment,
-            expected: sf.expected,
-            actual: sf.actual,
-            message: sf.message,
-            scenario,
-            shrinkInfo: shrunk.shrinkInfo,
-          });
-        }
-        if (job.fieldExamples > 0) {
-          for (const key of Object.keys(run.failedFields || {})) {
-            const list = (tot.fieldExamples[key] ||= []);
-            if (list.length >= job.fieldExamples) continue;
-            const first = run.failures.find((f) => fieldKey(f.field) === key);
-            if (!first) continue;
-            list.push(job.shrink ? shrinkFailure(p, s, ctx, first, key, job.shrinkBudgetMs, errors) : { ...first });
+        const measures = run.measures ?? [];
+        const keys = Object.keys(run.failedFields || {});
+        for (const key of keys) {
+          const ms = measures.filter((m) => m.key === key);
+          addMeasures((tot.byKey[key] ||= emptyStats()), ms);
+          // Every failing scenario and sub-check gets a cause.
+          const firstOfKey = run.failures.find((f) => keyOf(f.field) === key) ?? ({ property: p, seed: s.seed, index, tz: job.tz, field: key, moment: ms[0]?.moment, message: "" } as Failure);
+          let c: { cause: string; mr: string; why: string };
+          try {
+            c = causeAt(p, key, s, firstOfKey);
+          } catch (error: any) {
+            c = { cause: "unclassified", mr: "unclassified", why: `causeOf threw: ${error?.message || error}` };
           }
+          (tot.causes[key] ||= {})[c.cause] = ((tot.causes[key] ||= {})[c.cause] || 0) + 1;
+          const ck = `${key}|${c.cause}`;
+          const cat = (tot.categories[ck] ||= { ...emptyStats(), key, cause: c.cause, mr: c.mr, why: c.why, smallest: null, notShrunk: 0 });
+          cat.scenarios += 1;
+          addMeasures(cat, ms);
+          const sz = scenarioSize(s);
+          if (!cat.smallest || sz < cat.smallest.size) cat.smallest = { index, tz: job.tz, size: sz };
         }
-        if (tot.failures.length < job.maxFailures) {
-          const first = run.failures[0];
-          const report: FailureReport = { ...first };
-          // Only the first failure per property in this worker is shrunk.
-          if (job.shrink && tot.failures.length === 0) {
-            const field = first.field;
-            const stillFails = (candidate: Scenario) => {
-              const r = PROPERTIES[p](candidate, ctx);
-              return r.status === "fail" && (p !== "P2" || r.failures.some((f) => f.field === field));
-            };
-            try {
-              const result = shrink(s, stillFails, job.shrinkBudgetMs, validFor(s, ctx));
-              report.shrunk = result.scenario;
-              const again = PROPERTIES[p](result.scenario, ctx);
-              report.shrunkFailure = again.failures.find((f) => p !== "P2" || f.field === field) ?? again.failures[0];
-              report.shrinkInfo = {
-                steps: result.steps,
-                tries: result.tries,
-                ms: result.ms,
-                timedOut: result.timedOut,
-                events: result.scenario.events.length,
-                checkDays: result.scenario.checkDays.length,
-              };
-            } catch (error: any) {
-              errors.push(`shrinking ${p} seed ${s.seed} index ${s.index} threw: ${error?.message || error}`);
-            }
-          }
-          tot.failures.push(report);
-        }
+        if (!first[p] && keys.length) first[p] = { index, key: keyOf(run.failures[0]?.field ?? keys[0]) };
+        if (tot.failures.length < job.maxFailures && run.failures[0]) tot.failures.push({ ...run.failures[0] });
       }
     }
   }
-  return {
-    totals,
-    scenarios: job.indices.length,
-    ms: performance.now() - t0,
-    tzSeen,
-    model: model ? "model.ts" : modelLoadError() || "no model",
-    errors,
-    coverage,
-    found,
-  };
+  return { from: job.from, to: job.to, scenarios, ms: performance.now() - t0, tzSeen, model: model ? "model.ts" : modelLoadError() || "no model", errors, coverage, totals, first };
+};
+
+const runShrink = async (task: ShrinkTask): Promise<ShrinkResultOut> => {
+  const model = await modelOnce();
+  const ctx: Ctx = { model, tz: task.tz };
+  const p = task.property;
+  const key = task.key;
+  try {
+    const s = generate(task.seed, task.index);
+    const firstFail = (r: PropertyRun) => r.failures.find((f) => keyOf(f.field) === key);
+    const stillFails = (candidate: Scenario) => {
+      const r = PROPERTIES[p](candidate, ctx);
+      if (r.status !== "fail" || !((r.failedFields?.[key] ?? 0) > 0)) return false;
+      return !task.cause || causeAt(p, key, candidate, firstFail(r)).cause === task.cause;
+    };
+    const start = runProperty(p, s, ctx, task.tz);
+    const first = firstFail(start) ?? start.failures[0];
+    if (!first) return { id: task.id, status: "lost", note: "the scenario no longer fails this sub-check" };
+    const result = shrink(s, stillFails, Infinity, validFor(s, ctx), task.tries);
+    const again = runProperty(p, result.scenario, ctx, task.tz);
+    const sf = firstFail(again) ?? again.failures[0];
+    const report: FailureReport = {
+      ...first,
+      shrunk: result.scenario,
+      shrunkFailure: sf,
+      shrinkInfo: { steps: result.steps, tries: result.tries, ms: result.ms, timedOut: result.timedOut, events: result.scenario.events.length, checkDays: result.scenario.checkDays.length },
+    };
+    const causeAfter = causeAt(p, key, result.scenario, sf);
+    return { id: task.id, report, causeAfter, status: !sf ? "lost" : result.timedOut ? "budget" : "shrunk" };
+  } catch (error: any) {
+    return { id: task.id, status: "error", note: String(error?.stack || error).split("\n").slice(0, 3).join(" | ") };
+  }
 };
 
 if (!isMainThread && workerData?.moneyWorker) {
-  runJob(workerData as WorkerJob).then(
-    (result) => parentPort!.postMessage({ ok: true, result }),
-    (error) => parentPort!.postMessage({ ok: false, error: String(error?.stack || error) })
-  );
+  parentPort!.on("message", (task: ChunkTask | ShrinkTask | { kind: "exit" }) => {
+    if (task.kind === "exit") return process.exit(0);
+    (task.kind === "chunk" ? runChunk(task) : runShrink(task)).then(
+      (result) => parentPort!.postMessage({ ok: true, result }),
+      (error) => parentPort!.postMessage({ ok: false, error: String(error?.stack || error) })
+    );
+  });
 }
 
 // ---------------------------------------------------------------------------
-// Main side.
+// Main side: a pool of workers in one time zone.
 
 const LOADER = fileURLToPath(new URL("../ts-loader.mjs", import.meta.url));
 
-const startWorker = (job: WorkerJob): Promise<WorkerResult | { crashed: string }> =>
-  new Promise((resolve) => {
-    let settled = false;
-    const done = (value: WorkerResult | { crashed: string }) => {
-      if (!settled) {
+class Pool {
+  private idle: Worker[] = [];
+  private queue: { task: any; resolve: (v: any) => void }[] = [];
+  private all = new Set<Worker>();
+  readonly size: number;
+  constructor(size: number) {
+    this.size = size;
+    for (let i = 0; i < size; i++) this.spawn();
+  }
+  private spawn() {
+    const worker = new Worker(new URL(import.meta.url), {
+      workerData: { moneyWorker: true },
+      execArgv: ["--no-warnings", "--import", LOADER],
+      resourceLimits: { maxOldGenerationSizeMb: 2048 },
+    });
+    this.all.add(worker);
+    this.idle.push(worker);
+    return worker;
+  }
+  run<T>(task: any): Promise<{ ok: true; result: T } | { ok: false; error: string }> {
+    return new Promise((resolve) => {
+      this.queue.push({ task, resolve });
+      this.pump();
+    });
+  }
+  private pump() {
+    while (this.idle.length && this.queue.length) {
+      const worker = this.idle.pop()!;
+      const { task, resolve } = this.queue.shift()!;
+      let settled = false;
+      const done = (v: any, broken: boolean) => {
+        if (settled) return;
         settled = true;
-        resolve(value);
-      }
-    };
-    let worker: Worker;
-    try {
-      worker = new Worker(new URL(import.meta.url), {
-        workerData: job,
-        execArgv: ["--no-warnings", "--import", LOADER],
-        resourceLimits: { maxOldGenerationSizeMb: 2048 },
-      });
-    } catch (error: any) {
-      done({ crashed: `could not start a worker: ${error?.message || error}` });
-      return;
+        worker.off("message", onMessage);
+        worker.off("error", onError);
+        worker.off("exit", onExit);
+        if (broken) {
+          this.all.delete(worker);
+          void worker.terminate().catch(() => {});
+          this.spawn();
+        } else this.idle.push(worker);
+        resolve(v);
+        this.pump();
+      };
+      const onMessage = (msg: any) => done(msg.ok ? { ok: true, result: msg.result } : { ok: false, error: msg.error }, false);
+      const onError = (error: any) => done({ ok: false, error: String(error?.stack || error) }, true);
+      const onExit = (code: number) => done({ ok: false, error: `worker exited with code ${code} before reporting` }, true);
+      worker.on("message", onMessage);
+      worker.on("error", onError);
+      worker.on("exit", onExit);
+      worker.postMessage(task);
     }
-    worker.on("message", (msg: any) => done(msg.ok ? msg.result : { crashed: msg.error }));
-    worker.on("error", (error) => done({ crashed: String((error as any)?.stack || error) }));
-    worker.on("exit", (code) => done({ crashed: `worker exited with code ${code} before reporting` }));
-  });
+  }
+  async close() {
+    await Promise.all([...this.all].map((w) => w.terminate().catch(() => 0)));
+  }
+}
 
-/** Runs scenarios [from, from + count) of `seed`, spread over `shards` worker threads. */
+// ---------------------------------------------------------------------------
+// Checkpoints.
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+
+/** A hash of the code a run depends on (the app's src/ and tests/money/), so a resumed run never mixes code versions. */
+export const codeFingerprint = (): string => {
+  const h = createHash("sha1");
+  const walk = (dir: string) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(ts|tsx|js|mjs|json)$/.test(name)) h.update(path.slice(ROOT.length)).update("\0").update(readFileSync(path)).update("\0");
+    }
+  };
+  walk(join(ROOT, "src"));
+  for (const name of readdirSync(join(ROOT, "tests/money")).sort()) if (name.endsWith(".ts")) h.update(name).update(readFileSync(join(ROOT, "tests/money", name)));
+  h.update(String(process.env.MONEY_GEN_PENDING ?? ""));
+  return h.digest("hex").slice(0, 16);
+};
+
+const writeAtomic = (path: string, data: string) => {
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, data);
+  renameSync(tmp, path);
+};
+
+const readJson = (path: string): any | undefined => {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return undefined;
+  }
+};
+
+const safeName = (x: string) => x.replace(/[^A-Za-z0-9_@+.=-]/g, "-");
+
+// ---------------------------------------------------------------------------
+
+/** Puts the keys of every object in a fixed order, so equal reports are equal as JSON. */
+const canonical = (v: any): any => {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (!v || typeof v !== "object") return v;
+  const out: any = {};
+  for (const k of Object.keys(v).sort()) out[k] = canonical(v[k]);
+  return out;
+};
+
+const shrinkModeOf = (o: RunOptions): ShrinkMode =>
+  o.saveFailures || (o.causeSample ?? 0) > 0 ? "all" : o.shrink === false || o.shrink === "none" ? "none" : o.shrink === "all" ? "all" : "first";
+
+/** Runs scenarios [from, from + count) of `seed` in time zone `tz`, over `shards` worker threads, in chunks (checkpointed with runDir). */
 export const runScenarios = async (options: RunOptions): Promise<RunReport> => {
   const from = options.from ?? 0;
   const count = options.count;
   const tz = options.tz ?? process.env.TZ ?? "America/New_York";
-  const properties = options.properties ?? ALL;
+  const properties = options.properties ?? ALL_PROPERTIES;
+  const maxFailures = options.maxFailures ?? 3;
+  const mode = shrinkModeOf(options);
+  const tries = options.shrinkTries ?? DEFAULT_SHRINK_TRIES;
   const shards = Math.max(1, Math.min(options.shards ?? Math.max(1, availableParallelism() - 1), count || 1));
+  // About three chunks per thread (so threads stay busy to the end), at
+  // most 1000 scenarios (with a run directory: what a power loss can cost
+  // per running thread) or 250 without one.
+  let chunkSize = Math.max(1, options.chunkSize ?? Math.min(options.runDir ? 1000 : 250, Math.ceil(count / (shards * 3)) || 1));
+  const say = options.onProgress ?? (() => {});
+  const t0 = performance.now();
+
+  // The run directory and its manifest.
+  let dir: string | undefined;
+  if (options.runDir) {
+    dir = join(options.runDir, safeName(`seed${options.seed}_${tz}_${from}+${count}`));
+    mkdirSync(dir, { recursive: true });
+    const had = readJson(join(dir, "manifest.json"));
+    // A resumed run keeps the chunks it started with (whatever the threads now).
+    if (had?.chunkSize && options.chunkSize === undefined) chunkSize = had.chunkSize;
+    const manifest = { version: 2, seed: options.seed, from, count, tz, properties, maxFailures, shrink: mode, shrinkTries: tries, chunkSize, code: codeFingerprint() };
+    if (had) {
+      const { code: c1, ...a } = had;
+      const { code: c2, ...b } = manifest;
+      if (JSON.stringify(a) !== JSON.stringify(b))
+        throw new Error(`${dir} holds another run (${JSON.stringify(a)}); use another MONEY_RUN_DIR or remove it`);
+      if (c1 !== c2 && process.env.MONEY_RESUME_ANY_CODE !== "1")
+        throw new Error(`${dir} was started with other code (fingerprint ${c1}, now ${c2}); its chunks would mix code versions. Remove it, or set MONEY_RESUME_ANY_CODE=1 to merge anyway`);
+    } else writeAtomic(join(dir, "manifest.json"), JSON.stringify(manifest, null, 1));
+  }
+
+  const chunks: { from: number; to: number }[] = [];
+  for (let a = from; a < from + count; a += chunkSize) chunks.push({ from: a, to: Math.min(from + count, a + chunkSize) });
+  const chunkFile = (c: { from: number; to: number }) => (dir ? join(dir, `chunk-${c.from}-${c.to}.json`) : "");
+  const results: (ChunkResult | undefined)[] = chunks.map((c) => (dir ? readJson(chunkFile(c)) : undefined));
+  const resumed = results.filter(Boolean).length;
+  const errors: string[] = [];
+
   const previousTz = process.env.TZ;
   process.env.TZ = tz;
-  const t0 = performance.now();
-  const jobs: WorkerJob[] = Array.from({ length: shards }, () => ({
-    moneyWorker: true as const,
-    seed: options.seed,
-    indices: [] as number[],
-    tz,
-    properties,
-    maxFailures: options.maxFailures ?? 3,
-    shrink: options.shrink ?? true,
-    shrinkBudgetMs: options.shrinkBudgetMs ?? 4000,
-    fieldExamples: options.fieldExamples ?? 0,
-    saveFailures: options.saveFailures ?? false,
-    causeSample: options.causeSample ?? 0,
-  }));
-  for (let i = 0; i < count; i++) jobs[i % shards].indices.push(from + i);
-  const results = await Promise.all(jobs.map(startWorker));
-  if (previousTz === undefined) delete process.env.TZ;
-  else process.env.TZ = previousTz;
+  let pool: Pool | undefined;
+  const poolOf = () => (pool ||= new Pool(shards));
+  try {
+    // Phase 1: every chunk not done yet.
+    let done = resumed;
+    if (resumed) say(`${tz}: ${resumed} of ${chunks.length} chunks taken from ${dir}`);
+    await Promise.all(
+      chunks.map(async (c, k) => {
+        if (results[k]) return;
+        const task: ChunkTask = { kind: "chunk", seed: options.seed, from: c.from, to: c.to, tz, properties, maxFailures };
+        const r = await poolOf().run<ChunkResult>(task);
+        if (!r.ok) {
+          errors.push(`chunk ${c.from}-${c.to} (${tz}) crashed: ${r.error}`);
+          return;
+        }
+        results[k] = r.result;
+        if (dir) writeAtomic(chunkFile(c), JSON.stringify(r.result));
+        done += 1;
+        say(`${tz}: chunk ${c.from}-${c.to} done (${done}/${chunks.length}, ${((performance.now() - t0) / 1000).toFixed(0)}s)`);
+      })
+    );
 
-  const report: RunReport = {
-    seed: options.seed,
-    from,
-    count,
-    tz,
-    tzSeen: [],
-    shards,
-    ms: performance.now() - t0,
-    perScenarioMs: 0,
-    model: "",
-    errors: [],
-    properties: Object.fromEntries(properties.map((p) => [p, emptyTotals()])) as Record<PropertyName, PropertyTotals>,
-    coverage: {},
-    found: [],
-  };
-  let busy = 0;
-  let scenarios = 0;
-  results.forEach((r, k) => {
-    if ("crashed" in r) {
-      report.errors.push(`shard ${k} (indices ${jobs[k].indices.slice(0, 5).join(", ")}...) crashed: ${r.crashed}`);
-      return;
+    // Add the chunks up, in index order.
+    const report: RunReport = {
+      seed: options.seed,
+      from,
+      count,
+      tz,
+      tzSeen: [],
+      shards,
+      ms: 0,
+      perScenarioMs: 0,
+      model: "",
+      errors,
+      properties: Object.fromEntries(properties.map((p) => [p, emptyTotals()])) as Record<PropertyName, PropertyTotals>,
+      coverage: {},
+      found: [],
+      chunks: { total: chunks.length, computed: chunks.length - resumed, resumed },
+      shrinks: { total: 0, computed: 0, resumed: 0 },
+    };
+    let busy = 0;
+    let scenarios = 0;
+    const firstOf: Partial<Record<PropertyName, { index: number; key: string }>> = {};
+    for (const r of results) {
+      if (!r) continue;
+      busy += r.ms;
+      scenarios += r.scenarios;
+      if (!report.tzSeen.includes(r.tzSeen)) report.tzSeen.push(r.tzSeen);
+      report.model = r.model;
+      report.errors.push(...r.errors);
+      add(report.coverage, r.coverage);
+      for (const p of properties) {
+        addTotals(report.properties[p], r.totals[p]);
+        if (!firstOf[p] && r.first[p]) firstOf[p] = r.first[p];
+      }
     }
-    busy += r.ms;
-    scenarios += r.scenarios;
-    if (!report.tzSeen.includes(r.tzSeen)) report.tzSeen.push(r.tzSeen);
-    report.model = r.model;
-    report.errors.push(...r.errors);
-    add(report.coverage, r.coverage);
-    report.found.push(...r.found);
-    for (const p of properties) {
-      const a = report.properties[p];
-      const b = r.totals[p];
-      a.pass += b.pass;
-      a.fail += b.fail;
-      a.skip += b.skip;
-      a.checks += b.checks;
-      a.failedChecks += b.failedChecks;
-      a.ms += b.ms;
-      add(a.skipReasons, b.skipReasons);
-      add(a.fieldMismatches, b.fieldMismatches);
-      add(a.fieldScenarios, b.fieldScenarios);
-      add(a.unavailable, b.unavailable);
-      add(a.failedFieldScenarios, b.failedFieldScenarios);
-      a.failures.push(...b.failures);
-      for (const [k, list] of Object.entries(b.fieldExamples || {})) (a.fieldExamples[k] ||= []).push(...list);
-      mergeCauses(a, b);
+    for (const p of properties) report.properties[p].failures = report.properties[p].failures.slice(0, maxFailures);
+    report.perScenarioMs = scenarios ? busy / scenarios : 0;
+
+    // Phase 2: shrinking (deterministic; checkpointed too).
+    const tasks: ShrinkTask[] = [];
+    if (mode !== "none")
+      for (const p of properties) {
+        const f = firstOf[p];
+        if (f) tasks.push({ kind: "shrink", id: safeName(`first_${p}_${f.key}_${f.index}`), seed: options.seed, index: f.index, tz, property: p, key: f.key, tries });
+        if (mode === "all")
+          for (const cat of Object.values(report.properties[p].categories))
+            if (cat.smallest && cat.smallest.tz === tz)
+              tasks.push({ kind: "shrink", id: safeName(`cat_${p}_${cat.key}_${cat.cause}_${cat.smallest.index}`), seed: options.seed, index: cat.smallest.index, tz, property: p, key: cat.key, cause: cat.cause, tries });
+      }
+    const shrinkFile = (t: ShrinkTask) => (dir ? join(dir, `shrink-${t.id}-t${t.tries}.json`) : "");
+    const shrunk = new Map<string, ShrinkResultOut>();
+    for (const t of tasks) {
+      const had = dir ? (readJson(shrinkFile(t)) as ShrinkResultOut | undefined) : undefined;
+      if (had) shrunk.set(t.id, had);
     }
-  });
-  for (const p of properties) {
-    const a = report.properties[p];
-    // Shrunk failures first, then by index; keep the first few.
-    a.failures.sort((x, y) => Number(!!y.shrunk) - Number(!!x.shrunk) || x.index - y.index);
-    a.failures = a.failures.slice(0, options.maxFailures ?? 3);
-    for (const [k, list] of Object.entries(a.fieldExamples)) {
-      // The smallest shrunk examples first.
-      list.sort((x, y) => (x.shrinkInfo?.events ?? 1e9) - (y.shrinkInfo?.events ?? 1e9) || x.index - y.index);
-      a.fieldExamples[k] = list.slice(0, options.fieldExamples ?? 0);
+    report.shrinks = { total: tasks.length, computed: 0, resumed: shrunk.size };
+    let sdone = shrunk.size;
+    await Promise.all(
+      tasks.map(async (t) => {
+        if (shrunk.has(t.id)) return;
+        const r = await poolOf().run<ShrinkResultOut>(t);
+        const out: ShrinkResultOut = r.ok ? r.result : { id: t.id, status: "error", note: r.error };
+        shrunk.set(t.id, out);
+        report.shrinks.computed += 1;
+        if (dir && out.status !== "error") writeAtomic(shrinkFile(t), JSON.stringify(out));
+        sdone += 1;
+        say(`${tz}: shrink ${t.property} ${t.key}${t.cause ? ` [${t.cause}]` : ""} ${out.status} (${sdone}/${tasks.length})`);
+      })
+    );
+    for (const t of tasks) {
+      const out = shrunk.get(t.id)!;
+      const tot = report.properties[t.property];
+      if (!t.cause) {
+        // The first failure of the property, shrunk.
+        const i = tot.failures.findIndex((f) => f.index === t.index);
+        if (out.report && i >= 0) tot.failures[i] = { ...tot.failures[i], shrunk: out.report.shrunk, shrunkFailure: out.report.shrunkFailure, shrinkInfo: out.report.shrinkInfo };
+        if (out.status === "error") report.errors.push(`shrinking ${t.property}/${t.key} seed ${t.seed} index ${t.index} failed: ${out.note}`);
+        continue;
+      }
+      const cat = tot.categories[`${t.key}|${t.cause}`];
+      if (!cat) continue;
+      cat.shrink = { status: out.status, ...(out.causeAfter ? { causeAfter: out.causeAfter.cause } : {}), ...(out.note ? { note: out.note } : {}) };
+      if (out.report) {
+        cat.example = out.report;
+        tot.causeExamples[`${t.key}|${t.cause}`] = { ...out.report, cause: t.cause, mr: cat.mr };
+        if (options.saveFailures && out.report.shrunk) {
+          const sf = out.report.shrunkFailure ?? out.report;
+          report.found.push({
+            property: t.property,
+            field: t.key,
+            cause: t.cause,
+            mr: cat.mr,
+            why: cat.why,
+            tz,
+            seed: t.seed,
+            index: t.index,
+            moment: sf.moment,
+            expected: sf.expected,
+            actual: sf.actual,
+            message: sf.message,
+            scenario: out.report.shrunk,
+            shrinkInfo: out.report.shrinkInfo,
+          });
+        }
+      }
     }
+    // What was not shrunk: every failing scenario of a category but its example.
+    for (const p of properties)
+      for (const cat of Object.values(report.properties[p].categories)) {
+        const shrunkHere = cat.example ? 1 : 0;
+        cat.notShrunk = cat.scenarios - shrunkHere;
+        if (!cat.shrink) cat.shrink = { status: "off", note: mode === "all" ? "smallest example is in another time zone's run" : `MONEY_SHRINK=${mode}` };
+      }
+    report.ms = performance.now() - t0;
+    return canonical(report);
+  } finally {
+    if (pool) await pool.close();
+    if (previousTz === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTz;
   }
-  report.perScenarioMs = scenarios ? busy / scenarios : 0;
-  return report;
 };
 
-/** Two reports of different zones, added up (failures of both kept). */
+/** Two reports of different zones (or index ranges), added up. */
 export const mergeReports = (a: RunReport, b: RunReport): RunReport => {
   const out: RunReport = JSON.parse(JSON.stringify(a));
   out.count += b.count;
@@ -668,35 +1035,25 @@ export const mergeReports = (a: RunReport, b: RunReport): RunReport => {
   out.errors.push(...b.errors);
   add(out.coverage, b.coverage);
   out.found.push(...b.found);
-  for (const p of Object.keys(out.properties) as PropertyName[]) {
-    const x = out.properties[p];
-    const y = b.properties[p];
-    if (!y) continue;
-    x.pass += y.pass;
-    x.fail += y.fail;
-    x.skip += y.skip;
-    x.checks += y.checks;
-    x.failedChecks += y.failedChecks;
-    x.ms += y.ms;
-    add(x.skipReasons, y.skipReasons);
-    add(x.fieldMismatches, y.fieldMismatches);
-    add(x.fieldScenarios, y.fieldScenarios);
-    add(x.unavailable, y.unavailable);
-    add(x.failedFieldScenarios, y.failedFieldScenarios);
-    x.failures.push(...y.failures);
-    for (const [k, list] of Object.entries(y.fieldExamples || {})) (x.fieldExamples[k] ||= []).push(...list);
-    mergeCauses(x, y);
+  out.chunks = { total: a.chunks.total + b.chunks.total, computed: a.chunks.computed + b.chunks.computed, resumed: a.chunks.resumed + b.chunks.resumed };
+  out.shrinks = { total: a.shrinks.total + b.shrinks.total, computed: a.shrinks.computed + b.shrinks.computed, resumed: a.shrinks.resumed + b.shrinks.resumed };
+  for (const p of Object.keys(b.properties) as PropertyName[]) {
+    if (!out.properties[p]) out.properties[p] = emptyTotals();
+    const before = out.properties[p].categories;
+    addTotals(out.properties[p], b.properties[p]);
+    // Each zone shrank its own smallest example of a category: keep the
+    // smaller shrunk one (on a tie, the first zone's).
+    for (const [k, cb] of Object.entries(b.properties[p].categories)) {
+      const ca = before[k];
+      if (!ca) continue;
+      if (cb.example && (!ca.example || (cb.example.shrinkInfo?.events ?? Infinity) < (ca.example.shrinkInfo?.events ?? Infinity))) {
+        ca.example = cb.example;
+        ca.shrink = cb.shrink;
+      }
+      ca.notShrunk = ca.scenarios - (ca.example ? 1 : 0);
+    }
   }
-  return out;
-};
-
-/** Adds b's cause sample into a (the smallest example of each sub-check and cause is kept). */
-const mergeCauses = (a: PropertyTotals, b: PropertyTotals) => {
-  for (const [k, by] of Object.entries(b.causes || {})) add((a.causes[k] ||= {}), by);
-  for (const [k, ex] of Object.entries(b.causeExamples || {})) {
-    const had = a.causeExamples[k];
-    if (!had || (ex.shrunk?.events.length ?? Infinity) < (had.shrunk?.events.length ?? Infinity)) a.causeExamples[k] = ex;
-  }
+  return canonical(out);
 };
 
 // ---------------------------------------------------------------------------
@@ -711,21 +1068,19 @@ export const foundFileName = (f: Pick<FoundFailure, "property" | "field" | "caus
 /**
  * Writes the found failures into tests/money/found/ (deduplicated by
  * property + sub-check + cause; causes take turns, smallest shrunk scenario
- * first; a file that
- * already exists is kept as it is, so the set only grows; at most
- * MAX_SAVED_PER_PROPERTY files per property). Returns the files written.
+ * first; a file that already exists is kept as it is, so the set only
+ * grows; at most MAX_SAVED_PER_PROPERTY files per property). Returns the
+ * files written.
  */
 export const saveFoundFailures = (found: FoundFailure[], dir = FOUND_DIR): string[] => {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  const existing = new Set(readdirSync(dir).filter((f) => f.endsWith(".json")));
+  const existing = new Set(readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "fixed.json"));
   const per: Record<string, number> = {};
   for (const f of existing) {
     const p = f.split("_")[0];
     per[p] = (per[p] || 0) + 1;
   }
   const written: string[] = [];
-  // Within a property, causes take turns (smallest shrunk scenario first in
-  // each), so the cap keeps as many different causes as it can.
   const bySize = [...found].sort((a, b) => a.scenario.events.length - b.scenario.events.length || a.index - b.index);
   const sorted: FoundFailure[] = [];
   for (const p of [...new Set(bySize.map((f) => f.property))].sort()) {
@@ -748,18 +1103,35 @@ export const saveFoundFailures = (found: FoundFailure[], dir = FOUND_DIR): strin
 
 const show = (v: unknown) => (typeof v === "number" && Number.isNaN(v) ? "NaN" : typeof v === "string" ? v : JSON.stringify(v));
 
-/** A property's result as text: counts, field mismatches, first failures with shrunk scenarios. */
+const statLine = (st: Stats) => {
+  const m = statsSummary(st);
+  return (
+    `${st.failedChecks} failed of ${st.checks || "-"} checks, ${st.failScenarios} of ${st.scenarios} scenarios; ` +
+    `over ${st.over} / under ${st.under} / neither ${st.neither} checks (scenarios over ${st.overScenarios}, under ${st.underScenarios}); ` +
+    `|diff| in minor units over ${m.amounts}: max ${m.max ?? "-"}, median ${m.median ?? "-"}, p95 ${m.p95 ?? "-"}`
+  );
+};
+
+/** A property's result as text: denominators, per sub-check and per cause measures, first failures with shrunk scenarios. */
 export const describeProperty = (p: PropertyName, t: PropertyTotals, withScenarios = true): string => {
   const lines: string[] = [];
-  lines.push(`${p}: ${t.pass} pass, ${t.fail} fail, ${t.skip} skip (${t.checks} checks, ${(t.ms / 1000).toFixed(1)}s cpu)`);
+  const evaluated = t.pass + t.fail;
+  lines.push(`${p}: ${t.pass} pass, ${t.fail} fail, ${t.skip} skip of ${evaluated + t.skip} scenarios (${evaluated} evaluated; ${t.checks} checks, ${t.failedChecks} failed; ${(t.ms / 1000).toFixed(1)}s cpu)`);
   if (Object.keys(t.skipReasons).length) lines.push(`  skipped: ${JSON.stringify(t.skipReasons)}`);
-  if (Object.keys(t.fieldMismatches).length) {
-    lines.push("  mismatching moments per field (scenarios):");
-    for (const [f, n] of Object.entries(t.fieldMismatches).sort((a, b) => b[1] - a[1]))
-      lines.push(`    ${f.padEnd(11)} ${String(n).padStart(5)} (${t.fieldScenarios[f] || 0})`);
+  const keys = Object.entries(t.byKey).filter(([, st]) => st.failedChecks > 0).sort((a, b) => b[1].failScenarios - a[1].failScenarios);
+  if (keys.length) {
+    lines.push("  per sub-check:");
+    for (const [k, st] of keys) lines.push(`    ${k.padEnd(14)} ${statLine(st)}`);
   }
-  if (Object.keys(t.failedFieldScenarios).length)
-    lines.push(`  failing scenarios per check: ${JSON.stringify(Object.fromEntries(Object.entries(t.failedFieldScenarios).sort((a, b) => b[1] - a[1])))}`);
+  const cats = Object.values(t.categories).sort((a, b) => b.scenarios - a.scenarios);
+  if (cats.length) {
+    lines.push("  per sub-check and cause:");
+    for (const c of cats)
+      lines.push(
+        `    ${`${c.key}|${c.cause}`.padEnd(36)} [${c.mr}] ${statLine(c)}; smallest #${c.smallest?.index ?? "-"} (${c.smallest?.tz ?? "-"})` +
+          (c.example?.shrinkInfo ? `, shrunk to ${c.example.shrinkInfo.events} events (${c.shrink?.status}${c.shrink?.causeAfter && c.shrink.causeAfter !== c.cause ? `, now ${c.shrink.causeAfter}` : ""})` : `, not shrunk (${c.shrink?.status ?? "off"})`)
+      );
+  }
   if (Object.keys(t.unavailable).length) lines.push(`  app has no figure (moments): ${JSON.stringify(t.unavailable)}`);
   t.failures.forEach((f, i) => {
     lines.push(
@@ -768,7 +1140,7 @@ export const describeProperty = (p: PropertyName, t: PropertyTotals, withScenari
     if (f.shrunk) {
       const sf = f.shrunkFailure;
       lines.push(
-        `     shrunk to ${f.shrinkInfo?.events} events / ${f.shrinkInfo?.checkDays} check days in ${f.shrinkInfo?.ms}ms (${f.shrinkInfo?.tries} tries${f.shrinkInfo?.timedOut ? ", time budget hit" : ""})` +
+        `     shrunk to ${f.shrinkInfo?.events} events / ${f.shrinkInfo?.checkDays} check days in ${f.shrinkInfo?.tries} tries${f.shrinkInfo?.timedOut ? " (tries budget hit)" : ""}` +
           (sf ? `; shrunk failure: ${sf.moment ? `${sf.moment.day} minute ${sf.moment.minute}` : "-"} ${sf.field ?? ""} expected ${show(sf.expected)} vs actual ${show(sf.actual)}: ${sf.message}` : "")
       );
       if (withScenarios) lines.push(`     shrunk scenario: ${JSON.stringify(f.shrunk)}`);

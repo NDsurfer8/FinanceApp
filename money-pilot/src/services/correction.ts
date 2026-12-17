@@ -36,6 +36,9 @@ import {
 import type { Carried } from "./monthSummary";
 import { atNoon, dayKeyOf, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
 export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMoment";
+import { countedTotalOf, entryIdOf, insideTotalOf, occurrenceIdOf, sameDayBalancesOf } from "./balanceMoment";
+import { onTheirDays } from "../utils/dateUtils";
+import { moneyDigits } from "../utils/money";
 import { cardOwed } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
@@ -144,10 +147,18 @@ export const planCorrection = (options: {
   date?: number;
   labels?: { less: string; more: string };
   /**
-   * Autopay bills and direct deposits due today that are not in the typed
-   * balance yet (their ids, see dueTodayOf): asked on Update balance and
-   * Setup (D6). Left out, the cautious answer: today's autopay has not
-   * gone out yet, today's direct deposit is in.
+   * README D19: the answers to "Already in this balance?" for the pay and
+   * bills due today (by occurrence id, see answersOf): true = already in
+   * the typed balance, false = not yet. An item left out is not answered
+   * (D19 point 4: pay "in question", a bill still due and an autopay not
+   * taken until answered). Kept on the balance as `sameDayIn`.
+   */
+  sameDayIn?: Record<string, boolean>;
+  /**
+   * Older form of the same answers for automatic items only (D6): the ids
+   * of today's autopay and direct deposits not in the typed balance; the
+   * other automatic ones due today are taken as in it. Used only when
+   * `sameDayIn` is not given.
    */
   notInBalance?: string[];
 }) => {
@@ -167,7 +178,38 @@ export const planCorrection = (options: {
     ...replaced.map((tx: any) => Math.min(Number(tx.createdAt) || Infinity, Number(tx.date) || Infinity))
   );
   const inUse = { id: "balance-given-now", type: "use", createdAt: usedFrom, date: usedFrom };
-  const clean = figures([...rest, inUse], recurringTransactions, goal, now, split);
+  // README D19: the answers given with this balance. The pay and bills due
+  // today are read as answered while it is worked out, so the difference
+  // is measured against the bank as the answers say it is (an item not in
+  // it is not taken off, nor counted twice). The balances it replaces stay
+  // in the list (only the newest counts) for the answers they hold.
+  const answers =
+    options.sameDayIn ??
+    (options.notInBalance
+      ? sameDayFromNotInBalance(rest, recurringTransactions, now, options.notInBalance)
+      : {});
+  const given =
+    options.balance === undefined
+      ? []
+      : [
+          ...replaced,
+          {
+            // Sorts after any saved id, so it is the newest of the month even
+            // beside a balance given the same millisecond (countedBalances).
+            id: "~balance-being-given",
+            isAdjustment: true,
+            amount: 0,
+            type: "income",
+            date: options.date ?? now.getTime(),
+            createdAt: now.getTime(),
+            balanceAnchor: toCents(options.balance),
+            sameDayIn: answers,
+            // Absorbs nothing (balanceMoment.countedBalances): it is the
+            // balance being worked out.
+            absorbedFrom: 0,
+          },
+        ];
+  const clean = figures([...rest, ...given, inUse], recurringTransactions, goal, now, split);
   // What is owed on credit cards is still in the bank (it leaves when the
   // card is paid), but it was counted as spent when it was bought. So it
   // is taken off the balance before comparing; otherwise it would come
@@ -194,7 +236,7 @@ export const planCorrection = (options: {
     earlier: toCents(
       carriedOf(current.month.income, current.month.expenses, split) + (isCarry(split) ? split.unconfirmed : 0)
     ),
-    jar: jarHeldNow(transactions, current.month.income, current.month.expenses, now),
+    jar: jarHeldNow(transactions, current.month.income, current.month.expenses, now, split),
     card: toCents(owed),
   };
   const appBalance = toCents(
@@ -221,21 +263,22 @@ export const planCorrection = (options: {
   // sum or export.
   let pin: any = null;
   if (options.balance !== undefined) {
-    // The app counts today's autopay and direct deposit from the start of
-    // the day; one the bank has not moved yet is not in the typed balance,
-    // so the balance is read as it will be once it has (D6).
-    const notYet = automaticToday(clean.month, now).filter((item: any) =>
-      options.notInBalance ? options.notInBalance.includes(item.id) : item.type === "expense"
-    );
-    const typed = toCents(
-      options.balance +
-        notYet.reduce(
-          (total: number, item: any) => total + (item.type === "income" ? 1 : -1) * (Number(item.amount) || 0),
-          0
-        )
-    );
+    // Today's pay and bills are already read as answered (see `given`), so
+    // the typed balance is compared as it is: it is the bank at this moment
+    // (README D22: B equals it at the balance's moment).
+    const typed = toCents(options.balance);
+    // README D22: what was inside this balance when it was given (the bank
+    // effect of the month's entries and occurrences up to now), so the
+    // correction can be worked out again when an earlier entry changes.
+    const stub = given[given.length - 1];
+    const rows = monthRowsOf(clean.month, [...rest, ...given], now);
+    const inside = insideTotalOf(rows, stub, sameDayBalancesOf([...rest, ...given]));
+    // Something the bank figure counts by now that is not in the typed
+    // balance (spending entered ahead for today, answered "not yet": D19)
+    // is not measured against it.
+    const notInside = (countedTotalOf(rows, stub) - inside) / 10 ** moneyDigits();
     const difference = toCents(
-      clean.balance + carried + held - (typed - owed)
+      clean.balance + carried + held - notInside - (typed - owed)
     );
     {
       const at = now.getTime();
@@ -260,6 +303,12 @@ export const planCorrection = (options: {
         carriedAt: carried,
         heldPastAt: heldPast,
         ...(earlierSteps ? { balanceSteps: earlierSteps } : {}),
+        // README §11: the typed figure B equals at this moment (D22), what was
+        // inside it then, and the answers given about today's pay and bills
+        // (D19).
+        balanceAnchor: typed,
+        balanceInside: toCents(inside / 10 ** moneyDigits()),
+        ...(Object.keys(answers).length ? { sameDayIn: { ...answers } } : {}),
         createdAt: at,
         updatedAt: at,
       };
@@ -276,7 +325,7 @@ export const planCorrection = (options: {
     options.balance === undefined
       ? clean
       : figures(
-          entry ? [...rest, inUse, { ...entry, id: "preview" }] : [...rest, inUse],
+          [...rest, ...replaced, inUse, { ...(entry ?? pin), id: "~preview" }],
           recurringTransactions,
           goal,
           now,
@@ -393,13 +442,62 @@ const dayBounds = (now: Date) => ({
   tomorrow: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime(),
 });
 
-/** Autopay bills and direct-deposit pay due today, not ticked: counted from
- * the start of the day, though the bank may not have moved them yet. */
-const automaticToday = (month: { income: any[]; expenses: any[] }, now: Date) => {
-  const { today, tomorrow } = dayBounds(now);
-  return [...month.income, ...month.expenses].filter(
-    (tx: any) => isOccurrence(tx) && tx.autoPay && tx.date >= today && tx.date < tomorrow
+/**
+ * The month's rows as summarizeMonth counts them, with the card entries of
+ * the month (they are not income or spending, but a card payment leaves the
+ * bank): what balanceMoment.insideTotalOf adds up for a balance.
+ */
+const monthRowsOf = (month: { income: any[]; expenses: any[] }, transactions: any[], now: Date) => {
+  const from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const until = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  const cards = onTheirDays(transactions).filter(
+    (tx: any) => tx?.type === "card" && Number(tx.date) >= from && Number(tx.date) < until
   );
+  return [...month.income, ...month.expenses, ...cards];
+};
+
+/**
+ * README D22, §11: `balanceInside` for a balance given earlier (one the
+ * migration anchored): the bank effect inside it of the entries and
+ * occurrences that existed when it was given, in major units, moved so that
+ * the bank at its moment is its anchor (README §10.2 M3: a balance the
+ * released app saved, or one saved by a version-1 phone after the update,
+ * whose answers are the D19 defaults).
+ */
+export const balanceInsideAt = (
+  transactions: any[],
+  recurringTransactions: any[],
+  balance: any,
+  /** B just after the balance from the same entries, the balance counted as saved (see migrations.balanceJustAfter). */
+  bankAfter: number
+) => {
+  const at = Number(balance?.createdAt) || Number(balance?.date) || 0;
+  const now = new Date(at);
+  const month = summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth());
+  const unit = 10 ** moneyDigits();
+  const inside = insideTotalOf(monthRowsOf(month, transactions, now), balance, sameDayBalancesOf(transactions));
+  const anchor = Math.round(toCents(Number(balance.balanceAnchor)) * unit);
+  return toCents((inside + anchor - Math.round(toCents(bankAfter) * unit)) / unit);
+};
+
+/**
+ * The older D6 answers (notInBalance: today's automatic items not in the
+ * balance) as README D19 answers: each automatic item due today is in the
+ * balance unless listed.
+ */
+const sameDayFromNotInBalance = (
+  transactions: any[],
+  recurringTransactions: any[],
+  now: Date,
+  notInBalance: string[]
+) => {
+  const answers: Record<string, boolean> = {};
+  for (const item of overdueOf(transactions, recurringTransactions, now)) {
+    if (!isDueToday(item, now) || !isAutomatic(item)) continue;
+    const id = occurrenceIdOf(item);
+    if (id) answers[id] = !notInBalance.includes(String(item.id));
+  }
+  return answers;
 };
 
 /** True for an item of overdueOf that is due today (not before). */
@@ -439,18 +537,23 @@ export const overdueOf = (
 ) => {
   const { today, tomorrow } = dayBounds(now);
   const month = summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth());
+  // README D19: an item already answered "Yes" at a balance today is settled
+  // and not asked again; pay still in question is asked until answered.
+  const open = (tx: any) => !(tx.sameDayAnswer === true && tx.date >= today);
   return [
     ...month.expenses.filter(
       (tx: any) =>
         isOccurrence(tx) &&
         tx.date < tomorrow &&
+        open(tx) &&
         (tx.date >= today || !isAutoPaid(tx, now.getTime()))
     ),
     ...month.income.filter(
       (tx: any) =>
         isOccurrence(tx) &&
         tx.date < tomorrow &&
-        (isLateIncome(tx, now) || (tx.autoPay && tx.date >= today))
+        open(tx) &&
+        (isLateIncome(tx, now) || tx.inQuestion === true || (tx.autoPay && tx.date >= today))
     ),
   ].sort((a: any, b: any) => a.date - b.date);
 };
@@ -523,10 +626,51 @@ export const paymentsFor = (overdue: any[], uid: string, now: number = Date.now(
  */
 export const answersOf = (
   items: any[],
-  marked: (item: any) => boolean,
+  /** true: paid or received (already in the balance); false: not yet; undefined: not answered. */
+  marked: (item: any) => boolean | undefined,
   uid: string,
   now: number = Date.now()
-) => ({
-  payments: paymentsFor(items.filter((item) => marked(item) && !isAutomatic(item)), uid, now),
-  notInBalance: items.filter((item) => isAutomatic(item) && !marked(item)).map((item) => String(item.id)),
-});
+) => {
+  const day = new Date(now);
+  // README D19: the answers about what is due today, kept on the balance.
+  const sameDayIn: Record<string, boolean> = {};
+  for (const item of items) {
+    const answer = marked(item);
+    const id = item?.aheadEntry ? entryIdOf(item) : occurrenceIdOf(item);
+    if (id && typeof answer === "boolean" && isDueToday(item, day)) sameDayIn[id] = answer;
+  }
+  const ticked = items.filter((item) => marked(item) === true && !isAutomatic(item) && !item?.aheadEntry);
+  return {
+    // A tick for an item due today answered Yes is that answer (D19 point
+    // 5): a later tick or typed payment of it replaces it.
+    payments: paymentsFor(ticked, uid, now).map((tick, index) =>
+      isDueToday(ticked[index], day) ? { ...tick, sameDayTick: true } : tick
+    ),
+    notInBalance: items.filter((item) => isAutomatic(item) && marked(item) === false).map((item) => String(item.id)),
+    sameDayIn,
+  };
+};
+
+/**
+ * README D19 point 1: one-off income and spending entered on an earlier day
+ * for today (income not confirmed yet), asked about on the balance screens
+ * with today's pay and bills ("Already in this balance?"). Shaped like
+ * overdueOf's items (`aheadEntry` marks them; their id is the entry's).
+ */
+export const aheadTodayOf = (transactions: any[], now = new Date()) => {
+  const { today, tomorrow } = dayBounds(now);
+  return transactions
+    .filter(
+      (tx: any) =>
+        !isCorrection(tx) &&
+        !tx?.recurringTransactionId &&
+        !tx?.toSavings &&
+        !tx?.fromSavings &&
+        tx?.paymentType !== "credit" &&
+        Number(tx?.date) >= today &&
+        Number(tx?.date) < tomorrow &&
+        (Number(tx?.createdAt) || Infinity) < today &&
+        (tx?.type === "expense" || (tx?.type === "income" && tx?.paidByCheck !== true && !tx?.refund))
+    )
+    .map((tx: any) => ({ ...tx, aheadEntry: true }));
+};

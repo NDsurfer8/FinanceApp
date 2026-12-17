@@ -22,7 +22,10 @@ const live = new Set<string>();
  * Giving the bank balance: one correction saved for the difference, with
  * any bills or pay marked as already paid ticked first. Shown at once; the
  * writes follow. Used by Update balance and by the bank step of setup, so
- * the two save a balance the same way.
+ * the two save a balance the same way. The balance keeps its typed figure
+ * and what was inside it (README D22: its correction is worked out again
+ * when an earlier entry changes) and the answers about today's pay and
+ * bills (D19, `sameDayIn`).
  */
 export const useSaveBalance = () => {
   const { t } = useTranslation();
@@ -65,11 +68,11 @@ export const useSaveBalance = () => {
   };
 
   /**
-   * Saves `balance`, ticking `payments` first. `notInBalance`: today's
-   * autopay and direct deposit the bank has not moved yet (see
-   * planCorrection). False when it could not start.
+   * Saves `balance`, ticking `payments` first. `sameDayIn`: the answers to
+   * "Already in this balance?" for what is due today (answersOf; an item
+   * left out is not answered, README D19). False when it could not start.
    */
-  const saveBalance = (balance: number, payments: any[] = [], notInBalance?: string[]) => {
+  const saveBalance = (balance: number, payments: any[] = [], sameDayIn: Record<string, boolean> = {}) => {
     if (!user?.uid || busy.current || !Number.isFinite(balance)) return false;
     busy.current = true;
     const uid = user.uid;
@@ -88,7 +91,7 @@ export const useSaveBalance = () => {
       balance,
       carried: carriedAt(now),
       uid,
-      notInBalance,
+      sameDayIn,
       date: atNoon(now.getTime()),
       labels: {
         less: t("home.catch_up_expense"),

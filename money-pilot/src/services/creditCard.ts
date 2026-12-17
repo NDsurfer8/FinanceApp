@@ -12,10 +12,10 @@
 // type, "card", so every sum that adds up income and expenses leaves them
 // out without having to know about them.
 //
-//   cardAction "paid"   money paid to the card: what is owed goes down
-//                       (with cardExcess "older" or "credit": the answer
-//                       to "older balance, or a credit on your card?" for
-//                       the part above what the app knew was owed, D15)
+//   cardAction "paid"   money paid to the card: what is owed goes down.
+//                       The part above what was owed is a credit on the
+//                       card, unless the person answered that they owed
+//                       more than the app knew (cardExcess "older", D21)
 //   cardAction "set"    "I owe this much now", from the card's own app:
 //                       what is owed starts again from that amount
 //                       (with cardCredit: true, a credit of that amount)
@@ -23,7 +23,8 @@
 // What is owed is worked out from the entries each time, never stored, so
 // it cannot drift from them. So is the older card balance (see
 // olderCardEntries): card debt the app learns of from a payment above what
-// it knew was owed, or from a "set" above it.
+// it knew was owed that the person confirmed was older debt, or from a
+// "set" above it. A credit on the card is never bank cash (README D21).
 
 import { toCents, isCorrection, isRefund } from "./monthSummary";
 import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
@@ -147,12 +148,15 @@ export interface CardOwed {
   /** Paid to the card since then. */
   paid: number;
   /**
-   * The part of card payments that was more than the app knew was owed,
-   * not answered as a credit: older card debt (D15). Booked as "Older card
-   * balance paid" (see olderCardEntries), never as a credit.
+   * The part of card payments that was more than the app knew was owed and
+   * that the person confirmed was older card debt (D21). Booked as "Older
+   * card balance paid" (see olderCardEntries), never as a credit.
    */
   beyond: number;
-  /** Payments whose extra has not been answered yet (D15), oldest first. */
+  /**
+   * Payments with a part above what was owed that has not been answered yet
+   * (D21), oldest first. Until answered, that part is a credit on the card.
+   */
   unanswered: { entry: any; amount: number }[];
   /** True when there is anything to do with cards at all. */
   inUse: boolean;
@@ -305,18 +309,26 @@ const cardEvents = (
   // D7 for the card (README §3 rulings): a purchase dated on or before a
   // "set" but entered after it is cautiously not in that set. It counts
   // right after the set. Payments and refunds are cautiously in it.
+  // "Entered" is when it reached the budget: a partner's purchase, made on
+  // their phone before the set and synced after it, was not known when the
+  // card's figure was typed (by the server's clock when both carry it, as
+  // balances do, see balanceMoment.cameAfter).
+  const cameAfter = (event: CardEvent, set: CardEvent) => {
+    const a = Number(event.tx?.savedAt);
+    const b = Number(set.tx?.savedAt);
+    return a > 0 && b > 0 ? a > b : event.key[3] > set.key[3];
+  };
   const sets = events.filter((event) => event.kind === "set");
   if (sets.length > 0) {
     let moved = false;
     for (const event of events) {
       if (event.kind !== "charge") continue;
-      const made = event.key[3];
       const day = event.key[0];
       let target: CardEvent | null = null;
       for (const set of sets) {
         if (
           day <= set.key[0] &&
-          made > set.key[3] &&
+          cameAfter(event, set) &&
           compareKeys(event.key, set.key) < 0 &&
           (!target || compareKeys(set.key, target.key) > 0)
         ) {
@@ -342,53 +354,57 @@ interface OlderLine {
 }
 
 /**
- * Goes through the events in order. `known` is what the app knew was owed
- * leaving refunds out: a payment is measured against purchases (and the
- * last set), so a refund to the card before the card is paid stays a
- * credit (MR-33). What a payment has above it is older card debt (D15),
- * unless the person said it was a credit; a "set" moves what is owed to
- * the card's own figure, and the difference is older card balance too.
+ * Goes through the events in order (README §8.4, D21). `owed` is what is
+ * owed at each moment: purchases less refunds less payments, from the last
+ * "set". Below zero it is a credit on the card, never dropped or clamped.
+ *   - A refund comes off what is owed first; anything beyond it is a credit.
+ *   - A payment is measured against the verified debt, max(owed, 0), at its
+ *     moment, after refunds. The extra above it is a credit on the card,
+ *     unless the person confirmed they owed more than the app knew
+ *     (`cardExcess: "older"`): then the extra is "Older card balance paid"
+ *     and no credit is made (an earlier credit is kept). Not answered is a
+ *     credit; such payments are listed in `unanswered`, to be asked once.
+ *   - A "set" moves what is owed to the card's own figure; the difference
+ *     is older card balance (above) or new money (below).
  */
 const runCard = (events: CardEvent[]) => {
-  let known = 0;
-  let refunded = 0;
+  let owed = 0;
   const lines: OlderLine[] = [];
+  const unanswered: { tx: any; units: number }[] = [];
   let mark: any = null;
   let spent = 0;
   let paid = 0;
   let refunds = 0;
   for (const event of events) {
     if (event.kind === "charge") {
-      known += event.units;
+      owed += event.units;
       spent += event.units;
     } else if (event.kind === "refund") {
-      refunded += event.units;
+      owed -= event.units;
       refunds += event.units;
     } else if (event.kind === "set") {
-      const change = event.units - (known - refunded);
+      const change = event.units - owed;
       if (change !== 0) lines.push({ tx: event.tx, kind: "set", units: change, answered: true });
-      known = event.units;
-      refunded = 0;
+      owed = event.units;
       mark = event.tx;
       spent = 0;
       paid = 0;
       refunds = 0;
     } else {
-      const extra = Math.max(0, event.units - Math.max(known, 0));
-      if (extra > 0 && event.tx?.cardExcess !== "credit") {
-        lines.push({
-          tx: event.tx,
-          kind: "paid",
-          units: extra,
-          answered: event.tx?.cardExcess === "older",
-        });
-        known += extra;
+      const extra = Math.max(0, event.units - Math.max(owed, 0));
+      if (extra > 0 && event.tx?.cardExcess === "older") {
+        // Older debt the person confirmed: the extra paid it, so it is no
+        // credit. What is owed after = owed - (payment - extra) = min(owed, 0).
+        lines.push({ tx: event.tx, kind: "paid", units: extra, answered: true });
+        owed += extra;
+      } else if (extra > 0 && event.tx?.cardExcess !== "credit") {
+        unanswered.push({ tx: event.tx, units: extra });
       }
-      known -= event.units;
+      owed -= event.units;
       paid += event.units;
     }
   }
-  return { owed: known - refunded, lines, mark, spent, paid, refunds };
+  return { owed, lines, unanswered, mark, spent, paid, refunds };
 };
 
 /** Card payments dated before card tracking: older card balance in full. */
@@ -434,9 +450,7 @@ export const cardOwed = (
     paid: toMajor(run.paid),
     refunds: toMajor(run.refunds),
     beyond: toMajor(paidLines.reduce((total, line) => total + line.units, 0)),
-    unanswered: paidLines
-      .filter((line) => !line.answered)
-      .map((line) => ({ entry: line.tx, amount: toMajor(line.units) })),
+    unanswered: run.unanswered.map((item) => ({ entry: item.tx, amount: toMajor(item.units) })),
     inUse:
       events.length > 0 ||
       usedBefore ||
@@ -454,11 +468,13 @@ const olderCache = new WeakMap<
 
 /**
  * The older card balance of a month, as expense lines for the month's sums
- * (README §3, D15 and the card "set" ruling). Each is worked out from a
+ * (README §3, D21 and the card "set" ruling). Each is worked out from a
  * card entry, never saved:
- *   - a payment above what the app knew was owed: the extra, "Older card
- *     balance paid", on the payment's day, unless answered as a credit.
+ *   - a payment above what the app knew was owed, answered "I owed more"
+ *     (D21): the extra, "Older card balance paid", on the payment's day.
  *     The money has left the bank: it lowers what is left this month.
+ *     Not answered, or answered "a credit", the extra is a credit on the
+ *     card and makes no line.
  *   - a "set" above what the app knew was owed: the difference, "Older card
  *     balance"; one below it is a negative line (new money).
  *   - a card payment dated before card tracking: all of it.
@@ -528,9 +544,10 @@ export const olderCardEntries = (
 };
 
 /**
- * The part of a card payment above what the app knew was owed, still to be
- * answered "older balance, or a credit on your card?" (D15): 0 when there
- * is none. `transactions` are the entries with the payment saved.
+ * The part of a card payment above what the app knew was owed (after
+ * refunds), still to be answered "a credit on your card, or did you owe
+ * more?" (D21): 0 when there is none. Until answered it is a credit.
+ * `transactions` are the entries with the payment saved.
  */
 export const paymentExcess = (
   transactions: any[],
@@ -546,6 +563,26 @@ export const paymentExcess = (
 };
 
 /**
+ * README §10.5 item 2 (D21): card payments saved before the update to rules
+ * version 2 (`updatedAt`, the budget's rolloverFrom moment) with a part
+ * above what was owed that was never answered. The released app counted
+ * that part as an older balance; now it is a credit on the card, and each
+ * such payment is asked about once. Oldest first. None when the budget has
+ * no update moment yet (or none at all: a budget made by version 2).
+ */
+export const excessesBeforeUpdate = (
+  transactions: any[],
+  recurringTransactions: any[],
+  now: Date,
+  updatedAt: number | null
+) =>
+  typeof updatedAt === "number" && Number.isFinite(updatedAt) && updatedAt > 0
+    ? cardOwed(transactions, recurringTransactions, now).unanswered.filter(
+        (item) => (Number(item.entry?.createdAt) || 0) < updatedAt && !!item.entry?.id
+      )
+    : [];
+
+/**
  * D17: whether to ask for the card's current balance. The card has been
  * used (from tracking on, or credit purchases in the two months before)
  * and its balance has never been given (no "set" ever).
@@ -559,11 +596,10 @@ export const needsCardBalance = (
   cardOwed(transactions, recurringTransactions, now).inUse;
 
 /**
- * Whether saving `entry` shows card debt the app had not counted: a
- * payment above what it knew was owed, with no answer yet (the person is
- * asked whether it was an older balance or a credit on the card, D15;
- * until then it counts as an older balance paid), or an amount owed set
- * higher than it had.
+ * Whether saving `entry` shows card debt the app had not counted: an amount
+ * owed set higher than it had. A payment never does (D21): the part above
+ * what was owed is a credit on the card unless the person confirmed older
+ * debt when asked, and then it is booked as "Older card balance paid".
  */
 export const showsUnseenDebt = (
   /** The entries before it is saved (with any entry it replaces). */
@@ -581,15 +617,7 @@ export const showsUnseenDebt = (
     const owedOf = (list: any[]) => toMinor(cardOwed(list, recurringTransactions, now).owed);
     return owedOf(after) > owedOf(before);
   }
-  if (entry.cardAction !== "paid") return false;
-  const total = (list: any[]) =>
-    toMinor(
-      cardOwed(list, recurringTransactions, now).unanswered.reduce(
-        (sum, item) => sum + item.amount,
-        0
-      )
-    );
-  return total(after) > total(before);
+  return false;
 };
 
 /**

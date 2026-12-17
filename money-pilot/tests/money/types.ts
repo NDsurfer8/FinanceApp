@@ -23,7 +23,12 @@ export interface Moment {
 }
 
 export type Rhythm =
-  | { kind: "monthly"; day: number } // 1..31, clamped to the month's last day
+  // 1..31, clamped to the month's last day. Contract R2 (README D23 point 5,
+  // "quarterly, yearly ... their own step"): `interval` 3 or 12 makes it a
+  // quarterly or yearly item, due only in the months m with
+  // (m - anchorMonth) mod interval = 0 (anchorMonth 1..12, required then).
+  // Absent = 1 = every month, so every older scenario reads the same.
+  | { kind: "monthly"; day: number; interval?: 1 | 3 | 12; anchorMonth?: number }
   | { kind: "twiceMonthly"; days: [number, number] }
   | { kind: "weekly"; start: Day }
   | { kind: "biweekly"; start: Day };
@@ -46,6 +51,18 @@ export interface BillTemplate {
   amountVaries: boolean; // a lower payment settles it in full (D10)
   from: Day;
 }
+
+/**
+ * One D19 answer given with a balance (README §8.4 D19, §11): is this item,
+ * due on the balance's own day, already inside the typed figure? A repeating
+ * occurrence is named by template and day (occurrenceId
+ * `tick-<templateId>-<occurrence>`); an entry made ahead for that day by its
+ * event index (occurrenceId `entry-<id>`). An item due that day that is
+ * missing from the list is unanswered (D19 point 4 defaults).
+ */
+export type SameDayAnswer =
+  | { templateId: string; occurrence: Day; inBalance: boolean }
+  | { eventIndex: number; inBalance: boolean };
 
 /** How an entry reached the app. Equivalent methods must give equal numbers. */
 export type EntryMethod = "manual" | "quickAdd" | "receipt" | "applePay" | "partner";
@@ -74,8 +91,13 @@ export type EventBody =
   // move money into, or take it out of, protected savings
   | { type: "moveToSavings"; amount: number }
   | { type: "takeFromSavings"; amount: number }
-  // Update balance: the user types the bank's available balance
-  | { type: "updateBalance"; typed: number }
+  // Update balance: the user types the bank's available balance.
+  // sameDay: the D19 answers given on this screen (README §11; absent or
+  // missing items = unanswered). v1Phone: saved after the migration by a
+  // partner's phone still on version 1 (README §10.2 M3, P-8): no D19
+  // answers, anchored at its typed figure; the D6 tick of an autopay due that
+  // day is still made by that phone (the released app asked D6).
+  | { type: "updateBalance"; typed: number; sameDay?: SameDayAnswer[]; v1Phone?: true }
   // the D7 question for an entry created after a balance but dated before it
   | { type: "wasInBalance"; eventIndex: number; answer: boolean }
   // D18: set protected savings to an amount (confirmed)
@@ -93,7 +115,13 @@ export type EventBody =
   // a template edited from a month on (new amount and/or day), earlier months unchanged
   | { type: "editTemplate"; templateId: string; fromMonth: string; amount?: number; day?: number }
   // the D11 question when two partners tick one occurrence with different amounts
-  | { type: "tickConflictIs"; eventIndex: number };
+  | { type: "tickConflictIs"; eventIndex: number }
+  // Contract R2 (README D22): an earlier entry edited in place. From this
+  // event's moment on, the entry made by event `eventIndex` has amount
+  // `amount`; its date, method, creation time (so whether it is inside a
+  // balance) and everything else stay. at = enteredAt = when edited.
+  // Targets: spend, cardSpend, income (received), refund, tickBill.
+  | { type: "edit"; eventIndex: number; amount: number };
 
 export interface Event {
   /** When the money really moved (the entry's own date). */
@@ -121,6 +149,30 @@ export interface Scenario {
   note?: string;
   /** Legacy budget (README §10): months before this "YYYY-MM" follow the legacy rule. Absent = new budget. */
   rolloverFrom?: string;
+  /**
+   * Contract R2 (README D20, §11): when version 2 first opened this legacy
+   * budget (M1). Always inside the month `rolloverFrom` names, and set
+   * exactly when rolloverFrom is. Events entered before it were made by the
+   * released app: balances are difference-only (no sameDay), and there are
+   * no D7 (wasInBalance), D19 or D21 (cardExcessIs) answers. Absent with a
+   * rolloverFrom (older saved scenarios) = the first minute of that month.
+   */
+  migratedAt?: Moment;
+  /**
+   * Contract R2 (README D20 point 8, §10.6): later moments (sorted, after
+   * migratedAt when there is one) at which a version-2 app opens the budget
+   * again and runs the migration steps once more. Each run must write
+   * nothing and change no number. On a budget made by version 2 the steps
+   * must write nothing at all.
+   */
+  migrationRuns?: Moment[];
+  /**
+   * Contract R2 (README D19, "Setup ... asks about items due on the setup day
+   * itself"): Setup's D19 answers for repeating items due on start.day that
+   * no setup tick settles. Template form only. Absent or missing = unanswered.
+   * Never present on a legacy budget (its setup was the released app's).
+   */
+  openingSameDay?: Extract<SameDayAnswer, { templateId: string }>[];
 }
 
 /** Every number the rules define, at one moment. Amounts in minor units. */

@@ -19,9 +19,9 @@ import {
 } from "./monthSummary";
 import type { Carry, Carried } from "./monthSummary";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
-import { firstRolloverMonth, goalIn, rolloverFrom } from "./savingsPlan";
+import { firstRolloverMonth, goalIn } from "./savingsPlan";
 import { moneyDigits } from "../utils/money";
-import { newestBalanceIn, notHeldSince } from "./balanceMoment";
+import { isInQuestion, newestBalanceIn, notHeldSince } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import type { GoalSource } from "./savingsPlan";
 export { isFromSavings, isSavingsMove };
@@ -64,7 +64,12 @@ const pinOf = (income: any[], expenses: any[]) => {
         Number.isFinite(Number(tx.carriedAt))
     )
     .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
-  return pinned ? toCents(Number(pinned.carriedAt)) : null;
+  if (!pinned) return null;
+  const held = Number(pinned.heldPastAt);
+  return {
+    carriedAt: toCents(Number(pinned.carriedAt)),
+    heldPastAt: pinned.heldPastAt !== null && pinned.heldPastAt !== undefined && Number.isFinite(held) ? held : null,
+  };
 };
 
 /**
@@ -85,9 +90,10 @@ const pinOf = (income: any[], expenses: any[]) => {
  *   result counts in R, and a positive one is held as U.
  * - §10: months before rolloverFrom keep the legacy rule: what they left
  *   altogether is savings when positive, Behind when negative, and a month
- *   where nothing was entered or ticked adds nothing. In the month of the
- *   update, until the first payday after it, those legacy savings still
- *   count as cash (`bridge`).
+ *   where nothing was entered or ticked adds nothing (netted, D20). Those
+ *   savings are protected like any other: never cash, never in today's
+ *   amount. The update-month bridge LB that once counted them as cash
+ *   until the first payday is retired (D20 point 4): `bridge` is always 0.
  * - A balance given in a month pins what the months before it left (its
  *   carriedAt): from then on the total starts from that figure, also after
  *   that month has ended (MR-13). A savings reset made later still wins.
@@ -103,10 +109,10 @@ export const carryOf = (
   carryStart: number | null,
   target: number,
   now: Date = new Date()
-): Carry & { months: MonthResult[]; legacy: number } => {
+): Carry & { months: MonthResult[]; legacy: number; legacyNet: number } => {
   const transactions = onTheirDays(entries); // on their own days (MR-59)
   const movedBefore = jarHeldBefore(transactions, monthStartOf(target));
-  const empty = { ...makeCarry({ total: 0, saved: 0, movedBefore, unconfirmed: 0, bridge: 0 }), months: [], legacy: 0 };
+  const empty = { ...makeCarry({ total: 0, saved: 0, movedBefore, unconfirmed: 0, bridge: 0 }), months: [], legacy: 0, legacyNet: 0 };
   if (carryStart === null || target <= carryStart) return empty;
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
   const end = Math.min(target, thisMonth);
@@ -150,7 +156,11 @@ export const carryOf = (
     // balance holding it (D7) comes on top.
     const pin = value > carryStart ? pinOf(income, expenses) : null;
     if (pin !== null) {
-      total = toCents(pin + afterPin(value));
+      // Earlier months' moves into savings changed since the pin come back
+      // to what they left (a move does not change the bank: README §2.3,
+      // D22), as monthSummary.carriedOf reads it.
+      const moved = pin.heldPastAt === null ? 0 : pin.heldPastAt - jarHeldBefore(transactions, monthStartOf(value));
+      total = toCents(pin.carriedAt + afterPin(value) + moved);
       // It was given after every earlier month: none is waiting now.
       unconfirmed = 0;
     }
@@ -162,7 +172,16 @@ export const carryOf = (
       if (![...income, ...expenses].some((tx) => !tx.isProjected)) continue;
       const neverCame = sumOf(income.filter((tx) => tx.isProjected && tx.awaitsConfirming));
       const left = toCents(totalIncome - neverCame - totalExpenses);
-      legacyLeft += left;
+      // A "Set savings to an amount" (D18) is no move of the month: it moves
+      // the difference between S and R, B unchanged. Netted into V with the
+      // month, its take-out (or move in) would come straight back as legacy
+      // savings and the set would do nothing; so it stays out of V and goes
+      // to R (through `total`), as D18 says.
+      const sets = toCents(
+        sumOf(expenses.filter((tx) => isSavingsSet(tx) && isSavingsMove(tx))) -
+          sumOf(income.filter((tx) => isSavingsSet(tx) && isFromSavings(tx)))
+      );
+      legacyLeft += toCents(left + sets);
       total += left;
       months.push({ month: value, rule: "legacy", left, kept: 0 });
       continue;
@@ -180,7 +199,10 @@ export const carryOf = (
     const left = toCents(sumOf(received) - sumOf(paid));
     const rows = [...received, ...paid];
     const moves = toCents(sumOf(paid.filter(isSavingsMove)) - sumOf(received.filter(isFromSavings)));
-    const result = toCents(left - correctionOf(received, paid) + moves);
+    // Pay still in question when the month ends (README §3 result, D19) is
+    // not income of it: its money is inside the balance's correction.
+    const inQuestion = sumOf(received.filter(isInQuestion));
+    const result = toCents(left - correctionOf(received, paid) - inQuestion + moves);
 
     let kept = 0;
     let rule: MonthResult["rule"] = "counted";
@@ -211,36 +233,17 @@ export const carryOf = (
   }
   closeLegacy();
 
-  // The legacy savings count as cash in the month of the update, until the
-  // first payday received after it (§10, LB).
+  // The legacy months' savings (§10.3: S_legacy = max(V, 0)). Protected
+  // savings, never cash: LB, which counted them as cash until the first
+  // payday after the update, is retired (D20 point 4), so `bridge` is 0.
   const legacy = Math.max(toCents(legacyLeft), 0);
-  let bridge = 0;
-  if (legacy > 0 && target === thisMonth) {
-    // Every month still legacy (not updated yet, or read before the update
-    // month): the old version counted the savings as cash.
-    if (firstD3 === Infinity || (firstD3 !== null && target < firstD3)) bridge = legacy;
-    else if (firstD3 !== null && target === firstD3) {
-      const from = rolloverFrom() as number;
-      const month = summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth(), {
-        carriedDue: false,
-      });
-      const paidSince = month.income.some(
-        (tx) =>
-          (!!tx.recurringTransactionId || isOccurrence(tx)) &&
-          !isCorrection(tx) &&
-          !isRefund(tx) &&
-          !isFromSavings(tx) &&
-          !isExpectedIncome(tx, now) &&
-          Math.max(Number(tx.date) || 0, Number(tx.createdAt) || 0) > from
-      );
-      if (!paidSince) bridge = legacy;
-    }
-  }
 
   return {
-    ...makeCarry({ total, saved, movedBefore, unconfirmed, bridge, afterPin: afterPin(target) }),
+    ...makeCarry({ total, saved, movedBefore, unconfirmed, bridge: 0, afterPin: afterPin(target) }),
     months,
     legacy,
+    /** V itself (§10.3), signed: what the legacy months left, netted. */
+    legacyNet: toCents(legacyLeft),
   };
 };
 
@@ -434,7 +437,7 @@ export const previewSavingsSet = (options: {
     const { income, expenses } = figures.month;
     const parts = carryParts(income, expenses, carry, now);
     const bank = toCents(
-      balanceByEntries(income, expenses, now) + parts.total + parts.unconfirmed + jarHeldNow(txs, income, expenses, now)
+      balanceByEntries(income, expenses, now) + parts.total + parts.unconfirmed + jarHeldNow(txs, income, expenses, now, carry)
     );
     return { savings: figures.savingsTotal, left: figures.left, bank };
   };

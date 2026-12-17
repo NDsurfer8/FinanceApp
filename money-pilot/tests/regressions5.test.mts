@@ -168,17 +168,21 @@ test("MR-39: a take-out that savings could not cover (back-dated expense) is not
 // README §6: most = max(0, min(L, A)) exactly, in minor units. A price of
 // exactly `most` is "Yes, if you go easier" (it leaves 0 a day).
 test("MR-40: Can I afford it's 'most' is exactly what is left (2,100.00, not 2,099.70)", () => {
-  const txs = [entry("income", 3100, noon(1), { description: "Pay" })];
+  // The 3,100 is a monthly paycheck, received on the 1st (D23: with no
+  // repeating pay, a year of rent would be held against it, E79).
+  const pay = repeating("pay", "income", 3100, "Pay", noon(1), { createdAt: at(1, 8).getTime() });
+  const txs = [entry("income", 3100, noon(1), { description: "Pay", recurringTransactionId: pay.id, scheduledFor: noon(1), paidByCheck: true })];
   const rent = repeating("rent", "expense", 1000, "Rent", noon(1), { createdAt: at(1, 8).getTime() });
   const now = at(1, 10);
-  // L = 310,000 − 100,000 rent = 210,000. No repeating pay, so P = Jan 1 and
-  // A = min over Dec 1–31 of cash(t) = 310,000 − 100,000 = 210,000.
+  // L = 310,000 − 100,000 rent = 210,000. P = Jan 1; E_min = Feb 1. cash(t):
+  // Dec 1–31 210,000; Jan 1 210,000 + 310,000 − 100,000 = 420,000; it only
+  // rises after (each month +210,000). A = 210,000.
   // most = min(210,000, 210,000) = 210,000 = 2,100.00.
-  assert.equal(monthFigures(txs, [rent], 0, now).left, 2100);
-  const tooMuch = affordCheck(txs, [rent], 0, now, 2100.01) as any;
+  assert.equal(monthFigures(txs, [pay, rent], 0, now).left, 2100);
+  const tooMuch = affordCheck(txs, [pay, rent], 0, now, 2100.01) as any;
   assert.equal(tooMuch?.kind, "no");
   assert.equal(cents(tooMuch.most), 210000, "most");
-  const exactly = affordCheck(txs, [rent], 0, now, 2100) as any;
+  const exactly = affordCheck(txs, [pay, rent], 0, now, 2100) as any;
   assert.equal(exactly?.kind, "spread", "a price of exactly `most` fits if you go easier");
 });
 

@@ -51,12 +51,19 @@ test("purchases dated in the future are not owed yet", () => {
   assert.equal(cardOwed([spend(30, 20)], [], clock(10)).owed, 0);
 });
 
-test("paying more than is owed pays older debt: nothing owed, no credit on the card", () => {
-  const paidMore = cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10));
+test("paying more than is owed: a credit on the card, unless the person says it paid older debt (D21)", () => {
+  // Not answered: the 20 above the 30 owed is a credit; the next purchase uses it.
+  const open = cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10));
+  assert.equal(open.owed, -20);
+  assert.equal(open.beyond, 0);
+  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4), spend(25, 6)], [], clock(10)).owed, 5);
+  // Answered "No, I owed more": nothing owed, no credit on the card.
+  const older = { ...card("paid", 50, 4), cardExcess: "older" };
+  const paidMore = cardOwed([spend(30, 3), older], [], clock(10));
   assert.equal(paidMore.owed, 0);
   assert.equal(paidMore.beyond, 20, "the 20 the app never saw");
   // Later purchases are owed in full: nothing was put aside on the card.
-  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4), spend(25, 6)], [], clock(10)).owed, 25);
+  assert.equal(cardOwed([spend(30, 3), older, spend(25, 6)], [], clock(10)).owed, 25);
 });
 
 test("a purchase entered late, dated before the payment, is no longer 'older debt'", () => {
@@ -66,21 +73,31 @@ test("a purchase entered late, dated before the payment, is no longer 'older deb
 });
 
 test("payments come off in the order things happened", () => {
-  // Paid 40 on the 4th with 30 owed (10 beyond), then 25 bought and 25 paid.
-  const txs = [spend(30, 3), card("paid", 40, 4), spend(25, 6), card("paid", 25, 7)];
+  // Paid 40 on the 4th with 30 owed (10 beyond, said to be older debt,
+  // D21), then 25 bought and 25 paid.
+  const txs = [spend(30, 3), { ...card("paid", 40, 4), cardExcess: "older" }, spend(25, 6), card("paid", 25, 7)];
   const owed = cardOwed(txs, [], clock(10));
   assert.equal(owed.owed, 0);
   assert.equal(owed.beyond, 10);
+  // Not answered, the 10 is a credit and the order no longer matters:
+  // 30 - 40 + 25 - 25 = -10.
+  const open = cardOwed([spend(30, 3), card("paid", 40, 4), spend(25, 6), card("paid", 25, 7)], [], clock(10));
+  assert.equal(open.owed, -10);
+  assert.equal(open.beyond, 0);
 });
 
 test("refunds and a credit set from the card's app still leave a credit", () => {
   const refund = { ...spend(50, 4), type: "income", refund: true, category: "Refund" };
   assert.equal(cardOwed([spend(30, 3), refund], [], clock(10)).owed, -20);
-  // Paying while in credit adds no more credit.
+  // Paying while in credit is all extra (D21 point 4): not answered, it
+  // adds to the credit; answered "older debt", the credit is kept as it was.
   const credit = card("set", -60, 5);
   const paidOnCredit = cardOwed([credit, card("paid", 20, 6)], [], clock(10));
-  assert.equal(paidOnCredit.owed, -60);
-  assert.equal(paidOnCredit.beyond, 20);
+  assert.equal(paidOnCredit.owed, -80);
+  assert.equal(paidOnCredit.beyond, 0);
+  const paidOlder = cardOwed([credit, { ...card("paid", 20, 6), cardExcess: "older" }], [], clock(10));
+  assert.equal(paidOlder.owed, -60);
+  assert.equal(paidOlder.beyond, 20);
 });
 
 test("an autopay bill charged to the card is owed from its day", () => {

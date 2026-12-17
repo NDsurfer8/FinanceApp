@@ -49,29 +49,33 @@ test("D7: a purchase dated before a set but entered after it counts on top of th
   assert.equal(cents(cardOwed([set, late], [], at(12)).owed), 14000);
 });
 
-test("D15: a payment above what was known is asked about; 'credit' leaves a credit, 'older' books the extra", () => {
+test("D21: a payment above what was known is asked about; not answered or 'credit' leaves a credit, 'older' books the extra", () => {
   const pay = entry("income", 3000, noon(1));
   const bought = credit(100, noon(2));
   const paid = { ...cardEntry("paid", 250, at(8, 15), "u"), id: "p1" };
   const list = [pay, bought, paid];
   assert.equal(cents(paymentExcess(list, [], paid, at(9))), 15000, "150 above the 100 known");
 
-  // Not answered: cautious, an older balance (not a credit).
+  // Not answered (D21): a 150 credit on the card, no older balance; still
+  // to be asked.
   const open = cardOwed(list, [], at(9));
-  assert.equal(cents(open.owed), 0);
+  assert.equal(cents(open.owed), -15000);
+  assert.equal(cents(open.beyond), 0);
   assert.equal(open.unanswered.length, 1);
-  const lines = olderCardEntries(list, [], 2026, DEC);
+  assert.deepEqual(olderCardEntries(list, [], 2026, DEC), []);
+
+  // Answered "older balance" ("No, I owed more"): the extra is a line of
+  // older card balance paid, nothing is owed, nothing left to ask.
+  const older = { ...paid, cardExcess: "older" };
+  const asOlder = [pay, bought, older];
+  assert.equal(paymentExcess(asOlder, [], older, at(9)), 0);
+  assert.equal(cents(cardOwed(asOlder, [], at(9)).owed), 0);
+  const lines = olderCardEntries(asOlder, [], 2026, DEC);
   assert.equal(lines.length, 1);
   assert.equal(cents(lines[0].amount), 15000);
   assert.equal(lines[0].description, OLDER_CARD_PAID);
   assert.equal(lines[0].type, "expense");
   assert.ok(isOlderCardBalance(lines[0]), "flagged: not spending in Spent, Year or export");
-
-  // Answered "older balance": the same line, nothing left to ask.
-  const older = { ...paid, cardExcess: "older" };
-  const asOlder = [pay, bought, older];
-  assert.equal(paymentExcess(asOlder, [], older, at(9)), 0);
-  assert.equal(cents(olderCardEntries(asOlder, [], 2026, DEC)[0].amount), 15000);
 
   // Answered "credit": a 150 credit on the card, no older balance.
   const asCredit = { ...paid, cardExcess: "credit" };
@@ -97,7 +101,8 @@ test("a set above what was known is an older card balance; one below it is a neg
 
 test("older card balance lines are the month's own, and a list added to is read again", () => {
   const none: any[] = [];
-  const list: any[] = [{ ...cardEntry("paid", 300, at(8, 15), "u"), id: "p1" }];
+  // A payment the person said covered older debt (D21).
+  const list: any[] = [{ ...cardEntry("paid", 300, at(8, 15), "u"), id: "p1", cardExcess: "older" }];
   assert.equal(cents(olderCardEntries(list, none, 2026, DEC)[0].amount), 30000);
   list.push(credit(100, noon(2)));
   assert.equal(cents(olderCardEntries(list, none, 2026, DEC)[0].amount), 20000);

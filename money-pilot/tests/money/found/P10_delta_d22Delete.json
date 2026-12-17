@@ -1,0 +1,95 @@
+{
+ "actual": 41319,
+ "cause": "d22Delete",
+ "expected": 0,
+ "field": "delta",
+ "index": 18,
+ "message": "delete (event 2) after the balance of event 1: B moved by 41319 in the app, by 0 in the model",
+ "moment": {
+  "day": "2028-05-21",
+  "minute": 697
+ },
+ "mr": "D22 (MR-25)",
+ "property": "P10",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "an entry dated before a balance deleteed after it moves B or another figure the wrong way",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 168,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 27
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-05-01",
+    "minute": 879
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-05-20",
+     "minute": 510
+    },
+    "body": {
+     "amount": 41319,
+     "category": "Food",
+     "method": "applePay",
+     "name": "Dinner out",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-05-20",
+     "minute": 519
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-20",
+     "minute": 1066
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1679960
+    },
+    "enteredAt": {
+     "day": "2028-05-20",
+     "minute": 1066
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-21",
+     "minute": 697
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2028-05-21",
+     "minute": 697
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 18,
+  "note": "budget=infeasible; style=normal; end=2028-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": -41570,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-05-01",
+   "minute": 858
+  }
+ }
+}

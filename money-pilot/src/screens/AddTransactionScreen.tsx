@@ -1005,8 +1005,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         const made: any = cardPayment
           ? cardEntry("paid", newTransaction.amount, new Date(), user.uid, new Date(newTransaction.date))
           : newTransaction;
-        // D15: a card payment above what the app knew was owed is asked
-        // about once (older balance, or a credit on the card).
+        // D21: a card payment above what the app knew was owed is asked
+        // about once (a credit on the card, or older debt); not answered,
+        // the extra is a credit on the card.
         const answered = await withCardExcessAnswer(
           made,
           [...getTransactions(), made],

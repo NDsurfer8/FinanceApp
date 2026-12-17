@@ -198,9 +198,10 @@ test("a partner's card payment and a deleted purchase arrive on the other phone"
   const merged = withMonthFromServer(mine, seenBefore, fromServer);
   assert.equal(merged.filter((tx) => tx.id === purchase.id).length, 0, "the deleted purchase goes");
   // Both phones compute from the same entries: with the purchase gone,
-  // the payment is more than was owed (older debt), not a card credit.
-  assert.equal(cardOwed(merged, [], clock(10)).owed, 0);
-  assert.equal(cardOwed(merged, [], clock(10)).beyond, 80);
+  // the payment is more than was owed and, not answered, a credit on the
+  // card (D21; under D15 it was older debt).
+  assert.equal(cardOwed(merged, [], clock(10)).owed, -80);
+  assert.equal(cardOwed(merged, [], clock(10)).beyond, 0);
 });
 
 // --- Second review round ----------------------------------------------------
@@ -372,7 +373,7 @@ test("the coming days show what each would have if nothing more is spent today",
   assert.equal(daysAhead(f.month.income, f.month.expenses, f.left, clock(30), f.month.usedBefore, 0, 0, 3).length, 1);
 });
 
-test("a spend tried on a coming day shows what entering it would: that day less the spend, the days around it as entering it makes them", async () => {
+test("a spend tried on a coming day shows that day less the spend and the days after it as spending it then makes them; the days before it keep theirs (D24)", async () => {
   const { daysAhead, withTriedSpend } = await import("../src/services/monthSummary.ts");
   // 3,100 for December (100 a day), kept to it; nothing spent yet on the 10th.
   const txs = [pay(3100, 1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => entry("expense", 100, noon(d)))];
@@ -394,14 +395,12 @@ test("a spend tried on a coming day shows what entering it would: that day less 
   // 300 tried tomorrow (100 over): shared over the 20 days left.
   const big = withTriedSpend(f.month.expenses, f.left, now, 1, 300);
   assert.equal(ahead(big.expenses, big.left)[1].amount, 95);
-  // Through daysAhead: a spend tried on the day after shows on tomorrow as
-  // entering it would (README 5.5): it is in the month's money, so the
-  // 50 is shared over the 22 days from today, and tomorrow holds today's
-  // part and its own: 200 − 2 × 50 / 22 = 195.45.
+  // Through daysAhead: a spend tried on the day after is a purchase made on
+  // that day (README 5.5, D24): tomorrow, a day before it, keeps its 200.
   const [onlyLater, triedDay] = daysAhead(
     f.month.income, f.month.expenses, f.left, now, f.month.usedBefore, f.saving, 0, 2, { ahead: 2, amount: 50 }
   );
-  assert.equal(onlyLater.amount, 195.45, "an earlier day shows what entering the later spend makes it");
+  assert.equal(onlyLater.amount, 200, "a later spend does not change an earlier day (D24)");
   assert.equal(triedDay.amount, 250, "the day tried on shows what it would have left");
   assert.equal(triedDay.spent, 50);
   // Tried tomorrow: tomorrow shows what it would have left, the day after follows.
@@ -861,10 +860,14 @@ test("once a bank balance is given, the breakdown starts from the bank, not from
   assert.equal(plan.entry.amount, 542, "the difference the balance made");
   assert.equal(line("how.bills_before"), -80, "the phone bill still to come out");
   assert.equal(line("how.balance"), undefined, "no '+542' line");
-  // D2: protection runs to the horizon; January's pay (3,000) can't cover
-  // January's bills before the next (2,000 + 1,042 + 80), so 122 is held.
-  assert.equal(line("how.bills_later"), -122, "January's bills the January pay can't cover");
-  assert.equal(how.have.total, 298, "500 in the bank, 80 still to pay, 122 held for January");
+  // D23 (README §4.2): the bills (3,122 a month) are 122 more than the pay
+  // (3,000), so cash(t) falls by 122 every month and the window runs to the
+  // cap, Jan 12, 2028. From cash(Dec 31) = 420: Jan 2027 to Dec 2027, 12 x
+  // (3,000 - 3,122) = -1,464; Jan 1-5, 2028: +3,000 - 2,000 - 1,042 = -42
+  // more: the lowest is -1,506 below cash(P - 1), so 1,506 is held (Ahead).
+  // (Under the old horizon, Feb 1, only January's 122 was held.)
+  assert.equal(line("how.bills_later"), -1506, "the year's bills the pay can't cover");
+  assert.equal(how.have.total, -1086, "500 in the bank, 80 still to pay, 1,506 held for the year");
   setIncomeConfirmedFrom(null);
 });
 

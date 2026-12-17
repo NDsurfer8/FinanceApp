@@ -36,18 +36,37 @@ const rent = {
   userId: "u",
 };
 
+// D23 (README §4.2, E79): with no repeating pay, every bill up to 13 months
+// on is held against today's money, so the one-off 3,100 above cannot pay
+// a year of rent and nothing fits (checked below). The verdict checks use
+// the same 3,100 as a monthly paycheck, received on the 1st: each later
+// paycheck covers its own month's rent, and December has 2,100 as before.
+const salary = {
+  id: "salary",
+  type: "income",
+  amount: 3100,
+  name: "Pay",
+  category: "Salary",
+  frequency: "monthly",
+  startDate: noon(1, 10),
+  createdAt: noon(1, 9),
+  isActive: true,
+  userId: "u",
+};
+const paid = () => [{ ...entry("income", 3100, 1), recurringTransactionId: "salary", scheduledFor: noon(1), paidByCheck: true }];
+
 test("a price that fits in today says what is left today", () => {
   setIncomeConfirmedFrom(null);
   const now = clock(1);
-  const today = monthFigures(budget(), [rent], 0, now).today!;
-  const answer = affordCheck(budget(), [rent], 0, now, 20);
+  const today = monthFigures(paid(), [salary, rent], 0, now).today!;
+  const answer = affordCheck(paid(), [salary, rent], 0, now, 20);
   assert.equal(answer?.kind, "today");
   assert.equal((answer as any).leftToday, Math.round((today.left - 20) * 100) / 100);
 });
 
 test("a bigger price is spread over the days after today", () => {
   const now = clock(1);
-  const answer = affordCheck(budget(), [rent], 0, now, 300) as any;
+  const answer = affordCheck(paid(), [salary, rent], 0, now, 300) as any;
   assert.equal(answer.kind, "spread");
   assert.ok(answer.after < answer.before, `${answer.after} < ${answer.before}`);
   // $2,100 less $300, over the 30 days after the 1st, give or take today's
@@ -57,28 +76,34 @@ test("a bigger price is spread over the days after today", () => {
 
 test("more than the month has left: no, and the most that would fit", () => {
   const now = clock(1);
-  const answer = affordCheck(budget(), [rent], 0, now, 5000) as any;
+  const answer = affordCheck(paid(), [salary, rent], 0, now, 5000) as any;
   assert.equal(answer.kind, "no");
   // README §6 (MR-40): most = max(0, min(L, A)) exactly: 2,100.00.
   assert.equal(answer.most, 2100);
   // The most that fits really does fit, and a cent more does not.
-  assert.notEqual(affordCheck(budget(), [rent], 0, now, answer.most)?.kind, "no");
-  assert.equal(affordCheck(budget(), [rent], 0, now, answer.most + 0.01)?.kind, "no");
+  assert.notEqual(affordCheck(paid(), [salary, rent], 0, now, answer.most)?.kind, "no");
+  assert.equal(affordCheck(paid(), [salary, rent], 0, now, answer.most + 0.01)?.kind, "no");
+  // The same 3,100 as one-off income (no repeating pay, D23 strict, E79):
+  // A = 3,100 − 1,000 (Dec 1) − 12 × 1,000 (Jan 1 to Dec 1, 2027, up to the
+  // cap Dec 31, 2027) = −9,900: nothing fits.
+  const irregular = affordCheck(budget(), [rent], 0, now, 5000) as any;
+  assert.equal(irregular.kind, "no");
+  assert.equal(irregular.most, 0);
 });
 
 test("on the last day of the month only today's money counts", () => {
   const now = clock(31);
-  const today = monthFigures(budget(), [rent], 0, now).today!;
-  assert.equal(affordCheck(budget(), [rent], 0, now, today.left)?.kind, "today");
-  const answer = affordCheck(budget(), [rent], 0, now, today.left + 1) as any;
+  const today = monthFigures(paid(), [salary, rent], 0, now).today!;
+  assert.equal(affordCheck(paid(), [salary, rent], 0, now, today.left)?.kind, "today");
+  const answer = affordCheck(paid(), [salary, rent], 0, now, today.left + 1) as any;
   assert.equal(answer.kind, "no");
   assert.equal(answer.most, Math.round(today.left * 100) / 100);
 });
 
 test("the monthly saving is kept back", () => {
   const now = clock(1);
-  const without = affordCheck(budget(), [rent], 0, now, 5000) as any;
-  const withSaving = affordCheck(budget(), [rent], 500, now, 5000) as any;
+  const without = affordCheck(paid(), [salary, rent], 0, now, 5000) as any;
+  const withSaving = affordCheck(paid(), [salary, rent], 500, now, 5000) as any;
   assert.ok(Math.abs(without.most - withSaving.most - 500) < 1, `${without.most} vs ${withSaving.most}`);
 });
 

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -21,6 +21,8 @@ import {
 import { cardOwed } from "../services/creditCard";
 import { pastMonthResult } from "../services/monthResult";
 import { dayHasCome, isAutoPaid, isExpectedIncome, isOccurrence } from "../services/recurring";
+import { useAuth } from "./useAuth";
+import { migrationDue, runBudgetMigrations } from "../services/migrationsSync";
 
 /**
  * The month on screen as the Today and Plan tabs show it: every figure
@@ -33,7 +35,28 @@ export const useBudgetMonth = () => {
   const { selectedMonth } = useSelectedMonth();
   // Changes when the day does, so "today" figures never go stale.
   const todayKey = useToday();
-  const { transactions, recurringTransactions, hasLoadedData } = useData();
+  const { transactions, recurringTransactions, hasLoadedData, budgetPlan, updateBudgetPlan } = useData();
+  const { user } = useAuth();
+  // The versioned migration (README D20, §10): once the budget has loaded,
+  // the steps add what its stored data still lacks (the rules version, the
+  // legacy figure, balance anchors), each only where absent, so a second
+  // run writes nothing. Nothing an entry says is changed.
+  useEffect(() => {
+    if (!hasLoadedData || !user?.uid) return;
+    const data = { plan: budgetPlan, transactions, recurringTransactions };
+    if (!migrationDue(data)) return;
+    let live = true;
+    runBudgetMigrations(user.uid, data)
+      .then((plan) => {
+        if (live && plan) updateBudgetPlan(() => plan);
+      })
+      .catch(() => {
+        // Not reachable: tried again next time.
+      });
+    return () => {
+      live = false;
+    };
+  }, [hasLoadedData, user?.uid, budgetPlan, transactions, recurringTransactions, updateBudgetPlan]);
   // What earlier months hand on (README §3, D3): rollover R, inside what is
   // left to spend (below zero, Behind), and protected savings, shown on their
   // own and never cash. Worked out with the budget's plan.

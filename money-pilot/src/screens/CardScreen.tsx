@@ -1,5 +1,6 @@
 import { askForBalance } from "../utils/cardNudge";
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,9 +17,11 @@ import {
   cardEntry,
   cardHistory,
   cardOwed,
+  excessesBeforeUpdate,
   needsCardBalance,
   showsUnseenDebt,
 } from "../services/creditCard";
+import { rolloverFrom } from "../services/savingsPlan";
 import { withCardExcessAnswer } from "../services/entryQuestions";
 import { askCardExcess } from "../utils/entryAlerts";
 import { hasEnded, itemKey } from "../services/quickAddRules";
@@ -32,6 +35,18 @@ import { isCreditCardCategory } from "../utils/categoryNames";
 import { toCents } from "../services/monthSummary";
 import { atNoon } from "../services/recurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+
+// Card payments from before the update already asked about on this phone
+// (README §10.5 item 2: each is asked once; see excessesBeforeUpdate).
+const ASKED_KEY = "card_excess_asked";
+const readAsked = async (): Promise<string[]> => {
+  try {
+    const saved = JSON.parse((await AsyncStorage.getItem(ASKED_KEY)) || "[]");
+    return Array.isArray(saved) ? saved.map(String) : [];
+  } catch {
+    return [];
+  }
+};
 
 // What the screen is for at the moment: paying the card, putting right what
 // is owed from the card's own app, adding interest or a fee, or correcting
@@ -105,6 +120,38 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     navigation.setOptions({ title: t("home.card_title") });
   }, [navigation, t]);
 
+  // README §10.5 item 2 (D21): a payment saved before the update with a
+  // part above what was owed that was never answered is now a credit on
+  // the card. Each is asked about once, one per visit, oldest first; not
+  // answered, it stays a credit.
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid) return;
+    let gone = false;
+    (async () => {
+      const asked = await readAsked();
+      const next = excessesBeforeUpdate(transactions, recurringTransactions, new Date(), rolloverFrom()).find(
+        (item) => !asked.includes(String(item.entry.id))
+      );
+      if (!next || gone) return;
+      AsyncStorage.setItem(ASKED_KEY, JSON.stringify([...asked, String(next.entry.id)])).catch(() => {});
+      const answer = await askCardExcess(t, formatCurrency(next.amount));
+      if (!answer || gone) return;
+      const was = next.entry;
+      const changed = { ...was, cardExcess: answer, updatedAt: Date.now() };
+      updateTransactionsOptimistically((current) => current.map((item) => (item.id === was.id ? changed : item)));
+      updateTransaction({ ...changed, userId: uid }).catch(() => {
+        updateTransactionsOptimistically((current) => current.map((item) => (item.id === was.id ? was : item)));
+        fail();
+      });
+    })();
+    return () => {
+      gone = true;
+    };
+    // Once per visit, with the entries as they were when it opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
   const startMode = (next: Mode) => {
     tapFeedback();
     setMode(next);
@@ -139,10 +186,11 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     Alert.alert(t("common.error"), t("errors.server_error"));
   };
 
-  // D15: a payment above what the app knew was owed. Asked once, before it
-  // is saved: an older balance (booked as "Older card balance paid", not
-  // spending) or a credit on the card. Not answered (Android's back
-  // button): the cautious reading, an older balance not yet confirmed.
+  // D21: a payment above what the app knew was owed (after refunds). Asked
+  // once, before it is saved: a credit on the card, or older debt the app
+  // did not know of (booked as "Older card balance paid", not spending).
+  // Not answered (Android's back button): a credit on the card, never bank
+  // cash.
   const withExcessAnswer = (entry: any, list: any[]) =>
     withCardExcessAnswer(entry, list, recurringTransactions, new Date(), (extra) =>
       askCardExcess(t, formatCurrency(extra))
@@ -223,9 +271,10 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const waitingId = send(uid, entry);
     successFeedback();
     navigation.goBack();
-    // More card debt than the app knew of and not answered as above (a
-    // higher amount owed, or the question dismissed): today's number needs
-    // the bank balance again (the entry can still be undone from the list).
+    // More card debt than the app knew of (a higher amount owed): today's
+    // number needs the bank balance again (the entry can still be undone
+    // from the list). A payment never shows it (D21: its extra is a credit
+    // unless the person said they owed more).
     if (unseen) {
       askForBalance(t);
       return;

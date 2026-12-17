@@ -655,7 +655,8 @@
     "card_excess_question": "Вы заплатили на {{amount}} больше, чем Budget Geek знал о вашем долге. Это был старый долг или это переплата по карте?",
     "card_excess_older": "Старый долг",
     "in_balance_question": "Это уже было учтено в балансе, который вы указали {{date}}?",
-    "is_this_bill": "Это {{name}} за {{month}}?"
+    "is_this_bill": "Это {{name}} за {{month}}?",
+    "same_day_question": "Уже в этом балансе?"
   },
   "quick": {
     "title": "Быстрое добавление",
