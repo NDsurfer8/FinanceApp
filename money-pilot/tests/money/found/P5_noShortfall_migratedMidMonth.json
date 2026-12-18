@@ -1,0 +1,117 @@
+{
+ "actual": "short 0",
+ "cause": "migratedMidMonth",
+ "expected": "shortfall 10433",
+ "field": "noShortfall",
+ "index": 1620,
+ "message": "no shortfall shown while the model is short 10433",
+ "moment": {
+  "day": "2028-12-01",
+  "minute": 1439
+ },
+ "mr": "D20",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "the migration month, migrated after its first minute",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 408,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 33
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 18983,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-11-14",
+    "id": "bill2",
+    "name": "Phone",
+    "rhythm": {
+     "days": [
+      14,
+      18
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-01",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-11-02",
+     "minute": 540
+    },
+    "body": {
+     "amount": 619656,
+     "method": "manual",
+     "occurrence": "2028-11-02",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-11-14",
+     "minute": 1058
+    }
+   },
+   {
+    "at": {
+     "day": "2028-11-21",
+     "minute": 921
+    },
+    "body": {
+     "amount": 8550,
+     "method": "manual",
+     "occurrence": "2028-11-14",
+     "templateId": "bill2",
+     "type": "payRest"
+    },
+    "enteredAt": {
+     "day": "2028-11-21",
+     "minute": 921
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1620,
+  "migratedAt": {
+   "day": "2028-12-18",
+   "minute": 754
+  },
+  "note": "budget=feasible; style=normal; end=2028-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-12",
+  "openingBalance": 1216674,
+  "pay": [
+   {
+    "amount": 619656,
+    "directDeposit": false,
+    "from": "2028-11-01",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-11-02"
+    }
+   }
+  ],
+  "rolloverFrom": "2028-12",
+  "seed": 20261216,
+  "start": {
+   "day": "2028-11-14",
+   "minute": 1058
+  }
+ }
+}

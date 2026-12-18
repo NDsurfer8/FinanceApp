@@ -263,12 +263,14 @@ interface Bal {
 // ---------------------------------------------------------------- the model
 interface Inner {
   n: Numbers;
+  /** For the §10.2 M3 (c) look-back: bank effect of entry idx inside balance K, keyed "idx|K". */
+  inside: Map<string, number>;
 }
 
 /** Take-outs refused because they were larger than the savings total when made (§3 rulings). */
 const refusedCache = new WeakMap<Scenario, Map<string, boolean>>();
 
-const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, takeoutCut = Number.POSITIVE_INFINITY): Inner => {
+const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, takeoutCut = Number.POSITIVE_INFINITY, noV1Shift = false): Inner => {
   const today = evalAt.day;
   const M = monthOf(today);
   const know = stamp(knowAt);
@@ -670,7 +672,12 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           // it was not in (D19 point 6). Unanswered: cautiously not inside, "B − a
           // at the tick's moment" (D19 point 5; D7: "for an occurrence due on the
           // balance's own day, D19 decides").
-          const m = later === false ? afterNo(t.own, item) : { at: stamp(t.own), day: t.own.day };
+          // Either way the money moved no earlier than the balance it is not
+          // inside: D7 dates a tick entered after a balance, for an occurrence
+          // due before that balance's moment, no earlier than the due day, and
+          // D22 moves B by an entry counted after K "just after τ_K". So the
+          // tick's own (earlier) moment never puts it in an earlier month.
+          const m = afterNo(t.own, item);
           addD19({ ...tickBase(t), at: m.at }, m.day, item, false);
           got(m.day, t.amount);
         }
@@ -708,8 +715,19 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       else add(p, o.day);
       paid = o.amount;
       any = true;
+    } else if (any && !tpl.amountVaries && item?.ans !== true && paid < o.amount && RF !== undefined && o.day.slice(0, 7) < RF && o.day.slice(0, 7) < today.slice(0, 7)) {
+      // §10.3, the same for the rest of a part-paid bill of an ended legacy
+      // month: the part left unpaid counts as paid on its day (B too) and
+      // never comes back as Due (D8 starts at rolloverFrom).
+      const p = { kind: "bill" as const, at: atStamp(o.day), entered: atStamp(o.day), idx: -1, amount: o.amount - paid, user: false };
+      if (item) addD19(p, o.day, item, false);
+      else add(p, o.day);
+      paid = o.amount;
     }
-    const settled = paid >= o.amount || (any && tpl.amountVaries);
+    // D19 point 2 (bill answered Yes: "paid, inside the balance: in bills paid
+    // (a), not in Due") with point 5 (a later tick's amount replaces the
+    // scheduled amount): a Yes-answered bill leaves nothing due.
+    const settled = paid >= o.amount || (any && tpl.amountVaries) || (any && item?.ans === true);
     billState.push({ occ: o, remaining: settled ? 0 : o.amount - paid });
   }
 
@@ -772,6 +790,11 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
         const c = confirmOf.get(i);
         const ce = c !== undefined ? ev[c] : undefined;
         const confirmed = ce !== undefined && ce.at.day <= today;
+        // §10.3 (D20): in a legacy month the released app's rule holds exactly:
+        // money in counts "one-off income dated in m", and the released app
+        // counted income entered ahead on its date with no tick (MR-67); D1
+        // never applies to legacy months (§10.5 point 4).
+        const legacyAhead = ahead && !confirmed && RF !== undefined && monthOf(e.at.day) < RF && e.at.day <= today;
         const confirmPosting = () => ({
           kind: "income" as const,
           at: stamp(ce!.at),
@@ -788,6 +811,10 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
             if (confirmed) {
               const m = afterNo(ce!.at, item);
               addD19({ ...confirmPosting(), at: m.at }, m.day, item, false);
+            } else if (legacyAhead) {
+              // §10.3: counted on its date, on top of the (version-1) balance (M3 (b)).
+              const m = afterNo(e.at, item);
+              addD19({ ...base, kind: "income", amount, at: m.at }, m.day, item, false);
             } else expectedIncome.push({ day: e.at.day, amount });
           } else {
             const later = confirmed ? inBalance.get(c!) ?? inBalance.get(i) : inBalance.get(i);
@@ -802,6 +829,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           }
         } else if (!ahead) add({ ...base, kind: "income", amount }, e.at.day);
         else if (confirmed) add(confirmPosting(), ce!.at.day);
+        else if (legacyAhead) add({ ...base, kind: "income", amount }, e.at.day);
         else expectedIncome.push({ day: e.at.day, amount });
         break;
       }
@@ -832,6 +860,27 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     { kind: "balance", at: stamp(s.start), entered: stamp(s.start), idx: -1, amount: int(s.openingBalance, "opening balance"), user: true },
     s.start.day
   );
+
+  // ---- §10.2 M3 (c), §10.5 (D20, D22 point 5): a balance the released app
+  // saved (version 1) is a stored difference until the migration; its anchor
+  // is B⁻(K) + the stored difference, with B⁻ read when the migration runs.
+  // So an entry inside K deleted after K was saved and before the migration
+  // moved B (as the released app showed it), and the anchor keeps that move:
+  // X_K − the entry's bank effect inside K. After the migration D22 holds.
+  const v1Shift = new Map<number, number>();
+  const insideOf = new Map<string, number>();
+  if (!noV1Shift && RF !== undefined)
+    ev.forEach((d, di) => {
+      if (!visible[di] || d.body.type !== "delete" || stamp(d.enteredAt) >= migStamp) return;
+      const j = d.body.eventIndex;
+      const target = ev[j];
+      if (!target || target.body.type === "updateBalance") return;
+      const hit = bals.filter((K) => K.v1 && stamp(target.enteredAt) < K.entered && K.entered < stamp(d.enteredAt));
+      if (!hit.length) return;
+      const s2: Scenario = { ...s, events: ev.map((e, i) => (i === di ? { ...e, body: { type: "delete", eventIndex: -1 } as Event["body"] } : e)) };
+      const inner = compute(s2, evalAt, knowAt, setCut, takeoutCut, true);
+      for (const K of hit) v1Shift.set(K.idx, (v1Shift.get(K.idx) ?? 0) - (inner.inside.get(`${j}|${K.idx}`) ?? 0));
+    });
 
   // ---- day-by-day simulation up to today
   // §10.3: an ended legacy month with nothing entered or ticked was not
@@ -1015,10 +1064,14 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           // D22: correction(K) = X_K − B⁻(K), worked out from the entries as they are now.
           const K = balOf.get(p.idx)!;
           let after = 0;
-          for (const a of bankApplied) if (countsAfter(a.p, a.delta, K)) after += a.delta;
+          for (const a of bankApplied) {
+            if (countsAfter(a.p, a.delta, K)) after += a.delta;
+            else if (a.p.idx >= 0) insideOf.set(`${a.p.idx}|${K.idx}`, (insideOf.get(`${a.p.idx}|${K.idx}`) ?? 0) + a.delta);
+          }
           const known = B - after;
-          k.corr += p.amount - known;
-          B = p.amount + after;
+          const X = p.amount + (v1Shift.get(K.idx) ?? 0);
+          k.corr += X - known;
+          B = X + after;
           break;
         }
         case "setSavings": {
@@ -1212,6 +1265,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       U,
       LB,
     },
+    inside: insideOf,
   };
 };
 

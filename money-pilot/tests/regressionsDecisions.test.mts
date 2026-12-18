@@ -133,7 +133,7 @@ const e70 = (typed: number, sameDay: boolean | undefined, more: Event[] = []): S
 const K1_READ = mo(E70_DAY, 481);
 const TICK = 8; // index of the first event after K1
 
-test("D19 (E70 case Y): pay due on the balance's day answered 'already in' is received once, inside the typed figure", todo("D19 answered yes"), () => {
+test("D19 (E70 case Y): pay due on the balance's day answered 'already in' is received once, inside the typed figure", () => {
   // Typed 230000, answered Yes.
   //   B- (K1) = 30000 + Pay A 200000 = 230000; correction 0; B = 230000
   //   Rcv 200000, Exp 0, Due 5000 (phone Dec 20)
@@ -161,7 +161,7 @@ test("D19 (E70 case N): answered 'not yet', the pay is still to come and only a 
   expectNumbers(s, mo(E70_DAY, 721), { B: 230000, Rcv: 200000, Exp: 0, L: 205000, SaveHeld: 20000, A: 85000 }, "after the tick");
 });
 
-test("D19 (E70 case U1): unanswered pay with the money inside the typed figure is 'in question', never counted twice", todo("D19 unanswered pay, inside"), () => {
+test("D19 (E70 case U1): unanswered pay with the money inside the typed figure is 'in question', never counted twice", () => {
   // Typed 230000, no answer (the pay was in fact inside).
   //   Pay A in question: not in Rcv, not in Exp, adds nothing to B
   //   B- (K1) = 30000; correction +200000; B = 230000
@@ -177,7 +177,7 @@ test("D19 (E70 case U1): unanswered pay with the money inside the typed figure i
   expectNumbers(s, mo(E70_DAY, 721), { B: 230000, Rcv: 200000, Exp: 0, L: 205000, A: 85000 }, "after the tick");
 });
 
-test("D19 (E70 case U2): unanswered pay not in the typed figure stays cautious, and the later answer 'No' counts it once", todo("D19 unanswered pay, outside"), () => {
+test("D19 (E70 case U2): unanswered pay not in the typed figure stays cautious, and the later answer 'No' counts it once", () => {
   // Typed 30000, no answer (the pay had not come).
   //   B 30000; Rcv 0; Exp 0 (in question)
   //   L = 0 + 0 + 100000 - 75000 - 20000 = 5000 (below the truth: cautious)
@@ -196,7 +196,7 @@ test("D19 (E70 case U2): unanswered pay not in the typed figure stays cautious, 
   expectNumbers(s, mo(E70_DAY, 781), { B: 230000, Rcv: 200000, Exp: 0, L: 205000, A: 85000 }, "after the answer");
 });
 
-test("D19 point 5-6: a later tick of pay answered 'in', by me and then by my partner, is the same money and counts once", todo("D19 later and partner ticks"), () => {
+test("D19 point 5-6: a later tick of pay answered 'in', by me and then by my partner, is the same money and counts once", () => {
   // Case Y, then Pay A ticked at 12:00 (me) and 12:30 (partner), each
   // 200000. Answered Yes, so the tick is the money already in X_K1 (B does
   // not change), and two ticks of one occurrence count once (D11).
@@ -209,7 +209,7 @@ test("D19 point 5-6: a later tick of pay answered 'in', by me and then by my par
   expectNumbers(s, mo(E70_DAY, 751), { B: 230000, Rcv: 200000, Exp: 0, L: 205000, A: 85000 }, "after my partner's tick");
 });
 
-test("D19 point 3 / §11: the answer is stored on the balance entry (sameDayIn), and the balance is anchored at its typed figure", todo("D19 persisted answer"), () => {
+test("D19 point 3 / §11: the answer is stored on the balance entry (sameDayIn), and the balance is anchored at its typed figure", () => {
   // occurrenceId = tick-<templateId>-<YYYY-MM-DD> = "tick-payA-2026-12-15".
   // Yes -> true, No -> false, no answer -> no key. balanceAnchor = adjustmentTo
   // = the typed figure in major units (2300 / 300).
@@ -261,7 +261,7 @@ const e71 = (typed: number, answer: boolean | undefined): Scenario =>
     ],
   });
 
-test("D19 (E71): bills due on the balance's day, by hand and on autopay, answered in, answered not yet, and unanswered", todo("D19 bills due that day"), () => {
+test("D19 (E71): bills due on the balance's day, by hand and on autopay, answered in, answered not yet, and unanswered", () => {
   const k1 = mo("2026-12-15", 541);
   const next = mo("2026-12-16", 540);
   // Yes (typed 50000): B- 50000, correction 0, B 50000; bills paid 9000,
@@ -301,7 +301,7 @@ const setupDay = (openingBalance: number, inBalance: boolean): Scenario =>
     openingSameDay: [{ templateId: "payA", occurrence: E70_DAY, inBalance }],
   });
 
-test("D19 at Setup: pay due on the setup day is asked about, and the answer decides received or still to come", todo("D19 at Setup"), () => {
+test("D19 at Setup: pay due on the setup day is asked about, and the answer decides received or still to come", () => {
   // Yes, typed 230000: Rcv 200000, Exp 0. correction(K0) = 230000 - 200000
   //   = 30000. L = 200000 + 30000 - Due 5000 = 225000. Check M: 230000 =
   //   225000 + 5000. cash: 230000, 225000 Dec 20, 105000 Jan 1-14, 305000
@@ -568,7 +568,7 @@ const e74 = (more: Event[] = []): Scenario =>
     ],
   });
 
-test("D22 (E74): deleting or editing an entry dated before a typed balance keeps B; the correction is worked out again", todo("D22 delete/edit before a balance"), () => {
+test("D22 (E74): deleting or editing an entry dated before a typed balance keeps B; the correction is worked out again", () => {
   const s = e74();
   // Dec 10: B- = 100000 - 2000 - 50000 = 48000; correction -3000; B 45000;
   //   Due 0; L = 200000 (Exp) + 97000 - 2000 - 50000 = 245000; A 45000.
@@ -588,7 +588,7 @@ test("D22 (E74): deleting or editing an entry dated before a typed balance keeps
   // Every row: check M 45000 + 200000 = L + Due.
 });
 
-test("D22 with D7 (E74): an entry added later for an earlier day is cautiously after the balance until answered; 'Yes' puts it inside", todo("D22 added before a balance"), () => {
+test("D22 with D7 (E74): an entry added later for an earlier day is cautiously after the balance until answered; 'Yes' puts it inside", () => {
   // Dec 15, lunch 1500 dated Dec 8, created after K1, unanswered: counted
   //   after K1, so B = 45000 - 1500 = 43500 from then on; L = 195000 - 1500
   //   = 193500.
@@ -599,7 +599,7 @@ test("D22 with D7 (E74): an entry added later for an earlier day is cautiously a
   expectNumbers(s, mo("2026-12-15", 781), { B: 45000, L: 195000 }, "answered yes");
 });
 
-test("D22 point 5 with D20 (E72): an older difference-only correction is anchored; deleting an entry before it keeps B and savings", todo("D22 converted old correction"), () => {
+test("D22 point 5 with D20 (E72): an older difference-only correction is anchored; deleting an entry before it keeps B and savings", () => {
   // E72, Dec 12: the Oct 8 spend of 4000 (before K1) deleted.
   //   correction(K1) = 158500 - 164000 = -5500; v1(Oct) = 300000 - (316000
   //   + 10000 + 5500) - 5000 = -36500 (unchanged). V, S and B unchanged:
@@ -896,7 +896,8 @@ test("MR-64: a bill that 'varies' settled lower is new money from that day on, n
 // How Today: "Spent" is computed from entries, never a filler (MR-20 audit)
 // =========================================================================
 
-test("How Today (until payday, balance given): every line is computed from entries; nothing spent means no 'Spent' line", todo("How Today filler line"), () => {
+// Activated by fix-residue (2026-12-17): explainToday uses DueBeforeP; no filler line.
+test("How Today (until payday, balance given): every line is computed from entries; nothing spent means no 'Spent' line", () => {
   // Found by scanning generated budgets (seed 20261216 #7, shrunk): set up
   // Sat Oct 31, 2026 12:29 with 23,291.08; salary 6,762.45 by direct
   // deposit on the 30th; phone 37.76 on the 25th. Read Oct 31 18:00.
@@ -1030,7 +1031,7 @@ test("P6 (seed 20261216 #78342, shrunk): a card purchase made just before a card
 // so every figure above is the same in any zone. A few of them, again in
 // four zones (the app reads the zone when it is called).
 
-test("time zones: D19, D22, D23 and D24 figures are the same in Honolulu, Auckland, New York and UTC", todo("decisions in every time zone"), () => {
+test("time zones: D19, D22, D23 and D24 figures are the same in Honolulu, Auckland, New York and UTC", () => {
   const zones = ["Pacific/Honolulu", "Pacific/Auckland", "America/New_York", "UTC"];
   try {
     for (const zone of zones) {
@@ -1065,7 +1066,7 @@ test("time zones: D19, D22, D23 and D24 figures are the same in Honolulu, Auckla
 // 20261216, and shrunk; the shrunk scenarios are in tests/money/found/).
 // =========================================================================
 
-test("P3 balanceB (seed 20261216 #1052, shrunk): Update balance to X gives B = X when an autopay is due that day and unanswered", todo("P3 balanceB, unanswered autopay"), () => {
+test("P3 balanceB (seed 20261216 #1052, shrunk): Update balance to X gives B = X when an autopay is due that day and unanswered", () => {
   // Set up Aug 4, 2027 13:01 with 972.43. A twice-monthly autopay of
   // 41.76 on the 29th and 31st (Nov: the 29th and the 30th, the 31st
   // clamped). Tue Nov 30 20:59: balance typed -1,254.43, no D19 answer.
@@ -1082,7 +1083,8 @@ test("P3 balanceB (seed 20261216 #1052, shrunk): Update balance to X gives B = X
   expectNumbers(s, mo("2027-11-30", 1439), { B: -125443 }, "end of the day");
 });
 
-test("P3 tickL (seed 20261216 #255, shrunk): ticking the rest on Plan after a partner's part payment leaves L unchanged and the bill not overpaid", todo("P3 tickL, partner part payment"), () => {
+// Activated by fix-residue (2026-12-17): Plan's tick of a rest row saves paidRest (useBillPayment).
+test("P3 tickL (seed 20261216 #255, shrunk): ticking the rest on Plan after a partner's part payment leaves L unchanged and the bill not overpaid", () => {
   // JPY. Set up Apr 30, 2028 18:43 with 833,942. Rent 18,461 on the 6th
   // (first May 6; not "amount varies"). May 6: my partner ticks it for
   // 6,957. Plan then shows the rest, 11,504, still to pay. May 12 00:05 I
@@ -1113,7 +1115,8 @@ test("P3 tickL (seed 20261216 #255, shrunk): ticking the rest on Plan after a pa
   assert.equal(after.L, 815481, "L after my tick");
 });
 
-test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ahead still to come, a shortfall is shown, never 0", todo("P3 todayLeft, income ahead"), () => {
+// Activated by fix-residue (2026-12-17): spendableToday's `held`: short until P with no repeating pay.
+test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ahead still to come, a shortfall is shown, never 0", () => {
   // #681, KWD. Set up May 5, 2028 10:06 with 108.113. Aug 2 16:15: balance
   // typed -281.364. Aug 2 20:14: a tax return of 343.220 entered ahead for
   // Aug 6, never confirmed (it stays expected, README §2.3). No pay, no
@@ -1199,7 +1202,7 @@ test("P3 cardPayL (seed 20261216 #63, shrunk): a card payment while the card is 
   expectNumbers(s, mo("2028-02-25", 811), { C: -3141, B: 43919, L: 47060, A: 43919 }, "after the payment");
 });
 
-test("P3 checkM / checkH (seed 20261216 #6146, shrunk): deleting a move into savings made before a balance keeps both balance checks", todo("P3 checkM/checkH, deleted move"), () => {
+test("P3 checkM / checkH (seed 20261216 #6146, shrunk): deleting a move into savings made before a balance keeps both balance checks", () => {
   // KWD. Set up Fri Jul 7, 2028 10:14 with -54.460. Jul 31 22:17: 46.319
   // moved into savings. Aug 1 13:00: balance typed 647.903. Aug 2: the move
   // is deleted. No pay, no bills, goal 0. Read Aug 15 18:00.

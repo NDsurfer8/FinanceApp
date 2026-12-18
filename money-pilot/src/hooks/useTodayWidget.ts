@@ -99,15 +99,17 @@ export const useTodayWidget = (
           month.card ?? 0
         );
         const waiting = reading?.waiting;
+        // Short until P, with or without repeating pay (README §4.2).
+        const held = reading?.held;
         // The day the money in hand is counted up to, as on the card: for
         // pay that is late, tomorrow at the earliest, never a day gone by.
-        const payday = waiting
-          ? new Date(waiting.until).toLocaleDateString(i18n.language, {
+        const payday = held
+          ? new Date(held.until).toLocaleDateString(i18n.language, {
               month: "short",
               day: "numeric",
             })
           : "";
-        const tight = !!waiting && waiting.inHand <= 0;
+        const tight = !!held && held.inHand <= 0;
         const second = (amount: number, label: string) =>
           `${formatCurrency(amount)} · ${label}`;
         // Over for the whole month, or over today's amount: say by how much.
@@ -119,18 +121,18 @@ export const useTodayWidget = (
         // The figure shown, as a number: how far short, what the month is
         // over by, or what is left of today (by how much over, when over).
         const figure = tight
-          ? waiting.short
+          ? held.short
           : shortfall && overMonth
           ? shortfall.amount
           : Math.abs(reading?.left ?? 0);
-        const minus = tight && waiting.short > 0;
+        const minus = tight && held.short > 0;
         const progress = tight || overMonth
           ? 1
           : reading && reading.perDay > 0
           ? Math.min(Math.max(reading.spentToday / reading.perDay, 0), 1)
           : 0;
         const caption = tight
-          ? t(waiting.short > 0 ? "home.short_until" : "home.until_date", {
+          ? t(held.short > 0 ? "home.short_until" : "home.until_date", {
               date: payday,
             })
           : overMonth

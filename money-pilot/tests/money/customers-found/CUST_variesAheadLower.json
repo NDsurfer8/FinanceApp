@@ -1,0 +1,64 @@
+{
+ "name": "CUST_variesAheadLower",
+ "from": {
+  "seed": 20261217,
+  "index": 34,
+  "tz": "Pacific/Honolulu"
+ },
+ "moment": {
+  "day": "2027-01-20",
+  "minute": 480
+ },
+ "kind": "field",
+ "field": "Due",
+ "scenario": {
+  "seed": 20261217,
+  "index": 34,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-01-06",
+   "minute": 791
+  },
+  "openingBalance": 895982,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Water",
+    "amount": 42917,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 22
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-01-06"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-22",
+     "minute": 420
+    },
+    "enteredAt": {
+     "day": "2027-01-20",
+     "minute": 425
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2027-01-22",
+     "amount": 42192,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-01-20"
+ }
+}

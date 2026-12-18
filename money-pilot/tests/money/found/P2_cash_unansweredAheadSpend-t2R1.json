@@ -1,0 +1,87 @@
+{
+ "property": "P2",
+ "field": "cash",
+ "cause": "unansweredAheadSpend",
+ "mr": "D19 point 4",
+ "why": "spending entered ahead for a balance day, unanswered: still due (Due, DueBeforeP), not spent the next day",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1059,
+ "moment": {
+  "day": "2028-01-31",
+  "minute": 1439
+ },
+ "expected": {
+  "day": "2028-01-31",
+  "amount": 794708
+ },
+ "actual": {
+  "day": "2028-01-31",
+  "amount": 803793
+ },
+ "message": "cash(t): model 394 days vs app 394 days, first difference at day #0",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 19,
+  "ms": 310,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1059,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-01-22",
+   "minute": 470
+  },
+  "openingBalance": 877560,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-31",
+     "minute": 1182
+    },
+    "enteredAt": {
+     "day": "2028-01-30",
+     "minute": 1031
+    },
+    "body": {
+     "type": "spend",
+     "amount": 9085,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-31",
+     "minute": 965
+    },
+    "enteredAt": {
+     "day": "2028-01-31",
+     "minute": 965
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 803793
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -161,6 +161,10 @@ export const useBillPayment = () => {
           paidFor: day || dayKeyOf(bill.date),
           ...(day ? { occurrenceKey: day } : {}),
           ...(bill.paymentType ? { paymentType: bill.paymentType } : {}),
+          // The row of what is still to pay of a partly paid bill: paying the
+          // rest adds up with what was paid, whoever paid it (README §3
+          // rulings, D10), never the same payment again (D11).
+          ...(bill.partlyPaid ? { paidRest: true } : {}),
           isManual: true,
           paidByCheck: true,
           createdAt: Date.now(),
@@ -180,11 +184,14 @@ export const useBillPayment = () => {
             if (wanted.current.get(key) !== true) return;
             // Already saved by an earlier tap (for example a refresh briefly
             // showed it unpaid and it was tapped again): do not save it twice.
+            // (The rest of a partly paid bill is a payment of its own: the
+            // part already paid does not make it saved.)
             const saved = getTransactions().find(
               (item) =>
                 inThisSlot(item) &&
                 item.paidByCheck &&
-                !String(item.id).startsWith("temp-")
+                !String(item.id).startsWith("temp-") &&
+                (entry.paidRest !== true || item.paidRest === true)
             );
             if (saved) {
               apply((current) => current.filter((item) => item.id !== tempId));
@@ -192,7 +199,11 @@ export const useBillPayment = () => {
             }
             // One record per occurrence (README D11): two phones ticking it
             // write the same key, not two payments.
-            const id = await saveTransaction({ ...entry, key: tickIdOf(templateId, entry.paidFor) } as any);
+            // The rest of a partly paid bill gets a record of its own, so the
+            // part already paid is kept.
+            const id = await saveTransaction(
+              (entry.paidRest === true ? { ...entry } : { ...entry, key: tickIdOf(templateId, entry.paidFor) }) as any
+            );
             if (wanted.current.get(key) === true) {
               // Swap the placeholder for the saved entry (or put it back if a
               // refresh dropped the placeholder in the meantime).

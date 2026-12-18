@@ -14,6 +14,7 @@ import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { useData } from "../contexts/DataContext";
 import { cardDueDate, cardDueDay } from "../services/creditCard";
 import { atNoon, enteredAhead, isAutoPaid, isOccurrence } from "../services/recurring";
+import { insideSameDayBalance } from "../services/balanceMoment";
 import { stillToPay } from "../services/planFigures";
 import { updateTransaction } from "../services/userData";
 import { monthIndexOf } from "../services/savingsPlan";
@@ -89,10 +90,20 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     if (!user?.uid) return;
     const confirm = tx.paidByCheck !== true;
     const today = atNoon(Date.now());
+    // Received: dated the day it arrived, today, whether that is before the
+    // day it was entered for or after it (README §3 rulings, Appendix A.12:
+    // income entered ahead and confirmed later counts on its arrival day,
+    // also in a later month). The day it was entered for is kept, so taking
+    // the confirmation back restores it.
+    const moved = confirm && atNoon(Number(tx.date)) !== today && !insideSameDayBalance(tx, transactions);
+    const { enteredFor, ...rest } = tx;
     const changed = {
-      ...tx,
+      ...rest,
       paidByCheck: confirm,
-      ...(confirm && Number(tx.date) > today ? { date: today, localDate: localDayKey(today) } : {}),
+      ...(moved ? { date: today, localDate: localDayKey(today), enteredFor: Number(tx.date) } : {}),
+      ...(!confirm && Number(enteredFor) > 0
+        ? { date: Number(enteredFor), localDate: localDayKey(Number(enteredFor)) }
+        : {}),
       updatedAt: Date.now(),
     };
     if (confirm) successFeedback();

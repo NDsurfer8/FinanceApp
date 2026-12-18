@@ -1,0 +1,99 @@
+{
+ "property": "P2",
+ "field": "DueBeforeP",
+ "cause": "applePayManyOpen",
+ "mr": "D10, D19 point 6",
+ "why": "an Apple Pay bill payment with four open occurrences that fit",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1947,
+ "moment": {
+  "day": "2027-12-31",
+  "minute": 810
+ },
+ "expected": 669025,
+ "actual": 764600,
+ "message": "DueBeforeP: model 669025 vs app 764600",
+ "shrinkInfo": {
+  "steps": 25,
+  "tries": 69,
+  "ms": 5665,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1947,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-09-05",
+   "minute": 1082
+  },
+  "openingBalance": 908786,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Internet",
+    "amount": 95575,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-09-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-09-22",
+     "minute": 1218
+    },
+    "enteredAt": {
+     "day": "2027-09-17",
+     "minute": 742
+    },
+    "body": {
+     "type": "income",
+     "amount": 103543,
+     "name": "Sold bike",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-28",
+     "minute": 1128
+    },
+    "enteredAt": {
+     "day": "2027-12-29",
+     "minute": 197
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-12-31",
+     "amount": 95575,
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-31",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-12-31; card=yes; olderDebt=1204675; setupAutoItems=in-opening-balance; quiet=2027-10,2027-11"
+ }
+}

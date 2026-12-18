@@ -669,11 +669,18 @@ test("a month that is over is said the same way everywhere", () => {
     balance: 1200,
     uid: "u",
   });
-  assert.equal(plan.result, -300);
+  // No repeating pay: A over the D23 window (README §4.2; fix-residue,
+  // logged in test-changes.md), deeper than the month's −300, so it is the
+  // figure shown, short until Jan 1 (P). Cap = Jan 8, 2028; the bill on the
+  // 20th from Dec 2026 to Dec 2027 = 13 × 1,500 = 19,500; A = 1,200 −
+  // 19,500 = −18,300. The headline (spentLeft) says the same.
+  assert.equal(plan.result, -18300);
+  assert.ok(plan.until, "short until P");
   assert.equal(plan.intoSavings, false);
   assert.equal(plan.saving, 0);
-  // Its rows still add up to the result shown.
-  assert.equal(1200 + plan.toCome - plan.bills - plan.saving, plan.result);
+  // Its rows still add up to the result shown (later months' bills held).
+  assert.equal(plan.ahead, 18000);
+  assert.equal(1200 + plan.toCome - plan.bills - plan.saving - plan.ahead, plan.result);
 });
 
 test("the balance preview shows the deeper shortfall when the month is over and the money runs short before payday (D23)", () => {

@@ -72,7 +72,16 @@ const minor = (value: number) => Math.round(roundMoney(value) * 10 ** moneyDigit
  */
 export const moneyDayOf = (tx: any) => {
   const date = Number(tx?.date) || 0;
-  const due = Number(tx?.scheduledFor);
+  // A tick keeps its occurrence's day (`scheduledFor`); a payment typed and
+  // linked to it (D10) names it (`paidFor`, "YYYY-MM-DD").
+  const named =
+    typeof tx?.paidFor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tx.paidFor) && tx?.recurringTransactionId
+      ? (() => {
+          const [y, m, d] = tx.paidFor.split("-").map(Number);
+          return new Date(y, m - 1, d).getTime();
+        })()
+      : 0;
+  const due = Number(tx?.scheduledFor) > 0 ? Number(tx.scheduledFor) : named;
   return startOfDay(due > 0 && due < date ? due : date);
 };
 
@@ -90,6 +99,12 @@ const bankChangeOf = (tx: any) => {
   return tx?.type === "income" ? amount : tx?.type === "expense" ? -amount : 0;
 };
 
+/** An Apple Pay purchase bought on its own day after `balance` was given (its `purchasedAt`). */
+const boughtAfter = (tx: any, balance: any) => {
+  const bought = Number(tx?.purchasedAt);
+  return bought > 0 && startOfDay(bought) === startOfDay(Number(tx?.date) || 0) && bought > madeAt(balance);
+};
+
 /**
  * True when `tx` was made after `balance` was given but is dated an earlier
  * day: the D7 question applies. Entries of the balance's own day made after
@@ -102,8 +117,13 @@ export const isAfterBalance = (tx: any, balance: any) =>
   cameAfter(tx, balance) &&
   (moneyDayOf(tx) < startOfDay(madeAt(balance)) ||
     // Entered on a later day for the balance's own day: the money may have
-    // moved before the balance was typed or after; it is not known.
-    (moneyDayOf(tx) === startOfDay(madeAt(balance)) && startOfDay(madeAt(tx)) > moneyDayOf(tx)) ||
+    // moved before the balance was typed or after; it is not known. An
+    // Apple Pay purchase knows when it was bought (`purchasedAt`, README
+    // D7: "carry their own purchase time"): bought after the balance, it
+    // is plainly after it, not asked about.
+    (moneyDayOf(tx) === startOfDay(madeAt(balance)) &&
+      startOfDay(madeAt(tx)) > moneyDayOf(tx) &&
+      !boughtAfter(tx, balance)) ||
 
     // Made on another phone before the balance was given that day, and
     // arriving after it (a partner's entry): the bank may have had it.
@@ -121,10 +141,32 @@ export const notHeldSince = (entries: any[], balance: any): number => {
   const month = monthOf(balance);
   let change = 0;
   for (const tx of entries) {
-    if (monthOf(tx) >= month || !isAfterBalance(tx, balance) || heldBy(tx)) continue;
+    if (monthOf(tx) >= month) continue;
+    // A card purchase (or a refund to the card) of an earlier month that
+    // reached the budget after the balance: no bank effect (README §2.3),
+    // so no balance holds it, but it changes that month's result, which the
+    // pin holds as money from earlier months (R and S), while C takes it up
+    // (D21 point 1). It comes on top of the pin, so B = pin + C stays the
+    // bank and only R (or S) and C move (D22 point 4). Before card tracking
+    // it was paid from the bank on its day (README §3): the same −amount.
+    const card = cardResultOf(tx);
+    if (card !== 0) {
+      if (cameAfter(tx, balance) && !heldBy(tx)) change += card;
+      continue;
+    }
+    if (!isAfterBalance(tx, balance) || heldBy(tx)) continue;
     change += bankChangeOf(tx);
   }
   return change;
+};
+
+/** A card purchase (−) or a refund to the card (+): what it does to its month's result, in minor units. */
+const cardResultOf = (tx: any) => {
+  if (tx?.paymentType !== "credit" || isBalance(tx) || isOccurrenceRow(tx) || tx?.type === "card") return 0;
+  const amount = minor(Number(tx?.amount) || 0);
+  if (tx?.type === "expense" && !tx?.toSavings) return -amount;
+  if (tx?.type === "income" && tx?.refund === true) return amount;
+  return 0;
 };
 
 /** The newest balance given in the month numbered year * 12 + month, or undefined. */
@@ -323,6 +365,13 @@ export const sameDayReading = (row: any, byDay: SameDayBalances) => {
   return row;
 };
 
+/**
+ * Spending entered ahead for a balance's day and left without an answer
+ * (README D19 point 4, sameDayEntryReading): still due, held from its day
+ * on, and not out of the bank until it is answered.
+ */
+export const isHeldDue = (tx: any) => tx?.heldDue === true;
+
 /** Pay in question (README D19 point 4): not received, not still to come. */
 export const isInQuestion = (tx: any) => tx?.inQuestion === true;
 
@@ -342,7 +391,7 @@ const isDerived = (tx: any) =>
  * and from savings, balances and rows carried from other months do not.
  */
 const rowEffectAt = (tx: any, at: number) => {
-  if (isBalance(tx) || tx?.toSavings || tx?.fromSavings || tx?.carriedDue || tx?.aheadDue) return 0;
+  if (isBalance(tx) || tx?.toSavings || tx?.fromSavings || tx?.carriedDue || tx?.aheadDue || isHeldDue(tx)) return 0;
   if (tx?.olderCardBalance === true || tx?.history === true) return 0;
   const amount = minor(Number(tx?.amount) || 0);
   if (tx?.type === "card") return tx.cardAction === "paid" ? -amount : 0;
@@ -383,9 +432,18 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
   }
   if (!after) {
     // Entered ahead for the balance's own day: the answer decides (D19).
-    if (isEnteredAhead(tx) && startOfDay(Number(tx.date) || 0) === day) {
+    // Spending already read as "not yet" at its own day's balance
+    // (sameDayEntryReading moved it to the next day's start) is not an item
+    // of a balance given that next day: made before that balance and dated
+    // by it, it is inside it like any entry (D22).
+    const readNotYet = tx.sameDayAnswer === false && (tx.type === "expense" || isCardPayment(tx));
+    if (!readNotYet && isEnteredAhead(tx) && startOfDay(Number(tx.date) || 0) === day) {
       const found = sameDayAnswerOf(byDay, entryIdOf(tx), day);
-      if (found && !found.byV1 && String(found.balance.id) === String(balance.id) && found.answer === false) return false;
+      // Spending (a card payment too) is inside only when answered Yes; not
+      // answered, it is still to pay (D19 point 4, sameDayEntryReading).
+      // Income not answered is in question, cautiously inside.
+      const money = tx.type === "income" ? found?.answer === false : found?.answer !== true;
+      if (found && !found.byV1 && String(found.balance.id) === String(balance.id) && money) return false;
     }
     return true;
   }
@@ -409,25 +467,6 @@ export const insideTotalOf = (rows: any[], balance: any, byDay: SameDayBalances 
     if (monthOf(tx) > month && (isOccurrenceRow(tx) || !cameAfter(tx, balance))) continue;
     const effect = rowEffectAt(tx, at);
     if (effect !== 0 && insideOf(tx, balance, byDay)) total += effect;
-  }
-  return total;
-};
-
-/**
- * What the bank figure counts of the same rows at the balance's moment
- * (README D22: B⁻(K) is the inside rows only). A row it counts that is not
- * inside (an item answered "not yet" that the app counts from the start of
- * its day, D19) is left out of B⁻ when the balance is saved.
- */
-export const countedTotalOf = (rows: any[], balance: any) => {
-  const month = monthOf(balance);
-  const at = madeAt(balance);
-  const day = startOfDay(at);
-  let total = 0;
-  for (const tx of rows) {
-    if (tx === balance || isBalance(tx) || monthOf(tx) !== month) continue;
-    if (startOfDay(Number(tx.date) || 0) > day) continue;
-    total += rowEffectAt(tx, at);
   }
   return total;
 };
@@ -479,7 +518,7 @@ export const withDerivedBalances = (given: any[], repeating: any[], all: any[]) 
  * occurrence (D10 links to it: recurring.billLinkOf leaves these ticks out)
  * is the same money: it replaces the answer's tick, its amount counts, once.
  */
-const withoutReplacedSameDayTicks = (entries: any[]) => {
+export const withoutReplacedSameDayTicks = (entries: any[]) => {
   if (!entries.some((tx) => tx?.sameDayTick === true)) return entries;
   const others = new Set<string>();
   for (const tx of entries) {
@@ -487,20 +526,151 @@ const withoutReplacedSameDayTicks = (entries: any[]) => {
     const id = occurrenceIdOf(tx);
     if (id) others.add(id);
   }
-  if (!others.size) return entries;
-  return entries.filter((tx) => !(tx?.sameDayTick === true && others.has(occurrenceIdOf(tx) ?? "")));
+  // The answer's tick counts only while a balance of its day holds the
+  // answer Yes: a balance deleted takes its answers with it.
+  const byDay = sameDayBalancesOf(entries);
+  const answered = (tx: any) => {
+    const id = occurrenceIdOf(tx);
+    return !!id && sameDayAnswerOf(byDay, id, startOfDay(madeAt(tx)))?.answer === true;
+  };
+  // The payment that replaces an answer's tick is that answer's money: its
+  // amount replaces the scheduled one and it settles the occurrence (point
+  // 5), so a bill is not left with a rest to pay (`replacesSameDayTick`,
+  // read by recurring.occurrencesForMonth).
+  const replaced = new Set<string>();
+  for (const tx of entries) {
+    const id = tx?.sameDayTick === true ? occurrenceIdOf(tx) : null;
+    if (id && others.has(id) && answered(tx)) replaced.add(id);
+  }
+  return entries
+    .filter((tx) => !(tx?.sameDayTick === true && (others.has(occurrenceIdOf(tx) ?? "") || !answered(tx))))
+    .map((tx) =>
+      replaced.size > 0 && tx?.sameDayTick !== true && !isBalance(tx) && !isOccurrenceRow(tx) && replaced.has(occurrenceIdOf(tx) ?? "")
+        ? { ...tx, replacesSameDayTick: true }
+        : tx
+    );
+};
+
+/**
+ * README D19 with a later confirmation: one-off income entered ahead for a
+ * day a balance was then given on, which that balance holds (answered Yes,
+ * or not answered: "in question", cautiously inside, point 5). Confirmed
+ * later, it stays on its own day; otherwise a confirmation dates it on the
+ * day it arrived (README §3 rulings, Appendix A.12).
+ */
+export const insideSameDayBalance = (tx: any, transactions: any[]) => {
+  if (!isEnteredAhead(tx) || tx?.type !== "income") return false;
+  const found = sameDayAnswerOf(sameDayBalancesOf(transactions), entryIdOf(tx), startOfDay(Number(tx.date) || 0));
+  return !!found && !found.byV1 && cameAfter(found.balance, tx) && found.answer !== false;
+};
+
+/**
+ * README D7 and §8.5 class F (P-2, the part D7 already says): a tick made
+ * late, after a balance given after its due day, that the balance holds
+ * (answered "already in it", or money in not yet answered) moved its money
+ * on the due day. So it counts in the due day's month (that month's
+ * result, its saving kept and R), not in the month it was ticked. Only the
+ * month changes: B is as D22 reads it either way (the entry is inside the
+ * balance). A late tick the balance does not hold, or one with no balance
+ * between its due day and the tick, keeps its own day (P-2, awaiting the
+ * user). The entry is read with `date` (and `localDate`) moved to noon of
+ * its due day; the same list when none moves. Applying it twice changes
+ * nothing more.
+ */
+const lateInsideCache = new WeakMap<any[], { length: number; out: any[] }>();
+export const lateTicksOnDueDays = (entries: any[]): any[] => {
+  if (!Array.isArray(entries)) return entries;
+  const cached = lateInsideCache.get(entries);
+  if (cached && cached.length === entries.length) return cached.out;
+  const monthKey = (time: number) => {
+    const day = new Date(time);
+    return day.getFullYear() * 12 + day.getMonth();
+  };
+  const late = entries.filter(
+    (tx) =>
+      !isBalance(tx) &&
+      !isOccurrenceRow(tx) &&
+      tx?.recurringTransactionId &&
+      tx?.sameDayTick !== true &&
+      bankChangeOf(tx) !== 0 &&
+      monthKey(moneyDayOf(tx)) < monthKey(Number(tx?.date) || 0)
+  );
+  let out = entries;
+  if (late.length > 0) {
+    const balances = [...newestBalances(entries).values()];
+    const byDay = sameDayBalancesOf(entries);
+    const moved = new Map<any, any>();
+    for (const tx of late) {
+      const due = moneyDayOf(tx);
+      const held = balances.some(
+        (balance) =>
+          startOfDay(madeAt(balance)) >= due &&
+          cameAfter(tx, balance) &&
+          insideOf(tx, balance, byDay)
+      );
+      if (!held) continue;
+      const day = new Date(due);
+      moved.set(tx, {
+        ...tx,
+        date: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime(),
+        localDate: dayKeyAt(due),
+      });
+    }
+    if (moved.size > 0) out = entries.map((tx) => moved.get(tx) ?? tx);
+  }
+  lateInsideCache.set(entries, { length: entries.length, out });
+  if (out !== entries) lateInsideCache.set(out, { length: out.length, out });
+  return out;
+};
+
+/**
+ * README D19 point 4 with D8: spending entered ahead for a balance's day and
+ * still without an answer, as sameDayEntryReading reads it (`heldDue`).
+ * Like an unpaid bill it is owed on after its month ends, so a later month
+ * lists it as still due (monthSummary.summarizeMonth). `entries`: every
+ * entry, on their days.
+ */
+export const heldDueEntries = (entries: any[]) => {
+  const byDay = sameDayBalancesOf(entries);
+  if (byDay.size === 0) return [];
+  return entries.map((tx) => sameDayEntryReading(tx, byDay)).filter(isHeldDue);
 };
 
 /** One-off income or spending entered on an earlier day for the day it is dated (README D19 point 1). */
 const isEnteredAhead = (tx: any) =>
   !isBalance(tx) &&
   !isOccurrenceRow(tx) &&
-  !tx?.recurringTransactionId &&
+  // A payment typed ahead and linked to an item (D10) is entered ahead too;
+  // a tick (the circle) is dated the day it is made, never ahead.
+  !(tx?.recurringTransactionId && tx?.paidByCheck === true) &&
   !tx?.toSavings &&
   !tx?.fromSavings &&
   tx?.paymentType !== "credit" &&
-  (tx?.type === "income" || tx?.type === "expense") &&
+  (tx?.type === "income" || tx?.type === "expense" || isCardPayment(tx)) &&
   startOfDay(madeAt(tx)) < startOfDay(Number(tx?.date) || 0);
+
+/** A payment to the card: money out of the bank (README §2.3). */
+const isCardPayment = (tx: any) => tx?.type === "card" && tx?.cardAction === "paid";
+
+/**
+ * README D19 for card payments entered ahead for a balance's own day, as
+ * sameDayEntryReading reads them for the bank: not answered Yes, the
+ * payment is read as made at the next day's start, so the card's figure
+ * (creditCard.cardOwed) moves with the bank, never before it.
+ */
+export const cardPaymentsAsAnswered = (transactions: any[]) => {
+  if (!transactions.some(isCardPayment)) return transactions;
+  const byDay = sameDayBalancesOf(transactions);
+  if (byDay.size === 0) return transactions;
+  let changed = false;
+  const out = transactions.map((tx) => {
+    if (!isCardPayment(tx)) return tx;
+    const read = sameDayEntryReading(tx, byDay);
+    if (read !== tx) changed = true;
+    return read;
+  });
+  return changed ? out : transactions;
+};
 
 /**
  * README D19 for one-off income entered ahead for the day a balance was
@@ -510,7 +680,34 @@ const isEnteredAhead = (tx: any) =>
  * correction takes it back out; not in Rcv or the month's result).
  */
 const sameDayEntryReading = (tx: any, byDay: SameDayBalances) => {
-  if (byDay.size === 0 || tx?.type !== "income" || tx?.paidByCheck === true || !isEnteredAhead(tx)) return tx;
+  if (byDay.size === 0 || !isEnteredAhead(tx)) return tx;
+  if (tx?.type === "expense" || isCardPayment(tx)) {
+    // Spending (a card payment too) answered "not yet": it leaves the bank
+    // at the end of its day (README D19 point 2), so it is read as dated
+    // the next day's start: still to pay (Due) on the balance's day, paid
+    // from the next. Not answered: "a bill still due" (D19 point 4), never
+    // inside the typed figure without an answer (it would be counted as
+    // done, and L and A would not hold it). Read as "not yet" too, so L and
+    // A hold it; from the next day it is out of B rather than in Due (the
+    // same L and A).
+    const day = startOfDay(Number(tx.date) || 0);
+    const found = sameDayAnswerOf(byDay, entryIdOf(tx), day);
+    if (!found || found.byV1 || found.answer === true || !cameAfter(found.balance, tx)) return tx;
+    // Spending (not a card payment, not a bill's payment) left without an answer: README D19
+    // point 4, "a bill still due". It is held (in Due, DueBeforeP and
+    // cash(t) from its day) and not taken from B until it is answered
+    // (`heldDue`, read by isHeldDue). A balance given on a later day ends
+    // the hold: made before that balance and dated before it, the entry is
+    // inside it (D7, D22), so it is read as spent at the next day's start,
+    // as "not yet" is (README gap G-heldLater, triage-3: the later balance
+    // already holds it, so holding it again would count it twice).
+    // A payment linked to a bill (D10) is that bill's tick: unanswered, it
+    // moves money at its own moment (point 5), as before.
+    if (found.answer === undefined && tx?.type === "expense" && !tx?.recurringTransactionId && ![...byDay.keys()].some((other) => other > day))
+      return { ...tx, heldDue: true };
+    return { ...tx, date: nextDayStart(day), sameDayAnswer: false };
+  }
+  if (tx?.type !== "income" || tx?.paidByCheck === true) return tx;
   const found = sameDayAnswerOf(byDay, entryIdOf(tx), startOfDay(Number(tx.date) || 0));
   if (!found || found.byV1 || !cameAfter(found.balance, tx)) return tx;
   if (found.answer === true) return { ...tx, paidByCheck: true, sameDayAnswer: true };

@@ -1,0 +1,95 @@
+{
+ "property": "P2",
+ "field": "A",
+ "cause": "lateTickLastMonth",
+ "mr": "§3 SaveNow",
+ "why": "a late paycheck of last month: its pay period bills are last month bills",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4436,
+ "moment": {
+  "day": "2028-06-01",
+  "minute": 1080
+ },
+ "expected": 1039346,
+ "actual": 1038551,
+ "message": "A: model 1039346 vs app 1038551",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 29,
+  "ms": 731,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4436,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-05-23",
+   "minute": 1108
+  },
+  "openingBalance": 1039346,
+  "goal": 42412,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 121799,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-05-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 108457,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-05-23"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-06-01",
+     "minute": 842
+    },
+    "enteredAt": {
+     "day": "2028-06-01",
+     "minute": 911
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-05-31",
+     "amount": 121799,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-06-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-07; typos=1; d22dup=1"
+ }
+}

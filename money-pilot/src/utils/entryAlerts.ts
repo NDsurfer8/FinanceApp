@@ -81,3 +81,25 @@ export const askCardExcess = (t: TFunction, extraText: string) =>
       { cancelable: true, onDismiss: () => answer(null) }
     );
   });
+
+/**
+ * D11: "Two amounts were entered for Rent. Which is right?", one button
+ * per amount (at most three, as Android allows). Resolves the index
+ * chosen; dismissing resolves null (the cautious amount holds and it is
+ * asked again).
+ */
+export const askWhichAmount = (t: TFunction, name: string, amounts: string[]) =>
+  new Promise<number | null>((resolve) => {
+    let done = false;
+    const answer = (value: number | null) => {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+    Alert.alert(
+      t("home.tick_conflict_question", { name }),
+      undefined,
+      amounts.slice(0, 3).map((text, index) => ({ text, onPress: () => answer(index) })),
+      { cancelable: true, onDismiss: () => answer(null) }
+    );
+  });

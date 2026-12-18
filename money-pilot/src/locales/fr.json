@@ -656,7 +656,8 @@
     "card_excess_older": "Ancien solde",
     "in_balance_question": "Était-ce déjà compris dans le solde que vous avez indiqué le {{date}} ?",
     "is_this_bill": "Est-ce {{name}} de {{month}} ?",
-    "same_day_question": "Déjà dans ce solde ?"
+    "same_day_question": "Déjà dans ce solde ?",
+    "tick_conflict_question": "Deux montants ont été saisis pour {{name}}. Lequel est le bon ?"
   },
   "quick": {
     "title": "Ajout rapide",

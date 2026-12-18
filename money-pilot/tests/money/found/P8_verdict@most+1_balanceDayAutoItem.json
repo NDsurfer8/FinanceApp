@@ -1,0 +1,98 @@
+{
+ "actual": "spread",
+ "cause": "balanceDayAutoItem",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 1734,
+ "message": "price 656528 (most+1; today's left 120814 shown as today, model most 656527): app says spread, README §6 says no",
+ "moment": {
+  "day": "2028-02-15",
+  "minute": 810
+ },
+ "mr": "MR-01",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a balance typed on an autopay or direct-deposit day, not asked about (D6)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 484,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 35
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-02-15",
+    "minute": 810
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-12",
+     "minute": 1071
+    },
+    "body": {
+     "amount": 5612,
+     "category": "Shopping",
+     "method": "manual",
+     "name": "Pet food",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-02-10",
+     "minute": 594
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-12",
+     "minute": 559
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 662139
+    },
+    "enteredAt": {
+     "day": "2028-02-12",
+     "minute": 559
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1734,
+  "migratedAt": {
+   "day": "2028-03-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=tight; end=2028-02-29; card=yes; olderDebt=103726; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-03; ddMissing=1; d21cardRefunds=38676",
+  "openingBalance": 130173,
+  "pay": [
+   {
+    "amount": 624606,
+    "directDeposit": true,
+    "from": "2028-02-01",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "day": 12,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2028-03",
+  "seed": 20261216,
+  "start": {
+   "day": "2028-02-01",
+   "minute": 1177
+  }
+ }
+}

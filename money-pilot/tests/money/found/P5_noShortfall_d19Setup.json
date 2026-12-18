@@ -1,0 +1,147 @@
+{
+ "actual": "today 16226",
+ "cause": "d19Setup",
+ "expected": "shortfall 9226",
+ "field": "noShortfall",
+ "index": 4638,
+ "message": "no shortfall shown while the model is short 9226",
+ "moment": {
+  "day": "2028-01-17",
+  "minute": 5
+ },
+ "mr": "D19",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "Setup's answers about items due on the setup day",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 348,
+  "steps": 13,
+  "timedOut": false,
+  "tries": 47
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 231806,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-12-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 29,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-17",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-03",
+     "minute": 592
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 688421
+    },
+    "enteredAt": {
+     "day": "2028-01-03",
+     "minute": 592
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-30",
+     "minute": 332
+    },
+    "body": {
+     "amount": 658733,
+     "method": "manual",
+     "occurrence": "2027-12-30",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-01-04",
+     "minute": 1268
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-05",
+     "minute": 969
+    },
+    "body": {
+     "amount": 133990,
+     "category": "Transportation",
+     "method": "applePay",
+     "name": "Taxi",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-01-05",
+     "minute": 970
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-06",
+     "minute": 450
+    },
+    "body": {
+     "amount": 13736,
+     "category": "Entertainment",
+     "method": "quickAdd",
+     "name": "Books",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-01-06",
+     "minute": 457
+    }
+   }
+  ],
+  "goal": 86309,
+  "index": 4638,
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 324859,
+  "openingSameDay": [
+   {
+    "inBalance": false,
+    "occurrence": "2027-12-29",
+    "templateId": "bill1"
+   }
+  ],
+  "pay": [
+   {
+    "amount": 658733,
+    "directDeposit": false,
+    "from": "2027-12-01",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "day": 30,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-12-29",
+   "minute": 910
+  }
+ }
+}

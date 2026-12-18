@@ -1,0 +1,45 @@
+{
+ "name": "CUST_oracle_weeklyBeforeStart",
+ "from": {
+  "seed": 20261217,
+  "index": 161,
+  "tz": "America/New_York"
+ },
+ "moment": {
+  "day": "2027-01-31",
+  "minute": 1172
+ },
+ "kind": "oracle",
+ "field": "SaveM",
+ "scenario": {
+  "seed": 20261217,
+  "index": 161,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-01-31",
+   "minute": 1162
+  },
+  "openingBalance": 534957,
+  "goal": 56506,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 12700,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-02-07"
+    },
+    "directDeposit": false,
+    "from": "2027-01-31"
+   }
+  ],
+  "bills": [],
+  "events": [],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-01-31"
+ }
+}

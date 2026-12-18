@@ -58,7 +58,7 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     [transactions, recurringTransactions, plan, carry, todayKey]
   );
   const leftToday =
-    month.today && !(month.today.waiting && month.today.waiting.inHand <= 0) ? toCents(month.today.left) : 0;
+    month.today && !(month.today.held && month.today.held.inHand <= 0) ? toCents(month.today.left) : 0;
   const jar = useMemo(
     () => savingsJar(transactions, recurringTransactions, carryStart, month.savingHeld, new Date(), plan ?? 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps

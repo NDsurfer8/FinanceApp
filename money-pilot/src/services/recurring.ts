@@ -356,7 +356,12 @@ const paidMonthOf = (entry: any) => {
  * removed. Ticks by the same person are separate payments and add up.
  * Everything else is kept as it is, in the same order.
  */
-export const oneTickPerOccurrence = (entries: any[], templates: any[] = []) => {
+/**
+ * The ticks and linked payments of each occurrence (D10, D11), by
+ * "<template>|<occurrence>": a payment of the rest of a partly paid bill is
+ * its own payment, never one of these.
+ */
+const tickGroupsOf = (entries: any[], templates: any[]) => {
   const byId = new Map(templates.map((template) => [template?.id, template]));
   const slotOf = (entry: any) => {
     const template = byId.get(entry.recurringTransactionId);
@@ -372,36 +377,88 @@ export const oneTickPerOccurrence = (entries: any[], templates: any[] = []) => {
     // is not a payment of the rest of a partly paid bill: two people's are
     // the same payment (D11); the rest of a bill adds up.
     if (!entry?.recurringTransactionId) continue;
-    if (!entry.paidByCheck && !(paidForOf(entry) && entry.paidRest !== true)) continue;
+    // A payment of the rest (Plan's circle on a partly paid bill saves it
+    // with paidRest, paidByCheck too) is its own payment whoever makes it:
+    // it adds up (README §3 rulings), never a partner's duplicate.
+    if (entry.paidRest === true) continue;
+    if (!entry.paidByCheck && !paidForOf(entry)) continue;
     const key = `${entry.recurringTransactionId}|${slotOf(entry)}`;
     groups.set(key, [...(groups.get(key) || []), entry]);
   }
+  return groups;
+};
+
+const personOf = (tick: any) => String(tick.userId || "");
+
+/**
+ * README D11: the person whose amount was chosen when asked "Which amount
+ * is right?" (`tickChosenAt` on their entry), while no tick of the
+ * occurrence came after the answer; undefined when not answered.
+ */
+const chosenPersonOf = (ticks: any[]) => {
+  const chosen = ticks
+    .filter((tick) => Number(tick.tickChosenAt) > 0)
+    .sort((a, b) => Number(b.tickChosenAt) - Number(a.tickChosenAt))[0];
+  if (!chosen) return undefined;
+  const at = Number(chosen.tickChosenAt);
+  return ticks.every((tick) => (Number(tick.createdAt) || 0) <= at) ? personOf(chosen) : undefined;
+};
+
+/** Each person's total for one occurrence, in minor units (their own ticks add up). */
+const totalsByPerson = (ticks: any[]) => {
+  const totals = new Map<string, number>();
+  for (const tick of ticks) totals.set(personOf(tick), (totals.get(personOf(tick)) ?? 0) + unitsOf(tick.amount));
+  return totals;
+};
+
+export const oneTickPerOccurrence = (entries: any[], templates: any[] = []) => {
+  const groups = tickGroupsOf(entries, templates);
   const dropped = new Set<any>();
   for (const ticks of groups.values()) {
-    const people = [...new Set(ticks.map((tick) => String(tick.userId || "")))];
+    const people = [...new Set(ticks.map(personOf))];
     if (people.length < 2) continue;
-    const totalOf = (person: string) =>
-      ticks
-        .filter((tick) => String(tick.userId || "") === person)
-        .reduce((sum, tick) => sum + unitsOf(tick.amount), 0);
+    const totals = totalsByPerson(ticks);
+    const totalOf = (person: string) => totals.get(person) ?? 0;
     const pay = ticks[0].type === "income";
     const firstAt = (person: string) =>
-      Math.min(
-        ...ticks
-          .filter((tick) => String(tick.userId || "") === person)
-          .map((tick) => Number(tick.createdAt) || 0)
-      );
-    const kept = [...people].sort(
-      (a, b) =>
-        (pay ? totalOf(a) - totalOf(b) : totalOf(b) - totalOf(a)) ||
-        firstAt(a) - firstAt(b) ||
-        (a < b ? -1 : 1)
-    )[0];
-    ticks
-      .filter((tick) => String(tick.userId || "") !== kept)
-      .forEach((tick) => dropped.add(tick));
+      Math.min(...ticks.filter((tick) => personOf(tick) === person).map((tick) => Number(tick.createdAt) || 0));
+    // Answered (D11): the amount chosen. Until then the cautious one: for a
+    // bill the larger, for pay the smaller.
+    const kept =
+      chosenPersonOf(ticks) ??
+      [...people].sort(
+        (a, b) =>
+          (pay ? totalOf(a) - totalOf(b) : totalOf(b) - totalOf(a)) ||
+          firstAt(a) - firstAt(b) ||
+          (a < b ? -1 : 1)
+      )[0];
+    ticks.filter((tick) => personOf(tick) !== kept).forEach((tick) => dropped.add(tick));
   }
   return dropped.size === 0 ? entries : entries.filter((entry) => !dropped.has(entry));
+};
+
+/**
+ * README D11: occurrences ticked (or paid) by two people with different
+ * amounts and not answered yet: "Which amount is right?". One per
+ * occurrence, oldest first: the item's name and each person's amount with
+ * the entry that carries the answer when chosen (their newest).
+ */
+export const tickConflictsOf = (entries: any[], templates: any[] = []) => {
+  const out: { key: string; name: string; type: string; choices: { amount: number; entry: any }[] }[] = [];
+  for (const [key, ticks] of tickGroupsOf(entries, templates)) {
+    const people = [...new Set(ticks.map(personOf))];
+    if (people.length < 2 || chosenPersonOf(ticks) !== undefined) continue;
+    const totals = totalsByPerson(ticks);
+    if (new Set(totals.values()).size < 2) continue;
+    const unit = 10 ** moneyDigits();
+    const choices = people.map((person) => {
+      const own = ticks.filter((tick) => personOf(tick) === person);
+      const entry = own.reduce((a, b) => ((Number(b.createdAt) || 0) > (Number(a.createdAt) || 0) ? b : a));
+      return { amount: (totals.get(person) ?? 0) / unit, entry };
+    });
+    out.push({ key, name: String(ticks[0].description || ""), type: String(ticks[0].type || "expense"), choices });
+  }
+  return out.sort((a, b) => a.key.localeCompare(b.key));
 };
 
 /**
@@ -604,6 +661,10 @@ export const occurrencesForMonth = (
     if (payments.length === 0) return [open];
     if (template.type !== "expense" || template.amountVaries) return [];
     if (payments.some((payment) => typeof payment.paidFor !== "string")) return [];
+    // The payment of an item a balance's day answered "Yes, already in
+    // this balance" replaces that answer: its amount is the bill's, paid
+    // (README D19 point 5; balanceMoment.withoutReplacedSameDayTicks).
+    if (payments.some((payment) => payment.replacesSameDayTick === true)) return [];
     const paid = oneTickPerOccurrence(payments, [template]).reduce(
       (sum, payment) => sum + unitsOf(payment.amount),
       0
@@ -1010,8 +1071,10 @@ export const findBillMatches = (
       const template = kind.find((item) => item.id === occurrence.recurringTransactionId);
       if (!template) continue;
       const dueDay = dayNumber(new Date(occurrence.date));
-      // The month before: only a bill still unpaid (not one autopay paid).
-      if (offset < 0 && (type !== "expense" || isAutoPaid(occurrence, entry.date))) continue;
+      // The month before: a bill still unpaid (not one autopay paid), or pay
+      // that has not come (not a direct deposit): late pay received now is
+      // that paycheck (README D10, D7; MR-07), never new money.
+      if (offset < 0 && isAutoPaid(occurrence, entry.date)) continue;
       if (offset < 0 && Number(occurrence.date) < firstUseDay) continue;
       // The month after: only from a few days before its day. Pay is taken
       // as arriving early only within those few days in its own month too
@@ -1056,11 +1119,22 @@ export const findBillMatches = (
 
   if (named) {
     const full = open.filter((bill) => nameFits(bill) && amountFits(bill)).sort(byDate);
+    // A partly paid occurrence of the same name, paid again with more than
+    // its rest: possibly the same payment by the other person (README D11:
+    // two people's payments of one occurrence are one payment, the cautious
+    // amount until answered), so it is asked about with the ones that fit
+    // (oldest first), never linked on its own (D10: only some evidence
+    // fits). Without it, a bill due every week with later occurrences of
+    // the same amount never offered the one the payment was for (triage-3).
+    const paidAgain = open.filter((bill) => bill.rest && nameFits(bill) && !amountFits(bill) && units > unitsOf(bill.amount));
+    if (full.length > 0 && paidAgain.length > 0) return result([...full, ...paidAgain].sort(byDate), true);
     if (full.length > 0) return result(full, full.length > 1);
-    // The name with another amount: never the month before (an older
-    // bill is only taken for one paid in full).
+    // The name with another amount (a partial payment, or the rest of a
+    // partly paid bill): asked about, never linked on its own (README D10:
+    // "with partial evidence it asks: Is this Rent for December?"), the
+    // month before's unpaid bills included (paid late in parts, D8).
     const partly = open
-      .filter((bill) => nameFits(bill) && bill.dueDay >= dayNumber(new Date(date.getFullYear(), date.getMonth(), 1)))
+      .filter((bill) => nameFits(bill))
       .sort((a, b) => byAmount(a, b) || away(a) - away(b));
     return result(partly, true);
   }
@@ -1086,12 +1160,18 @@ export const findBillMatch = (
  * with no question); otherwise `ask`, the occurrences to ask about one at a
  * time, best first ("Is this Rent for December?"), at most `limit`. Both
  * empty when nothing fits: an ordinary entry.
+ *
+ * Every occurrence that fits is asked about by default (one question at a
+ * time; "No" goes on to the next, dismissing stops): with a cap, a bill
+ * with several open occurrences (late ones first) could leave the one the
+ * entry pays, which fits name, amount and date, impossible to link, so it
+ * stayed Due while the payment counted too (triage-2, R4).
  */
 export const billLinkOf = (
   templates: any[],
   entries: any[],
   entry: MatchInput,
-  limit = 3
+  limit = Infinity
 ): { link?: BillMatch; ask: BillMatch[] } => {
   // A tick a balance screen saved for an item answered "already in this
   // balance" (README D19 point 5) leaves it open to link: the payment typed

@@ -1,0 +1,109 @@
+{
+ "actual": "no",
+ "cause": "delete",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 1706,
+ "message": "price 118892 (most; today's left 13583 shown as today, model most 118892): app says no, README §6 says spread",
+ "moment": {
+  "day": "2027-06-13",
+  "minute": 1439
+ },
+ "mr": "unfiled",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an entry deleted (add-then-delete must leave no trace)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 598,
+  "steps": 20,
+  "timedOut": false,
+  "tries": 39
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-06-13",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-06-08",
+     "minute": 589
+    },
+    "body": {
+     "amount": 23412,
+     "type": "setGoal"
+    },
+    "enteredAt": {
+     "day": "2027-06-08",
+     "minute": 589
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-08",
+     "minute": 649
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-06-08",
+     "minute": 649
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-12",
+     "minute": 876
+    },
+    "body": {
+     "amount": 364,
+     "method": "manual",
+     "name": "Refund",
+     "to": "bank",
+     "type": "refund"
+    },
+    "enteredAt": {
+     "day": "2027-06-11",
+     "minute": 1025
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-12",
+     "minute": 789
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 118528
+    },
+    "enteredAt": {
+     "day": "2027-06-12",
+     "minute": 789
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1706,
+  "note": "budget=feasible; style=normal; end=2027-06-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 123081,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-06-04",
+   "minute": 1178
+  }
+ }
+}

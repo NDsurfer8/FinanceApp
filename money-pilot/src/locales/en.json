@@ -656,7 +656,8 @@
     "card_excess_older": "Older balance",
     "in_balance_question": "Was this already in the balance you gave on {{date}}?",
     "is_this_bill": "Is this {{name}} for {{month}}?",
-    "same_day_question": "Already in this balance?"
+    "same_day_question": "Already in this balance?",
+    "tick_conflict_question": "Two amounts were entered for {{name}}. Which is right?"
   },
   "quick": {
     "title": "Quick add",

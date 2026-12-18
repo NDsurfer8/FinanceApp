@@ -1,0 +1,134 @@
+{
+ "actual": 354371,
+ "cause": "d19Model:payYes",
+ "expected": 0,
+ "field": "modelB",
+ "index": 1262,
+ "message": "event 3 (payYes) after the balance at 2028-03-31@0669: the model moved B by 354371, D19 says 0",
+ "moment": {
+  "day": "2028-04-03",
+  "minute": 1009
+ },
+ "mr": "D19",
+ "property": "P11",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a tick of an item due on the balance's day moves B against the D19 table",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 244,
+  "steps": 16,
+  "timedOut": false,
+  "tries": 35
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 1155
+    },
+    "body": {
+     "amount": 354371,
+     "method": "manual",
+     "occurrence": "2028-02-29",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1185
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-31",
+     "minute": 669
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": true,
+       "occurrence": "2028-03-31",
+       "templateId": "pay1"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 18630
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 669
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-31",
+     "minute": 700
+    },
+    "body": {
+     "eventIndex": 1,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 700
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-31",
+     "minute": 457
+    },
+    "body": {
+     "amount": 354371,
+     "method": "quickAdd",
+     "occurrence": "2028-03-31",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-04-03",
+     "minute": 1009
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1262,
+  "note": "budget=infeasible; style=infeasible; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; d6left=1",
+  "openingBalance": 99794,
+  "pay": [
+   {
+    "amount": 354371,
+    "directDeposit": false,
+    "from": "2028-02-29",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "days": [
+      28,
+      31
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-02-29",
+   "minute": 1185
+  }
+ }
+}

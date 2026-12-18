@@ -51,6 +51,7 @@ import { LanguageProvider } from "../contexts/LanguageContext";
 import { CurrencyProvider } from "../contexts/CurrencyContext";
 import { BudgetCurrencyLink } from "./BudgetCurrencyLink";
 import { ImportLinker } from "./ImportLinker";
+import { TickConflictAsker } from "./TickConflictAsker";
 import { ScreenSkeleton } from "./ui/Skeleton";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
@@ -415,6 +416,7 @@ export const MainApp: React.FC = () => {
             <DataProvider>
               <BudgetCurrencyLink />
               <ImportLinker />
+              <TickConflictAsker />
               <SelectedMonthProvider>
                   {statusBar}
                   <DataPreloader>

@@ -1,0 +1,92 @@
+{
+ "actual": 458531,
+ "cause": "cardCreditD21",
+ "expected": 530712,
+ "field": "balanceB",
+ "index": 473,
+ "message": "Update balance to X gives B = X",
+ "moment": {
+  "day": "2028-12-18",
+  "minute": 732
+ },
+ "mr": "D21 (MR-29, MR-33)",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a card payment above the verified debt (D21: a credit unless older debt is confirmed)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 2452,
+  "steps": 12,
+  "timedOut": false,
+  "tries": 29
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-11-20",
+    "minute": 764
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-17",
+     "minute": 871
+    },
+    "body": {
+     "amount": 72181,
+     "type": "cardPayment"
+    },
+    "enteredAt": {
+     "day": "2028-12-15",
+     "minute": 706
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-17",
+     "minute": 469
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 627635
+    },
+    "enteredAt": {
+     "day": "2028-12-17",
+     "minute": 469
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-18",
+     "minute": 732
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 530712
+    },
+    "enteredAt": {
+     "day": "2028-12-18",
+     "minute": 732
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 473,
+  "note": "budget=feasible; style=normal; end=2028-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1; d19later=1",
+  "openingBalance": 616769,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-11-20",
+   "minute": 735
+  }
+ }
+}

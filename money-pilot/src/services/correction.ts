@@ -21,6 +21,7 @@ import {
   carriedOf,
   billsStillDue,
   cashInHand,
+  cashWithoutPay,
   isCarry,
   isCorrection,
   jarHeld,
@@ -36,7 +37,7 @@ import {
 import type { Carried } from "./monthSummary";
 import { atNoon, dayKeyOf, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
 export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMoment";
-import { countedTotalOf, entryIdOf, insideTotalOf, occurrenceIdOf, sameDayBalancesOf } from "./balanceMoment";
+import { entryIdOf, insideTotalOf, occurrenceIdOf, sameDayBalancesOf } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import { moneyDigits } from "../utils/money";
 import { cardOwed } from "./creditCard";
@@ -214,7 +215,13 @@ export const planCorrection = (options: {
   // card is paid), but it was counted as spent when it was bought. So it
   // is taken off the balance before comparing; otherwise it would come
   // back as money to spend.
-  const owed = cardOwed(transactions, recurringTransactions, now).owed;
+  // (With the balance being given and its answers: a card payment entered
+  // ahead for today and not answered Yes is not made yet, D19.)
+  const owed = cardOwed(
+    options.balance === undefined ? transactions : [...transactions, given[given.length - 1]],
+    recurringTransactions,
+    now
+  ).owed;
   // Money in the savings jar is still in the bank too (the jar is a label),
   // though each move was counted as leaving what can be spent: added back
   // before comparing, or typing the true balance would turn it into money
@@ -273,12 +280,8 @@ export const planCorrection = (options: {
     const stub = given[given.length - 1];
     const rows = monthRowsOf(clean.month, [...rest, ...given], now);
     const inside = insideTotalOf(rows, stub, sameDayBalancesOf([...rest, ...given]));
-    // Something the bank figure counts by now that is not in the typed
-    // balance (spending entered ahead for today, answered "not yet": D19)
-    // is not measured against it.
-    const notInside = (countedTotalOf(rows, stub) - inside) / 10 ** moneyDigits();
     const difference = toCents(
-      clean.balance + carried + held - notInside - (typed - owed)
+      clean.balance + carried + held - (typed - owed)
     );
     {
       const at = now.getTime();
@@ -339,6 +342,13 @@ export const planCorrection = (options: {
     now,
     cash ? cash.payday : Infinity
   );
+  // With no repeating pay and A the smaller (README §4.2, D23): what is held
+  // for the bills of later months, so the preview's rows still add up to it.
+  const shown = options.balance === undefined ? appBalance : toCents(options.balance);
+  const aheadWithoutPay =
+    "withoutPay" in read && read.withoutPay
+      ? Math.max(toCents(shown - held - bills - owed - savingNow - read.result), 0)
+      : 0;
   return {
     replaced,
     entry,
@@ -361,7 +371,7 @@ export const planCorrection = (options: {
     bills,
     /** Held back for bills after that payday that a later paycheck cannot
      * cover (see cashInHand), only in the figure until payday. */
-    ahead: cash ? cash.ahead : 0,
+    ahead: cash ? cash.ahead : aheadWithoutPay,
     /** Pay still to come, counted only in the month's figure. */
     toCome: until ? 0 : after.toCome,
     /** The monthly saving kept back, only in the month's figure. */
@@ -410,6 +420,22 @@ const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: Carrie
     fig.card
   );
   const savingNow = fig.cash ? today?.waiting?.saving ?? 0 : 0;
+  if (!fig.cash) {
+    // No repeating pay: A over the D23 window (README §4.2), the same figure
+    // as Today and the Spent headline (spentLeft.headlineOf), never L alone.
+    const monthResult = shortfall ? -shortfall.amount : fig.left;
+    const without = cashWithoutPay(fig.month.income, fig.month.expenses, now, carried, fig.saving, fig.left, fig.card, fig.later);
+    if (without.available < monthResult)
+      return {
+        shortfall: null,
+        cash: null,
+        // The saving held in A (cashWithoutPay's SaveHeld), shown as its row.
+        savingNow: toCents(without.savingHeld),
+        until: atNoon(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()),
+        result: toCents(without.available),
+        withoutPay: true,
+      };
+  }
   const inHand = fig.cash ? toCents(fig.cash.untilPayday - savingNow) : null;
   const byPayday =
     inHand !== null && (!shortfall || inHand < -shortfall.amount) ? inHand : null;
@@ -663,14 +689,16 @@ export const aheadTodayOf = (transactions: any[], now = new Date()) => {
     .filter(
       (tx: any) =>
         !isCorrection(tx) &&
-        !tx?.recurringTransactionId &&
+        !(tx?.recurringTransactionId && tx?.paidByCheck === true) &&
         !tx?.toSavings &&
         !tx?.fromSavings &&
         tx?.paymentType !== "credit" &&
         Number(tx?.date) >= today &&
         Number(tx?.date) < tomorrow &&
         (Number(tx?.createdAt) || Infinity) < today &&
-        (tx?.type === "expense" || (tx?.type === "income" && tx?.paidByCheck !== true && !tx?.refund))
+        (tx?.type === "expense" ||
+          (tx?.type === "card" && tx?.cardAction === "paid") ||
+          (tx?.type === "income" && tx?.paidByCheck !== true && !tx?.refund))
     )
     .map((tx: any) => ({ ...tx, aheadEntry: true }));
 };

@@ -44,10 +44,12 @@
 //                                   day it is typed: the screen has no date)
 //   move in / take out              useSavingsJar.ts:26-38 (date = the exact
 //                                   moment, toSavings / fromSavings)
-//   Update balance                  useSaveBalance.ts:52-91 + CatchUpScreen.tsx
-//                                   (planCorrection with carried = carryInto,
-//                                   date atNoon, replaced corrections removed;
-//                                   entry ?? pin)
+//   Update balance                  useSaveBalance.ts + CatchUpScreen.tsx
+//                                   (planCorrection with carried = carryOf,
+//                                   the D19 answers (sameDayIn), date atNoon,
+//                                   earlier balances of the month kept;
+//                                   entry ?? pin, with balanceAnchor and
+//                                   balanceInside, README §11, D22)
 //   saving goal                     useSavingsGoal.ts:61-67 (applyEdit saving,
 //                                   from this month)
 //   reset savings                   SavingsScreen.tsx:257 (applyEdit carry = this
@@ -89,8 +91,13 @@
 // REPRESENTED THE CLOSEST WAY (also tagged "no-feature:<event>"):
 //   setSavings X > 0   Reset (carry = this month) and a move of X into the
 //                      jar (SavingsScreen.tsx:257 + useSavingsJar.ts:26-38)
-//   tickConflictIs     the other partner tick of that occurrence with another
-//                      amount is deleted by hand (the app never asks, D11)
+//   tickConflictIs     D11 "Which amount is right?" (TickConflictAsker,
+//                      triage-3) for two people's saved amounts: the
+//                      chosen entry gets `tickChosenAt`. One person's own
+//                      bill payments add up: nothing. Otherwise (one
+//                      person's two pay amounts; a tick that saved nothing
+//                      because Plan showed it ticked) the wrong entry is
+//                      deleted by hand, or the only one's amount edited
 //   payRest            typed with the bill's name (no link to the partly paid
 //                      occurrence: findBillMatch finds it settled)
 //   confirmIncome      the ahead entry edited (the app counts it on its date
@@ -102,12 +109,15 @@
 //                      follows the legacy rule)
 //
 // CONTRACT R2 (types.ts, 2026-12-17), mapped only where the app already has it:
-//   sameDay / openingSameDay  D19 answers for automatic items (direct deposit,
-//                      autopay) go into the D6 answers the balance screens
-//                      already take (answersOf: marked / notInBalance).
-//                      STUB for the fix stages: answers for other items and
-//                      for entries made ahead (no sameDayIn in the app yet)
-//                      are noted "no-feature:sameDay" and not stored.
+//   sameDay / openingSameDay  D19 answers ("Already in this balance?",
+//                      CatchUpScreen / SetupScreen): correction.answersOf
+//                      turns them into `sameDayIn` on the balance entry (an
+//                      entry made ahead as `entry-<id>`, from
+//                      correction.aheadTodayOf) and a `sameDayTick` for a
+//                      pay or bill by hand answered Yes. An item not in the
+//                      list is not answered (README D19 point 4). A balance
+//                      the released app saved (before a legacy budget's
+//                      update) is difference-only, with the D6 answers.
 //   v1Phone            nothing more: the balance is saved the D6 way.
 //   migratedAt         the app's rolloverFrom moment (setRolloverFrom), and
 //                      the moment the replay runs the app's migration steps
@@ -173,6 +183,7 @@ import {
   occurrencesForMonth,
   setIncomeConfirmedFrom,
   slotKeyOf,
+  tickConflictsOf,
   withDueDay,
   withSkippedMonth,
   withoutSkippedMonth,
@@ -191,7 +202,8 @@ import {
   toCents,
 } from "../../src/services/monthSummary.ts";
 import type { Carry } from "../../src/services/monthSummary.ts";
-import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, planCorrection } from "../../src/services/correction.ts";
+import { insideSameDayBalance } from "../../src/services/balanceMoment.ts";
+import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
 import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
 import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
 import { applyEdit, carryStartOf, goalFor, monthIndexOf, setRolloverFrom } from "../../src/services/savingsPlan.ts";
@@ -206,7 +218,7 @@ const PARTNER = "partner";
 
 /** Events the app has no feature for yet, and how the adapter stores them instead (see the header). */
 export const APP_NO_FEATURE: Record<string, string> = {
-  tickConflictIs: "D11 question does not exist: the other tick deleted by hand",
+  tickConflictIs: "the D11 question (TickConflictAsker) shows only for two people's saved amounts; otherwise the wrong entry is deleted by hand (or the only one's amount edited)",
   datedMove: "the jar has no date: a move or take-out dated a later day is saved at the start of its day",
 };
 
@@ -424,12 +436,23 @@ export class AppReplay {
       setupAnswer(item) ??
       (atSetup.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`) || (legacySetup && isAutomatic(item)) ? true : undefined);
     const asked = answersOf(dueToday, setupMarked, ME, startMs);
-    // Autopay answered "already paid" at setup: a later Update balance the
-    // same day finds it settled (D19: a Yes is not asked again).
-    for (const item of dueToday) {
-      if (isAutomatic(item) && item.type === "expense" && setupMarked(item) === true) this.autopayPaid.add(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
-    }
-    const paid = [...historyTicksFor(this.transactions, this.recurring, ME, now), ...asked.payments].map((tx, i) => ({
+    // An answer given here is kept on the balance (sameDayIn): a later
+    // Update balance the same day reads it from there (D19 point 3), so
+    // nothing more is remembered on this side.
+    // A legacy budget's setup was the released app's: nothing before today
+    // is marked history (README §10.3: the first-day-of-use ruling does not
+    // apply to legacy months); what the scenario ticks at setup is a plain
+    // tick (paymentsFor).
+    const before = legacySetup
+      ? paymentsFor(
+          overdueOf(this.transactions, this.recurring, now).filter(
+            (item: any) => !isDueToday(item, now) && atSetup.has(`${item.recurringTransactionId}|${item.occurrenceKey ?? localDayOf(item.date)}`)
+          ),
+          ME,
+          startMs
+        )
+      : historyTicksFor(this.transactions, this.recurring, ME, now);
+    const paid = [...before, ...asked.payments].map((tx, i) => ({
       ...tx,
       id: `setup-tick-${i}`,
     }));
@@ -672,7 +695,29 @@ export class AppReplay {
       // the circle is done, so nothing more is entered (D11: one record per
       // occurrence; the read side keeps the cautious amount).
       const settledByOther = this.rowFor(template, body.occurrence, true);
-      if (settledByOther) {
+      // Ticked already by the same person: a second payment of their own
+      // (README §3 rulings: the same person's ticks add up). The circle is
+      // done, so it is typed with the item's name (below). By the other
+      // partner: the same payment (D11), nothing more is entered.
+      const samePerson = this.ticksOfOccurrence(template.id, body.occurrence, i).some((j) => {
+        const other = this.s.events[j].body as Extract<EventBody, { type: "tickPay" | "tickBill" }>;
+        return (other.method === "partner") === partner;
+      });
+      // Shown ticked only by a balance screen's "Yes, already in this
+      // balance" (`sameDayTick`, README D19 point 5), with another amount:
+      // the real amount is typed with the item's name (below). D10 links it
+      // to the occurrence (recurring.billLinkOf leaves the answer's tick
+      // out) and it replaces the answer's tick, once
+      // (balanceMoment.withoutReplacedSameDayTicks). The same amount is
+      // that answer: nothing more is entered.
+      const settling = this.transactions.filter(
+        (tx) => tx.recurringTransactionId === template.id && (tx.paidFor === body.occurrence || tx.occurrenceKey === body.occurrence)
+      );
+      const answerOnly =
+        settling.length > 0 &&
+        settling.every((tx) => tx.sameDayTick === true) &&
+        settling.every((tx) => minorOf(Number(tx.amount), this.digits) !== body.amount);
+      if (settledByOther && !samePerson && !answerOnly) {
         this.notes.push(`event ${i}: ${template.id} ${body.occurrence} already ticked on Plan: nothing entered`);
         return;
       }
@@ -702,6 +747,8 @@ export class AppReplay {
         paidFor: row.occurrenceKey || dayKeyOf(row.date),
         ...(row.occurrenceKey ? { occurrenceKey: row.occurrenceKey } : {}),
         ...(row.paymentType ? { paymentType: row.paymentType } : {}),
+        // Plan's row for the rest of a partly paid bill (useBillPayment).
+        ...(row.partlyPaid ? { paidRest: true } : {}),
         isManual: true,
         paidByCheck: true,
         createdAt: nowMs,
@@ -848,6 +895,19 @@ export class AppReplay {
         if (deferred) this.notes.push(`event ${i}: no-feature:datedMove ${APP_NO_FEATURE.datedMove}`);
         const ms = this.stamp(appMomentOf(e));
         const into = body.type === "moveToSavings";
+        if (!into) {
+          // MoveToSavingsScreen (D9): never more than the savings total
+          // (the jar's total; the button is off at 0 and "too much" cannot
+          // be saved), so a larger take-out is refused and saves nothing.
+          const n = new Date(ms);
+          const idx = monthIndexOf(n);
+          const carried = carryOf(this.transactions, this.recurring, this.plan.saving, carryStartOf(this.plan, n), idx, n);
+          const total = monthFigures(this.transactions, this.recurring, this.plan.saving, n, carried).savingsTotal;
+          if (majorOf(body.amount, this.digits) > total + 10 ** -this.digits / 2) {
+            this.notes.push(`event ${i}: take-out of ${body.amount} above the savings total ${total}: refused by the screen`);
+            return;
+          }
+        }
         this.add(i, {
           description: into ? "Moved to savings" : "Taken from savings",
           amount: toCents(majorOf(body.amount, this.digits)),
@@ -897,7 +957,6 @@ export class AppReplay {
           ME,
           n.getTime()
         );
-        for (const item of dueToday) if (item.type === "expense" && answer(item) === true) this.autopayPaid.add(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
         const paid = asked.payments.map((tx, k) => ({ ...tx, id: `bal-${i}-tick-${k}` }));
         const id = this.saveBalance(body.typed, n, paid, `bal-${i}`, asked.sameDayIn);
         if (id) this.made.set(i, [id]);
@@ -941,13 +1000,16 @@ export class AppReplay {
         const nowMs = this.stamp(e.enteredAt);
         const amount = majorOf(body.amount, this.digits);
         const arrived = atNoon(localNoon(e.at.day));
+        const all = this.transactions;
         this.transactions = this.transactions.map((tx) =>
           ids.includes(String(tx.id))
             ? {
                 ...tx,
                 amount,
                 paidByCheck: true,
-                ...(Number(tx.date) > arrived ? { date: arrived, localDate: localDayKey(arrived) } : {}),
+                ...(atNoon(Number(tx.date)) !== arrived && !insideSameDayBalance(tx, all)
+                  ? { date: arrived, localDate: localDayKey(arrived), enteredFor: Number(tx.date) }
+                  : {}),
                 updatedAt: nowMs,
               }
             : tx
@@ -1022,15 +1084,63 @@ export class AppReplay {
         return;
       }
       case "tickConflictIs": {
-        // D11 does not exist: the person deletes the other tick by hand.
-        this.notes.push(`event ${i}: no-feature:tickConflictIs ${APP_NO_FEATURE.tickConflictIs}`);
         const right = this.s.events[body.eventIndex];
         if (!right || (right.body.type !== "tickPay" && right.body.type !== "tickBill")) return;
         const rb = right.body;
-        for (const j of this.ticksOfOccurrence(rb.templateId, rb.occurrence, body.eventIndex)) {
+        const rightIds = this.made.get(body.eventIndex) ?? [];
+        const rightSaved = rightIds.length > 0;
+        const template = this.template(rb.templateId);
+        const nowMs = this.stamp(e.enteredAt);
+        // The right one may have been typed while the occurrence showed
+        // ticked, so D10 left it unlinked: resolving it, the person links it
+        // to the occurrence (it is that payment, D11).
+        if (rightSaved && template)
+          this.transactions = this.transactions.map((tx) =>
+            rightIds.includes(String(tx.id)) && !tx.recurringTransactionId
+              ? { ...tx, recurringTransactionId: template.id, paidFor: rb.occurrence, ...(isByDays(template) ? { occurrenceKey: rb.occurrence } : {}) }
+              : tx
+          );
+        // README D11 (TickConflictAsker): two people's amounts for one
+        // occurrence: "Two amounts were entered for Rent. Which is right?".
+        // The chosen person's newest entry carries the answer.
+        if (rightSaved) {
+          const conflict = tickConflictsOf(this.transactions, this.recurring).find((c) =>
+            c.choices.some((choice) => rightIds.includes(String(choice.entry?.id)))
+          );
+          const person = this.transactions.find((tx) => rightIds.includes(String(tx.id)))?.userId;
+          const choice = conflict?.choices.find((c) => c.entry?.userId === person);
+          if (choice) {
+            this.transactions = this.transactions.map((tx) => (tx.id === choice.entry.id ? { ...tx, tickChosenAt: nowMs } : tx));
+            return;
+          }
+        }
+        const others = this.ticksOfOccurrence(rb.templateId, rb.occurrence, body.eventIndex);
+        // One person's own bill payments add up (README §3 rulings): there
+        // is nothing to choose between, and the app asks nothing.
+        const samePerson = others.every((j) => {
           const other = this.s.events[j].body as Extract<EventBody, { type: "tickPay" | "tickBill" }>;
-          if (other.amount === rb.amount) continue;
+          return (other.method === "partner") === (rb.method === "partner");
+        });
+        if (rb.type === "tickBill" && samePerson) return;
+        // No question in the app (one person's two amounts for one pay, or
+        // a tick that saved nothing because Plan already showed it ticked):
+        // the person corrects it by hand, deleting the wrong entry, or
+        // editing the amount of the only one there.
+        this.notes.push(`event ${i}: no-feature:tickConflictIs ${APP_NO_FEATURE.tickConflictIs}`);
+        let kept = rightSaved;
+        for (const j of others) {
+          const other = this.s.events[j].body as Extract<EventBody, { type: "tickPay" | "tickBill" }>;
+          if (other.amount === rb.amount) {
+            kept = true;
+            continue;
+          }
           const ids = this.made.get(j)!;
+          if (!kept) {
+            const amount = majorOf(rb.amount, this.digits);
+            this.transactions = this.transactions.map((tx) => (ids.includes(String(tx.id)) ? { ...tx, amount } : tx));
+            kept = true;
+            continue;
+          }
           this.transactions = this.transactions.filter((tx) => !ids.includes(String(tx.id)));
           this.made.delete(j);
         }
@@ -1318,9 +1428,11 @@ export const appTodayAmount = (st: AppSnapshot, at: Moment): TodayShown => {
   // TodayScreen's `nothingYet`: no income, nothing short, nothing left.
   if (month.totalIncome <= 0 && !shortfallOf(left, saving) && left <= 0) return { kind: "none", amount: NaN, short: false, basis: "none" };
   if (today) {
-    const tight = !!today.waiting && today.waiting.inHand <= 0;
+    // useBudgetMonth's `tight`: short (or nothing in hand) until P, with or
+    // without repeating pay (`held`, README §4.2).
+    const tight = !!today.held && today.held.inHand <= 0;
     if (tight) {
-      const s = minorOf(today.waiting!.short, digits);
+      const s = minorOf(today.held!.short, digits);
       return { kind: "short", amount: -s, short: s > 0, basis: today.basis.kind };
     }
     const amount = minorOf(today.left, digits);
@@ -1423,7 +1535,12 @@ export const withBillTicked = (st: AppSnapshot, at: Moment): { state: AppSnapsho
     scheduledFor: row.date,
     userId: ME,
     recurringTransactionId: row.recurringTransactionId,
+    // As Plan's circle saves it (useBillPayment.togglePaid): the occurrence
+    // it pays (D10), and for the rest of a partly paid bill, paidRest.
+    paidFor: row.occurrenceKey || dayKeyOf(row.date),
     ...(row.occurrenceKey ? { occurrenceKey: row.occurrenceKey } : {}),
+    ...(row.paymentType ? { paymentType: row.paymentType } : {}),
+    ...(row.partlyPaid ? { paidRest: true } : {}),
     isManual: true,
     paidByCheck: true,
     createdAt: nowMs,

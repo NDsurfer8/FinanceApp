@@ -12,7 +12,7 @@ import {
   paidForOf,
   withSettledLower,
 } from "./recurring";
-import { countedBalances, isInQuestion, sameDayBalancesOf, sameDayReading, withDerivedBalances } from "./balanceMoment";
+import { countedBalances, heldDueEntries, isHeldDue, isInQuestion, lateTicksOnDueDays, sameDayBalancesOf, sameDayReading, withDerivedBalances, withoutReplacedSameDayTicks } from "./balanceMoment";
 import { cardOwed, isOlderCardBalance, olderCardEntries } from "./creditCard";
 import { firstRolloverMonth, goalIn, monthIndexOf } from "./savingsPlan";
 // Used only inside functions (savings.ts imports this module too).
@@ -138,8 +138,11 @@ const dueFromEarlier = (
     return cached.rows;
   }
   const from = new Date(Math.floor(first / 12), first % 12, 1).getTime();
-  // Payments name the occurrence they pay, whenever they were made.
-  const payments = transactions
+  // Payments name the occurrence they pay, whenever they were made. A
+  // balance's "already in it" tick counts only while a balance of its day
+  // still holds that answer (a balance deleted takes its answers with it,
+  // README D19 point 3), as the month itself reads it (countedBalances).
+  const payments = withoutReplacedSameDayTicks(transactions)
     .filter(
       (tx) =>
         tx?.recurringTransactionId &&
@@ -155,13 +158,19 @@ const dueFromEarlier = (
   }
   const useFrom = Number.isFinite(firstUse) ? startOfDay(new Date(firstUse)) : Infinity;
   const rows: any[] = [];
+  // README D19 point 4: an autopay due on a balance's day and left without
+  // an answer is still due (not paid until answered or ticked): owed on
+  // after its month ends too, like any unpaid bill.
+  const sameDay = sameDayBalancesOf(transactions);
   // Every month from the first day of use on: a month nothing was entered
   // in still leaves its unpaid bills owed (README D8).
   for (let value = first; value <= last; value++) {
     const y = Math.floor(value / 12);
     const m = value % 12;
-    for (const tx of occurrencesForMonth(recurringTransactions, payments, y, m)) {
-      if (tx.type !== "expense" || tx.autoPay || Number(tx.date) < from || Number(tx.date) < useFrom) continue;
+    for (const raw of occurrencesForMonth(recurringTransactions, payments, y, m)) {
+      const tx = raw.autoPay && sameDay.size ? sameDayReading(raw, sameDay) : raw;
+      const autoStillDue = tx.autoPay && tx.sameDayPaid === null;
+      if (tx.type !== "expense" || (tx.autoPay && !autoStillDue) || Number(tx.date) < from || Number(tx.date) < useFrom) continue;
       const setUp = Number(tx.setUpAt);
       if (setUp > 0 && Number(tx.date) < startOfDay(new Date(setUp))) continue;
       rows.push({ ...tx, carriedDue: true });
@@ -193,8 +202,8 @@ export const summarizeMonth = (
   } = {}
 ) => {
   // Each entry on the local day it was made for, in any time zone
-  // (README §2.2, MR-59).
-  const transactions = onTheirDays(entries);
+  // (README §2.2, MR-59); a late tick a balance holds, on its due day (D7).
+  const transactions = lateTicksOnDueDays(onTheirDays(entries));
   // The month and the months either side of it: a payment names the
   // occurrence it pays (`paidFor`), which may be in a neighbouring month
   // (December's rent paid on Jan 3, January's paid on Dec 28: MR-07, MR-30).
@@ -234,6 +243,8 @@ export const summarizeMonth = (
   // Pay and bills dated before the first day of use, of items set up
   // after them, are history (README §3 rulings): not expected, not due.
   const firstUse = firstUseOf(entries, recurringTransactions);
+  const firstD3 = firstRolloverMonth();
+  const legacyMonth = firstD3 === Infinity || (firstD3 !== null && year * 12 + monthIndex < firstD3);
   const sameDay = sameDayBalancesOf(transactions);
   const repeating = occurrencesForMonth(
     recurringTransactions,
@@ -242,6 +253,9 @@ export const summarizeMonth = (
     monthIndex
   ).filter((row: any) => {
     if (firstUse === null || !isOccurrence(row) || !(Number(row.date) < firstUse)) return true;
+    // A legacy month keeps the released app's reading (README §10.3: the
+    // first-day-of-use ruling does not apply to legacy months).
+    if (legacyMonth) return true;
     const template = recurringTransactions.find((item) => item?.id === row.recurringTransactionId);
     return !(Number(template?.createdAt) > Number(row.date));
   }).map((row: any) => sameDayReading(row, sameDay)); // D19: as answered on a balance of its day
@@ -259,18 +273,43 @@ export const summarizeMonth = (
       ? []
       : dueFromEarlier(transactions, recurringTransactions, year, monthIndex, options.now);
 
+  // Spending entered ahead for a balance's day of an ended month and still
+  // without an answer: held as still due, owed on like an unpaid bill
+  // (README D19 point 4, D8). Its own month's result leaves it out
+  // (savings.carryOf).
+  const heldBefore =
+    options.carriedDue === false
+      ? []
+      : heldDueEntries(transactions)
+          .filter((tx) => {
+            const date = Number(tx.date);
+            const limit = options.now ? Math.min(monthStart, new Date(options.now.getFullYear(), options.now.getMonth(), 1).getTime()) : monthStart;
+            return date < limit;
+          })
+          .map((tx) => ({ ...tx, carriedDue: true }));
+
   // Spending entered already for a day in a later month: still to pay now
   // (README §3 Due), only in the month being lived (`now` in it).
   const nowMs = options.now ? options.now.getTime() : NaN;
+  // So is a payment entered already for a later month that names an
+  // occurrence of this month or before (the rest of a bill paid ahead): it
+  // already lowers that occurrence's rest (occurrencesForMonth), and its
+  // money moves only on its own day (README §3 rulings: "a payment of the
+  // rest moves money on its own date"), so until then it is still to pay.
+  const namesEarlier = (tx: any) => {
+    if (tx?.type !== "expense" || !tx.recurringTransactionId || isOccurrence(tx) || isCorrection(tx)) return false;
+    const named = paidForOf(tx);
+    return !!named && new Date(Number(named.slice(0, 4)), Number(named.slice(5, 7)) - 1, Number(named.slice(8, 10))).getTime() < monthEnd;
+  };
   const aheadDue =
     options.carriedDue === false || !(nowMs >= monthStart && nowMs < monthEnd)
       ? []
       : transactions
-          .filter((tx) => isEverydaySpend(tx) && Number(tx.date) >= monthEnd && Number(tx.createdAt) <= nowMs)
+          .filter((tx) => (isEverydaySpend(tx) || namesEarlier(tx)) && Number(tx.date) >= monthEnd && Number(tx.createdAt) <= nowMs)
           .map((tx) => ({ ...tx, carriedDue: true, aheadDue: true }));
 
   // D22: each balance kept with its typed figure, its correction worked out now.
-  const all = [...withDerivedBalances(entered, repeating, transactions), ...repeating, ...olderCard, ...earlierDue, ...aheadDue];
+  const all = [...withDerivedBalances(entered, repeating, transactions), ...repeating, ...olderCard, ...earlierDue, ...heldBefore, ...aheadDue];
   const income = all.filter((tx) => tx.type === "income").sort(byNewest);
   const expenses = all.filter((tx) => tx.type === "expense").sort(byNewest);
   // Each row is added in whole minor units, rounded first, so a total is
@@ -538,9 +577,10 @@ export const balanceByEntries = (income: any[], expenses: any[], now: Date) => {
   );
   // Only what has left the bank by today: something entered for a later
   // day (rent entered ahead for the 28th) is still in the balance.
+  // Spending held as still due (README D19 point 4) has not left it either.
   const paid = sumOf(
     expenses.filter(
-      (tx) => !isOccurrence(tx) && !isCorrection(tx) && tx.date < tomorrow
+      (tx) => !isOccurrence(tx) && !isCorrection(tx) && !isHeldDue(tx) && tx.date < tomorrow
     )
   );
   const takenByBank = sumOf(
@@ -567,7 +607,7 @@ export const billsStillDue = (expenses: any[], now: Date, before = Infinity) => 
           tx.date < before &&
           (isOccurrence(tx)
             ? !isAutoPaid(tx, now.getTime())
-            : !isCorrection(tx) && tx.date >= tomorrow)
+            : !isCorrection(tx) && (tx.date >= tomorrow || isHeldDue(tx)))
       )
     )
   );
@@ -750,6 +790,17 @@ export type LaterMonth = {
 };
 
 /**
+ * The repeating bills of the month before the one `now` is in, as
+ * summarizeMonth gives them (paid or not), carried on the list
+ * laterMonthsOf returns. A paycheck of last month ticked late this month
+ * has its pay period start last month: its saving share is never more than
+ * what that period's bills leave of it (README §3 SaveNow, "its day → the
+ * day before the next scheduled repeating payday, across month end"), and
+ * those bills are last month's. Read only for pay periods (cashInHand).
+ */
+type WithEarlierBills = LaterMonth[] & { earlierMonth?: number; earlierBills?: any[]; earlierPay?: any[] };
+
+/**
  * The `count` months after the one `now` is in (LATER_MONTHS reach the D23
  * cap, README §4.2), as summarizeMonth gives them. An occurrence already settled
  * by an entry saved in another month (pay ticked early, a bill paid ahead)
@@ -794,6 +845,16 @@ export const laterMonthsOf = (
       goal: Math.max(Number(goalOf(first)) || 0, 0),
     });
   }
+  const before = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const earlier = summarizeMonth(transactions, recurringTransactions, before.getFullYear(), before.getMonth(), { carriedDue: false });
+  (months as WithEarlierBills).earlierMonth = before.getFullYear() * 12 + before.getMonth();
+  (months as WithEarlierBills).earlierBills = earlier.expenses.filter(
+    (tx: any) => (!!tx.recurringTransactionId || isOccurrence(tx)) && !isCorrection(tx) && !isCarriedDue(tx)
+  );
+  // And its scheduled paydays, where such a pay period ends.
+  (months as WithEarlierBills).earlierPay = earlier.income.filter(
+    (tx: any) => (!!tx.recurringTransactionId || isOccurrence(tx)) && !isCorrection(tx) && !isRefund(tx)
+  );
   return months;
 };
 
@@ -816,9 +877,14 @@ const plusMonths = (day: number, months: number) => {
 /**
  * How many months after this one laterMonthsOf gives by default: enough to
  * reach the D23 cap, (today ⊕ 13 months) − 1 day, and P ⊕ 1 month for pay
- * as rare as once a year (P is at most 12 months on).
+ * as rare as once a year (P is at most 12 months on), plus one month so the
+ * last paycheck before the cap sees the bills of its whole pay period ("its
+ * day → the day before the next scheduled repeating payday, across month
+ * end", README §3 SaveNow): its saving share, and so cash(t) and H near the
+ * cap, are not worked out from a pay period cut short. The cap itself is
+ * unchanged (windowOf).
  */
-export const LATER_MONTHS = 13;
+export const LATER_MONTHS = 14;
 
 /**
  * The window protection checks (README §4.2, D23), in minor units:
@@ -966,12 +1032,24 @@ export const cashInHand = (
     }
     return day;
   };
-  const isRepeating = (tx: any) => !!tx.recurringTransactionId || isOccurrence(tx);
-  /** The day a repeating item was due: a tick keeps it as scheduledFor. */
+  const isRepeating = (tx: any) => (!!tx.recurringTransactionId || isOccurrence(tx)) && !isHeldDue(tx);
+  /**
+   * The day a repeating item was due: a tick keeps it as scheduledFor; a
+   * payment typed and linked to its occurrence (D10: Quick add, a payment
+   * of the rest) names it in paidFor. So a late payment of an earlier bill
+   * is a bill of its own due day's pay period, not of the day it was paid
+   * (README §3: "the bills of its own pay period", by due day).
+   */
   const dueDayOf = (tx: any) => {
     let day = dueDays.get(tx);
     if (day === undefined) {
-      day = !isOccurrence(tx) && Number(tx.scheduledFor) > 0 ? startOfDay(new Date(Number(tx.scheduledFor))) : dayOf(tx);
+      const named = isOccurrence(tx) ? undefined : paidForOf(tx);
+      day =
+        !isOccurrence(tx) && Number(tx.scheduledFor) > 0
+          ? startOfDay(new Date(Number(tx.scheduledFor)))
+          : named
+            ? startOfDay(new Date(Number(named.slice(0, 4)), Number(named.slice(5, 7)) - 1, Number(named.slice(8, 10))))
+            : dayOf(tx);
       dueDays.set(tx, day);
     }
     return day;
@@ -1007,12 +1085,13 @@ export const cashInHand = (
   // Gone out by today: everything entered for today or earlier, and bills
   // the bank has taken by autopay (paid, not still due: MR-70).
   const paid = sumOf(
-    expenses.filter((tx) => (saved(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime()))
+    expenses.filter((tx) => (saved(tx) && !isHeldDue(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime()))
   );
-  // Still to go out: bills not paid (overdue included), and anything
-  // entered for a later day (rent entered ahead for the 28th).
+  // Still to go out: bills not paid (overdue included), anything entered
+  // for a later day (rent entered ahead for the 28th), and spending held as
+  // still due until its D19 question is answered (README D19 point 4).
   const owing = (tx: any) =>
-    isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && tx.date >= tomorrow;
+    isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && (tx.date >= tomorrow || isHeldDue(tx));
 
   const allIncome = [...income, ...later.flatMap((month) => month.income)];
   const allExpenses = [...expenses, ...later.flatMap((month) => month.expenses)];
@@ -1031,17 +1110,34 @@ export const cashInHand = (
   const payday = payDays[0] ?? nextMonth;
   const afterPayday = payDays.find((day) => day > payday);
 
+  // Last month's bills and paydays (laterMonthsOf), when `later` was read
+  // for this month.
+  const earlierOf = (list: LaterMonth[]) => {
+    const withEarlier = list as WithEarlierBills;
+    return withEarlier.earlierMonth === now.getFullYear() * 12 + now.getMonth() - 1 ? withEarlier : undefined;
+  };
   // Saving shares (README §3, D9), by month, in minor units.
   const scheduledPay = [
     ...new Set(
-      allIncome
+      [...allIncome, ...(earlierOf(later)?.earlierPay ?? [])]
         .filter((tx) => tx.type === "income" && isRepeating(tx) && !isCorrection(tx) && !isRefund(tx))
         .map(dueDayOf)
     ),
   ].sort((a, b) => a - b);
   // Repeating bills by due day, with running totals, so a period's bills
   // are two lookups.
-  const billDays = allExpenses
+  // With last month's bills (laterMonthsOf), a paycheck of last month
+  // ticked late sees its whole pay period; last month's unpaid bills are in
+  // them already, so their carried rows here are left out (once each).
+  const earlierBills = earlierOf(later)?.earlierBills;
+  const thisMonthStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1));
+  const lastMonthStart = startOfDay(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const billDays = [
+    ...allExpenses.filter(
+      (tx) => !(earlierBills && isCarriedDue(tx) && dueDayOf(tx) >= lastMonthStart && dueDayOf(tx) < thisMonthStart)
+    ),
+    ...(earlierBills ?? []),
+  ]
     .filter((tx) => isRepeating(tx) && !isCorrection(tx))
     .map((tx) => ({ day: dueDayOf(tx), amount: amountOf(tx) }))
     .sort((a, b) => a.day - b.day);
@@ -1708,8 +1804,9 @@ export const cashWithoutPay = (
   const parts = carryParts(income, expenses, carried, now);
   const arrived = income.filter((tx) => !isExpectedIncome(tx, now) && !isCorrection(tx));
   const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
-  const paid = minorSum(expenses.filter((tx) => (saved(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime())));
-  const owes = (tx: any) => (isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && tx.date >= tomorrow);
+  // Spending held as still due (README D19 point 4) is owed, not paid.
+  const paid = minorSum(expenses.filter((tx) => (saved(tx) && !isHeldDue(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime())));
+  const owes = (tx: any) => (isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && (tx.date >= tomorrow || isHeldDue(tx)));
   // Spending entered for a later month is in that month's list, on its day.
   const own = later ? expenses.filter((tx) => !isAheadDue(tx)) : expenses;
   const owing = [...own, ...(later ?? []).flatMap((month) => month.expenses)].filter(owes);
@@ -1833,12 +1930,34 @@ export const spendableToday = (
   // MR-10), with nothing to spend today.
   const monthOver = pool <= 0 || left < 0;
   const cash = cashInHand(income, expenses, now, carried, { saving, left, later, card });
-  if (monthOver && !(cash && cash.short > (shortfallOf(left, saving)?.amount ?? 0))) return null;
+  // With no repeating pay: A over the D23 window (README §4.2), P the 1st of
+  // next month. Below 0 it is "short until P", as with pay (README §4.2,
+  // P5: a shortfall is never hidden).
+  const inHandNow = cash ? null : cashWithoutPay(income, expenses, now, carried, saving, left, card, later);
+  const heldWithoutPay =
+    inHandNow && toCents(inHandNow.available) < 0
+      ? { inHand: 0, short: toCents(-inHandNow.available), until: inHandNow.payday }
+      : null;
+  const overBy = shortfallOf(left, saving)?.amount ?? 0;
+  if (monthOver && !(cash && cash.short > overBy) && !(heldWithoutPay && heldWithoutPay.short > overBy)) return null;
 
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysLeft = lastDay - now.getDate() + 1;
   // How the day's amount is reached, for the screen to spell out.
   const fromMonth = { kind: "month" as const, pool, days: daysLeft };
+  if (monthOver && heldWithoutPay)
+    // The month is over and the money runs out deeper still: the deeper
+    // shortfall is shown, short until P, with nothing to spend today.
+    return {
+      perDay: 0,
+      spentToday,
+      left: toCents(-spentToday),
+      waiting: null,
+      held: heldWithoutPay,
+      basis: fromMonth,
+      roll: null,
+      share: 0,
+    };
 
   // What is not spent one day rolls into the next: see `rolling`.
   const start = countStart(income, expenses, now, usedBefore);
@@ -2127,7 +2246,6 @@ export const spendableToday = (
     // and every deadline up to the horizon funded (D13, D23: P is the 1st
     // of next month, no pay is counted, and the window runs as far as the
     // money keeps falling, up to the cap).
-    const inHandNow = cashWithoutPay(income, expenses, now, carried, saving, left, card, later);
     const run = last ?? month;
     // With no pay to come the money is shared over the days up to P − 1
     // (the month's last day), as the month's plan shares it (E80). Every
@@ -2138,14 +2256,14 @@ export const spendableToday = (
       deadlineRun(
         last ? last.carriedIn : 0,
         last ? last.days : monthDays,
-        inHandNow.cash.filter((point) => point.day < inHandNow.payday)
+        inHandNow!.cash.filter((point) => point.day < inHandNow!.payday)
       )
     );
     const picked = lowest([
       { amount: run.amount, share: run.each, roll: run.roll },
       ...(deadline ? [deadline] : []),
     ]);
-    const amount = Math.max(Math.min(picked.amount, toCents(inHandNow.available + spentToday)), 0);
+    const amount = Math.max(Math.min(picked.amount, toCents(inHandNow!.available + spentToday)), 0);
     return {
       perDay: amount,
       spentToday,
@@ -2153,6 +2271,8 @@ export const spendableToday = (
       // leaves 0, not a sliver below it that reads "over by $0.00".
       left: toCents(toCents(amount) - spentToday),
       waiting: null,
+      /** Short until P with no repeating pay (A < 0), else null. */
+      held: heldWithoutPay,
       basis: fromMonth,
       roll: picked.roll,
       share: picked.share,
@@ -2193,10 +2313,13 @@ export const spendableToday = (
   // and moved into it, each on its own line of the breakdown (MR-20).
   const tomorrow = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   const arrivedNow = income.filter((tx) => !isExpectedIncome(tx, now) && !isCorrection(tx));
+  const waitingInHand = Math.max(toCents(inHand - spentToday), 0);
   return {
     perDay,
     spentToday,
     left: toCents(toCents(perDay) - spentToday),
+    /** What is in hand until P and how far short (the same as `waiting`'s). */
+    held: { inHand: waitingInHand, short: Math.max(toCents(spentToday - inHand), 0), until: cash.payday },
     roll: picked.roll,
     // The day's own share in that run; the amount less this is what
     // earlier days added (or, after overspending, took away).

@@ -656,7 +656,8 @@
     "card_excess_older": "पुराना बकाया",
     "in_balance_question": "क्या यह {{date}} को बताए गए आपके बैलेंस में पहले से शामिल था?",
     "is_this_bill": "क्या यह {{month}} का {{name}} है?",
-    "same_day_question": "क्या यह इस बैलेंस में पहले से है?"
+    "same_day_question": "क्या यह इस बैलेंस में पहले से है?",
+    "tick_conflict_question": "{{name}} के लिए दो राशियाँ दर्ज की गईं। सही कौन-सी है?"
   },
   "quick": {
     "title": "त्वरित जोड़ें",

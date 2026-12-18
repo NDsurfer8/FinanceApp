@@ -4,7 +4,7 @@
 // smaller, "this month" otherwise. Spent, How Today and the widget show
 // this same number under the same words. No React here, so it can be
 // tested.
-import { cashWithoutPay, monthFigures } from "./monthSummary";
+import { monthFigures } from "./monthSummary";
 import type { Carried } from "./monthSummary";
 import type { GoalSource } from "./savingsPlan";
 
@@ -27,9 +27,9 @@ export type Headline = {
 export const headlineOf = (figures: ReturnType<typeof monthFigures>, now: Date): Headline => {
   const left = figures.left;
   const waiting = figures.today?.waiting;
-  const available = waiting
-    ? waiting.available
-    : cashWithoutPay(figures.month.income, figures.month.expenses, now, figures.carry, figures.saving, left).available;
+  // A (README §4.2, D23): the same figure as Today and "Can I afford it?",
+  // over the same window (with no repeating pay too), never a shorter one.
+  const available = waiting ? waiting.available : figures.available;
   const payday = waiting ? waiting.until : new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
   return available < left
     ? { amount: available, until: payday, available, left }

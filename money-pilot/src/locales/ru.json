@@ -656,7 +656,8 @@
     "card_excess_older": "Старый долг",
     "in_balance_question": "Это уже было учтено в балансе, который вы указали {{date}}?",
     "is_this_bill": "Это {{name}} за {{month}}?",
-    "same_day_question": "Уже в этом балансе?"
+    "same_day_question": "Уже в этом балансе?",
+    "tick_conflict_question": "Для «{{name}}» введены две суммы. Какая верная?"
   },
   "quick": {
     "title": "Быстрое добавление",

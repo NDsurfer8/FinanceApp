@@ -21,7 +21,7 @@ import type { Carry, Carried } from "./monthSummary";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
 import { firstRolloverMonth, goalIn } from "./savingsPlan";
 import { moneyDigits } from "../utils/money";
-import { isInQuestion, newestBalanceIn, notHeldSince } from "./balanceMoment";
+import { isHeldDue, isInQuestion, newestBalanceIn, notHeldSince } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import type { GoalSource } from "./savingsPlan";
 export { isFromSavings, isSavingsMove };
@@ -194,8 +194,9 @@ export const carryOf = (
     // income entered ahead and never confirmed: D12, README §3).
     const received = income.filter((tx) => !isExpectedIncome(tx, lastMoment));
     // Paid: everything entered, and bills the bank took by autopay. An
-    // unpaid bill stays owed (D8).
-    const paid = expenses.filter((tx) => !(isOccurrence(tx) && !isAutoPaid(tx, monthEnd - 1)));
+    // unpaid bill stays owed (D8), and so does spending held as still due
+    // until its D19 question is answered (README D19 point 4).
+    const paid = expenses.filter((tx) => !(isOccurrence(tx) && !isAutoPaid(tx, monthEnd - 1)) && !isHeldDue(tx));
     const left = toCents(sumOf(received) - sumOf(paid));
     const rows = [...received, ...paid];
     const moves = toCents(sumOf(paid.filter(isSavingsMove)) - sumOf(received.filter(isFromSavings)));

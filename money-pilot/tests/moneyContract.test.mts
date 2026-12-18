@@ -140,7 +140,8 @@ test("eventRefsOf / withEventRefs: D19 entry answers are references too, and go 
 // Update balance at 17:12 types 4,166.29 and gives no answer.
 // B at 17:13 = X = 416629 (the app takes the autopay again: 333258).
 // B at 23:59 = 416629 too (not taken from B while unanswered).
-test("regression (contract R2, D19/D22): an unanswered autopay due on the balance's day leaves B at the typed figure", { todo: todo("D19 unanswered autopay") }, () => {
+// Activated (fix-residue, 2026-12-17): passes since the fix-balance stage's D19/D22 work.
+test("regression (contract R2, D19/D22): an unanswered autopay due on the balance's day leaves B at the typed figure", () => {
   const s: Scenario = {
     seed: 0,
     index: 0,

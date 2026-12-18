@@ -55,7 +55,7 @@ export const FirstNumber: React.FC<{
         ? "saving"
         : "over"
       : "none"
-    : b.tight && (b.today.waiting?.short ?? 0) > 0
+    : b.tight && (b.today.held?.short ?? 0) > 0
     ? "short"
     : "ok";
   const how = explainToday(b.today ?? { basis: { kind: "month" }, perDay: 0, spentToday: 0, share: 0 }, {
@@ -70,7 +70,7 @@ export const FirstNumber: React.FC<{
   const perDay = b.today ? Math.max(b.today.perDay, 0) : 0;
   // The big figure: the daily number, or how far short.
   const figure =
-    outcome === "ok" ? perDay : outcome === "short" ? b.today!.waiting!.short : monthShort?.amount ?? 0;
+    outcome === "ok" ? perDay : outcome === "short" ? b.today!.held!.short : monthShort?.amount ?? 0;
   const lines = how?.have.lines ?? [];
   // Slices only for a number to share out.
   const days = perDay > 0 ? Math.min(Math.max(how?.have.days ?? 0, 0), 31) : 0;

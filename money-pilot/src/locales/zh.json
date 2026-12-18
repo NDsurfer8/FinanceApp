@@ -656,7 +656,8 @@
     "card_excess_older": "之前的欠款",
     "in_balance_question": "这笔是否已包含在你 {{date}} 填写的余额中？",
     "is_this_bill": "这是{{month}}的{{name}}吗？",
-    "same_day_question": "已包含在这个余额里吗？"
+    "same_day_question": "已包含在这个余额里吗？",
+    "tick_conflict_question": "{{name}} 记录了两个金额。哪个是对的？"
   },
   "quick": {
     "title": "快速添加",

@@ -1,0 +1,141 @@
+{
+ "actual": "no",
+ "cause": "applePayReimport",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 193,
+ "message": "price 1966185 (most; today's left 1907048 shown as today, model most 1966185): app says no, README §6 says spread",
+ "moment": {
+  "day": "2028-07-31",
+  "minute": 1439
+ },
+ "mr": "unfiled",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "the same Apple Pay purchase delivered twice (§2.3 counted once)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 6,
+  "ms": 1035,
+  "steps": 22,
+  "timedOut": false,
+  "tries": 63
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-07-31",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-07-22",
+     "minute": 1163
+    },
+    "body": {
+     "amount": 22813,
+     "category": "Transportation",
+     "method": "applePay",
+     "name": "Taxi",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-07-22",
+     "minute": 1165
+    }
+   },
+   {
+    "at": {
+     "day": "2028-07-22",
+     "minute": 1163
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "reimport"
+    },
+    "enteredAt": {
+     "day": "2028-07-22",
+     "minute": 1165
+    }
+   },
+   {
+    "at": {
+     "day": "2028-07-29",
+     "minute": 669
+    },
+    "body": {
+     "amount": 59137,
+     "method": "manual",
+     "name": "Tax return",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2028-07-27",
+     "minute": 1097
+    }
+   },
+   {
+    "at": {
+     "day": "2028-07-30",
+     "minute": 1066
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1907048
+    },
+    "enteredAt": {
+     "day": "2028-07-30",
+     "minute": 1066
+    }
+   },
+   {
+    "at": {
+     "day": "2028-07-29",
+     "minute": 669
+    },
+    "body": {
+     "amount": 59137,
+     "eventIndex": 2,
+     "type": "confirmIncome"
+    },
+    "enteredAt": {
+     "day": "2028-07-30",
+     "minute": 1294
+    }
+   },
+   {
+    "at": {
+     "day": "2028-07-30",
+     "minute": 1295
+    },
+    "body": {
+     "answer": false,
+     "eventIndex": 4,
+     "type": "wasInBalance"
+    },
+    "enteredAt": {
+     "day": "2028-07-30",
+     "minute": 1295
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 193,
+  "note": "budget=feasible; style=normal; end=2028-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d6left=1",
+  "openingBalance": 1271210,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-06-29",
+   "minute": 854
+  }
+ }
+}

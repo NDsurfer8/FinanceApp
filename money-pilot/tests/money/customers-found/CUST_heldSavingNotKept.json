@@ -1,0 +1,192 @@
+{
+ "name": "CUST_heldSavingNotKept",
+ "from": {
+  "seed": 20261217,
+  "index": 10,
+  "tz": "America/New_York"
+ },
+ "moment": {
+  "day": "2027-04-01",
+  "minute": 1
+ },
+ "kind": "heldKept",
+ "field": "",
+ "scenario": {
+  "seed": 20261217,
+  "index": 10,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-02-18",
+   "minute": 1014
+  },
+  "openingBalance": 232093,
+  "goal": 40060,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 255012,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 24
+    },
+    "directDeposit": true,
+    "from": "2027-02-18"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 123120,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-02-18"
+   },
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 23379,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 28
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-02-18"
+   },
+   {
+    "id": "bill3",
+    "name": "Streaming",
+    "amount": 8505,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-02-18"
+   },
+   {
+    "id": "bill4",
+    "name": "Internet",
+    "amount": 23076,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 7
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-02-18"
+   },
+   {
+    "id": "bill5",
+    "name": "Electric",
+    "amount": 18752,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 15
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-02-18"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-03-01",
+     "minute": 420
+    },
+    "enteredAt": {
+     "day": "2027-03-01",
+     "minute": 431
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-03-01",
+     "amount": 123120,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-03",
+     "minute": 482
+    },
+    "enteredAt": {
+     "day": "2027-03-03",
+     "minute": 482
+    },
+    "body": {
+     "type": "spend",
+     "amount": 8158,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-04",
+     "minute": 482
+    },
+    "enteredAt": {
+     "day": "2027-03-04",
+     "minute": 544
+    },
+    "body": {
+     "type": "spend",
+     "amount": 8158,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-05",
+     "minute": 482
+    },
+    "enteredAt": {
+     "day": "2027-03-05",
+     "minute": 482
+    },
+    "body": {
+     "type": "spend",
+     "amount": 8159,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-28",
+     "minute": 420
+    },
+    "enteredAt": {
+     "day": "2027-03-28",
+     "minute": 431
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2027-03-28",
+     "amount": 23379,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-04-01"
+ }
+}

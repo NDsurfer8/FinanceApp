@@ -644,7 +644,21 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
       c.check(same(r.value.t.amount, r.value.t0.amount), { moment: at, field: `${label}:today`, expected: r.value.t0.amount, actual: r.value.t.amount, message: `${label} changes today's amount` });
     });
   };
-  for (const v of p3Variants(s)) compareVariant(v.make(), v.label, v.straddles, v.first);
+  // A take-out the Take out screen refuses (more than the savings at that
+  // moment) exists in one path and not the other, so a variant where the
+  // count of such take-outs differs is not the same history (path-dependent,
+  // H3): it is left out. Only scenarios with a take-out pay for this check.
+  const hasTakeout = s.events.some((e) => e.body.type === "takeFromSavings");
+  const refused = (x: Scenario) => (ctx.model ? safe(() => takeoutsBeyondSavings(x, ctx.model!)) : { ok: true as const, value: 0 });
+  const refusedHere = hasTakeout ? refused(s) : { ok: true as const, value: 0 };
+  for (const v of p3Variants(s)) {
+    const variant = v.make();
+    if (hasTakeout) {
+      const r = refused(variant);
+      if (!refusedHere.ok || !r.ok || r.value !== refusedHere.value || refusedHere.value > 0) continue;
+    }
+    compareVariant(variant, v.label, v.straddles, v.first);
+  }
   return c.result();
 };
 
@@ -1132,7 +1146,21 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
       const within = amount <= ud;
       const want = ud - amount;
       const dd = t[ahead].amount;
-      if (within || ud < 0)
+      // A day that showed the month's figure before the drag ("into your
+      // savings by", "over by": below zero but not short) has no day's
+      // amount to take x from: after x it shows the deeper of the cash
+      // shortfall and the month's over-by beyond the saving (README §4.2,
+      // §5.5), which this property cannot work out from the graph alone.
+      // It must still show a shortfall (below zero).
+      if (ud < 0 && !u[ahead].short)
+        c.check(dd < 0, {
+          moment: { day: t[ahead].day, minute: 0 },
+          field: "dayD",
+          expected: "< 0",
+          actual: dd,
+          message: `${where}: the dragged day showed the month's figure ${ud}; after ${amount} it shows ${show(t[ahead])}, which must be below zero`,
+        });
+      else if (within || ud < 0)
         c.check(dd === want, {
           moment: { day: t[ahead].day, minute: 0 },
           field: "dayD",
@@ -1157,7 +1185,10 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
         const lo = u[d].amount - amount;
         const hi = u[d].amount;
         const v = t[d].amount;
-        const ok = within ? v === lo : lo <= v && v <= hi;
+        // A day that showed the month's figure (below zero, not short): as
+        // for day d above, only "still below zero" follows from the graph.
+        const monthFigure = u[d].amount < 0 && !u[d].short;
+        const ok = monthFigure ? v < 0 : within ? v === lo : lo <= v && v <= hi;
         c.check(
           ok,
           {
@@ -1333,8 +1364,20 @@ export const P9 = (s: Scenario, ctx: Ctx): PropertyRun => {
       const byId = new Map(once.transactions.map((t: any) => [String(t.id), t]));
       const changed = before.transactions.filter((t: any) => !byId.has(String(t.id)) || !sameEntry(t, byId.get(String(t.id))));
       c.check(changed.length === 0, { moment: mig, field: "entries", expected: 0, actual: changed.length, message: `the migration removed or overwrote ${changed.length} existing entries (README §10.1)` }, { measure: { dir: "neither" } });
-      for (const f of ["B", "S", "R"] as const)
-        c.check(same(n0[f], n1[f]), { moment: mig, field: `history:${f}`, expected: n0[f], actual: n1[f], message: `${f} changed at the migration (README §10.5: unchanged)` });
+      // README §10.5: B, and S and R from the legacy months, are unchanged at
+      // the update, against what the RELEASED app showed just before it. The
+      // version-2 code reading the data before M1-M4 (n0) is not that app (it
+      // reads unanswered entries with the D7/D19 defaults, where the released
+      // app counted them as M3 records), so the reference is the model at the
+      // migration moment (its figures do not depend on the migration run; it
+      // reads version-1 balances with M3's readings and legacy months by
+      // §10.3; a minute earlier can be the month before, fix-migrate NEEDS 4).
+      const ref = ctx.model ? safe(() => ctx.model!.numbersAt(s, mig)) : null;
+      if (ref && !ref.ok) c.check(false, { moment: mig, field: "model", message: `model threw: ${ref.error}` });
+      else if (ref)
+        for (const f of ["B", "S", "R"] as const)
+          c.check(same(ref.value[f], n1[f]), { moment: mig, field: `history:${f}`, expected: ref.value[f], actual: n1[f], message: `${f} after the migration differs from the released app's figure just before it (README §10.5: unchanged; reference: the model, v1 readings)` });
+      void n0;
     }
   }
   for (const at of runs) {
@@ -1364,6 +1407,10 @@ const sharesMinute = (s: Scenario, i: number) => {
   const m = appMomentOf(s.events[i]);
   return s.events.some((e, j) => j !== i && cmpMoment(appMomentOf(e), m) === 0);
 };
+
+/** Event j (an entry or a balance) was deleted by a delete entered before moment m. */
+const deletedBy = (s: Scenario, j: number, m: Moment) =>
+  s.events.some((x) => x.body.type === "delete" && x.body.eventIndex === j && cmpMoment(x.enteredAt, m) < 0);
 
 const aroundMemo = new WeakMap<Scenario, Map<number, { before: AppSnapshot; after: AppSnapshot }>>();
 
@@ -1413,7 +1460,9 @@ const modelAround = (model: ModelApi, s: Scenario, i: number) => {
  */
 export const P10 = (s: Scenario, ctx: Ctx): PropertyRun => {
   const balances = s.events.map((e, i) => ({ e, i })).filter(({ e }) => isV2Balance(s, e));
-  const latestBefore = (m: Moment) => [...balances].reverse().find(({ e }) => cmpMoment(e.enteredAt, m) < 0);
+  // A balance deleted before a change is no longer a reconciled balance (D22
+  // speaks of the most recent reconciled balance): it governs nothing then.
+  const latestBefore = (m: Moment) => [...balances].reverse().find(({ e, i }) => cmpMoment(e.enteredAt, m) < 0 && !deletedBy(s, i, m));
   const moneyMoment = (e: Event): Moment =>
     e.body.type === "tickPay" || e.body.type === "tickBill" || e.body.type === "payRest"
       ? cmpDay(e.body.occurrence, e.at.day) < 0 ? { day: e.body.occurrence, minute: 0 } : e.at
@@ -1486,13 +1535,15 @@ export const P10 = (s: Scenario, ctx: Ctx): PropertyRun => {
  */
 export const P11 = (s: Scenario, ctx: Ctx): PropertyRun => {
   type Bal = { moment: Moment; index: number; answers: SameDayAnswer[] };
+  // A balance deleted before the tick holds no answer and governs nothing (as in P10).
+  const live = (b: Bal, m: Moment) => b.index < 0 || !deletedBy(s, b.index, m);
   const bals: Bal[] = [];
   if (!migrationMomentOf(s)) bals.push({ moment: s.start, index: -1, answers: s.openingSameDay ?? [] });
   s.events.forEach((e, i) => {
     if (e.body.type === "updateBalance" && isV2Balance(s, e)) bals.push({ moment: e.enteredAt, index: i, answers: e.body.sameDay ?? [] });
   });
   bals.sort((a, b) => cmpMoment(a.moment, b.moment));
-  const allBalances = s.events.filter((e) => e.body.type === "updateBalance").map((e) => e.enteredAt);
+  const allBalances = s.events.map((e, i) => ({ e, i })).filter(({ e }) => e.body.type === "updateBalance");
   const templates = new Map<string, { pay: boolean; auto: boolean; t: any }>([
     ...s.pay.map((t) => [t.id, { pay: true, auto: t.directDeposit, t }] as const),
     ...s.bills.map((t) => [t.id, { pay: false, auto: t.autoPay, t }] as const),
@@ -1507,9 +1558,9 @@ export const P11 = (s: Scenario, ctx: Ctx): PropertyRun => {
     if (!isTick && b.type !== "confirmIncome") return;
     if (cmpMoment(e.enteredAt, s.start) <= 0) return;
     // The governing balance: the latest one before the tick, on the item's day.
-    const K = [...bals].reverse().find((x) => cmpMoment(x.moment, e.enteredAt) < 0);
+    const K = [...bals].reverse().find((x) => cmpMoment(x.moment, e.enteredAt) < 0 && live(x, e.enteredAt));
     if (!K) return;
-    if (allBalances.some((m) => cmpMoment(K.moment, m) < 0 && cmpMoment(m, e.enteredAt) < 0)) return; // a newer balance (v1 too) came between
+    if (allBalances.some(({ e: x, i: j }) => cmpMoment(K.moment, x.enteredAt) < 0 && cmpMoment(x.enteredAt, e.enteredAt) < 0 && !deletedBy(s, j, e.enteredAt))) return; // a newer balance (v1 too) came between
     if (isTick) {
       const key = occOf(e);
       if (seenOcc.has(key)) return;
@@ -1520,7 +1571,7 @@ export const P11 = (s: Scenario, ctx: Ctx): PropertyRun => {
       // Settled before K (not asked), or a later answer about this tick exists (point 5: checked at the tick only).
       const settledBefore = s.events.some((x, j) => j !== i && occOf(x) === key && cmpMoment(x.enteredAt, K.moment) <= 0);
       if (settledBefore) return;
-      const sameDayYes = bals.some((x) => x !== K && x.moment.day === K.moment.day && cmpMoment(x.moment, K.moment) < 0 && x.answers.some((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence && a.inBalance));
+      const sameDayYes = bals.some((x) => x !== K && live(x, e.enteredAt) && x.moment.day === K.moment.day && cmpMoment(x.moment, K.moment) < 0 && x.answers.some((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence && a.inBalance));
       if (sameDayYes) return;
       const ans = K.answers.find((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence);
       const a = b.amount;

@@ -218,9 +218,11 @@ export const useBudgetMonth = () => {
   }, [selectedMonth, income, expenses, left, todayKey, month.usedBefore, setAside, carriedNow, selectedCurrency, later, card.owed]);
 
   // More income is on its way and nothing is in hand until it arrives.
-  const tight = !!today?.waiting && today.waiting.inHand <= 0;
-  const payday = today?.waiting
-    ? new Date(today.waiting.until).toLocaleDateString(i18n.language, {
+  // With no repeating pay, short until P (the 1st of next month) too
+  // (README §4.2): `held` is the same figure either way.
+  const tight = !!today?.held && today.held.inHand <= 0;
+  const payday = today?.held
+    ? new Date(today.held.until).toLocaleDateString(i18n.language, {
         month: "short",
         day: "numeric",
       })
@@ -265,11 +267,13 @@ export const useBudgetMonth = () => {
     expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
 
-  // Money in the savings jar, still in the bank (see jarHeld).
+  // Money in the savings jar, still in the bank (see jarHeld), read with
+  // the same split as what earlier months left (carriedOf), so the bank
+  // figure on How Today is the one Update balance shows.
   const held = useMemo(
-    () => jarHeldNow(transactions, income, expenses, new Date()),
+    () => jarHeldNow(transactions, income, expenses, new Date(), carryNow),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transactions, income, expenses, todayKey]
+    [transactions, income, expenses, todayKey, carryNow]
   );
 
   return {

@@ -24,7 +24,8 @@ import {
   summarizeMonth,
 } from "./monthSummary";
 import { isOlderCardBalance } from "./creditCard";
-import { isInQuestion } from "./balanceMoment";
+import { isHeldDue, isInQuestion } from "./balanceMoment";
+import { firstRolloverMonth } from "./savingsPlan";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
 import { moneyDigits, roundMoney } from "../utils/money";
 
@@ -68,7 +69,15 @@ export const firstDayOfUse = (transactions: any[], recurringTransactions: any[])
 
 /** An occurrence dated before the budget's first day of use: history, not a record. */
 const isHistory = (tx: any, firstUse: number | null) =>
-  isOccurrence(tx) && firstUse !== null && Number(tx.date) < firstUse;
+  isOccurrence(tx) && firstUse !== null && Number(tx.date) < firstUse && !isLegacyDay(Number(tx.date));
+
+/** A day of a legacy month (README §10.3): the first-day-of-use ruling does not apply. */
+const isLegacyDay = (time: number) => {
+  const first = firstRolloverMonth();
+  if (first === null) return false;
+  const date = new Date(time);
+  return first === Infinity || date.getFullYear() * 12 + date.getMonth() < first;
+};
 
 /**
  * Whether a month is counted (README §3): it has an entry the person made
@@ -141,9 +150,11 @@ export const monthMoney = (
     (tx) => counts(tx) && !isRefund(tx) && !isFromSavings(tx) && !isExpectedIncome(tx, at) && !isInQuestion(tx)
   );
   const refunds = income.filter((tx) => counts(tx) && isRefund(tx));
-  // Paid: entered, or taken by autopay. A bill nobody paid stays owed (D8).
+  // Paid: entered, or taken by autopay. A bill nobody paid stays owed (D8),
+  // and so does spending held as still due until its D19 question is
+  // answered (README D19 point 4, balanceMoment.isHeldDue).
   const paid = expenses.filter(
-    (tx) => counts(tx) && !isSavingsMove(tx) && (!isOccurrence(tx) || isAutoPaid(tx, at.getTime()))
+    (tx) => counts(tx) && !isSavingsMove(tx) && !isHeldDue(tx) && (!isOccurrence(tx) || isAutoPaid(tx, at.getTime()))
   );
   const older = paid.filter(isOlderCardBalance);
   const spending = paid.filter((tx) => !isOlderCardBalance(tx));

@@ -1,0 +1,80 @@
+{
+ "name": "CUST_setupAutopayUnansweredTicked",
+ "from": {
+  "seed": 20261217,
+  "index": 9,
+  "tz": "UTC"
+ },
+ "moment": {
+  "day": "2027-07-08",
+  "minute": 480
+ },
+ "kind": "field",
+ "field": "Due",
+ "scenario": {
+  "seed": 20261217,
+  "index": 9,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-07-01",
+   "minute": 850
+  },
+  "openingBalance": 229087,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 67219,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-07-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-07-01",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-07-02",
+     "minute": 432
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-07-01",
+     "amount": 67219,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-07-02",
+     "minute": 432
+    },
+    "enteredAt": {
+     "day": "2027-07-02",
+     "minute": 432
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 0,
+     "answer": true
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-07-08"
+ },
+ "note": "Shrunk from customer #9; the shrinker dropped the customer's truthful D7/D19 answer (\"Yes, it was already in that balance\"), restored here as it was in the history."
+}

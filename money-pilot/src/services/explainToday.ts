@@ -74,17 +74,18 @@ export const explainToday = (
     const bank = toCents(
       balanceByEntries(month.income, month.expenses, now) + parts.total + parts.unconfirmed + owed + held
     );
-    const billsBefore = billsStillDue(month.expenses, now, before);
+    // The bills before payday are the engine's DueBeforeP (README §3): every
+    // occurrence and entry still to go out before P, in this month or the
+    // next (a payday in next month), never this month's alone. Each line is
+    // computed; nothing is made up to fill a gap (no "Spent" filler: what
+    // was spent is already inside the bank).
+    const billsBefore = basis.dueFirst ?? billsStillDue(month.expenses, now, before);
     add("how.in_bank", bank, true);
     add("savings.title", -toCents(keptApart + parts.unconfirmed));
     add("home.card_owed", -Math.max(owed, 0));
     add("how.bills_before", -billsBefore);
     add("how.bills_later", -(basis.ahead ?? 0));
     add("how.saving", -basis.saving);
-    // Anything else the money in hand takes into account, so the lines
-    // always add up to it (nothing, as the sums stand).
-    const total = toCents(basis.pool - spentToday);
-    add("how.spent", total - toCents(lines.reduce((value, line) => value + line.amount, 0)));
   } else if (basis?.kind === "hand") {
     kind = "hand";
     // Money in hand until payday (README §4.2), line by line (MR-20): what

@@ -656,7 +656,8 @@
     "card_excess_older": "以前からの残高",
     "in_balance_question": "これは {{date}} に入力した残高にすでに含まれていましたか？",
     "is_this_bill": "これは{{month}}分の{{name}}ですか？",
-    "same_day_question": "この残高にもう入っていますか？"
+    "same_day_question": "この残高にもう入っていますか？",
+    "tick_conflict_question": "{{name}}に2つの金額が入力されています。どちらが正しいですか？"
   },
   "quick": {
     "title": "クイック追加",

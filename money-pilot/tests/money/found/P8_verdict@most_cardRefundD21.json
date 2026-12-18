@@ -1,0 +1,114 @@
+{
+ "actual": "no",
+ "cause": "cardRefundD21",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 1786,
+ "message": "price 1191609 (most; today's left 358044 shown as today, model most 1191609): app says no, README §6 says spread",
+ "moment": {
+  "day": "2027-01-09",
+  "minute": 540
+ },
+ "mr": "D21",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a refund to the card comes off what is owed first (D21)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 2123,
+  "steps": 30,
+  "timedOut": false,
+  "tries": 79
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 801,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-17",
+    "id": "bill2",
+    "name": "Internet",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-12-20"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-09",
+    "minute": 540
+   }
+  ],
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-22",
+     "minute": 412
+    },
+    "body": {
+     "amount": 4612,
+     "method": "quickAdd",
+     "name": "Refund",
+     "to": "card",
+     "type": "refund"
+    },
+    "enteredAt": {
+     "day": "2026-12-22",
+     "minute": 421
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 801
+    },
+    "body": {
+     "amount": 791,
+     "method": "partner",
+     "occurrence": "2026-12-27",
+     "templateId": "bill2",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 578
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 801
+    },
+    "body": {
+     "amount": 801,
+     "method": "manual",
+     "occurrence": "2026-12-27",
+     "templateId": "bill2",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 681
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1786,
+  "note": "budget=feasible; style=rich; end=2027-01-31; card=yes; olderDebt=17936; setupAutoItems=in-opening-balance; d21cardRefunds=4612",
+  "openingBalance": 1239669,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-17",
+   "minute": 798
+  }
+ }
+}

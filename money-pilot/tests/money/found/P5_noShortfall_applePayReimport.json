@@ -1,0 +1,325 @@
+{
+ "actual": "none NaN",
+ "cause": "applePayReimport",
+ "expected": "shortfall 2295",
+ "field": "noShortfall",
+ "index": 78,
+ "message": "no shortfall shown while the model is short 2295",
+ "moment": {
+  "day": "2027-12-01",
+  "minute": 1080
+ },
+ "mr": "unfiled",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "the same Apple Pay purchase delivered twice (§2.3 counted once)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 17,
+  "ms": 1193,
+  "steps": 19,
+  "timedOut": false,
+  "tries": 103
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-12-01",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-19",
+     "minute": 906
+    },
+    "body": {
+     "amount": 7066,
+     "method": "manual",
+     "name": "Tax return",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2027-11-12",
+     "minute": 748
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-13",
+     "minute": 731
+    },
+    "body": {
+     "amount": 30633,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2027-11-13",
+     "minute": 731
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-20",
+     "minute": 1329
+    },
+    "body": {
+     "owed": 31959,
+     "type": "cardSet"
+    },
+    "enteredAt": {
+     "day": "2027-11-20",
+     "minute": 1329
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-21",
+     "minute": 506
+    },
+    "body": {
+     "amount": 7050,
+     "category": "Shopping",
+     "method": "quickAdd",
+     "name": "Pet food",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-21",
+     "minute": 511
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-22",
+     "minute": 539
+    },
+    "body": {
+     "amount": 8876,
+     "category": "Entertainment",
+     "method": "partner",
+     "name": "Books",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-22",
+     "minute": 549
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-22",
+     "minute": 826
+    },
+    "body": {
+     "amount": 13001,
+     "category": "Food",
+     "method": "manual",
+     "name": "Groceries",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-22",
+     "minute": 844
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-23",
+     "minute": 1350
+    },
+    "body": {
+     "amount": 8521,
+     "category": "Food",
+     "method": "quickAdd",
+     "name": "Dinner out",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-23",
+     "minute": 1355
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-25",
+     "minute": 1349
+    },
+    "body": {
+     "amount": 13913,
+     "category": "Transportation",
+     "method": "applePay",
+     "name": "Fuel",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-25",
+     "minute": 1349
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-26",
+     "minute": 1014
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 139704
+    },
+    "enteredAt": {
+     "day": "2027-11-26",
+     "minute": 1014
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-27",
+     "minute": 589
+    },
+    "body": {
+     "amount": 3551,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2027-11-27",
+     "minute": 589
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-27",
+     "minute": 643
+    },
+    "body": {
+     "amount": 4370,
+     "category": "Transportation",
+     "method": "manual",
+     "name": "Taxi",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-27",
+     "minute": 663
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-27",
+     "minute": 637
+    },
+    "body": {
+     "amount": 13161,
+     "category": "Food",
+     "method": "partner",
+     "name": "Coffee",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-27",
+     "minute": 1262
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-28",
+     "minute": 685
+    },
+    "body": {
+     "amount": 6697,
+     "category": "Shopping",
+     "method": "applePay",
+     "name": "Pet food",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-28",
+     "minute": 685
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-28",
+     "minute": 766
+    },
+    "body": {
+     "amount": 24820,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2027-11-28",
+     "minute": 766
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 619
+    },
+    "body": {
+     "amount": 9780,
+     "category": "Food",
+     "method": "applePay",
+     "name": "Groceries",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-11-30",
+     "minute": 620
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 619
+    },
+    "body": {
+     "eventIndex": 14,
+     "type": "reimport"
+    },
+    "enteredAt": {
+     "day": "2027-11-30",
+     "minute": 633
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 1261
+    },
+    "body": {
+     "amount": 15307,
+     "category": "Food",
+     "method": "manual",
+     "name": "Coffee",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-11-30",
+     "minute": 1264
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 78,
+  "migratedAt": {
+   "day": "2027-12-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=yes; olderDebt=94394; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-12; ddMissing=1",
+  "openingBalance": 311326,
+  "pay": [],
+  "rolloverFrom": "2027-12",
+  "seed": 20261216,
+  "start": {
+   "day": "2027-10-31",
+   "minute": 667
+  }
+ }
+}

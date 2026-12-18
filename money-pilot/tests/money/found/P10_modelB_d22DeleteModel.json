@@ -1,0 +1,109 @@
+{
+ "actual": 553547,
+ "cause": "d22DeleteModel",
+ "expected": 540153,
+ "field": "modelB",
+ "index": 1466,
+ "message": "the model moved B on delete (event 3) after the balance of event 1",
+ "moment": {
+  "day": "2027-04-10",
+  "minute": 82
+ },
+ "mr": "D22 (MR-25)",
+ "property": "P10",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an entry dated before a balance deleteed after it moves B or another figure the wrong way",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 271,
+  "steps": 19,
+  "timedOut": false,
+  "tries": 41
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-02-03",
+    "minute": 821
+   }
+  ],
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-08",
+     "minute": 1238
+    },
+    "body": {
+     "amount": 13394,
+     "category": "Entertainment",
+     "method": "manual",
+     "name": "Cinema",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-04-08",
+     "minute": 1244
+    }
+   },
+   {
+    "at": {
+     "day": "2027-04-09",
+     "minute": 1231
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 122255
+    },
+    "enteredAt": {
+     "day": "2027-04-09",
+     "minute": 1231
+    }
+   },
+   {
+    "at": {
+     "day": "2027-04-09",
+     "minute": 1285
+    },
+    "body": {
+     "eventIndex": 1,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-04-09",
+     "minute": 1285
+    }
+   },
+   {
+    "at": {
+     "day": "2027-04-10",
+     "minute": 82
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-04-10",
+     "minute": 82
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1466,
+  "note": "budget=feasible; style=normal; end=2027-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1",
+  "openingBalance": 553547,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-02-03",
+   "minute": 790
+  }
+ }
+}

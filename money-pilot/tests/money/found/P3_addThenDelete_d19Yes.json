@@ -1,0 +1,98 @@
+{
+ "actual": 107198,
+ "cause": "d19Yes",
+ "expected": 53599,
+ "field": "addThenDelete",
+ "index": 2070,
+ "message": "addThenDelete changes Due",
+ "moment": {
+  "day": "2028-02-01",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day answered Yes (inside the balance)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 1931,
+  "steps": 13,
+  "timedOut": false,
+  "tries": 29
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 53599,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-01-18",
+    "id": "bill2",
+    "name": "Electric",
+    "rhythm": {
+     "day": 30,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "OMR",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-30",
+     "minute": 685
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": true,
+       "occurrence": "2028-01-30",
+       "templateId": "bill2"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 596971
+    },
+    "enteredAt": {
+     "day": "2028-01-30",
+     "minute": 685
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-30",
+     "minute": 689
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2028-01-30",
+     "minute": 689
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 2070,
+  "note": "budget=feasible; style=tight; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d22dup=1",
+  "openingBalance": 164467,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-01-18",
+   "minute": 600
+  }
+ }
+}

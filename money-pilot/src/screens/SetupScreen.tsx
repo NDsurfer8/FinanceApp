@@ -466,7 +466,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               {dueToday.map((item: any) => (
                 <View key={item.id} style={styles.item}>
                   <Text style={[styles.itemName, { flex: 1 }]} numberOfLines={1}>
-                    {item.description}
+                    {item.description || (item.type === "card" ? t("home.card_title") : "")}
                   </Text>
                   <Text style={[styles.itemAmount, item.type === "income" && { color: colors.success }]}>
                     {item.type === "income" ? "+" : ""}
@@ -474,7 +474,7 @@ export const SetupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   </Text>
                   <SameDayChoice
                     value={marked(item)}
-                    label={item.description}
+                    label={item.description || (item.type === "card" ? t("home.card_title") : "")}
                     onChange={(value) => setAnswers((given) => ({ ...given, [item.id]: value }))}
                   />
                 </View>

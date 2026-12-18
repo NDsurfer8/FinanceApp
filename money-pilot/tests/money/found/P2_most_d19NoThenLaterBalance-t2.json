@@ -1,0 +1,116 @@
+{
+ "property": "P2",
+ "field": "most",
+ "cause": "d19NoThenLaterBalance",
+ "mr": "D19 point 2 vs D7, README gap",
+ "why": "a bill answered No at setup, ticked by the partner after a later balance and answered 'already in' that balance: the app follows the later balance's D7 answer (B = typed), the models move the money at the tick's moment (B lower)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4956,
+ "moment": {
+  "day": "2027-05-02",
+  "minute": 1439
+ },
+ "expected": 558426,
+ "actual": 577505,
+ "message": "most: model 558426 vs app 577505",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 39,
+  "ms": 3928,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4956,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-04-30",
+   "minute": 1087
+  },
+  "openingBalance": 871956,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Car loan",
+    "amount": 19079,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-04-30"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-05-01",
+     "minute": 669
+    },
+    "enteredAt": {
+     "day": "2027-05-01",
+     "minute": 669
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 825532
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-02",
+     "minute": 1070
+    },
+    "enteredAt": {
+     "day": "2027-05-02",
+     "minute": 1100
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2027-04-30",
+     "amount": 19079,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-02",
+     "minute": 1101
+    },
+    "enteredAt": {
+     "day": "2027-05-02",
+     "minute": 1101
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 1,
+     "answer": true
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-05-02",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d19wrong=1",
+  "openingSameDay": [
+   {
+    "templateId": "bill2",
+    "occurrence": "2027-04-30",
+    "inBalance": false
+   }
+  ]
+ }
+}

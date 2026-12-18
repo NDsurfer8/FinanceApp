@@ -656,7 +656,8 @@
     "card_excess_older": "Saldo antigo",
     "in_balance_question": "Isso já estava no saldo que você informou em {{date}}?",
     "is_this_bill": "Isso é {{name}} de {{month}}?",
-    "same_day_question": "Já está neste saldo?"
+    "same_day_question": "Já está neste saldo?",
+    "tick_conflict_question": "Foram registrados dois valores para {{name}}. Qual está certo?"
   },
   "quick": {
     "title": "Adição rápida",

@@ -1,0 +1,125 @@
+{
+ "actual": "today 52797",
+ "cause": "d19WrongAnswer",
+ "expected": "shortfall 204205",
+ "field": "noShortfall",
+ "index": 462,
+ "message": "no shortfall shown while the model is short 204205",
+ "moment": {
+  "day": "2027-02-14",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a D19 answer that does not match the real bank",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 2369,
+  "steps": 21,
+  "timedOut": false,
+  "tries": 64
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 581962,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-05",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-14",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-26",
+     "minute": 439
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 379979
+    },
+    "enteredAt": {
+     "day": "2027-01-26",
+     "minute": 439
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-01",
+     "minute": 529
+    },
+    "body": {
+     "amount": 581962,
+     "method": "manual",
+     "occurrence": "2027-02-01",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-02-01",
+     "minute": 577
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-10",
+     "minute": 459
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 175774
+    },
+    "enteredAt": {
+     "day": "2027-02-10",
+     "minute": 459
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 462,
+  "migratedAt": {
+   "day": "2027-03-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=tight; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-03; d19wrong=1; d22dup=1",
+  "openingBalance": 157876,
+  "pay": [
+   {
+    "amount": 226910,
+    "directDeposit": true,
+    "from": "2026-12-05",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-12-07"
+    }
+   }
+  ],
+  "rolloverFrom": "2027-03",
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-05",
+   "minute": 905
+  }
+ }
+}

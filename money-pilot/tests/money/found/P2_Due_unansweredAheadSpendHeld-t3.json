@@ -1,0 +1,108 @@
+{
+ "property": "P2",
+ "field": "Due",
+ "cause": "unansweredAheadSpendHeld",
+ "mr": "D19 point 4 (R1)",
+ "why": "spending entered ahead for a balance's day and left unanswered: a bill still due (Due, DueBeforeP, cash(t)), not taken from B until answered; the app read it as spent the next day",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3241,
+ "moment": {
+  "day": "2028-03-22",
+  "minute": 1439
+ },
+ "expected": 11817,
+ "actual": 2462,
+ "message": "Due: model 11817 vs app 2462",
+ "shrinkInfo": {
+  "steps": 20,
+  "tries": 48,
+  "ms": 6044,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3241,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-02-08",
+   "minute": 592
+  },
+  "openingBalance": 537107,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Water",
+    "amount": 1231,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-09"
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-02-08"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-09",
+     "minute": 618
+    },
+    "enteredAt": {
+     "day": "2028-02-09",
+     "minute": 618
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 515960
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-17",
+     "minute": 650
+    },
+    "enteredAt": {
+     "day": "2028-03-16",
+     "minute": 978
+    },
+    "body": {
+     "type": "spend",
+     "amount": 9355,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-17",
+     "minute": 421
+    },
+    "enteredAt": {
+     "day": "2028-03-17",
+     "minute": 421
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 117198
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-22",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-04; d6left=1"
+ }
+}

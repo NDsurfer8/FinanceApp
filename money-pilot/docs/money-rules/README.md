@@ -864,6 +864,7 @@ R_legacy   = min(V, 0)                              (Behind)
 |---|---|---|---|---|
 | `inBalance` (existing) | boolean | unanswered: D7's cautious reading | the D7 question; the D19 question on a later tick; M3 (before `rolloverFrom` only) | true = inside the balance it predates (the first balance after its money moment, and so every later one); false = not inside that balance |
 | `inBalanceBy` | `"v1"` | the user answered (or nothing was recorded) | M3; the app removes it when the user answers | `inBalance` was recorded by the migration |
+| `tickChosenAt` | number (ms) | unanswered: the cautious amount (a bill the larger, pay the smaller) | the D11 question "Two amounts were entered for \<Rent\>. Which is right?" (triage-3) | On the chosen person's newest tick or linked payment of the occurrence: their amount counts. A tick of the occurrence made after it opens the question again. Nothing is deleted |
 
 **Card payment** (`type: "card"`, `cardAction: "paid"`):
 

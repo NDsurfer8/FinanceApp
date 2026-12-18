@@ -1,0 +1,95 @@
+{
+ "actual": "today",
+ "cause": "cardCreditD21",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 581,
+ "message": "price 304185 (most+1; today's left 307375 shown as today, model most 304184): app says today, README §6 says no",
+ "moment": {
+  "day": "2027-03-31",
+  "minute": 1080
+ },
+ "mr": "D21 (MR-29, MR-33)",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a card payment above the verified debt (D21: a credit unless older debt is confirmed)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 406,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 30
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-03-31",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-03-22",
+     "minute": 788
+    },
+    "body": {
+     "amount": 144353,
+     "type": "cardPayment"
+    },
+    "enteredAt": {
+     "day": "2027-03-22",
+     "minute": 789
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-22",
+     "minute": 790
+    },
+    "body": {
+     "answer": "olderBalance",
+     "type": "cardExcessIs"
+    },
+    "enteredAt": {
+     "day": "2027-03-22",
+     "minute": 790
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-22",
+     "minute": 1295
+    },
+    "body": {
+     "amount": 3191,
+     "category": "Food",
+     "method": "receipt",
+     "name": "Dinner out",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-03-24",
+     "minute": 805
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 581,
+  "note": "budget=feasible; style=normal; end=2027-03-31; card=yes; olderDebt=55101; setupAutoItems=in-opening-balance; ddDifferent=1; d6left=2; d21cardRefunds=80626",
+  "openingBalance": 451728,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-03-11",
+   "minute": 729
+  }
+ }
+}

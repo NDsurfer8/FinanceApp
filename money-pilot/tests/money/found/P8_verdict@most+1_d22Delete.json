@@ -1,0 +1,100 @@
+{
+ "actual": "spread",
+ "cause": "d22Delete",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 158,
+ "message": "price 855970 (most+1; today's left 173538 shown as today, model most 855969): app says spread, README §6 says no",
+ "moment": {
+  "day": "2027-12-27",
+  "minute": 1439
+ },
+ "mr": "D22 (MR-25)",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "an entry deleted after a balance it is inside (class E)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 548,
+  "steps": 16,
+  "timedOut": false,
+  "tries": 34
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-12-27",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-24",
+     "minute": 439
+    },
+    "body": {
+     "amount": 11723,
+     "category": "Food",
+     "method": "quickAdd",
+     "name": "Coffee",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-12-24",
+     "minute": 458
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-27",
+     "minute": 1375
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 855969
+    },
+    "enteredAt": {
+     "day": "2027-12-27",
+     "minute": 1375
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-27",
+     "minute": 1429
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-12-27",
+     "minute": 1429
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 158,
+  "migratedAt": {
+   "day": "2028-01-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-01; d22dup=1",
+  "openingBalance": 350851,
+  "pay": [],
+  "rolloverFrom": "2028-01",
+  "seed": 20261216,
+  "start": {
+   "day": "2027-12-21",
+   "minute": 842
+  }
+ }
+}

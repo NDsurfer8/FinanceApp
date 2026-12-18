@@ -1,0 +1,80 @@
+{
+ "name": "CUST_howTodayDeeperShortfall",
+ "from": {
+  "seed": 20261217,
+  "index": 3,
+  "tz": "America/New_York"
+ },
+ "moment": {
+  "day": "2027-08-06",
+  "minute": 480
+ },
+ "kind": "howHandLbelowA",
+ "field": "",
+ "scenario": {
+  "seed": 20261217,
+  "index": 3,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-01",
+   "minute": 13
+  },
+  "openingBalance": 431832,
+  "goal": 23793,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 127052,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-10-02"
+    },
+    "directDeposit": true,
+    "from": "2026-10-02"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Insurance",
+    "amount": 433115,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 28,
+     "interval": 12,
+     "anchorMonth": 8
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   },
+   {
+    "id": "bill4",
+    "name": "Internet",
+    "amount": 8790,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      2,
+      16
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   }
+  ],
+  "events": [],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-08-06",
+  "rolloverFrom": "2026-12",
+  "migratedAt": {
+   "day": "2026-12-21",
+   "minute": 410
+  }
+ }
+}

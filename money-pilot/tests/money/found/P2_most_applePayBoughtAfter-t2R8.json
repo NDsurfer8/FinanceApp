@@ -1,0 +1,102 @@
+{
+ "property": "P2",
+ "field": "most",
+ "cause": "applePayBoughtAfter",
+ "mr": "D7, D22",
+ "why": "an Apple Pay purchase bought after a same-day balance, answered in it",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4956,
+ "moment": {
+  "day": "2027-05-04",
+  "minute": 5
+ },
+ "expected": 583654,
+ "actual": 604850,
+ "message": "most: model 583654 vs app 604850",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 29,
+  "ms": 802,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4956,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-04-30",
+   "minute": 1087
+  },
+  "openingBalance": 871956,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Car loan",
+    "amount": 19079,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-04-30"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-30",
+     "minute": 1218
+    },
+    "enteredAt": {
+     "day": "2027-05-03",
+     "minute": 587
+    },
+    "body": {
+     "type": "spend",
+     "amount": 21196,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-03",
+     "minute": 588
+    },
+    "enteredAt": {
+     "day": "2027-05-03",
+     "minute": 588
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 0,
+     "answer": true
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-05-04",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d19wrong=1",
+  "openingSameDay": [
+   {
+    "templateId": "bill2",
+    "occurrence": "2027-04-30",
+    "inBalance": false
+   }
+  ]
+ }
+}

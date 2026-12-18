@@ -1,0 +1,106 @@
+{
+ "actual": "spread",
+ "cause": "d19Unanswered",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 745,
+ "message": "price 3929808 (most+1; today's left 1322763 shown as today, model most 3929807): app says spread, README §6 says no",
+ "moment": {
+  "day": "2026-09-17",
+  "minute": 810
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day left unanswered (D19 point 4 defaults)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 1110,
+  "steps": 20,
+  "timedOut": false,
+  "tries": 55
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 34645,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-07-24",
+    "id": "bill3",
+    "name": "Streaming",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-08-03"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-17",
+    "minute": 810
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-03",
+     "minute": 498
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 3345340
+    },
+    "enteredAt": {
+     "day": "2026-08-03",
+     "minute": 498
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-30",
+     "minute": 593
+    },
+    "body": {
+     "amount": 835692,
+     "method": "manual",
+     "occurrence": "2026-08-30",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-09-04",
+     "minute": 485
+    }
+   }
+  ],
+  "goal": 78000,
+  "index": 745,
+  "note": "budget=feasible; style=rich; end=2026-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 3004650,
+  "pay": [
+   {
+    "amount": 835692,
+    "directDeposit": false,
+    "from": "2026-07-01",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "day": 30,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-07-24",
+   "minute": 1240
+  }
+ }
+}

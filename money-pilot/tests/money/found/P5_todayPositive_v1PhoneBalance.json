@@ -1,0 +1,140 @@
+{
+ "actual": 1298,
+ "cause": "v1PhoneBalance",
+ "expected": "<= 0 (model A = -46889)",
+ "field": "todayPositive",
+ "index": 722,
+ "message": "app shows 1298 (today) while the model's A is -46889",
+ "moment": {
+  "day": "2028-02-20",
+  "minute": 5
+ },
+ "mr": "D20 (P-8)",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a balance saved by a partner's version-1 phone after the migration",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 4481,
+  "steps": 26,
+  "timedOut": false,
+  "tries": 73
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 108669,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2027-12-21",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 10,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-20",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-31",
+     "minute": 379
+    },
+    "body": {
+     "amount": 64398,
+     "method": "manual",
+     "occurrence": "2027-12-31",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-01-06",
+     "minute": 1365
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-08",
+     "minute": 1326
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 215470,
+     "v1Phone": true
+    },
+    "enteredAt": {
+     "day": "2028-02-08",
+     "minute": 1326
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-11",
+     "minute": 449
+    },
+    "body": {
+     "amount": 64398,
+     "method": "manual",
+     "occurrence": "2028-02-11",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-02-11",
+     "minute": 975
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 722,
+  "migratedAt": {
+   "day": "2028-01-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-01; typos=1; ddDifferent=1; d21cardRefunds=6401",
+  "openingBalance": 211826,
+  "pay": [
+   {
+    "amount": 64398,
+    "directDeposit": false,
+    "from": "2027-12-21",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-12-31"
+    }
+   },
+   {
+    "amount": 58136,
+    "directDeposit": true,
+    "from": "2027-12-21",
+    "id": "pay2",
+    "name": "Side job",
+    "rhythm": {
+     "day": 20,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2028-01",
+  "seed": 20261216,
+  "start": {
+   "day": "2027-12-21",
+   "minute": 516
+  }
+ }
+}

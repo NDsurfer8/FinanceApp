@@ -656,7 +656,8 @@
     "card_excess_older": "Älterer Saldo",
     "in_balance_question": "War das schon im Kontostand enthalten, den du am {{date}} angegeben hast?",
     "is_this_bill": "Ist das {{name}} für {{month}}?",
-    "same_day_question": "Schon in diesem Kontostand?"
+    "same_day_question": "Schon in diesem Kontostand?",
+    "tick_conflict_question": "Für {{name}} wurden zwei Beträge eingetragen. Welcher stimmt?"
   },
   "quick": {
     "title": "Schnell hinzufügen",

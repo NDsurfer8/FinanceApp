@@ -656,7 +656,8 @@
     "card_excess_older": "رصيد سابق",
     "in_balance_question": "هل كان هذا مشمولًا بالفعل في الرصيد الذي أدخلته في {{date}}؟",
     "is_this_bill": "هل هذا {{name}} لشهر {{month}}؟",
-    "same_day_question": "هل هو ضمن هذا الرصيد بالفعل؟"
+    "same_day_question": "هل هو ضمن هذا الرصيد بالفعل؟",
+    "tick_conflict_question": "أُدخل مبلغان لـ {{name}}. أيهما الصحيح؟"
   },
   "quick": {
     "title": "إضافة سريعة",

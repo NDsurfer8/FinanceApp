@@ -1,0 +1,154 @@
+{
+ "actual": 5375,
+ "cause": "d19No",
+ "expected": 59909,
+ "field": "addThenDelete",
+ "index": 896,
+ "message": "addThenDelete changes S",
+ "moment": {
+  "day": "2027-12-31",
+  "minute": 5
+ },
+ "mr": "D19",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day answered No (still to come / still due)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 6,
+  "ms": 7699,
+  "steps": 32,
+  "timedOut": false,
+  "tries": 97
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 3827,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-11-15",
+    "id": "bill2",
+    "name": "Insurance",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-11-21"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-31",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-15",
+     "minute": 1279
+    },
+    "body": {
+     "amount": 49810,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2027-11-15",
+     "minute": 1279
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-21",
+     "minute": 1031
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": false,
+       "occurrence": "2027-11-21",
+       "templateId": "bill2"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": -127270
+    },
+    "enteredAt": {
+     "day": "2027-11-21",
+     "minute": 1031
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-05",
+     "minute": 815
+    },
+    "body": {
+     "amount": 10099,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2027-12-05",
+     "minute": 815
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-25",
+     "minute": 1027
+    },
+    "body": {
+     "amount": 21434,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2027-12-25",
+     "minute": 1027
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-25",
+     "minute": 1296
+    },
+    "body": {
+     "amount": 54534,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2027-12-25",
+     "minute": 1296
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-26",
+     "minute": 650
+    },
+    "body": {
+     "eventIndex": 3,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-12-26",
+     "minute": 650
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 896,
+  "note": "budget=infeasible; style=infeasible; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=2",
+  "openingBalance": -65093,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-11-15",
+   "minute": 675
+  }
+ }
+}

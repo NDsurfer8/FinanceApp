@@ -1,0 +1,94 @@
+{
+ "name": "CUST_balanceMovesLateTickMonth",
+ "from": {
+  "seed": 20261217,
+  "index": 88,
+  "tz": "UTC"
+ },
+ "moment": {
+  "day": "2027-12-08",
+  "minute": 479
+ },
+ "kind": "silentSFall",
+ "field": "",
+ "scenario": {
+  "seed": 20261217,
+  "index": 88,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-05-19",
+   "minute": 1055
+  },
+  "openingBalance": 588341,
+  "goal": 352038,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 188232,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-05-19"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-01",
+     "minute": 450
+    },
+    "enteredAt": {
+     "day": "2027-12-01",
+     "minute": 450
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 571902
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-12-03",
+     "minute": 440
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-11-30",
+     "amount": 188232,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-08",
+     "minute": 450
+    },
+    "enteredAt": {
+     "day": "2027-12-08",
+     "minute": 450
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 556117
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=infeasible; customer=infeasibleGoal; end=2027-12-08"
+ }
+}

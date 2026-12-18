@@ -1,0 +1,133 @@
+{
+ "actual": "no",
+ "cause": "d19No",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 1940,
+ "message": "price 1635340 (most; today's left 51983 shown as today, model most 1635340): app says no, README §6 says spread",
+ "moment": {
+  "day": "2027-02-01",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day answered No (still to come / still due)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 852,
+  "steps": 16,
+  "timedOut": false,
+  "tries": 44
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 22876,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill2",
+    "name": "Car loan",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-01",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 720
+    },
+    "body": {
+     "amount": 22876,
+     "method": "manual",
+     "occurrence": "2026-12-01",
+     "templateId": "bill2",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 980
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-01",
+     "minute": 722
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": false,
+       "occurrence": "2027-02-01",
+       "templateId": "bill2"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 1955604
+    },
+    "enteredAt": {
+     "day": "2027-02-01",
+     "minute": 722
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-01",
+     "minute": 718
+    },
+    "body": {
+     "amount": 16226,
+     "category": "Personal Care",
+     "method": "manual",
+     "name": "Haircut",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-02-01",
+     "minute": 725
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-01",
+     "minute": 726
+    },
+    "body": {
+     "answer": true,
+     "eventIndex": 2,
+     "type": "wasInBalance"
+    },
+    "enteredAt": {
+     "day": "2027-02-01",
+     "minute": 726
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1940,
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 924690,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-31",
+   "minute": 980
+  }
+ }
+}

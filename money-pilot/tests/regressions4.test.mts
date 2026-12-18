@@ -19,11 +19,14 @@ import { cardEntry, cardOwed } from "../src/services/creditCard.ts";
 import { carryInto } from "../src/services/savings.ts";
 import { findEarlyBillMatch, setIncomeConfirmedFrom } from "../src/services/recurring.ts";
 import { buildExport } from "../src/services/exportData.ts";
-import { cleanPlan, EMPTY_PLAN } from "../src/services/savingsPlan.ts";
+import { cleanPlan, EMPTY_PLAN, setRolloverFrom } from "../src/services/savingsPlan.ts";
 import { roundMoney, setActiveCurrency } from "../src/utils/money.ts";
 
 const todo = (id: string) => (process.env.REGRESSION_STRICT ? undefined : `${id}: not fixed yet`);
-afterEach(() => setIncomeConfirmedFrom(null));
+afterEach(() => {
+  setIncomeConfirmedFrom(null);
+  setRolloverFrom(null);
+});
 
 const DEC = 11;
 const NOV = 10;
@@ -96,14 +99,16 @@ const typeBalance = (txs: any[], rec: any[], now: Date, balance: number, carried
 
 test(
   "MR-28: card debt from before card tracking (Dec 1) is asked about once, so a typed balance does not turn it into spending money",
-  {
-    // Its last line reads November's 800 as savings (S 800, the rule before
-    // D3). README §3/D3 with a saving of 0 makes it rollover R: then typing
-    // 4,000 books +200 and L = 3,800 (check M: B 4,000 = L 3,800 + C 200).
-    // See docs/money-rules/test-changes.md (stage E2).
-    todo: process.env.REGRESSION_STRICT ? undefined : "MR-28: last line assumes the rule before D3 (S 800); D3 gives R 800, L 3,800",
-  },
   async () => {
+    // Premise (README §8.5 "Which applies to the MR-28 test", D20 with D3):
+    // November is a LEGACY month, as it is for every real budget, which is
+    // migrated when version 2 first opens it (rolloverFrom = December). So
+    // November's 800 stays protected savings (S 800, D20 point 4) and the
+    // expected L 3,000 is unchanged. The other premise (rules from November,
+    // D3: R 800, L 3,800) is asserted by "found (MR-28 under D3)" in
+    // tests/regressionsFound.test.mts. Activated by fix-residue, 2026-12-17;
+    // logged in docs/money-rules/test-changes.md.
+    setRolloverFrom(new Date(2026, DEC, 1).getTime());
     // expects src/services/creditCard.ts export needsCardBalance(transactions, recurringTransactions, now): boolean
     // D17: on first card use, or the first balance after tracking began,
     // ask for the card's current balance. True while that has never been

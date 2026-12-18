@@ -1,0 +1,94 @@
+{
+ "property": "P2",
+ "field": "R",
+ "cause": "aheadTickLinked",
+ "mr": "D19 point 1, README gap (G-aheadTick)",
+ "why": "a payment typed ahead for a balance's day and linked to its bill, answered at the balance",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1779,
+ "moment": {
+  "day": "2028-02-01",
+  "minute": 540
+ },
+ "expected": 1454696,
+ "actual": 1327286,
+ "message": "R: model 1454696 vs app 1327286",
+ "shrinkInfo": {
+  "steps": 21,
+  "tries": 42,
+  "ms": 2054,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1779,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-07",
+   "minute": 523
+  },
+  "openingBalance": 1484777,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 127410,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-07"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-30",
+     "minute": 522
+    },
+    "enteredAt": {
+     "day": "2028-01-24",
+     "minute": 1131
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-01-30",
+     "amount": 127410,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-30",
+     "minute": 814
+    },
+    "enteredAt": {
+     "day": "2028-01-30",
+     "minute": 814
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1454696
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; d19wrong=1"
+ }
+}

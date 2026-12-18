@@ -28,6 +28,7 @@
 
 import { toCents, isCorrection, isRefund } from "./monthSummary";
 import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
+import { cardPaymentsAsAnswered } from "./balanceMoment";
 import { moneyDigits, roundMoney } from "../utils/money";
 
 export const CARD_TYPE = "card";
@@ -430,7 +431,8 @@ export const cardOwed = (
   trackedFrom: number = CARD_TRACKING_START
 ): CardOwed => {
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-  const events = cardEvents(transactions, recurringTransactions, endOfToday, trackedFrom);
+  // A card payment entered ahead for a balance's day counts as answered (D19).
+  const events = cardEvents(cardPaymentsAsAnswered(transactions), recurringTransactions, endOfToday, trackedFrom);
   const run = runCard(events);
   const paidLines = run.lines.filter((line) => line.kind === "paid");
   // Credit purchases in the two months before tracking began: the card is

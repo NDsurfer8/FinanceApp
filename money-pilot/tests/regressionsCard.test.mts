@@ -55,7 +55,8 @@ const expectNumbers = (s: Scenario, at: Moment, want: Partial<Record<Key, unknow
 // month's spending (or refund) never reaches R, while C does move.
 // =========================================================================
 
-test("X: a card purchase for last month entered after this month's balance lowers last month's result, never the bank", todo("X late card purchase, earlier month"), () => {
+// Activated by fix-residue (2026-12-17): fixed in balanceMoment (notHeldSince).
+test("X: a card purchase for last month entered after this month's balance lowers last month's result, never the bank", () => {
   // Set up Tue Dec 1, 2026 07:00 with 1,000.00 (K0). No pay, no bills,
   // goal 0. Sat Jan 2, 2027 09:00: Update balance 1,000.00 (K1). Sun Jan 3
   // 10:00: a card purchase of 50.00 dated Dec 30 is entered. Read Jan 5 09:00.
@@ -78,7 +79,8 @@ test("X: a card purchase for last month entered after this month's balance lower
   expectNumbers(s, mo("2027-01-05", 540), { B: 100000, C: 5000, R: 95000, L: 95000, A: 95000 }, "after the late purchase");
 });
 
-test("X: a refund to the card for last month entered after this month's balance raises last month's result, never the bank", todo("X late card refund, earlier month"), () => {
+// Activated by fix-residue (2026-12-17): fixed in balanceMoment (notHeldSince).
+test("X: a refund to the card for last month entered after this month's balance raises last month's result, never the bank", () => {
   // Set up Dec 1, 2026 07:00 with 1,000.00. Dec 5: a card purchase of
   // 80.00. Jan 2, 2027 09:00: Update balance 1,000.00. Jan 3 10:00: a
   // refund of 30.00 to the card dated Dec 30 is entered. Read Jan 5 09:00.
@@ -106,7 +108,8 @@ test("X: a refund to the card for last month entered after this month's balance 
 // A are overstated by the whole payment.
 // =========================================================================
 
-test("Y: a card payment entered ahead for a balance's day is never inside the typed figure unless answered so", todo("Y card payment ahead, balance day"), () => {
+// Activated by fix-residue (2026-12-17): fixed in balanceMoment (sameDayEntryReading).
+test("Y: a card payment entered ahead for a balance's day is never inside the typed figure unless answered so", () => {
   // Set up Dec 1, 2026 07:00 with 1,000.00. Dec 2: a card purchase of
   // 200.00. Thu Dec 3 09:00: a card payment of 200.00 is entered for
   // Sat Dec 5 (Quick add, dated ahead). Dec 5 08:00: Update balance

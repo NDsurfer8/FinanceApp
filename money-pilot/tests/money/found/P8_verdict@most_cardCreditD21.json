@@ -1,0 +1,95 @@
+{
+ "actual": "no",
+ "cause": "cardCreditD21",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 1034,
+ "message": "price 1480196 (most; today's left 1465347 shown as today, model most 1480196): app says no, README §6 says spread",
+ "moment": {
+  "day": "2027-01-31",
+  "minute": 5
+ },
+ "mr": "D21 (MR-29, MR-33)",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a card payment above the verified debt (D21: a credit unless older debt is confirmed)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 356,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 38
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-01-31",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-18",
+     "minute": 429
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1743333
+    },
+    "enteredAt": {
+     "day": "2027-01-18",
+     "minute": 429
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-18",
+     "minute": 472
+    },
+    "body": {
+     "amount": 14849,
+     "method": "quickAdd",
+     "name": "Refund",
+     "to": "bank",
+     "type": "refund"
+    },
+    "enteredAt": {
+     "day": "2027-01-19",
+     "minute": 629
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-24",
+     "minute": 459
+    },
+    "body": {
+     "amount": 277986,
+     "type": "cardPayment"
+    },
+    "enteredAt": {
+     "day": "2027-01-24",
+     "minute": 466
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1034,
+  "note": "budget=feasible; style=normal; end=2027-01-31; card=yes; olderDebt=108165; setupAutoItems=in-opening-balance; d21cardRefunds=126474",
+  "openingBalance": 1046752,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-01-05",
+   "minute": 1078
+  }
+ }
+}

@@ -1,0 +1,96 @@
+{
+ "actual": "spread",
+ "cause": "v1PhoneBalance",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 864,
+ "message": "price 3382789 (most+1; today's left 1659580 shown as today, model most 3382788): app says spread, README §6 says no",
+ "moment": {
+  "day": "2027-06-16",
+  "minute": 1162
+ },
+ "mr": "D20 (P-8)",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a balance saved by a partner's version-1 phone after the migration",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 2283,
+  "steps": 26,
+  "timedOut": false,
+  "tries": 52
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-06-16",
+    "minute": 1162
+   }
+  ],
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-06-07",
+     "minute": 609
+    },
+    "body": {
+     "amount": 3127,
+     "category": "Personal Care",
+     "method": "quickAdd",
+     "name": "Haircut",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-06-02",
+     "minute": 1228
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-07",
+     "minute": 1333
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 3565041
+    },
+    "enteredAt": {
+     "day": "2027-06-07",
+     "minute": 1333
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-13",
+     "minute": 1064
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 3385915,
+     "v1Phone": true
+    },
+    "enteredAt": {
+     "day": "2027-06-13",
+     "minute": 1064
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 864,
+  "note": "budget=feasible; style=rich; end=2027-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 3028047,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-05-25",
+   "minute": 846
+  }
+ }
+}

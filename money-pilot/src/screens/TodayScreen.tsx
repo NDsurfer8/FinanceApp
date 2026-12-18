@@ -396,9 +396,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 style={styles.numberTap}
               >
               <AnimatedAmount
-                value={tight ? today.waiting!.short : Math.abs(today.left)}
+                value={tight ? today.held!.short : Math.abs(today.left)}
                 format={
-                  tight && today.waiting!.short > 0
+                  tight && today.held!.short > 0
                     ? (value: number) => `−${formatCurrency(value)}`
                     : formatCurrency
                 }
@@ -406,7 +406,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   styles.amount,
                   {
                     color:
-                      (tight ? today.waiting!.short > 0 : today.left < 0)
+                      (tight ? today.held!.short > 0 : today.left < 0)
                         ? colors.warning
                         : colors.text,
                   },
@@ -418,7 +418,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               {/* Short before payday: until when. */}
               {tight && (
                 <Text style={[styles.amountLabel, ink]}>
-                  {t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
+                  {t(today.held!.short > 0 ? "home.short_until" : "home.until_date", {
                     date: payday,
                   })}
                 </Text>

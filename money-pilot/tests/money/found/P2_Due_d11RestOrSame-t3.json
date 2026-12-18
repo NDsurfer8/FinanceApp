@@ -1,0 +1,97 @@
+{
+ "property": "P2",
+ "field": "Due",
+ "cause": "d11RestOrSame",
+ "mr": "§3 rulings vs D11, README gap (G-d11Rest)",
+ "why": "the other person pays a bill one person part-paid, no more than its rest: the app reads it as paying the rest (payments add up), the models as the same payment (two people's ticks count once), so Due is lower in the app",
+ "tz": "UTC",
+ "seed": 20261216,
+ "index": 315,
+ "moment": {
+  "day": "2027-01-11",
+  "minute": 1080
+ },
+ "expected": 17119,
+ "actual": 9572,
+ "message": "Due: model 17119 vs app 9572",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 28,
+  "ms": 651,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 315,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-01-03",
+   "minute": 945
+  },
+  "openingBalance": 172048,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Phone",
+    "amount": 24666,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-01-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 669
+    },
+    "enteredAt": {
+     "day": "2027-01-05",
+     "minute": 683
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-01-05",
+     "amount": 7547,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 669
+    },
+    "enteredAt": {
+     "day": "2027-01-07",
+     "minute": 769
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-01-05",
+     "amount": 7547,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-11",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d6left=2"
+ }
+}

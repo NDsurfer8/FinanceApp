@@ -1,0 +1,87 @@
+{
+ "actual": "spread",
+ "cause": "d19Setup",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 397,
+ "message": "price 329932 (most+1; today's left 14510 shown as today, model most 329931): app says spread, README §6 says no",
+ "moment": {
+  "day": "2027-01-03",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "Setup's answers about items due on the setup day",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 1,
+  "ms": 527,
+  "steps": 12,
+  "timedOut": false,
+  "tries": 20
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 7232,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-01-03",
+    "id": "bill3",
+    "name": "Daycare",
+    "rhythm": {
+     "day": 3,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-03",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-03",
+     "minute": 599
+    },
+    "body": {
+     "amount": 3167,
+     "method": "manual",
+     "occurrence": "2027-01-03",
+     "templateId": "bill3",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-03",
+     "minute": 609
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 397,
+  "note": "budget=feasible; style=normal; end=2027-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1; d19wrong=1",
+  "openingBalance": 420780,
+  "openingSameDay": [
+   {
+    "inBalance": true,
+    "occurrence": "2027-01-03",
+    "templateId": "bill3"
+   }
+  ],
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-01-03",
+   "minute": 560
+  }
+ }
+}

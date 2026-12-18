@@ -1,0 +1,95 @@
+{
+ "property": "P2",
+ "field": "Due",
+ "cause": "d10ManyOpen",
+ "mr": "D10",
+ "why": "a typed payment with more than three open occurrences that fit",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2473,
+ "moment": {
+  "day": "2029-01-29",
+  "minute": 5
+ },
+ "expected": 21232,
+ "actual": 26540,
+ "message": "Due: model 21232 vs app 26540",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 50,
+  "ms": 2299,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2473,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-11-30",
+   "minute": 517
+  },
+  "openingBalance": 565609,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Streaming",
+    "amount": 5308,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-12-03"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-11-30"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2029-01-06",
+     "minute": 966
+    },
+    "enteredAt": {
+     "day": "2029-01-06",
+     "minute": 966
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 742538,
+     "v1Phone": true
+    }
+   },
+   {
+    "at": {
+     "day": "2029-01-28",
+     "minute": 849
+    },
+    "enteredAt": {
+     "day": "2029-01-28",
+     "minute": 861
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2029-01-28",
+     "amount": 5308,
+     "method": "receipt"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2029-01-29",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2029-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-12"
+ }
+}

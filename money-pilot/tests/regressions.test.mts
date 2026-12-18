@@ -244,7 +244,12 @@ test("savings behind are never money to spend, with or without a balance given",
   assert.equal(plain.left, 3500);
   const plan = planCorrection({ transactions: txs, recurringTransactions: [rent], goal: 0, now: clock(10), balance: 4500, carried: -1500, uid: "u" });
   assert.equal(plan.entry, null);
-  assert.equal(plan.result, 3500);
+  // No repeating pay: A over the D23 window (README §4.2; fix-residue,
+  // logged in test-changes.md). Cap = Jan 9, 2028; rent on the 20th from
+  // Dec 2026 to Dec 2027 = 13 × 1,000. A = 4,500 − 13,000 = −8,500, below
+  // L 3,500 (which still holds the 1,500 behind, never as money to spend).
+  assert.equal(plan.result, -8500);
+  assert.ok(plan.result < plain.left);
 });
 
 test("a balance given stays right when savings change afterwards", () => {

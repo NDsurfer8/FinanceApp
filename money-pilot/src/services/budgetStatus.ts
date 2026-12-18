@@ -55,13 +55,14 @@ export const budgetStatusOf = (
     daysLeft: Math.max(0, daysInMonth - now.getDate()),
     todayAmount: today ? Math.max(roundMoney(today.left), 0) : 0,
     shortfall: shortfallOf(left, saving),
-    untilPayday: today?.waiting
+    untilPayday: today?.held
       ? // Late pay is not expected "on" a day that has gone: the figure
-        // runs to the day the money in hand is counted up to.
+        // runs to the day the money in hand is counted up to (with no
+        // repeating pay, short until the 1st of next month, README §4.2).
         {
-          amount: today.waiting.inHand,
-          date: today.waiting.until,
-          short: Math.max(roundMoney(today.waiting.short), 0),
+          amount: today.held.inHand,
+          date: today.held.until,
+          short: Math.max(roundMoney(today.held.short), 0),
         }
       : null,
     rolledOver: today?.roll

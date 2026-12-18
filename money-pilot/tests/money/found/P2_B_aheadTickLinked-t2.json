@@ -1,0 +1,94 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "aheadTickLinked",
+ "mr": "D19 point 1, README gap (G-aheadTick)",
+ "why": "a bill payment typed ahead for a balance's day and linked to the bill: the app asks D19 (unanswered: not yet, out of B the next day); the models read it as settled before the balance (inside)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 934,
+ "moment": {
+  "day": "2028-12-18",
+  "minute": 5
+ },
+ "expected": 389919,
+ "actual": 367302,
+ "message": "B: model 389919 vs app 367302",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 34,
+  "ms": 2635,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 934,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-12-01",
+   "minute": 895
+  },
+  "openingBalance": 296915,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 22617,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 17
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-17",
+     "minute": 489
+    },
+    "enteredAt": {
+     "day": "2028-12-16",
+     "minute": 475
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-12-17",
+     "amount": 22617,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-17",
+     "minute": 1062
+    },
+    "enteredAt": {
+     "day": "2028-12-17",
+     "minute": 1062
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 389919
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-18",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d6left=1; d21cardRefunds=20661"
+ }
+}

@@ -1,0 +1,278 @@
+{
+ "actual": 4437,
+ "cause": "cardRefundD21",
+ "expected": "<= 0 (model A = -17013)",
+ "field": "todayPositive",
+ "index": 36,
+ "message": "app shows 4437 (today) while the model's A is -17013",
+ "moment": {
+  "day": "2027-02-14",
+  "minute": 1439
+ },
+ "mr": "D21",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a refund to the card comes off what is owed first (D21)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 12,
+  "ms": 2559,
+  "steps": 40,
+  "timedOut": true,
+  "tries": 120
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 177665,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-31",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 24,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-14",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-01",
+     "minute": 809
+    },
+    "body": {
+     "amount": 7208,
+     "category": "Transportation",
+     "method": "applePay",
+     "name": "Taxi",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 811
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-02",
+     "minute": 1164
+    },
+    "body": {
+     "amount": 7954,
+     "category": "Entertainment",
+     "method": "applePay",
+     "name": "Books",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-02",
+     "minute": 1166
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-03",
+     "minute": 1061
+    },
+    "body": {
+     "amount": 8720,
+     "category": "Food",
+     "method": "applePay",
+     "name": "Groceries",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-03",
+     "minute": 1062
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 957
+    },
+    "body": {
+     "amount": 8734,
+     "category": "Transportation",
+     "method": "manual",
+     "name": "Fuel",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-05",
+     "minute": 975
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-12",
+     "minute": 434
+    },
+    "body": {
+     "amount": 5570,
+     "category": "Transportation",
+     "method": "applePay",
+     "name": "Taxi",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-12",
+     "minute": 477
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-12",
+     "minute": 630
+    },
+    "body": {
+     "amount": 6030,
+     "category": "Shopping",
+     "method": "manual",
+     "name": "Hardware",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-12",
+     "minute": 638
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-14",
+     "minute": 507
+    },
+    "body": {
+     "amount": 9706,
+     "category": "Entertainment",
+     "method": "manual",
+     "name": "Books",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-14",
+     "minute": 510
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-15",
+     "minute": 669
+    },
+    "body": {
+     "amount": 133326,
+     "type": "cardPayment"
+    },
+    "enteredAt": {
+     "day": "2027-01-15",
+     "minute": 685
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-13",
+     "minute": 1197
+    },
+    "body": {
+     "amount": 81267,
+     "category": "Health",
+     "method": "manual",
+     "name": "Pharmacy",
+     "type": "cardSpend"
+    },
+    "enteredAt": {
+     "day": "2027-01-19",
+     "minute": 673
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-24",
+     "minute": 762
+    },
+    "body": {
+     "amount": 98529,
+     "method": "manual",
+     "occurrence": "2027-01-24",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-24",
+     "minute": 773
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-08",
+     "minute": 1021
+    },
+    "body": {
+     "amount": 42224,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2027-02-08",
+     "minute": 1021
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-14",
+     "minute": 364
+    },
+    "body": {
+     "amount": 194303,
+     "method": "quickAdd",
+     "name": "Refund",
+     "to": "card",
+     "type": "refund"
+    },
+    "enteredAt": {
+     "day": "2027-02-14",
+     "minute": 366
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 36,
+  "migratedAt": {
+   "day": "2027-02-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-02; typos=1; d21cardRefunds=249759",
+  "openingBalance": 350289,
+  "pay": [
+   {
+    "amount": 280149,
+    "directDeposit": true,
+    "from": "2026-12-01",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-06"
+    }
+   }
+  ],
+  "rolloverFrom": "2027-02",
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-31",
+   "minute": 1108
+  }
+ }
+}

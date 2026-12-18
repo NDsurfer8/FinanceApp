@@ -60,7 +60,8 @@ import type { Carry } from "../services/savings";
 
 /**
  * What finished months hand on to the month `month` is in, split into
- * rollover, savings, U and the legacy bridge (see savings.carryOf), with
+ * rollover, savings and U (see savings.carryOf; the legacy bridge is 0
+ * since rules version 2, README D20), with
  * each month's saving from the budget's plan.
  */
 export const useCarry = (month: Date): Carry => {
@@ -68,8 +69,8 @@ export const useCarry = (month: Date): Carry => {
   const { transactions, recurringTransactions, savingsPlan } = useData();
   const target = month.getFullYear() * 12 + month.getMonth();
   // A month's leftover is split when it ends, so the figure is worked out
-  // again when the calendar month changes, or the day (the legacy bridge
-  // ends on a payday).
+  // again when the calendar month changes, or the day (D19 answers and
+  // late entries are read by the day).
   const now = new Date();
   const today = now.getFullYear() * 10000 + now.getMonth() * 100 + now.getDate();
 

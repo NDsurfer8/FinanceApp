@@ -440,6 +440,8 @@ export interface ReplayOptions {
    * (refused, or not yet checked) and the take-out check is not run again.
    */
   takeoutsDecided?: ReadonlySet<number>;
+  /** Internal: leave out the §10.2 M3 (c) look-back below (used by that look-back itself). */
+  noV1Anchor?: boolean;
 }
 
 /** README §3 ruling (D9): the Savings total = max(S, 0) + SaveHeld; only that can be taken out. */
@@ -957,9 +959,31 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           ...(gov ? { d19: { g: gov.K, inside: gov.ans ?? false } } : {}),
         });
       }
+      // §10.3 (D20), the same rule for the rest of a part-paid bill of an
+      // ended legacy month: what was left unpaid counts as paid on its day,
+      // for B as well, and "never comes back as Due" (D8 starts at
+      // rolloverFrom). Hand check, seed 20261216 #1620 (KWD): Phone 18.983
+      // due Nov 14 and Nov 18, legacy November (rolloverFrom 2028-12); 8.550
+      // paid toward Nov 14 on Nov 21, nothing else: November's money out is
+      // both occurrences in full, 37.966, so on Dec 1 B = 1,216.674 − 37.966
+      // = 1,178.708 and Due holds December's bills only.
+      if (o.status === "paid" && !t.amountVaries && gov?.ans !== true && o.paid < amount && monthOf(d) < rolloverFrom && monthOf(d) < M) {
+        const rest = amount - o.paid;
+        movements.push({
+          id: `legacyRest:${t.id}:${d}`, kind: "billTick", amount: rest, bank: -rest,
+          money: dayStart(d), created: dayStart(d), eventIndex: null, auto: true,
+          month: acctMonth(d), templateId: t.id, occurrence: d,
+          ...(gov ? { d19: { g: gov.K, inside: gov.ans ?? false } } : {}),
+        });
+        o.paid = amount;
+      }
       // D10: a partial payment leaves the rest due unless the amount varies.
+      // D19 point 2 (bill answered Yes: "paid, inside the balance: in bills
+      // paid (a), not in Due") with point 5 (a later tick's amount replaces
+      // the scheduled amount, a = the tick's amount): a Yes-answered bill
+      // leaves nothing due, whatever its ticks' amount.
       if (o.status === "skipped") o.remaining = 0;
-      else if (o.status === "paid") o.remaining = t.amountVaries ? 0 : pos(amount - o.paid);
+      else if (o.status === "paid") o.remaining = t.amountVaries || gov?.ans === true ? 0 : pos(amount - o.paid);
       bills.push(o);
     }
   }
@@ -1059,6 +1083,19 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           }
         } else if (gov && gov.ans === undefined) {
           questionIncome.push({ day: d, amount: b.amount, eventIndex: x.index });
+        } else if (monthOf(d) < rolloverFrom && !later) {
+          // §10.3 (D20): a legacy month keeps the released app's rule exactly;
+          // its money in counts "one-off income dated in m", and the released
+          // app counted income entered ahead on its date without a tick
+          // (MR-67). D1 ("one-off income counts once received") never applies
+          // to legacy months (§10.5 point 4). Against a version-1 balance of
+          // its day, M3 (b) reads it "not in the balance": counted on top.
+          // Hand check, seed 20261216 #1528 (JPY): opening −9,919 on Sep 15,
+          // legacy September (rolloverFrom 2028-10); "Side gig" 34,320
+          // entered Sep 16 for Sep 20, never confirmed: v1(Sep) = 34,320, so
+          // V = −9,919 + 34,320 = 24,401 (protected savings S 24,401, R 0).
+          if (gov) movements.push({ ...mv(x, "income", b.amount, b.amount), money: laterOf(x.event.at, gov.K.at), d19: { g: gov.K, inside: false } });
+          else movements.push(mv(x, "income", b.amount, b.amount));
         } else {
           (monthOf(d) < M ? droppedIncome : expectedIncome).push({ day: d, amount: b.amount, eventIndex: x.index });
         }
@@ -1142,10 +1179,43 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     if (K.v1 && migratedAt && cmpMoment(x.created, migratedAt) < 0) return false;
     return x.bank > 0; // cautious: income already in, spending not yet
   };
+  // §10.2 M3 (c) and §10.5 (D20, D22 point 5): a balance the released app
+  // saved (version 1) is a stored difference until the migration, and its
+  // anchor is "B⁻(K) + K's stored difference, with B⁻ read" when the
+  // migration runs. So an entry inside K that was deleted after K was saved
+  // and before the migration moved B in the released app, and the anchor
+  // keeps that: X_K − the deleted entry's bank effect. A delete after the
+  // migration follows D22 (B does not move). Hand check, seed 20261216
+  // #1566 (USD): Pharmacy 1,803.81 spent Jun 17; version-1 balance 331.75
+  // on Jun 30 16:36; the Pharmacy entry deleted at 17:10, before the
+  // migration (Jul 1): the released app showed B = 331.75 + 1,803.81 =
+  // 2,135.56, and that is the anchor M3 writes.
+  const v1Shift = new Map<Balance, number>();
+  if (migratedAt && !opts.noV1Anchor) {
+    for (const d of visible) {
+      if (d.event.body.type !== "delete" || cmpMoment(d.event.enteredAt, migratedAt) >= 0) continue;
+      const j = d.event.body.eventIndex;
+      const target = s.events[j];
+      if (!target || target.body.type === "updateBalance" || META.has(target.body.type)) continue;
+      const hit = balances.filter((K) => K.v1 && cmpMoment(target.enteredAt, K.entered) < 0 && cmpMoment(K.entered, d.event.enteredAt) < 0);
+      if (!hit.length) continue;
+      const inner = replay(s, until, { ignore: new Set([...(opts.ignore ?? []), d.index]), noV1Anchor: true });
+      const ms = inner.movements.filter((m) => m.eventIndex === j && m.bank !== 0);
+      for (const K of hit) {
+        let effect = 0;
+        for (const m of ms) {
+          const g = m.d19?.g;
+          const inside = g && g.eventIndex === K.eventIndex ? m.d19!.inside : cmpMoment(m.money, K.at) <= 0 && !(g && g.order >= K.order && !m.d19!.inside);
+          if (inside) effect += m.bank;
+        }
+        v1Shift.set(K, (v1Shift.get(K) ?? 0) - effect);
+      }
+    }
+  }
   const bankAt = (d: Day): number => {
     let K: Balance | undefined;
     for (const b of balances) if (b.at.day <= d) K = b;
-    let total = K ? K.typed : 0;
+    let total = K ? K.typed + (v1Shift.get(K) ?? 0) : 0;
     for (const x of bankMoves) {
       if (x.money.day > d) continue;
       if (K && absorbed(x, K)) continue;

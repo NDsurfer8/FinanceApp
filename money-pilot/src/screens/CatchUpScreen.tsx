@@ -290,7 +290,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           {dueToday.map((bill: any) => (
             <View key={bill.id} style={styles.workingRow}>
               <Text style={styles.workingLabel} numberOfLines={1}>
-                {bill.description}
+                {bill.description || (bill.type === "card" ? t("home.card_title") : "")}
               </Text>
               <Text style={[styles.workingValue, bill.type === "income" && { color: colors.success }]}>
                 {bill.type === "income" ? "+" : ""}
@@ -298,7 +298,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Text>
               <SameDayChoice
                 value={marked(bill)}
-                label={bill.description}
+                label={bill.description || (bill.type === "card" ? t("home.card_title") : "")}
                 onChange={(value) => setAnswers((given) => ({ ...given, [bill.id]: value }))}
               />
             </View>

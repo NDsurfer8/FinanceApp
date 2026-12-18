@@ -1,0 +1,86 @@
+{
+ "property": "P2",
+ "field": "cash",
+ "cause": "restPaidAhead",
+ "mr": "§3 rulings (payment of the rest), README gap",
+ "why": "a payment of an overdue bill's rest typed for a later day: the app keeps that part due on the payment's day (cash path, DueBeforeP vs Ahead); the models keep the whole bill due now",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 797,
+ "moment": {
+  "day": "2026-06-19",
+  "minute": 1439
+ },
+ "expected": {
+  "day": "2026-06-19",
+  "amount": 20880
+ },
+ "actual": {
+  "day": "2026-06-19",
+  "amount": 128390
+ },
+ "message": "cash(t): model 395 days vs app 395 days, first difference at day #0",
+ "shrinkInfo": {
+  "steps": 21,
+  "tries": 32,
+  "ms": 2431,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 797,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-06-01",
+   "minute": 1121
+  },
+  "openingBalance": 206749,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 185869,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 16
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-06-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-06-20",
+     "minute": 589
+    },
+    "enteredAt": {
+     "day": "2026-06-19",
+     "minute": 694
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill1",
+     "occurrence": "2026-06-16",
+     "amount": 107510,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-06-19",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; d6left=1; d22dup=1"
+ }
+}
