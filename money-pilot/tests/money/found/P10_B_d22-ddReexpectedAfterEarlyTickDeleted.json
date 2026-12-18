@@ -1,0 +1,105 @@
+{
+ "property": "P10",
+ "field": "B",
+ "cause": "d22-ddReexpectedAfterEarlyTickDeleted",
+ "mr": "D22 point 3 with a direct deposit (README question)",
+ "why": "as P10_modelB_d22-ddReexpectedAfterEarlyTickDeleted: app and model.ts agree, B rises by the direct deposit",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 13023,
+ "moment": {
+  "day": "2028-06-01",
+  "minute": 54
+ },
+ "expected": 2654882,
+ "actual": 2727533,
+ "message": "delete (event 2) after the balance of event 1 moved B from 2654882 to 2727533 (D22: the typed balance stays authoritative)",
+ "shrinkInfo": {
+  "tries": 44,
+  "steps": 19,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 13023,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-04-16",
+   "minute": 751
+  },
+  "openingBalance": 2225396,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 72651,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-04-20"
+    },
+    "directDeposit": true,
+    "from": "2028-04-16"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-05-30",
+     "minute": 1249
+    },
+    "enteredAt": {
+     "day": "2028-05-30",
+     "minute": 1249
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2028-06-01",
+     "amount": 72651,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-31",
+     "minute": 877
+    },
+    "enteredAt": {
+     "day": "2028-05-31",
+     "minute": 877
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2654882
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-01",
+     "minute": 54
+    },
+    "enteredAt": {
+     "day": "2028-06-01",
+     "minute": 54
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-04-16",
+    "minute": 774
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1; d21cardRefunds=49720"
+ }
+}

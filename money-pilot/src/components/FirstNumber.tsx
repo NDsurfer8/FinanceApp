@@ -116,7 +116,7 @@ export const FirstNumber: React.FC<{
     : outcome === "short"
     ? t("first.say_short", { amount: formatCurrency(figure), date: b.payday })
     : [
-        how.have.kind === "hand"
+        how.have.untilPay
           ? t("first.say_hand", { left: formatCurrency(how.have.total), date: b.payday, daily: formatCurrency(perDay) })
           : t("first.say_month", { left: formatCurrency(how.have.total), daily: formatCurrency(perDay) }),
         // How the days work, in the How sheet's words.
@@ -231,7 +231,7 @@ export const FirstNumber: React.FC<{
               style={styles.totalRow}
             >
               <Text style={styles.totalLabel}>
-                {how.have.kind === "hand" ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
+                {how.have.untilPay ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
               </Text>
               <Text style={[styles.totalValue, how.have.total < 0 && { color: colors.warning }]}>
                 {money(how.have.total)}
@@ -289,7 +289,7 @@ export const FirstNumber: React.FC<{
                 </View>
                 <Animated.View entering={FadeIn.delay(slicesFrom + days * SLICE_MS).duration(300)}>
                   <Text style={styles.note}>
-                    {t(how.have.kind === "hand" ? "how.days_until" : "how.days_month", { count: days })}
+                    {t(how.have.untilPay ? "how.days_until" : "how.days_month", { count: days })}
                   </Text>
                   {/* After payday: the number goes up. */}
                   {afterPayday && (

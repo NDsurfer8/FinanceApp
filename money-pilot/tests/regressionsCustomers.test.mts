@@ -81,7 +81,7 @@ const howToday = (f: Found, st: ReturnType<typeof buildAppState>, m: Moment) => 
 // ---------------------------------------------------------------------------
 // APP BUGS
 
-test("CUST-1: older card debt confirmed at setup is not today's spending; Today is never 'over' on day one (customer #22; README §3 ruling, D17, D21)", { todo: todo("CUST-1") }, () => {
+test("CUST-1: older card debt confirmed at setup is not today's spending; Today is never 'over' on day one (customer #22; README §3 ruling, D17, D21)", () => {
   // KWD (3 decimals), New York. Set up Jan 30 2027 11:48 with 1,314.306 in
   // the bank; pay 362.260 every two weeks from Feb 2; no bills. 11:49: the
   // card question (D17) is answered "213.672 owed" (a card set).
@@ -105,7 +105,7 @@ test("CUST-1: older card debt confirmed at setup is not today's spending; Today 
   assert.equal(today.amount, how.share + how.fromEarlier, "Today = its share + what earlier days left");
 });
 
-test("CUST-2: How Today's total is the smaller of A and L when there is no repeating pay (customer #8; README D4, D5, D23 point 5 irregular)", { todo: todo("CUST-2") }, () => {
+test("CUST-2: How Today's total is the smaller of A and L when there is no repeating pay (customer #8; README D4, D5, D23 point 5 irregular)", () => {
   // USD, UTC. Set up Jan 11 2027 09:30 with 2,080.04; no repeating pay
   // (irregular income); Electric 85.26 on the 1st and 16th of every month.
   // Jan 12 08:00. No repeating pay: P = Feb 1, the window runs to
@@ -125,7 +125,7 @@ test("CUST-2: How Today's total is the smaller of A and L when there is no repea
   assert.equal(howToday(f, st, m)!.total, -13672, "How Today's total = min(A, L)");
 });
 
-test("CUST-11: How Today's total is Today's figure (min of A and L) also when A is positive and there is no repeating pay (customer #3, shrunk; README D4, D5)", { todo: todo("CUST-11") }, () => {
+test("CUST-11: How Today's total is Today's figure (min of A and L) also when A is positive and there is no repeating pay (customer #3, shrunk; README D4, D5)", () => {
   // EUR, New York. Set up Oct 1 2026 00:13 with 4,318.32; no pay; Internet
   // 87.90 on the 2nd and 16th, autopay. Aug 6 2027 08:00 (bills paid
   // through Aug 2): B = 2,472.42.
@@ -163,7 +163,7 @@ test("CUST-12: when the month is also over, Today and How Today show the deeper 
   assert.ok(today.amount <= -220384, `Today shows a shortfall of at least 2,203.84 (shows ${today.amount})`);
 });
 
-test("CUST-3: an autopay due on the setup day, ticked the next day and answered 'already in that balance', is paid, not still due (customer #9; README D19 points 4-5, D7)", { todo: todo("CUST-3") }, () => {
+test("CUST-3: an autopay due on the setup day, ticked the next day and answered 'already in that balance', is paid, not still due (customer #9; README D19 points 4-5, D7)", () => {
   // GBP, UTC. Set up Jul 1 2027 14:10 with 2,290.87. Rent 672.19 on the 1st,
   // autopay; it left the bank at 06:00 on Jul 1, before setup. Setup's D19
   // question about it is left unanswered.
@@ -177,17 +177,21 @@ test("CUST-3: an autopay due on the setup day, ticked the next day and answered 
   //   Check M: B 2,290.87 + Exp 0 = L 2,290.87 + Due 0. ✓
   //   A = 2,290.87 - 13 rents (Aug 1 2027 .. Aug 1 2028, Cap 2028-08-07)
   //   = 2,290.87 - 8,738.47 = -6,447.60.
-  // The app has no way to answer Setup's question later (D19 point 4 says
-  // it is asked again each time the app opens) and a tick of an autopay
-  // bill saves nothing, so July's rent stays due forever: Due 672.19,
-  // L 1,618.68, A -7,119.79.
+  // The audit read Due 672.19, L 1,618.68, A -7,119.79 for ever. Stage
+  // customer-fix-1 traced it to the adapter, not the app: Plan shows this
+  // autopay open (sameDayPaid null, so isAutoPaid is false) and its circle
+  // saves a tick and asks the D7 question (useBillPayment.togglePaid), but
+  // toApp.ts read every autopay tick as "already paid, nothing saved".
+  // D19 point 4's re-asking on each open was built by stage
+  // customer-fix-2 (SameDayAsker; tests/regressionsCustomerFix2.test.mts
+  // CF2-1 replays this customer answering on the next opening instead).
   const f = load("CUST_setupAutopayUnansweredTicked");
   const m = { day: "2027-07-08", minute: 480 };
   const { n } = app(f, m);
   assert.deepEqual(pick(n, ["B", "Due", "L", "A"]), { B: 229087, Due: 0, L: 229087, A: -644760 });
 });
 
-test("CUST-10: a later Update balance never moves a late paycheck tick into another month, so protected savings never fall silently (customer #88; README D7, D22, D20 'never silently change historical records', D3)", { todo: todo("CUST-10") }, () => {
+test("CUST-10: a later Update balance never moves a late paycheck tick into another month, so protected savings never fall silently (customer #88; README D7, D22, D20 'never silently change historical records', D3)", () => {
   // EUR, New York. Set up May 19 2027 with 5,883.41. Goal 3,520.38. Salary
   // 1,882.32 twice a month (15th, 31st: Nov 30 in November). No bills.
   // Dec 1 07:30: Update balance 5,719.02 (the Nov 30 pay already in it).
@@ -211,7 +215,7 @@ test("CUST-10: a later Update balance never moves a late paycheck tick into anot
   assert.deepEqual(pick(n, ["B", "Rcv", "S", "SaveHeld", "A"]), { B: 556117, Rcv: 0, S: 188232, SaveHeld: 0, A: 367885 });
 });
 
-test("CUST-9 (reference models): a weekly item has no occurrence before its rhythm's start, even when its first usable day is earlier (customer #161; README A.4.1) - model2.ts disagrees", { todo: todo("CUST-9 model2.ts") }, () => {
+test("CUST-9 (reference models): a weekly item has no occurrence before its rhythm's start, even when its first usable day is earlier (customer #161; README A.4.1) - model2.ts disagrees", () => {
   // USD, New York. Set up Sunday Jan 31 2027 19:22 with 5,349.57. Goal
   // 565.06. Side job 127.00 weekly, starting Sunday Feb 7 (template usable
   // from Jan 31). README A.4.1: "A repeating item has no occurrences before
@@ -221,8 +225,8 @@ test("CUST-9 (reference models): a weekly item has no occurrence before its rhyt
   // (Feb 7 - 7 days) as an occurrence due on the setup day (pay in
   // question): SaveM 127.00, SaveHeld 127.00, L = A = 5,222.57.
   // 475 of the audit's model disagreements (every one in the first 209
-  // customers) come from this reading. Not changed here: the reference
-  // models belong to the oracle stages (NEEDS FROM OTHER STAGES).
+  // customers) come from this reading. model2.ts was put right against
+  // README A.4.1 by stage customer-fix-1 (model-changes.md, cf1-1).
   const f = load("CUST_oracle_weeklyBeforeStart");
   const m = { day: "2027-01-31", minute: 1172 };
   const want = { SaveM: 0, SaveHeld: 0, L: 534957, A: 534957, P: "2027-02-07" };

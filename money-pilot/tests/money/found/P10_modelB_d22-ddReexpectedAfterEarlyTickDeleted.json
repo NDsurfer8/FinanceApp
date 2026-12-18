@@ -1,0 +1,105 @@
+{
+ "property": "P10",
+ "field": "modelB",
+ "cause": "d22-ddReexpectedAfterEarlyTickDeleted",
+ "mr": "D22 point 3 with a direct deposit (README question)",
+ "why": "an early tick of a direct deposit inside a balance is deleted on or after the pay day: the pay is expected again and, as a direct deposit, arrives on its day, so B rises by it (app = model.ts; the property expects B to stay)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 15742,
+ "moment": {
+  "day": "2027-10-02",
+  "minute": 15
+ },
+ "expected": 766901,
+ "actual": 1202962,
+ "message": "the model moved B on delete (event 2) after the balance of event 1",
+ "shrinkInfo": {
+  "tries": 29,
+  "steps": 13,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 15742,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-09-30",
+   "minute": 807
+  },
+  "openingBalance": 801610,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 436061,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-10-02"
+    },
+    "directDeposit": true,
+    "from": "2027-09-30"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-09-30",
+     "minute": 1415
+    },
+    "enteredAt": {
+     "day": "2027-09-30",
+     "minute": 1415
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-10-02",
+     "amount": 436061,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-30",
+     "minute": 1417
+    },
+    "enteredAt": {
+     "day": "2027-09-30",
+     "minute": 1417
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 766901
+    }
+   },
+   {
+    "at": {
+     "day": "2027-10-02",
+     "minute": 15
+    },
+    "enteredAt": {
+     "day": "2027-10-02",
+     "minute": 15
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-09-30",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d6left=1"
+ }
+}

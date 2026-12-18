@@ -140,8 +140,18 @@ export const notHeldSince = (entries: any[], balance: any): number => {
   if (!balance) return 0;
   const month = monthOf(balance);
   let change = 0;
+  // README D19 point 5: a payment that replaces the tick of an item answered
+  // "Yes, already in this balance" is that answer's money, whatever day it
+  // is dated (a bill due on the 1st paid on the 30th before): it counts
+  // once, and B does not change. Its replaced tick leaves the balance's
+  // correction (withDerivedBalances), so it must not also come on top of
+  // the pin here (big-runs BR-1, #7771: counted twice).
+  const replacing = entries.some((tx) => tx?.sameDayTick === true)
+    ? new Set(withoutReplacedSameDayTicks(entries).filter((tx) => tx?.replacesSameDayTick === true && tx?.id !== undefined).map((tx) => tx.id))
+    : null;
   for (const tx of entries) {
     if (monthOf(tx) >= month) continue;
+    if (tx?.id !== undefined && replacing?.has(tx.id)) continue;
     // A card purchase (or a refund to the card) of an earlier month that
     // reached the budget after the balance: no bank effect (README §2.3),
     // so no balance holds it, but it changes that month's result, which the
@@ -597,7 +607,11 @@ export const lateTicksOnDueDays = (entries: any[]): any[] => {
   );
   let out = entries;
   if (late.length > 0) {
-    const balances = [...newestBalances(entries).values()];
+    // Every balance given, not only the newest of its month: a tick a
+    // balance held moved its money on its due day, and a later balance
+    // (which holds it too, D22) never moves it back into the month it was
+    // ticked (D20: historical records never change silently; CUST-10).
+    const balances = entries.filter(isBalance);
     const byDay = sameDayBalancesOf(entries);
     const moved = new Map<any, any>();
     for (const tx of late) {
@@ -635,6 +649,44 @@ export const heldDueEntries = (entries: any[]) => {
   if (byDay.size === 0) return [];
   return entries.map((tx) => sameDayEntryReading(tx, byDay)).filter(isHeldDue);
 };
+
+/**
+ * README D19 point 4, last line: "The question shows again each time the
+ * app opens until it is answered." An item a balance's day asked about
+ * (point 1) is open when the answer that counts for it (point 3) is
+ * missing: `row` is a repeating occurrence of that day as the month reads
+ * it (sameDayReading marks it `sameDayAnswer: undefined`), or an entry
+ * made ahead for that day (as sameDayEntryReading reads it). Ticked,
+ * skipped, confirmed or answered items are not open, nor items of balances
+ * the released app saved (their answers are the migration's, M3). Returns
+ * the item's D19 key and the balance the answer is kept on (the newest of
+ * the day), or null.
+ */
+export const openSameDayItemOf = (row: any, byDay: SameDayBalances): { id: string; balance: any } | null => {
+  if (byDay.size === 0) return null;
+  if (isOccurrenceRow(row)) {
+    if (!Object.prototype.hasOwnProperty.call(row, "sameDayAnswer") || row.sameDayAnswer !== undefined) return null;
+    const id = occurrenceIdOf(row);
+    const found = id ? sameDayAnswerOf(byDay, id, startOfDay(Number(row.date) || 0)) : null;
+    return id && found && !found.byV1 && found.answer === undefined ? { id, balance: found.balance } : null;
+  }
+  if (!isEnteredAhead(row) || (row?.type === "income" && row?.paidByCheck === true)) return null;
+  const found = sameDayAnswerOf(byDay, entryIdOf(row), startOfDay(Number(row.date) || 0));
+  if (!found || found.byV1 || found.answer !== undefined || !cameAfter(found.balance, row)) return null;
+  return { id: entryIdOf(row), balance: found.balance };
+};
+
+/**
+ * The balance with the answer to "Already in this balance?" for item `id`
+ * kept on it (README D19 point 3, `sameDayIn`), as a later answer saves it
+ * (point 4). Everything else on the balance stays: its typed figure and
+ * what was inside it when it was given, so its correction is worked out
+ * again (D22) and the bank at its moment stays the typed figure.
+ */
+export const withSameDayAnswer = (balance: any, id: string, answer: boolean) => ({
+  ...balance,
+  sameDayIn: { ...(balance?.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn : {}), [id]: answer },
+});
 
 /** One-off income or spending entered on an earlier day for the day it is dated (README D19 point 1). */
 const isEnteredAhead = (tx: any) =>

@@ -1,0 +1,140 @@
+{
+ "property": "P11",
+ "field": "B",
+ "cause": "d11-typedForSettledNextOccurrence",
+ "mr": "P-3 with D11 (README gap)",
+ "why": "a typed payment for an occurrence the partner already ticked is linked by D10 to the next open occurrence, so that occurrence later shows ticked and its own tick enters nothing",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 5391,
+ "moment": {
+  "day": "2026-07-26",
+  "minute": 612
+ },
+ "expected": -284337,
+ "actual": 0,
+ "message": "event 3 (billNo) after the balance at 2026-07-26@0509: B moved by 0, D19 says -284337",
+ "shrinkInfo": {
+  "tries": 47,
+  "steps": 19,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 5391,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-06-26",
+   "minute": 1237
+  },
+  "openingBalance": 1187345,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Insurance",
+    "amount": 284337,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 26
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-06-26"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-01",
+     "minute": 543
+    },
+    "enteredAt": {
+     "day": "2026-07-03",
+     "minute": 714
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-06-26",
+     "amount": 294337,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-01",
+     "minute": 543
+    },
+    "enteredAt": {
+     "day": "2026-07-03",
+     "minute": 803
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-06-26",
+     "amount": 284337,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-26",
+     "minute": 509
+    },
+    "enteredAt": {
+     "day": "2026-07-26",
+     "minute": 509
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1197770,
+     "sameDay": [
+      {
+       "templateId": "bill2",
+       "occurrence": "2026-07-26",
+       "inBalance": false
+      }
+     ]
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-26",
+     "minute": 608
+    },
+    "enteredAt": {
+     "day": "2026-07-26",
+     "minute": 612
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-07-26",
+     "amount": 284337,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-06-26",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-07-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingSameDay": [
+   {
+    "templateId": "bill2",
+    "occurrence": "2026-06-26",
+    "inBalance": false
+   }
+  ]
+ }
+}

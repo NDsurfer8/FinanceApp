@@ -221,8 +221,11 @@ export const useBudgetMonth = () => {
   // With no repeating pay, short until P (the 1st of next month) too
   // (README §4.2): `held` is the same figure either way.
   const tight = !!today?.held && today.held.inHand <= 0;
-  const payday = today?.held
-    ? new Date(today.held.until).toLocaleDateString(i18n.language, {
+  // P: from `held`, or (no repeating pay, A below L) the basis How Today
+  // totals until (the 1st of next month).
+  const until = today?.held?.until ?? (today?.basis as { until?: number } | undefined)?.until;
+  const payday = until
+    ? new Date(until).toLocaleDateString(i18n.language, {
         month: "short",
         day: "numeric",
       })

@@ -37,7 +37,7 @@ import {
 import type { Carried } from "./monthSummary";
 import { atNoon, dayKeyOf, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
 export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMoment";
-import { entryIdOf, insideTotalOf, occurrenceIdOf, sameDayBalancesOf } from "./balanceMoment";
+import { entryIdOf, insideTotalOf, occurrenceIdOf, openSameDayItemOf, sameDayBalancesOf } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import { moneyDigits } from "../utils/money";
 import { cardOwed } from "./creditCard";
@@ -701,4 +701,79 @@ export const aheadTodayOf = (transactions: any[], now = new Date()) => {
           (tx?.type === "income" && tx?.paidByCheck !== true && !tx?.refund))
     )
     .map((tx: any) => ({ ...tx, aheadEntry: true }));
+};
+
+/** An item a balance's day asked about and still has no answer for (README D19 point 4). */
+export interface OpenSameDayQuestion {
+  /** The item's D19 key (`sameDayIn`): "tick-<templateId>-<YYYY-MM-DD>" or "entry-<id>". */
+  id: string;
+  /** The balance the answer is kept on (the newest of its day, D19 point 3). */
+  balance: any;
+  /** When that balance was given ("…the balance you gave on <date>?"). */
+  givenAt: number;
+  name: string;
+  amount: number;
+  type: "income" | "expense" | "card";
+}
+
+/**
+ * README D19 point 4, last line: "The question shows again each time the
+ * app opens until it is answered." Every item a balance's day asked about
+ * (pay and bills due that day, autopay and direct deposit included, and
+ * entries made ahead for it) that still has no answer, oldest day first.
+ * Balances given at or after `openedAt` are left out: their own screen has
+ * just asked (the app asks again the next time it opens). Answering one
+ * (balanceMoment.withSameDayAnswer, saved on `balance`) reads it as if it
+ * had been answered on that screen.
+ */
+export const openSameDayQuestionsOf = (
+  transactions: any[],
+  recurringTransactions: any[],
+  now = new Date(),
+  openedAt = now.getTime(),
+  /** Stop after this many (the app asks one at a time). */
+  limit = Infinity,
+  /** Items to pass over (already asked while the app is open). */
+  skip: (question: OpenSameDayQuestion) => boolean = () => false
+): OpenSameDayQuestion[] => {
+  const byDay = sameDayBalancesOf(transactions);
+  if (byDay.size === 0) return [];
+  const madeAt = (tx: any) => Number(tx?.createdAt) || Number(tx?.date) || 0;
+  const entries = onTheirDays(transactions);
+  const months = new Map<number, any[]>();
+  const rowsOf = (day: Date) => {
+    const key = day.getFullYear() * 12 + day.getMonth();
+    let rows = months.get(key);
+    if (!rows) {
+      const month = summarizeMonth(transactions, recurringTransactions, day.getFullYear(), day.getMonth(), { now });
+      rows = [...month.income, ...month.expenses].filter(isOccurrence);
+      months.set(key, rows);
+    }
+    return rows;
+  };
+  const out: OpenSameDayQuestion[] = [];
+  for (const day of [...byDay.keys()].sort((a, b) => a - b)) {
+    const balances = byDay.get(day) ?? [];
+    // Asked on the balance's own screen in this session, or not saved yet.
+    if (day > now.getTime() || balances.some((b: any) => String(b?.id ?? "").startsWith("temp-") || madeAt(b) >= openedAt)) continue;
+    const start = new Date(day);
+    const next = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getTime();
+    const onDay = (tx: any) => Number(tx?.date) >= day && Number(tx?.date) < next;
+    for (const row of [...rowsOf(start).filter(onDay), ...entries.filter(onDay)]) {
+      const open = openSameDayItemOf(row, byDay);
+      if (!open || out.some((q) => q.id === open.id)) continue;
+      const question: OpenSameDayQuestion = {
+        id: open.id,
+        balance: open.balance,
+        givenAt: madeAt(open.balance),
+        name: String(row.description || row.name || ""),
+        amount: Math.abs(Number(row.amount) || 0),
+        type: row.type === "card" ? "card" : row.type === "income" ? "income" : "expense",
+      };
+      if (skip(question)) continue;
+      out.push(question);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
 };

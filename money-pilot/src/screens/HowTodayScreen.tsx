@@ -40,7 +40,7 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   });
   const monthShort = !b.today && b.isThisMonth ? shortfallOf(b.left, b.setAside) : null;
   const runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
-    b.today?.waiting?.runsOut ?? null;
+    b.today?.waiting?.runsOut ?? (b.today?.basis as { runsOut?: typeof runsOut } | undefined)?.runsOut ?? null;
   const money = (value: number, signed = false) =>
     value < 0
       ? `−${formatCurrency(-value)}`
@@ -73,7 +73,7 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         <>
           {/* What there is to spend: until payday, or for the month. */}
           <Text style={styles.heading}>
-            {how.have.kind === "hand" ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
+            {how.have.untilPay ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
           </Text>
           {open &&
             how.have.lines.map((line) => (
@@ -99,7 +99,7 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           )}
           {how.have.days > 0 && (
             <Text style={styles.note}>
-              {t(how.have.kind === "hand" ? "how.days_until" : "how.days_month", { count: how.have.days })}
+              {t(how.have.untilPay ? "how.days_until" : "how.days_month", { count: how.have.days })}
             </Text>
           )}
 

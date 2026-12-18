@@ -182,7 +182,18 @@ export const explainToday = (
   );
   const moved = Math.min(movedToday, spentToday);
   return {
-    have: { kind, lines, total, days: Number(basis?.days) || 0 },
+    have: {
+      kind,
+      lines,
+      total,
+      days: Number(basis?.days) || 0,
+      /**
+       * Counted until a real payday: "until payday" wording. With no
+       * repeating pay, P is the 1st of next month (README §4.2) and no pay
+       * is coming, so the month's wording is used, over the same lines.
+       */
+      untilPay: kind === "hand" && !!today.waiting,
+    },
     today: {
       share,
       fromEarlier: toCents(perDay - share),

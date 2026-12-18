@@ -165,7 +165,10 @@ const occurrencesOf = (
   } else {
     const step = r.kind === "weekly" ? 7 : 14;
     const anchor = dayNo(r.start);
-    const k0 = Math.ceil((dayNo(first) - anchor) / step);
+    // README A.4.1: a repeating item has no occurrences before its first
+    // day; `start` is the rhythm's first occurrence, so nothing is counted
+    // backwards from it (CUST-9).
+    const k0 = Math.max(0, Math.ceil((dayNo(first) - anchor) / step));
     for (let n = anchor + k0 * step; n <= dayNo(last); n += step) {
       const d = fromNo(n);
       push(d, versionOf(monthOf(d), () => d).amount);

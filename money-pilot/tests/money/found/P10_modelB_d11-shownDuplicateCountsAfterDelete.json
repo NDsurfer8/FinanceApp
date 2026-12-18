@@ -1,0 +1,123 @@
+{
+ "property": "P10",
+ "field": "modelB",
+ "cause": "d11-shownDuplicateCountsAfterDelete",
+ "mr": "D11 G-d11Shown with D22 (README gap)",
+ "why": "the partner ticks an occurrence already ticked by me with another amount (the app keeps no record of it), then my tick is deleted after a balance: model.ts counts the partner tick after the balance (B moves), the app has nothing left (the bill is due again)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 12321,
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 1091
+ },
+ "expected": -720208,
+ "actual": -774264,
+ "message": "the model moved B on delete (event 3) after the balance of event 1",
+ "shrinkInfo": {
+  "tries": 37,
+  "steps": 18,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 12321,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-10-31",
+   "minute": 1092
+  },
+  "openingBalance": -31786,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Daycare",
+    "amount": 54046,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-31"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 693
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 710
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2026-11-01",
+     "amount": 54146,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 718
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 718
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -720208
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 693
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 748
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2026-11-01",
+     "amount": 54056,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 1091
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 1091
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-10-31",
+    "minute": 1094
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2026-11-30; card=yes; olderDebt=76055; setupAutoItems=in-opening-balance; typos=1; d6left=1; d21cardRefunds=300585"
+ }
+}

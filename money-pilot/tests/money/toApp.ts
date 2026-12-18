@@ -176,6 +176,7 @@ import {
   dayKeyOf,
   editedFrom,
   entriesOfMonth,
+  isAutoPaid,
   isByDays,
   isOccurrence,
   linkFieldsOf,
@@ -675,7 +676,15 @@ export class AppReplay {
       this.notes.push(`event ${i}: template ${body.templateId} not in the app`);
       return;
     }
-    if (body.type === "tickBill" && template.autoPay) {
+    // An autopay that Plan shows open (not paid): due on the day of a
+    // balance whose D19 question was left unanswered, it is "still due" and
+    // not taken until answered or ticked (README D19 point 4,
+    // balanceMoment.sameDayReading: sameDayPaid null). Its circle is an
+    // ordinary tick then (useBillPayment.togglePaid: isAutoPaid is false),
+    // saved and asked the D7 question, as any bill's (CUST-3).
+    const shown = template.autoPay ? this.rowFor(template, body.occurrence) : undefined;
+    const openOnPlan = !!shown && shown.sameDayPaid === null && !isAutoPaid(shown, this.stamp(e.enteredAt));
+    if (body.type === "tickBill" && template.autoPay && !openOnPlan) {
       const auto = this.rowFor(template, body.occurrence, true);
       if (!auto || minorOf(Number(auto.amount), this.digits) === body.amount) {
         // The D6 answer "this autopay is already paid": given on Update

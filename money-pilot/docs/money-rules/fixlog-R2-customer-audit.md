@@ -10,8 +10,8 @@ Rules kept: no file under `src/`, and none of `model.ts`, `model2.ts`, `toApp.ts
 |---|---|
 | `tests/money/customer.ts` | New. Personas (`makePersona`), the simulator with its own ledger and checks C1-C9 (`simulate`), and the report builders (`summarize`, `reportOf`) |
 | `tests/customerOutcomes.test.mts` | New. In `npm test`: 4 customers for 40 days (about 2 s), harness crashes fail, failed checks are reported as todo (strict with `CUSTOMER_STRICT=1`). With `CUSTOMER_RUN_DIR`: the checkpointed full run, one process per zone shard. With `CUSTOMER_REPORT`: writes `summary.json` |
-| `tests/regressionsCustomers.test.mts` | New. 10 permanent tests from the audit (CUST-1 .. CUST-10): 5 app bugs and model disagreements (todo; failing with `REGRESSION_STRICT=1`), 5 pinned readings and rule outcomes (pass) |
-| `tests/money/customers-found/*.json` | New. The 10 shrunk customer histories the tests replay |
+| `tests/regressionsCustomers.test.mts` | New. 12 permanent tests from the audit (CUST-1 .. CUST-12): 6 app bugs and 1 model disagreement (todo; failing with `REGRESSION_STRICT=1`), 5 pinned readings and rule outcomes (pass) |
+| `tests/money/customers-found/*.json` | New. The 12 shrunk customer histories the tests replay |
 | `docs/money-rules/customer-outcomes.md` | New. The report |
 | `docs/money-rules/fixlog-R2-customer-audit.md` | This log |
 
@@ -26,4 +26,26 @@ Each was found in the pilot runs, traced to the auditor's own code, and fixed in
 
 ## Runs
 
-See customer-outcomes.md §2 for seeds, code fingerprint, commands and timings.
+| Run | Seed | Customers | Result |
+|---|---|---|---|
+| Main (frozen code `7d9a07b0…`, 19:06-21:14 HST, 10 processes) | 20261217 | 1,200 (500 x 12, 400 x 24, 300 x 36 months; 4 zones) | 803,957 customer-days; 176,814 failed checks, all attributed to 12 causes; 0 harness errors |
+| Fresh seed | 20261218 | 100 x 12 months | the same causes, none new, none unexplained |
+
+Details, denominators and every table: customer-outcomes.md §2-§5.
+
+## Item status
+
+| Brief item | Status |
+|---|---|
+| 1. Simulator with its own ledger; at least 1,200 customers, seeded, checkpointed; every persona feature asked for | done (customer-outcomes.md §1, §3) |
+| 2. Daily read of Today / Plan / Card / Savings / graph via the app's functions; spend exactly, zero, over | done |
+| 3. C1-C9 with exact denominators, signed errors, over / under | done (§4) |
+| 4. Every failure shrunk, saved, permanent test (strict-failing for app bugs) | done: 12 tests, 12 histories; Q2 / Q5 / V1 / H1 documented by customer (§5) |
+| 5. customer-outcomes.md | done |
+
+## Checks at the end
+
+- `npx tsc --noEmit`: clean. The tests folder is excluded from the project's tsc; the three new files were type-checked on their own (`tsc --ignoreConfig --strict …`): clean, apart from a pre-existing error in toApp.ts:581 that is not this stage's.
+- `npm test`: 1,066 tests, 1,007 pass, 0 fail, 59 todo.
+- `node scripts/verify-i18n-consistency.js`: in sync. No new strings, so nothing to translate.
+- `REGRESSION_STRICT=1` on `tests/regressionsCustomers.test.mts`: 7 fail (CUST-1, -2, -3, -9, -10, -11, -12), 5 pass.

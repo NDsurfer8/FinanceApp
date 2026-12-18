@@ -1,0 +1,99 @@
+{
+ "property": "P11",
+ "field": "B",
+ "cause": "d19-billYesPaidMonthBefore",
+ "mr": "D19 point 5 (big-runs BR-1, fixed)",
+ "why": "a bill answered Yes at a balance, then paid with another amount dated the month before: the payment was counted on top of the balance and the answer taken out of its correction (B too low by the payment)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 7771,
+ "moment": {
+  "day": "2027-04-02",
+  "minute": 779
+ },
+ "expected": 0,
+ "actual": -51566,
+ "message": "event 1 (billYes) after the balance at 2027-04-01@0536: B moved by -51566, D19 says 0",
+ "shrinkInfo": {
+  "tries": 38,
+  "steps": 18,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 7771,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-01-29",
+   "minute": 756
+  },
+  "openingBalance": -73354,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Streaming",
+    "amount": 50566,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-01-29"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-01",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2027-04-01",
+     "minute": 536
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -40864,
+     "sameDay": [
+      {
+       "templateId": "bill4",
+       "occurrence": "2027-04-01",
+       "inBalance": true
+      }
+     ]
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-30",
+     "minute": 1000
+    },
+    "enteredAt": {
+     "day": "2027-04-02",
+     "minute": 779
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2027-04-01",
+     "amount": 51566,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-29",
+    "minute": 767
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-04-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; d21cardRefunds=256290"
+ }
+}
