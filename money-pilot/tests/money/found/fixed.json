@@ -293,7 +293,8 @@
   "P8_verdict@most+1_d19YesTickAmount-t2.json",
   "P8_verdict@most_cardRefundD21.json",
   "P2_Due_d19YesBillReplacedAmount-t3.json",
-  "P11_B_d19-billYesPaidMonthBefore.json"
+  "P11_B_d19-billYesPaidMonthBefore.json",
+  "P9_rerun_v2-stepAnchorMissing.json"
  ],
  "reopened": [
   {

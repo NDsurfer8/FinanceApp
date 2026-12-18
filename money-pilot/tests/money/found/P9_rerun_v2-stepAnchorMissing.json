@@ -1,0 +1,84 @@
+{
+ "property": "P9",
+ "field": "rerun",
+ "cause": "v2-stepAnchorMissing",
+ "mr": "'README §11 balanceSteps, §10.2 M3, D20 (big-runs BR-2, fixed)'",
+ "why": "'a second balance in a month wrote the first as a step without its anchor, so every later migration run wrote it into a version-2 budget (no figure moved)'",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 72404,
+ "moment": {
+  "day": "2027-12-03",
+  "minute": 1157
+ },
+ "expected": "nothing written",
+ "actual": "written",
+ "message": "running the steps again at 2027-12-03@1157 wrote to the stored data",
+ "shrinkInfo": {
+  "steps": 28,
+  "tries": 52,
+  "ms": 3353,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 72404,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-11",
+   "minute": 615
+  },
+  "openingBalance": 164189,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-01",
+     "minute": 1248
+    },
+    "enteredAt": {
+     "day": "2027-12-01",
+     "minute": 1248
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 324074
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-03",
+     "minute": 1157
+    },
+    "enteredAt": {
+     "day": "2027-12-03",
+     "minute": 1157
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 317143
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-11",
+    "minute": 632
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1",
+  "migrationRuns": [
+   {
+    "day": "2027-12-03",
+    "minute": 1157
+   }
+  ]
+ }
+}
