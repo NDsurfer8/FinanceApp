@@ -154,7 +154,7 @@ export const monthMoney = (
   // and so does spending held as still due until its D19 question is
   // answered (README D19 point 4, balanceMoment.isHeldDue).
   const paid = expenses.filter(
-    (tx) => counts(tx) && !isSavingsMove(tx) && !isHeldDue(tx) && (!isOccurrence(tx) || isAutoPaid(tx, at.getTime()))
+    (tx) => counts(tx) && !isSavingsMove(tx) && !isHeldDue(tx, at.getTime()) && (!isOccurrence(tx) || isAutoPaid(tx, at.getTime()))
   );
   const older = paid.filter(isOlderCardBalance);
   const spending = paid.filter((tx) => !isOlderCardBalance(tx));

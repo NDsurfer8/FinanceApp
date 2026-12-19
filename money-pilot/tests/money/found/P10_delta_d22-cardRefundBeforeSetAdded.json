@@ -1,0 +1,95 @@
+{
+ "property": "P10",
+ "field": "delta",
+ "cause": "d22-cardRefundBeforeSetAdded",
+ "mr": "D22 point 2, README §3 rulings (six-checks SC-5, MR-82, fixed)",
+ "why": "a refund to the card dated before a card 'set' of the month before a balance, entered after the balance, raised B (and L) by the refund: the card counts it inside the set (no change), but its result came on top of the balance's pin as bank money",
+ "tz": "Pacific/Honolulu",
+ "seed": 762764649,
+ "index": 50103,
+ "moment": {
+  "day": "2028-10-01",
+  "minute": 560
+ },
+ "expected": 0,
+ "actual": 5483,
+ "message": "add (event 2) after the balance of event 1: B moved by 5483 in the app, by 0 in the model",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 25,
+  "ms": 202,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 762764649,
+  "index": 50103,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-08-31",
+   "minute": 992
+  },
+  "openingBalance": 297783,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-09-30",
+     "minute": 1026
+    },
+    "enteredAt": {
+     "day": "2028-09-30",
+     "minute": 1026
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": -83328
+    }
+   },
+   {
+    "at": {
+     "day": "2028-10-01",
+     "minute": 559
+    },
+    "enteredAt": {
+     "day": "2028-10-01",
+     "minute": 559
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 469874
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-30",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-10-01",
+     "minute": 560
+    },
+    "body": {
+     "type": "refund",
+     "amount": 5483,
+     "to": "card",
+     "name": "Shoes back",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-10-01",
+    "minute": 560
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-10-31; card=yes; olderDebt=185618; setupAutoItems=in-opening-balance; ddDifferent=1; d21cardRefunds=113722"
+ }
+}

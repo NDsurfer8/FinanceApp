@@ -292,6 +292,41 @@ export const balanceJustAfter = (data: BudgetData, at: number, madeBy: number) =
 };
 
 /**
+ * The data as it was before M3 recorded anything (README §10.6: "an
+ * interrupted run is finished by the next one"): what an earlier, cut-off
+ * run of M3 wrote is read away, so every anchor is worked out from the same
+ * data as in one whole run. M3 writes only on balances saved before
+ * `from` (its anchor, the steps' anchors, the D19 answers it recorded with
+ * `sameDayBy`) and on entries it marked `inBalanceBy: "v1"`. Nothing else
+ * is touched (six-checks SC-6).
+ */
+const beforeM3 = (data: BudgetData, from: number): BudgetData => {
+  let changed = false;
+  const transactions = data.transactions.map((tx) => {
+    if (isCorrection(tx)) {
+      const at = Number(tx.createdAt) || Number(tx.date) || arrivedAt(tx);
+      if (at >= from || !(hasAnchor(tx) || tx.sameDayBy || stepPartsOf(tx).some((part) => part.length >= 3))) return tx;
+      changed = true;
+      const { balanceAnchor: _a, sameDayBy, ...rest } = tx;
+      const byV1 = sameDayBy && typeof sameDayBy === "object" ? Object.keys(sameDayBy) : [];
+      const answers = rest.sameDayIn && typeof rest.sameDayIn === "object" ? Object.fromEntries(Object.entries(rest.sameDayIn).filter(([key]) => !byV1.includes(key))) : rest.sameDayIn;
+      const out: any = { ...rest };
+      if (answers && typeof answers === "object" && Object.keys(answers).length === 0) delete out.sameDayIn;
+      else if (answers !== undefined) out.sameDayIn = answers;
+      if (out.balanceSteps) out.balanceSteps = stepPartsOf(out).map((part) => part.slice(0, 2).join(":")).join(";");
+      return out;
+    }
+    if (tx?.inBalanceBy === "v1") {
+      changed = true;
+      const { inBalance: _i, inBalanceBy: _b, ...rest } = tx;
+      return rest;
+    }
+    return tx;
+  });
+  return changed ? { ...data, transactions } : data;
+};
+
+/**
  * M3: balance anchors (README §10.2, §11; D22 point 5). For each balance
  * entry without `balanceAnchor`, oldest first:
  * - saved at or after rolloverFrom (a version-1 phone after the update):
@@ -319,6 +354,9 @@ export const M3: MigrationStep = {
     const from = rolloverMomentOf(data.plan);
     if (from === null) return "wait";
     const writes: EntryWrite[] = [];
+    // Every reading from the data as before M3 (beforeM3): a run cut off
+    // part-way records, when finished, what one whole run records.
+    const read = beforeM3(data, from);
     // An entry is recorded for the first balance after its money moment only.
     const assigned = new Set<string>();
     const anchorAt = new Map<number, number>();
@@ -332,7 +370,7 @@ export const M3: MigrationStep = {
         if (at >= from) {
           anchor = Number.isFinite(Number(balance.adjustmentTo)) && balance.adjustmentTo !== null
             ? toCents(Number(balance.adjustmentTo))
-            : balanceJustAfter(data, at, made);
+            : balanceJustAfter(read, at, made);
         } else {
           // (a)
           for (const tx of others) {
@@ -344,7 +382,7 @@ export const M3: MigrationStep = {
             }
           }
           // (b)
-          const existed = data.transactions.filter((tx) => arrivedAt(tx) <= made && tx !== balance);
+          const existed = read.transactions.filter((tx) => arrivedAt(tx) <= made && String(tx?.id) !== String(balance.id));
           const templates = data.recurringTransactions.filter((template) => !(Number(template?.createdAt) > made));
           const asked = balance.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn : {};
           const sameDayIn: Record<string, boolean> = {};
@@ -364,7 +402,7 @@ export const M3: MigrationStep = {
             fields.sameDayBy = Object.fromEntries(Object.keys(sameDayIn).map((key) => [key, "v1"]));
           }
           // (c)
-          anchor = balanceJustAfter(data, at, made);
+          anchor = balanceJustAfter(read, at, made);
         }
         fields.balanceAnchor = anchor;
         writes.push({ id: String(balance.id), fields });
@@ -382,7 +420,7 @@ export const M3: MigrationStep = {
             if (part.length >= 3) return part.join(":");
             const stepAt = Number(part[0]);
             const known = anchorAt.get(stepAt);
-            const value = known ?? balanceJustAfter(data, stepAt, stepAt);
+            const value = known ?? balanceJustAfter(read, stepAt, stepAt);
             return `${part[0]}:${part[1]}:${value}`;
           })
           .join(";");

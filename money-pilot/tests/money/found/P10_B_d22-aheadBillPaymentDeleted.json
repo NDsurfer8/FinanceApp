@@ -1,0 +1,108 @@
+{
+ "property": "P10",
+ "field": "B",
+ "cause": "d22-aheadBillPaymentDeleted",
+ "mr": "D22 points 1-2, D19 point 4 (six-checks SC-4, MR-81, fixed)",
+ "why": "a bill's payment typed ahead for a balance's day and not answered there is read as paid at the next day's start, yet the balance counted it inside; deleting it after the balance moved B by the payment",
+ "tz": "UTC",
+ "seed": 762764649,
+ "index": 75007,
+ "moment": {
+  "day": "2028-04-29",
+  "minute": 1199
+ },
+ "expected": 994506,
+ "actual": 978371,
+ "message": "delete (event 2) after the balance of event 1 moved B from 994506 to 978371 (D22: the typed balance stays authoritative)",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 33,
+  "ms": 272,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 762764649,
+  "index": 75007,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-29",
+   "minute": 1021
+  },
+  "openingBalance": -63313,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Internet",
+    "amount": 16135,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-29"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-04-29",
+     "minute": 548
+    },
+    "enteredAt": {
+     "day": "2028-04-25",
+     "minute": 1080
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-04-29",
+     "amount": 16135,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-29",
+     "minute": 1198
+    },
+    "enteredAt": {
+     "day": "2028-04-29",
+     "minute": 1198
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 994506
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-29",
+     "minute": 1199
+    },
+    "enteredAt": {
+     "day": "2028-04-29",
+     "minute": 1199
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-04-29",
+    "minute": 1199
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-05-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-05; d6left=1; d21cardRefunds=78747"
+ }
+}

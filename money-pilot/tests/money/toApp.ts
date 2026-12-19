@@ -209,9 +209,10 @@ import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCar
 import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
 import { applyEdit, carryStartOf, goalFor, monthIndexOf, setRolloverFrom } from "../../src/services/savingsPlan.ts";
 import { monthMoney } from "../../src/services/monthResult.ts";
+import { dayReader } from "../../src/services/monthDays.ts";
 import type { BudgetPlan } from "../../src/services/savingsPlan.ts";
 import { affordCheck } from "../../src/services/afford.ts";
-import { runMigrations } from "../../src/services/migrations.ts";
+import { applyStepWrite, runMigrations } from "../../src/services/migrations.ts";
 import { TransactionActionsService } from "../../src/services/TransactionActionsService.ts";
 
 const ME = "me";
@@ -301,6 +302,28 @@ export const appMigrate = (st: AppSnapshot, at: Moment): AppSnapshot => {
     { now: localDate(at).getTime(), stamp }
   );
   return { ...st, moment: at, plan: data.plan, transactions: data.transactions === st.transactions ? [...st.transactions] : data.transactions };
+};
+
+/**
+ * The migration run cut off after its first `k` single writes (each
+ * entry's fields one database write, a plan write one: migrationsSync), as
+ * a phone closed part-way leaves the budget. Returns the state and how
+ * many single writes the whole run makes. For README §10.6 ("an
+ * interrupted run is finished by the next one"): P9 `interrupted`.
+ */
+export const appMigrateCut = (st: AppSnapshot, at: Moment, k: number): { state: AppSnapshot; total: number } => {
+  prepareApp(st.scenario);
+  const stamp = rolloverMomentOf(st.scenario) ?? incomeFromOf(st.scenario);
+  const data = { plan: st.plan, transactions: st.transactions, recurringTransactions: st.recurringTransactions };
+  const { writes } = runMigrations(data, { now: localDate(at).getTime(), stamp });
+  const atoms: any[] = [];
+  for (const { write } of writes) {
+    if (write.plan) atoms.push({ plan: write.plan });
+    for (const entry of write.entries ?? []) atoms.push({ entries: [entry] });
+  }
+  let cut: any = data;
+  for (const w of atoms.slice(0, k)) cut = applyStepWrite(cut, w);
+  return { state: { ...st, moment: at, plan: cut.plan, transactions: cut.transactions, recurringTransactions: cut.recurringTransactions }, total: atoms.length };
 };
 
 const BILL_CATEGORY: Record<string, string> = {
@@ -802,7 +825,13 @@ export class AppReplay {
       if (j === i) continue;
       if (this.s.events[j].body.type !== "cardPayment") continue;
       const ids = this.made.get(j) ?? [];
-      return this.transactions.find((tx) => ids.includes(String(tx.id)));
+      const found = this.transactions.find((tx) => ids.includes(String(tx.id)));
+      // A payment deleted before the answer was never the one asked about:
+      // the app asks when a payment is saved, so the answer belongs to the
+      // payment before it (README Appendix A.2.1, as the models read it;
+      // add-then-delete leaves no trace; big-runs BR-5, #6351).
+      if (!found) continue;
+      return found;
     }
     return undefined;
   }
@@ -1482,6 +1511,36 @@ export const appTriedSpend = (st: AppSnapshot, at: Moment, tried?: { ahead: numb
     figures.later,
     (day: Date) => cardOwed(st.transactions, st.recurringTransactions, day).owed
   ).map((d) => ({ day: localDayOf(d.date), amount: minorOf(d.amount, digits), short: d.short }));
+};
+
+/** One day of the calendar and the week strip, in minor units (monthDays.DayFigures). */
+export interface PastDay {
+  day: Day;
+  allowance: number | null;
+  spent: number;
+  leftover: number | null;
+  rolledOver: number;
+  short: number;
+  until: Day | null;
+}
+
+/**
+ * The calendar's figures for `days` (CalendarScreen.tsx:49-58 and the week
+ * strip: monthDays.dayReader with the budget's plan and carry start, read
+ * at `at`), each day in minor units. Used for README §5.5 "past days are
+ * frozen as shown" (P7 frozen, six-checks C-3).
+ */
+export const appPastDays = (st: AppSnapshot, at: Moment, days: Day[]): PastDay[] => {
+  prepareApp(st.scenario);
+  const digits = st.scenario.currency.digits;
+  const now = new Date(readTime(at));
+  const { read } = dayReader({ transactions: st.transactions, recurringTransactions: st.recurringTransactions, plan: st.plan.saving, carryStart: carryStartOf(st.plan, now), now });
+  return days.map((day) => {
+    const [y, m, d] = day.split("-").map(Number);
+    const f = read(new Date(y, m - 1, d));
+    const minor = (v: number | null) => (v === null ? null : minorOf(v, digits));
+    return { day, allowance: minor(f.allowance), spent: minorOf(f.spent, digits), leftover: minor(f.leftover), rolledOver: minorOf(f.rolledOver, digits), short: minorOf(f.short, digits), until: f.until ? localDayOf(f.until) : null };
+  });
 };
 
 export type Verdict = "today" | "spread" | "no" | "none";

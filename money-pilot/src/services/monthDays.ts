@@ -79,9 +79,21 @@ export const dayReader = (source: DaysSource) => {
   const { recurringTransactions, plan, carryStart, now } = source;
   // Each entry on the local day it was made for (README §2.2, MR-59).
   const transactions = onTheirDays(source.transactions);
-  const months = new Map<number, ReturnType<typeof monthOf>>();
-  function monthOf(year: number, monthIndex: number) {
+  const months = new Map<string, ReturnType<typeof monthOf>>();
+  // The dates of the balances given (corrections), sorted: a day before a
+  // balance is read without it and without every later one, as it stood
+  // then (README §5.5: past days are frozen as shown; D22 point 4: each
+  // earlier balance stays a balance of its own, with its own pins). The
+  // earlier balances themselves are kept (only the newest of a month
+  // counts), so leaving the later ones out reads exactly what was shown.
+  const balanceDays = transactions
+    .filter(isCorrection)
+    .map((tx) => startOfDay(new Date(Number(tx.date))))
+    .filter((time) => Number.isFinite(time))
+    .sort((a, b) => a - b);
+  function monthOf(year: number, monthIndex: number, entries: any[]) {
     const key = year * 12 + monthIndex;
+    const transactions = entries;
     const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex, { now });
     // The saving was kept back on those days too, at that month's amount.
     const kept = keptBack(goalFor(plan, key), summary.savingBase);
@@ -111,10 +123,19 @@ export const dayReader = (source: DaysSource) => {
   }
   const month = (day: Date) => {
     const key = day.getFullYear() * 12 + day.getMonth();
-    let info = months.get(key);
+    // The first balance given on a later day than `day`: it and every
+    // balance after it are left out.
+    const next = startOfDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+    const cut = balanceDays.find((time) => time >= next) ?? Infinity;
+    const cacheKey = `${key}|${cut}`;
+    let info = months.get(cacheKey);
     if (!info) {
-      info = monthOf(day.getFullYear(), day.getMonth());
-      months.set(key, info);
+      const entries =
+        cut === Infinity
+          ? transactions
+          : transactions.filter((tx) => !isCorrection(tx) || startOfDay(new Date(Number(tx.date))) < cut);
+      info = monthOf(day.getFullYear(), day.getMonth(), entries);
+      months.set(cacheKey, info);
     }
     return info;
   };

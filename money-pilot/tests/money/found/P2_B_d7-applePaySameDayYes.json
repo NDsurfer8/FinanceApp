@@ -1,0 +1,96 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "d7-applePaySameDayYes",
+ "mr": "D7 delayed Apple Pay (finish-fixes BR-3, fixed)",
+ "why": "an Apple Pay purchase bought on a balance's own day before it was typed and reaching the budget after it, answered 'Yes, already in this balance': the app never asked for a same-day import and counted it on top of the balance (B too low by the purchase)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 70915,
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 540
+ },
+ "expected": 565093,
+ "actual": 526782,
+ "message": "B: model 565093 vs app 526782",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 31,
+  "ms": 578,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 70915,
+  "currency": {
+   "code": "OMR",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-21",
+   "minute": 506
+  },
+  "openingBalance": 539276,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 576
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 576
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 565093
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 452
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 672
+    },
+    "body": {
+     "type": "spend",
+     "amount": 38311,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 673
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 673
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 1,
+     "answer": true
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; d19wrong=1"
+ }
+}

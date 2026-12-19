@@ -294,7 +294,17 @@
   "P8_verdict@most_cardRefundD21.json",
   "P2_Due_d19YesBillReplacedAmount-t3.json",
   "P11_B_d19-billYesPaidMonthBefore.json",
-  "P9_rerun_v2-stepAnchorMissing.json"
+  "P9_rerun_v2-stepAnchorMissing.json",
+  "P10_B_d22-cardEntryEarlierMonthDeleted.json",
+  "P2_A_d19-spendNoHeldToDayEnd.json",
+  "P2_B_d7-applePaySameDayYes.json",
+  "P3_addThenDelete_d21-answerAfterDeletedPayment.json",
+  "P10_B_d22-aheadBillPaymentDeleted.json",
+  "P10_B_d22-pretrackingCardDeleted.json",
+  "P10_delta_d22-cardRefundBeforeSetAdded.json",
+  "P2_B_d19-autopayNoMonthEnd.json",
+  "P7_frozen_sc1-pastDaysLaterBalance.json",
+  "P9_interrupted_d20-m3AnchorsChain.json"
  ],
  "reopened": [
   {

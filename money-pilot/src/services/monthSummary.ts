@@ -599,7 +599,7 @@ export const balanceByEntries = (income: any[], expenses: any[], now: Date) => {
   // Spending held as still due (README D19 point 4) has not left it either.
   const paid = sumOf(
     expenses.filter(
-      (tx) => !isOccurrence(tx) && !isCorrection(tx) && !isHeldDue(tx) && tx.date < tomorrow
+      (tx) => !isOccurrence(tx) && !isCorrection(tx) && !isHeldDue(tx, now.getTime()) && tx.date < tomorrow
     )
   );
   const takenByBank = sumOf(
@@ -626,7 +626,7 @@ export const billsStillDue = (expenses: any[], now: Date, before = Infinity) => 
           tx.date < before &&
           (isOccurrence(tx)
             ? !isAutoPaid(tx, now.getTime())
-            : !isCorrection(tx) && (tx.date >= tomorrow || isHeldDue(tx)))
+            : !isCorrection(tx) && (tx.date >= tomorrow || isHeldDue(tx, now.getTime())))
       )
     )
   );
@@ -661,6 +661,10 @@ export type Carry = {
   /** What reached the budget after this month's balance for earlier months,
    * not held by it (D7): on top of the balance's pin (see carriedOf). */
   afterPin?: number;
+  /** How far what was owed on cards at the month's start has moved since
+   * this month's balance pinned it (creditCard.cardPastShiftOf, D22): what
+   * earlier months left, as the balance reads it, moves the other way. */
+  cardShift?: number;
   valueOf(): number;
 };
 
@@ -677,6 +681,7 @@ export const makeCarry = (parts: Omit<Carry, "valueOf">): Carry => ({
   unconfirmed: toCents(parts.unconfirmed),
   bridge: toCents(parts.bridge),
   ...(parts.afterPin ? { afterPin: toCents(parts.afterPin) } : {}),
+  ...(parts.cardShift ? { cardShift: toCents(parts.cardShift) } : {}),
   valueOf: carryValue,
 });
 
@@ -705,7 +710,11 @@ export const carriedOf = (income: any[], expenses: any[], carried: Carried) => {
     pinned && isCarry(carried) && Number.isFinite(Number(pinned.heldPastAt)) && pinned.heldPastAt !== null
       ? Number(pinned.heldPastAt) - carried.movedBefore
       : 0;
-  return toCents(pinned ? Number(pinned.carriedAt) + after + moved : Number(isCarry(carried) ? carried.total : carried) || 0);
+  // Card entries of earlier months edited or deleted since the balance: no
+  // bank effect, so what the card moved by comes off what earlier months
+  // left as the balance reads it (README D22 point 3; big-runs BR-4).
+  const card = pinned && isCarry(carried) ? Number(carried.cardShift) || 0 : 0;
+  return toCents(pinned ? Number(pinned.carriedAt) + after + moved - card : Number(isCarry(carried) ? carried.total : carried) || 0);
 };
 
 /**
@@ -1104,13 +1113,13 @@ export const cashInHand = (
   // Gone out by today: everything entered for today or earlier, and bills
   // the bank has taken by autopay (paid, not still due: MR-70).
   const paid = sumOf(
-    expenses.filter((tx) => (saved(tx) && !isHeldDue(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime()))
+    expenses.filter((tx) => (saved(tx) && !isHeldDue(tx, now.getTime()) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime()))
   );
   // Still to go out: bills not paid (overdue included), anything entered
   // for a later day (rent entered ahead for the 28th), and spending held as
   // still due until its D19 question is answered (README D19 point 4).
   const owing = (tx: any) =>
-    isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && (tx.date >= tomorrow || isHeldDue(tx));
+    isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && (tx.date >= tomorrow || isHeldDue(tx, now.getTime()));
 
   const allIncome = [...income, ...later.flatMap((month) => month.income)];
   const allExpenses = [...expenses, ...later.flatMap((month) => month.expenses)];
@@ -1834,8 +1843,8 @@ export const cashWithoutPay = (
   const arrived = income.filter((tx) => !isExpectedIncome(tx, now) && !isCorrection(tx));
   const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
   // Spending held as still due (README D19 point 4) is owed, not paid.
-  const paid = minorSum(expenses.filter((tx) => (saved(tx) && !isHeldDue(tx) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime())));
-  const owes = (tx: any) => (isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && (tx.date >= tomorrow || isHeldDue(tx)));
+  const paid = minorSum(expenses.filter((tx) => (saved(tx) && !isHeldDue(tx, now.getTime()) && tx.date < tomorrow) || isAutoPaid(tx, now.getTime())));
+  const owes = (tx: any) => (isOccurrence(tx) ? !isAutoPaid(tx, now.getTime()) : saved(tx) && (tx.date >= tomorrow || isHeldDue(tx, now.getTime())));
   // Spending entered for a later month is in that month's list, on its day.
   const own = later ? expenses.filter((tx) => !isAheadDue(tx)) : expenses;
   const owing = [...own, ...(later ?? []).flatMap((month) => month.expenses)].filter(owes);

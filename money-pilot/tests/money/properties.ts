@@ -34,6 +34,7 @@ import {
   APP_UNAVAILABLE,
   AppReplay,
   appMomentOf,
+  appPastDays,
   appNumbersAt,
   appTodayAmount,
   appTriedSpend,
@@ -160,7 +161,7 @@ export const PROPERTY_TITLES: Record<PropertyName, string> = {
   P4: "P4 sustainability: spending the app's amount keeps every deadline funded (feasible budgets)",
   P5: "P5 infeasible: no positive amount and a shortfall shown whenever the model's A < 0",
   P6: "P6 entry-method equivalence",
-  P7: "P7 graph: a tried spend equals entering the purchase",
+  P7: "P7 graph: a tried spend equals entering the purchase; past days are frozen when a later balance is given",
   P8: "P8 Can I afford it?: the verdict at today's left, +1 unit, most and most + 1 unit follows README §6",
   P9: "P9 migration idempotency: running M1-M4 again writes nothing and changes no number; history, savings and rollover kept (D20, README §10.6)",
   P10: "P10 earlier entries changed after a balance: the typed balance holds and only legitimate figures move (D22)",
@@ -1206,8 +1207,52 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
       }
     }
   });
-  if (!tried) return skip("no graph at the check moments");
+  const frozen = pastDaysFrozen(s, c);
+  if (!tried && !frozen) return skip("no graph at the check moments");
   return c.result();
+};
+
+/**
+ * P7 "frozen" (README §5.5: past days are frozen as shown; MR-42, MR-48;
+ * six-checks SC-1): a balance given after an earlier one of the same month
+ * changes no figure the calendar shows for a day before its own (the 1st,
+ * each earlier balance's day, the day before), read just before and just
+ * after it at its moment. At most two balances per scenario. Returns the
+ * number of balances checked.
+ */
+const pastDaysFrozen = (s: Scenario, c: Collector): number => {
+  const bals = s.events.map((e, i) => ({ e, i })).filter(({ e }) => isV2Balance(s, e));
+  const month = (m: Moment) => m.day.slice(0, 7);
+  const picks = bals
+    .map(({ e, i }) => ({
+      i,
+      at: e.enteredAt,
+      earlier: bals.filter(({ e: x, i: j }) => j !== i && month(x.enteredAt) === month(e.enteredAt) && cmpMoment(x.enteredAt, e.enteredAt) < 0 && !deletedBy(s, j, e.enteredAt)),
+    }))
+    .filter((x) => x.earlier.length && !x.at.day.endsWith("-01"));
+  const chosen = spread(picks, 2);
+  if (!chosen.length) return 0;
+  const around = safe(() => aroundEvents(s, chosen.map((x) => x.i)));
+  for (const { i, at, earlier } of chosen) {
+    const r = safe(() => {
+      if (!around.ok) throw new Error(around.error);
+      const ba = around.value.get(i);
+      if (!ba) throw new Error("event not replayed");
+      const days = [...new Set([`${month(at)}-01`, ...earlier.map(({ e }) => e.enteredAt.day), addDays(at.day, -1)])].filter((d) => cmpDay(d, at.day) < 0).sort();
+      return { before: appPastDays(ba.before, at, days), after: appPastDays(ba.after, at, days) };
+    });
+    if (!r.ok) {
+      c.check(false, { moment: at, field: "app", message: `app threw: ${r.error}` });
+      continue;
+    }
+    r.value.before.forEach((b, k) => {
+      const a = r.value.after[k];
+      const x = JSON.stringify(b);
+      const y = JSON.stringify(a);
+      c.check(x === y, { moment: at, field: "frozen", expected: b, actual: a, message: `the balance of event ${i} changed ${b.day} on the calendar: ${x} -> ${y} (README §5.5: past days are frozen)` }, { measure: { diff: a.allowance !== null && b.allowance !== null ? a.allowance - b.allowance : null, dir: "neither" } });
+    });
+  }
+  return chosen.length;
 };
 
 /**
@@ -1361,6 +1406,17 @@ export const P9 = (s: Scenario, ctx: Ctx): PropertyRun => {
       c.check(versionOf(once) === 2, { moment: mig, field: "version", expected: 2, actual: versionOf(once), message: "rulesVersion after M1-M4" }, { measure: { dir: "neither" } });
       c.check(versionOf(twice) >= versionOf(once) && versionOf(once) >= versionOf(before), { moment: mig, field: "version", expected: "never lowered", actual: `${versionOf(before)} -> ${versionOf(once)} -> ${versionOf(twice)}`, message: "rulesVersion is never lowered" }, { measure: { dir: "neither" } });
       c.check(storedOf(once) === storedOf(twice), { moment: mig, field: "idempotent", expected: "nothing written", actual: "written", message: "running M1-M4 a second time wrote to the stored data (README §10.6)" }, { measure: { dir: "neither" } });
+      // README §10.6: "an interrupted run is finished by the next one" (each
+      // entry is its own database write): cut off half-way, then run again,
+      // the stored data is what one whole run stores (six-checks SC-6).
+      const cutOf = (toAppModule as any).appMigrateCut as ((st: AppSnapshot, at: Moment, k: number) => { state: AppSnapshot; total: number }) | undefined;
+      if (cutOf) {
+        const total = cutOf(before, mig, 0).total;
+        for (const k of [...new Set([1, Math.floor(total / 2)])].filter((x) => x > 0 && x < total)) {
+          const resumed = migrate(cutOf(before, mig, k).state, mig);
+          c.check(storedOf(resumed) === storedOf(once), { moment: mig, field: "interrupted", expected: "one whole run", actual: `cut after ${k} of ${total} writes, then run again: other stored data`, message: `the migration cut off after ${k} of ${total} writes and run again stored other data than one whole run (README §10.6)` }, { measure: { dir: "neither" } });
+        }
+      }
       const byId = new Map(once.transactions.map((t: any) => [String(t.id), t]));
       const changed = before.transactions.filter((t: any) => !byId.has(String(t.id)) || !sameEntry(t, byId.get(String(t.id))));
       c.check(changed.length === 0, { moment: mig, field: "entries", expected: 0, actual: changed.length, message: `the migration removed or overwrote ${changed.length} existing entries (README §10.1)` }, { measure: { dir: "neither" } });

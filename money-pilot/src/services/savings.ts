@@ -23,6 +23,7 @@ import { firstRolloverMonth, goalIn } from "./savingsPlan";
 import { moneyDigits } from "../utils/money";
 import { isHeldDue, isInQuestion, newestBalanceIn, notHeldSince } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
+import { cardPastShiftOf } from "./creditCard";
 import type { GoalSource } from "./savingsPlan";
 export { isFromSavings, isSavingsMove };
 // One test of a tracked month and one past-month result for Year, export,
@@ -123,6 +124,10 @@ export const carryOf = (
   // after it, not held by it (D7), in major units.
   const afterPin = (month: number) =>
     notHeldSince(transactions, newestBalanceIn(transactions, month)) / 10 ** moneyDigits();
+  // Card entries of months before a balance's month edited or deleted after
+  // it (no bank effect, README D22 point 3): what the card owed at the
+  // month's start moved by this since the balance, in major units.
+  const cardShift = (month: number) => cardPastShiftOf(transactions, recurringTransactions, newestBalanceIn(transactions, month));
   // The newest balance given: an automatic-only month before it is confirmed.
   const lastBalance = Math.max(
     0,
@@ -160,7 +165,7 @@ export const carryOf = (
       // to what they left (a move does not change the bank: README §2.3,
       // D22), as monthSummary.carriedOf reads it.
       const moved = pin.heldPastAt === null ? 0 : pin.heldPastAt - jarHeldBefore(transactions, monthStartOf(value));
-      total = toCents(pin.carriedAt + afterPin(value) + moved);
+      total = toCents(pin.carriedAt + afterPin(value) + moved - cardShift(value));
       // It was given after every earlier month: none is waiting now.
       unconfirmed = 0;
     }
@@ -196,7 +201,11 @@ export const carryOf = (
     // Paid: everything entered, and bills the bank took by autopay. An
     // unpaid bill stays owed (D8), and so does spending held as still due
     // until its D19 question is answered (README D19 point 4).
-    const paid = expenses.filter((tx) => !(isOccurrence(tx) && !isAutoPaid(tx, monthEnd - 1)) && !isHeldDue(tx));
+    // An autopay answered "not yet" on a balance given on the month's last
+    // day is paid at the end of that day (README D19 point 2), in its own
+    // month, like spending held to the end of its day (isHeldDue): read at
+    // the month's end itself, not a moment before it (six-checks SC-2).
+    const paid = expenses.filter((tx) => !(isOccurrence(tx) && !isAutoPaid(tx, monthEnd)) && !isHeldDue(tx, monthEnd));
     const left = toCents(sumOf(received) - sumOf(paid));
     const rows = [...received, ...paid];
     const moves = toCents(sumOf(paid.filter(isSavingsMove)) - sumOf(received.filter(isFromSavings)));
@@ -240,7 +249,7 @@ export const carryOf = (
   const legacy = Math.max(toCents(legacyLeft), 0);
 
   return {
-    ...makeCarry({ total, saved, movedBefore, unconfirmed, bridge: 0, afterPin: afterPin(target) }),
+    ...makeCarry({ total, saved, movedBefore, unconfirmed, bridge: 0, afterPin: afterPin(target), cardShift: cardShift(target) }),
     months,
     legacy,
     /** V itself (§10.3), signed: what the legacy months left, netted. */

@@ -40,7 +40,7 @@ export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMom
 import { entryIdOf, insideTotalOf, occurrenceIdOf, openSameDayItemOf, sameDayBalancesOf } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import { moneyDigits } from "../utils/money";
-import { cardOwed } from "./creditCard";
+import { cardOwed, cardPastOf } from "./creditCard";
 import { goalIn } from "./savingsPlan";
 import type { GoalSource } from "./savingsPlan";
 
@@ -305,6 +305,10 @@ export const planCorrection = (options: {
         // later change to savings cannot move what this balance says.
         carriedAt: carried,
         heldPastAt: heldPast,
+        // What was owed on cards at the start of the month, as the entries
+        // stand now: a card entry of an earlier month edited or deleted
+        // later moves the card, not the bank (README D22, cardPastShiftOf).
+        cardPastAt: cardPastOf(transactions, recurringTransactions, { date: options.date ?? at }),
         ...(earlierSteps ? { balanceSteps: earlierSteps } : {}),
         // README §11: the typed figure B equals at this moment (D22), what was
         // inside it then, and the answers given about today's pay and bills

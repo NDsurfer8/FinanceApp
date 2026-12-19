@@ -28,7 +28,7 @@
 
 import { toCents, isCorrection, isRefund } from "./monthSummary";
 import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
-import { cardPaymentsAsAnswered } from "./balanceMoment";
+import { CARD_TRACKING_START, cardPaymentsAsAnswered } from "./balanceMoment";
 import { moneyDigits, roundMoney } from "../utils/money";
 
 export const CARD_TYPE = "card";
@@ -131,7 +131,7 @@ const MAX_MONTHS = 24;
  * again would make up a debt. The card's balance, asked once (D17, see
  * needsCardBalance), brings in what is really still owed.
  */
-export const CARD_TRACKING_START = new Date(2026, 11, 1).getTime();
+export { CARD_TRACKING_START };
 
 /** What the description of an older card balance line says. */
 export const OLDER_CARD_PAID = "Older card balance paid";
@@ -458,6 +458,47 @@ export const cardOwed = (
       usedBefore ||
       paidBeforeTracking(transactions, trackedFrom, endOfToday).length > 0,
   };
+};
+
+/** The start (ms) of the month a balance entry is dated in. */
+const monthStartOfEntry = (tx: any) => {
+  const day = new Date(Number(tx?.date) || 0);
+  return new Date(day.getFullYear(), day.getMonth(), 1).getTime();
+};
+
+/**
+ * What was owed on cards at the start of `balance`'s month, as the entries
+ * stood when it was given: kept with the balance as `cardPastAt` (major
+ * units), as earlier months' leftover (`carriedAt`) and jar (`heldPastAt`)
+ * are (see cardPastShiftOf).
+ */
+export const cardPastOf = (transactions: any[], recurringTransactions: any[], balance: any) =>
+  cardOwed(transactions, recurringTransactions, new Date(monthStartOfEntry(balance) - 1)).owed;
+
+/**
+ * README D22: how far what was owed on cards at the start of `balance`'s
+ * month has moved since it was given (`cardPastAt`), in major units (+:
+ * more owed). A card entry of an earlier month edited or deleted after the
+ * balance has no bank effect: it changes that month's result and the card
+ * (D22 point 3), and the bank figure the balance pinned stands, so what
+ * earlier months left as the balance reads it moves by the same amount the
+ * other way (monthSummary.carriedOf, savings.carryOf). Entries that reached
+ * the budget after the balance are counted here too, by what the card took
+ * up of them (balanceMoment.notHeldSince leaves them out for such a
+ * balance). 0 for a balance saved
+ * without the field (before it existed, or by version 1): the reading
+ * before (big-runs BR-4, #2217).
+ */
+export const cardPastShiftOf = (transactions: any[], recurringTransactions: any[], balance: any) => {
+  const at = Number(balance?.cardPastAt);
+  if (!balance || balance.cardPastAt === undefined || balance.cardPastAt === null || !Number.isFinite(at)) return 0;
+  // Every card entry of earlier months as it stands now, those that reached
+  // the budget after the balance too: what the card took up of them is what
+  // moved (a refund dated before a card "set" and entered after it is in
+  // that set, README §3 rulings: the card does not move, and neither may the
+  // bank; six-checks SC-5). balanceMoment.notHeldSince leaves card entries
+  // to this when the balance has the pin.
+  return toCents(cardPastOf(transactions, recurringTransactions, balance) - at);
 };
 
 // Worked out once per list of entries and month (the month's sums ask for

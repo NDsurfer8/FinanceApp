@@ -1,0 +1,120 @@
+{
+ "property": "P11",
+ "field": "B",
+ "cause": "d19-partnerPayTickAheadNo",
+ "mr": "G-payTickAhead (README gap, triage-1)",
+ "why": "a partner's pay tick made the day before its occurrence and synced after a balance that answered the pay 'No, not yet': the app keeps it expected until its day is confirmed (no +a at the tick); D19 point 5 says +a. Removing the ahead-ness (made on the day, or typed by me) makes it pass",
+ "tz": "UTC",
+ "seed": 762764649,
+ "index": 75024,
+ "moment": {
+  "day": "2027-12-03",
+  "minute": 1014
+ },
+ "expected": 174455,
+ "actual": 0,
+ "message": "event 2 (payNo) after the balance at 2027-12-01@0532: B moved by 0, D19 says 174455",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 35,
+  "ms": 389,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 762764649,
+  "index": 75024,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-14",
+   "minute": 871
+  },
+  "openingBalance": 17924,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 174455,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      1,
+      15
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-10-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-01",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2027-10-14",
+     "minute": 871
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-10-01",
+     "amount": 174455,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-01",
+     "minute": 532
+    },
+    "enteredAt": {
+     "day": "2027-12-01",
+     "minute": 532
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 331875,
+     "sameDay": [
+      {
+       "templateId": "pay1",
+       "occurrence": "2027-12-01",
+       "inBalance": false
+      }
+     ]
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 1007
+    },
+    "enteredAt": {
+     "day": "2027-12-03",
+     "minute": 1014
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-12-01",
+     "amount": 174455,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-14",
+    "minute": 887
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2027-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; d19wrong=1; d21cardRefunds=32362"
+ }
+}

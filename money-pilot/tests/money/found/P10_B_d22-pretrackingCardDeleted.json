@@ -1,0 +1,95 @@
+{
+ "property": "P10",
+ "field": "B",
+ "cause": "d22-pretrackingCardDeleted",
+ "mr": "D22 points 1-2, README §3 rulings (six-checks SC-3, MR-80, fixed)",
+ "why": "a card purchase dated before card tracking began (Dec 1, 2026: a bank purchase) deleted or edited after a balance moved B: the balance's inside total left it out as a card entry while the month counted it from the bank",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4,
+ "moment": {
+  "day": "2026-09-06",
+  "minute": 446
+ },
+ "expected": 318215,
+ "actual": 319922,
+ "message": "delete (event 2) after the balance of event 1 moved B from 318215 to 319922 (D22: the typed balance stays authoritative)",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 22,
+  "ms": 98,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-09-01",
+   "minute": 696
+  },
+  "openingBalance": 192163,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-09-04",
+     "minute": 1377
+    },
+    "enteredAt": {
+     "day": "2026-09-04",
+     "minute": 1378
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 1707,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-06",
+     "minute": 445
+    },
+    "enteredAt": {
+     "day": "2026-09-06",
+     "minute": 445
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 318215
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-06",
+     "minute": 446
+    },
+    "enteredAt": {
+     "day": "2026-09-06",
+     "minute": 446
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-06",
+    "minute": 446
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-10-31; card=yes; olderDebt=179480; setupAutoItems=in-opening-balance; quiet=2026-10"
+ }
+}
