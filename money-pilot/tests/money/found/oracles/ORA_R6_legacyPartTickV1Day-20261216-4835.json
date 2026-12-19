@@ -1,0 +1,97 @@
+{
+ "kind": "oracle",
+ "reading": "R-6 (model-changes.md, stage fix-1; README §8.5 PROPOSED P-12): a bill by hand due on a version-1 balance's own day in a legacy month, ticked below its scheduled amount before that balance. model.ts (and the app) take the unpaid rest out of B after the balance (§10.3 'for B as well', §10.2 M3 (b) false, A.4.4 'a partly paid bill is not settled'); model2.ts reads the part tick as settling the occurrence (D19 point 1, 'ticked' items are not asked), so B = the typed balance. No model change until the user rules.",
+ "readme": "§10.2 M3 (b), §10.3, §8.4 D19 point 1, A.4.4",
+ "seed": 20261216,
+ "index": 4835,
+ "tz": "America/New_York",
+ "moment": {
+  "day": "2028-02-01",
+  "minute": 1439
+ },
+ "fields": {
+  "B": {
+   "modelTs": 2009069,
+   "model2Ts": 2009404
+  },
+  "S": {
+   "modelTs": 2009069,
+   "model2Ts": 2009404
+  }
+ },
+ "foundBy": "final iteration 1, suite 3 (oracle comparison), freeze 2d9b5a90b676; shrunk",
+ "scenario": {
+  "seed": 20261216,
+  "index": 4835,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-24",
+   "minute": 987
+  },
+  "openingBalance": 1780562,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Daycare",
+    "amount": 766,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-01-25"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-24"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-25",
+     "minute": 625
+    },
+    "enteredAt": {
+     "day": "2028-01-25",
+     "minute": 634
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2028-01-25",
+     "amount": 431,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-25",
+     "minute": 1005
+    },
+    "enteredAt": {
+     "day": "2028-01-25",
+     "minute": 1005
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2009404
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-02",
+  "rolloverFrom": "2028-02",
+  "migratedAt": {
+   "day": "2028-02-03",
+   "minute": 1102
+  }
+ }
+}

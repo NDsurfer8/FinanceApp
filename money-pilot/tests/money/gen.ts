@@ -178,6 +178,35 @@ export const templateSchedule = (
 ): { day: Day; amount: number }[] => scheduleOf(t, edits, from, until).filter((o) => inCycle(t.rhythm, o.day));
 
 /**
+ * Harness fix-1: entries the app could not have been given. A tick, a
+ * payment of the rest or a skip names an occurrence that its template does
+ * not have when the entry is made (the template's edits made before it
+ * applied, in the order made): the app offers no such occurrence. Seed
+ * 762764649 #46 (a tick made before the edit that creates its occurrence)
+ * and #86403 (two edits of one month; the generator followed the first).
+ * The generator makes none; the shrinker rejects a candidate that has more
+ * than the scenario it came from (run.ts validFor).
+ */
+export const contractIssues = (s: Scenario): string[] => {
+  const out: string[] = [];
+  const templates = [...s.pay, ...s.bills];
+  s.events.forEach((e, i) => {
+    const b = e.body;
+    if (!(b.type === "tickPay" || b.type === "tickBill" || b.type === "payRest" || b.type === "skip")) return;
+    const t = templates.find((x) => x.id === b.templateId);
+    if (!t) return;
+    const edits: TemplateEdit[] = [];
+    for (let j = 0; j < i; j++) {
+      const x = s.events[j].body;
+      if (x.type === "editTemplate" && x.templateId === t.id) edits.push({ fromMonth: x.fromMonth, ...(x.amount !== undefined ? { amount: x.amount } : {}), ...(x.day !== undefined ? { day: x.day } : {}) });
+    }
+    if (!templateSchedule(t, edits, b.occurrence, b.occurrence).some((o) => o.day === b.occurrence))
+      out.push(`#${i} ${b.type} ${t.id} names ${b.occurrence}, not an occurrence of ${t.id} when it is made`);
+  });
+  return out;
+};
+
+/**
  * Every event index an event refers to: `eventIndex` of a delete, answer,
  * confirmation, re-import or edit, and each entry-form D19 answer of a
  * balance (`sameDay[].eventIndex`). For tools that drop or reorder events
@@ -692,6 +721,8 @@ export const generate = (seed: number, index: number): Scenario => {
 
   // --- Template edits from a later month on (editTemplate) -------------------
   const edits = new Map<string, TemplateEdit[]>();
+  /** When each edit was made (same order as `edits`), for the tick check below (harness fix-1). */
+  const editMoments = new Map<string, Moment[]>();
   if (months >= 2 && r.chance(0.14)) {
     const n = r.chance(0.2) ? 2 : 1;
     for (let j = 0; j < n; j++) {
@@ -710,6 +741,7 @@ export const generate = (seed: number, index: number): Scenario => {
       if (!changeDay || r.chance(0.5)) edit.amount = Math.max(1, Math.round(t.amount * r.float(0.8, 1.25)));
       if (changeDay) edit.day = r.weighted<number>([[r.int(1, 28), 80], [29, 5], [30, 5], [31, 10]]);
       edits.set(t.id, [...(edits.get(t.id) ?? []), edit]);
+      editMoments.set(t.id, [...(editMoments.get(t.id) ?? []), when]);
       push({
         at: when,
         enteredAt: when,
@@ -721,6 +753,16 @@ export const generate = (seed: number, index: number): Scenario => {
           ...(edit.day !== undefined ? { day: edit.day } : {}),
         },
       });
+    }
+    // Harness fix-1 (seed 762764649 #86403, #64801): the app and both models
+    // apply a template's edits in the order they were made, so a later edit
+    // of the same month wins. scheduleOf breaks a same-month tie by list
+    // order, so the list must be in time order too (it was in draw order).
+    for (const [id, list] of edits) {
+      const when = editMoments.get(id)!;
+      const order = list.map((e, i) => i).sort((a, b) => cmpMoment(when[a], when[b]) || a - b);
+      edits.set(id, order.map((i) => list[i]));
+      editMoments.set(id, order.map((i) => when[i]));
     }
   }
   const occ = (t: PayTemplate | BillTemplate) => scheduleOf(t, edits.get(t.id) ?? [], t.from, endDay);
@@ -1043,6 +1085,24 @@ export const generate = (seed: number, index: number): Scenario => {
   // bookkeeping (they decide its draws); the real card owes trueOwed − injT.
   let appC = 0;
   let injT = 0;
+  // Harness fix-1 (seed 762764649 #82243): the D21 question is asked only
+  // when a payment is above the C the app holds when the payment is made.
+  // appC above books each card entry at its own moment; the app learns of
+  // some of them later (a partner's entry, a refund entered after the
+  // payment), and holds a mistake until it is deleted.
+  /** In appC already, known to the app from `from` on. */
+  const appCLate: { from: Moment; delta: number }[] = [];
+  /** Not in appC: a card mistake the app holds from `from` until it is deleted. */
+  const appCMistakes: { from: Moment; until: Moment; delta: number }[] = [];
+  const appCKnownAt = (m: Moment) =>
+    appC -
+    appCLate.reduce((s, x) => s + (cmpMoment(x.from, m) > 0 ? x.delta : 0), 0) +
+    appCMistakes.reduce((s, x) => s + (cmpMoment(x.from, m) <= 0 && cmpMoment(m, x.until) < 0 ? x.delta : 0), 0);
+  /** A card set: the app's C is the set figure from then on. */
+  const appCSet = () => {
+    appCLate.length = 0;
+    appCMistakes.length = 0;
+  };
 
   // Everyday life, day by day.
   const billMonthly = bills.reduce((sum, b) => sum + b.amount * perMonth(b.rhythm.kind), 0);
@@ -1165,6 +1225,7 @@ export const generate = (seed: number, index: number): Scenario => {
               track(when, 0, Math.max(0, trueOwed - Math.max(knownOwed, 0)));
               knownOwed = trueOwed;
               appC = trueOwed - injT;
+              appCSet();
             }
           }
           if (r.chance(0.02)) {
@@ -1183,6 +1244,7 @@ export const generate = (seed: number, index: number): Scenario => {
               trueOwed += amount;
               knownOwed += amount;
               appC += amount;
+              if (cmpMoment(enteredAt, at) > 0) appCLate.push({ from: enteredAt, delta: amount });
             }
             entry = push({ at, enteredAt, body: { type: "cardSpend", amount, name, category, method } });
           } else {
@@ -1245,6 +1307,7 @@ export const generate = (seed: number, index: number): Scenario => {
           let enteredAt = entryTime(at, method);
           // A refund promised for a later day, entered now.
           if (method !== "partner" && r.chance(0.1)) enteredAt = aheadOf(day, 6) ?? enteredAt;
+          if (toCard && cmpMoment(enteredAt, at) > 0) appCLate.push({ from: enteredAt, delta: -amount });
           push({
             at,
             enteredAt,
@@ -1343,6 +1406,7 @@ export const generate = (seed: number, index: number): Scenario => {
               push({ at: rAt, enteredAt: rEntered, r2: true, body: { type: "refund", amount: rf, to: "card", name: "Refund", method: r2.pick<EntryMethod>(["manual", "quickAdd", "partner"]) } });
               injT += rf;
               appC -= rf;
+              if (cmpMoment(rEntered, rAt) > 0) appCLate.push({ from: rEntered, delta: -rf });
             }
           }
           push({ at, enteredAt, bankReal: true, realAt, body: { type: "cardPayment", amount } });
@@ -1351,7 +1415,11 @@ export const generate = (seed: number, index: number): Scenario => {
           // ... the answer itself is the truth about the real card against
           // what the app knows under D21: a credit when the real card owed
           // less than the payment, older debt when it owed more than the app knew.
-          const answer = amount > trueOwed - injT ? "credit" : amount > appC ? "olderBalance" : null;
+          // Harness fix-1: "older debt" only when the app asks, that is when the
+          // payment is also above the C the app holds at the answer's moment
+          // (an answer is never added where the earlier generator gave none).
+          const askedAt = later(maxMoment(enteredAt, at), 1);
+          const answer = amount > trueOwed - injT ? "credit" : amount > appC && amount > appCKnownAt(askedAt) ? "olderBalance" : null;
           // The part above what the app knew is booked as older card balance
           // paid (or cautiously as money gone): it lowers the month's result.
           track(at, 0, Math.max(0, amount - Math.max(knownOwed, 0)));
@@ -1374,6 +1442,8 @@ export const generate = (seed: number, index: number): Scenario => {
               push({ at: rAt, enteredAt: rEntered, r2: true, body: { type: "refund", amount: rf, to: "card", name: "Refund", method: r2.pick<EntryMethod>(["manual", "quickAdd", "partner"]) } });
               injT += rf;
               appC -= rf;
+              // Booked now, made at rAt and known to the app from rEntered.
+              appCLate.push({ from: rEntered, delta: -rf });
             }
           }
         },
@@ -1388,6 +1458,7 @@ export const generate = (seed: number, index: number): Scenario => {
           track(at, 0, Math.max(0, trueOwed - Math.max(knownOwed, 0)));
           knownOwed = trueOwed;
           appC = trueOwed - injT;
+          appCSet();
         },
       });
     }
@@ -1534,6 +1605,8 @@ export const generate = (seed: number, index: number): Scenario => {
     if (!body) return;
     const wrong = push({ at, enteredAt: at, mistake: true, ...extra, body });
     push({ at: delAt, enteredAt: delAt, target: wrong, body: { type: "delete", eventIndex: -1 } });
+    if (!wrong.dropped && (body.type === "cardSpend" || body.type === "cardPayment"))
+      appCMistakes.push({ from: at, until: delAt, delta: body.type === "cardSpend" ? body.amount : -body.amount });
   }
 
   // After an automatic-only month: an Update balance early the next month
@@ -1604,6 +1677,37 @@ export const generate = (seed: number, index: number): Scenario => {
     if (cmpMoment(d.enteredAt, start) < 0) d.enteredAt = start;
     if (cmpMoment(d.enteredAt, start) === 0 && !(d.body.type === "tickPay" || d.body.type === "tickBill"))
       d.enteredAt = later(start, 1);
+  }
+
+  // Harness fix-1 (seed 762764649 #46): a tick, a payment of the rest or a
+  // skip can only name an occurrence its template has when it is made. One
+  // made ahead of the template edit that creates its occurrence (a day change
+  // from the next month on) is entered just after that edit instead (dropped
+  // when that falls in an automatic-only month). No draw is made, so every
+  // other scenario stays exactly as it was.
+  for (const d of drafts) {
+    const b = d.body;
+    if (d.dropped || !(b.type === "tickPay" || b.type === "tickBill" || b.type === "payRest" || b.type === "skip")) continue;
+    const list = edits.get(b.templateId);
+    const t = [...pay, ...bills, ...extraBills].find((x) => x.id === b.templateId);
+    if (!list || !t) continue;
+    const when = editMoments.get(b.templateId)!;
+    const has = (n: number) => templateSchedule(t, list.slice(0, n), b.occurrence, b.occurrence).some((o) => o.day === b.occurrence);
+    const known = when.filter((m) => cmpMoment(m, d.enteredAt) <= 0).length;
+    if (has(known)) continue;
+    let n = known + 1;
+    while (n <= list.length && !has(n)) n++;
+    if (n > list.length) continue; // not an occurrence even after every edit: left for contractIssues to report
+    d.enteredAt = later(when[n - 1], 1);
+    if (isQuiet(d.enteredAt) || cmpDay(d.enteredAt.day, endDay) > 0) d.dropped = true;
+    // What refers to it (a delete, a D11 answer) comes after it.
+    for (const x of drafts)
+      if (x.target === d && cmpMoment(x.enteredAt, d.enteredAt) <= 0) {
+        const at = later(d.enteredAt, 1);
+        if (cmpMoment(x.at, x.enteredAt) === 0) x.at = at;
+        x.enteredAt = at;
+        if (isQuiet(at) || cmpDay(at.day, endDay) > 0) x.dropped = true;
+      }
   }
 
   // Contract R2 (D22): entries dated before a typed balance, changed after it.

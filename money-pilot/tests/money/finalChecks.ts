@@ -1363,7 +1363,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 export interface InventoryRow {
   id: string;
-  kind: "found" | "customers-found" | "finding";
+  kind: "found" | "oracles-found" | "customers-found" | "finding";
   /** Where it is named. */
   source: string;
   /** The tests that replay it (file: test name). */
@@ -1416,6 +1416,23 @@ export const inventory = () => {
       status: isLocked ? "locked" : "open",
       ...(isLocked ? {} : { reason: String(data.mr ?? data.why ?? data.cause ?? "").slice(0, 200) || "(no reason in the file)" }),
       locked: isLocked,
+    });
+  }
+  // Saved disagreements of the two reference models (stage fix-1): replayed
+  // by regressionsFinalFix.test.mts, a todo while the README gap is open.
+  const oraDir = join(ROOT, "tests/money/found/oracles");
+  for (const f of existsSync(oraDir) ? readdirSync(oraDir).filter((x) => x.endsWith(".json")).sort() : []) {
+    const base = f.replace(/\.json$/, "");
+    const named = allTests.filter((t) => t.body.includes(base));
+    const data = JSON.parse(readFileSync(join(oraDir, f), "utf8"));
+    rows.push({
+      id: f,
+      kind: "oracles-found",
+      source: "tests/money/found/oracles",
+      tests: named.map((t) => `${t.file}: ${t.name}${t.todo ? ` [todo: ${t.todo}]` : ""}`),
+      status: !named.length ? "none" : named.every(strictTodo) ? "todo" : "active",
+      ...(named.length && named.every(strictTodo) ? { reason: named.map((t) => t.todo).join("; ") } : {}),
+      ...(named.length ? {} : { reason: String(data.reading ?? "").slice(0, 200) }),
     });
   }
   for (const f of readdirSync(join(ROOT, "tests/money/customers-found")).filter((x) => x.endsWith(".json")).sort()) {

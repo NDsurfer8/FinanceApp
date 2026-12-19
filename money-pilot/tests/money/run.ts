@@ -41,7 +41,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Event, Moment, Scenario } from "./types.ts";
 import { addDays, cmpDay, cmpMoment, firstOfMonth, monthKeyOfDay } from "./days.ts";
-import { coverageOf, generate, templateDays } from "./gen.ts";
+import { contractIssues, coverageOf, generate, templateDays } from "./gen.ts";
 import { PROPERTIES, keyOf, loadModel, modelLoadError, takeoutsBeyondSavings, withoutEvents } from "./properties.ts";
 import type { Ctx, Failure, Measure, PropertyName, PropertyRun } from "./properties.ts";
 import { shrink, size as scenarioSize } from "./shrink.ts";
@@ -582,18 +582,23 @@ interface ShrinkResultOut {
 
 /**
  * The shrinker's check that a candidate is still a real scenario: it has no
- * more take-outs beyond the savings (D9) than the scenario it came from.
+ * more take-outs beyond the savings (D9) than the scenario it came from, and
+ * (harness fix-1, gen.ts contractIssues) no more entries naming an
+ * occurrence their template does not have when they are made (dropping a
+ * template edit could leave a tick of a day the app never offered, #46).
  */
 const validFor = (s: Scenario, ctx: Ctx): ((c: Scenario) => boolean) | undefined => {
   const model = ctx.model;
-  if (!model) return undefined;
+  const issues = contractIssues(s).length;
+  const contractOk = (c: Scenario) => contractIssues(c).length <= issues;
+  if (!model) return contractOk;
   let base: number;
   try {
     base = takeoutsBeyondSavings(s, model);
   } catch {
-    return undefined;
+    return contractOk;
   }
-  return (c: Scenario) => takeoutsBeyondSavings(c, model) <= base;
+  return (c: Scenario) => contractOk(c) && takeoutsBeyondSavings(c, model) <= base;
 };
 
 const runProperty = (p: PropertyName, s: Scenario, ctx: Ctx, tz: string): PropertyRun => {
