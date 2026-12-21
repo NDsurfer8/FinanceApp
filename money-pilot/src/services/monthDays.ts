@@ -6,6 +6,7 @@
 import {
   behindOf,
   isCorrection,
+  isQuestionAhead,
   isRefund,
   keptBack,
   laterMonthsOf,
@@ -221,7 +222,12 @@ export const monthDays = (
         .map((bill) => ({ bill, paid: !isOccurrence(bill) || isAutoPaid(bill, nowMs) })),
       income: income
         .filter((tx) => on(tx) && isBill(tx) && !isRefund(tx))
-        .map((entry) => ({ entry, expected: isExpectedIncome(entry, source.now) })),
+        // A direct deposit in question (P-10) with its amount, not received.
+        .map((entry) =>
+          isQuestionAhead(entry)
+            ? { entry: { ...entry, amount: entry.questionAmount }, expected: true }
+            : { entry, expected: isExpectedIncome(entry, source.now) }
+        ),
     };
   });
 };

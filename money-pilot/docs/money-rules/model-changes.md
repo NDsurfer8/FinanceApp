@@ -127,3 +127,12 @@ The oracle review found four edits that earlier stages made without a row here. 
 - README §10.3 does not list ruling A.1.12 among the rules that do not apply to legacy months, but t1-4 depends on it. This is noted in README Appendix A.8 for the user. No rule changed.
 - README A.3.5 asks that every row of this round be listed in Appendix A. They are now listed in A.8.
 
+
+## Stage fix-3 (2026-12-21, after the final freeze): P-10 approved
+
+The user answered "keep going" to the recommendation that P-10 be treated as a bug (2026-12-21). P-10's proposed reading (README §8.5) is therefore approved and built in the app and in both models, the same way. No other model change.
+
+| # | File | Function | Old behavior | New behavior | README section | Hand calculation |
+|---|---|---|---|---|---|---|
+| f3-1 | model.ts | pay occurrences (`earlyTickWithdrawn`, new) | a direct deposit with no live tick is received on its day | it is **in question** (status `inQuestion`: not received, not expected, nothing in B, its saving share held) when an early tick of it (made and dated before its day) was held by the newest balance given before the tick was deleted, that balance is of an earlier day than the pay's, and no balance was given since the delete; a later tick or skip ends it as before | §8.5 P-10 (approved 2026-12-21); decision 1 ("never assume that a scheduled paycheck has arrived"); D22 (the typed balance stays); D19 point 4 (the in-question reading) | seed 20261216 #15742 (JPY): Wages 436,061 every two weeks from Oct 2, 2027, direct deposit. Sep 30 23:35 the Oct 2 pay ticked early; 23:37 balance 766,901; Oct 2 00:15 the tick deleted. Oct 2 00:16: B = 766,901 (was 1,202,962), Rcv 0, Exp = Oct 16 + Oct 30 = 872,122, L = R 766,901 + 872,122 = 1,639,023. Tests: regressionsFix3 "P-10 (fix-3)" (app, model.ts, model2.ts) |
+| f3-2 | model2.ts | pay occurrences (`earlyTickWithdrawn`, new) | as f3-1, old | as f3-1, new (`question = true`) | as f3-1 | as f3-1; the two models and the app agree on 12 variants (goal, same month, ticked again, a later balance, deleted before its day, skipped) |

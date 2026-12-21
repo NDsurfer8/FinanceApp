@@ -828,3 +828,60 @@ const sameDayEntryReading = (tx: any, byDay: SameDayBalances) => {
   if (found.answer === false) return { ...tx, sameDayAnswer: false };
   return { ...tx, paidByCheck: true, inQuestion: true };
 };
+
+/**
+ * README §8.5 P-10 (approved 2026-12-21): the direct deposits a balance
+ * holds because they were ticked as received before their day (an early
+ * tick made, and dated, before the balance; the pay's day after the
+ * balance's). Kept on the balance as `aheadIn` (their D19 ids), so the app
+ * knows later that a tick it held was deleted.
+ */
+export const aheadTicksInside = (transactions: any[], recurringTransactions: any[], balanceAt: number): string[] => {
+  const deposits = new Set(
+    (recurringTransactions || []).filter((item) => item?.type === "income" && item?.autoPay).map((item) => String(item.id))
+  );
+  if (!deposits.size) return [];
+  const day = startOfDay(balanceAt);
+  const ids = new Set<string>();
+  for (const tx of transactions || []) {
+    if (tx?.type !== "income" || isBalance(tx) || isOccurrenceRow(tx) || !deposits.has(String(tx?.recurringTransactionId))) continue;
+    // Inside it (D22): made before it, its money moved by the balance's day.
+    if (!(madeAt(tx) <= balanceAt) || !(startOfDay(Number(tx.date)) <= day)) continue;
+    const id = occurrenceIdOf(tx);
+    const key = id ? id.slice(-10) : "";
+    if (!DAY_KEY.test(key)) continue;
+    const due = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))).getTime();
+    // Ahead: dated before its day, and its day after the balance's.
+    if (!(startOfDay(Number(tx.date)) < due) || !(due > day)) continue;
+    ids.add(id!);
+  }
+  return [...ids].sort();
+};
+
+/**
+ * README §8.5 P-10: the D19 ids of direct deposits now "in question"
+ * because the early tick the newest balance held was deleted: listed in
+ * that balance's `aheadIn` and ticked by no entry now. (A skipped one has
+ * no row; one ticked again counts as ticked; a balance given since the
+ * delete does not list it.)
+ */
+export const withdrawnAheadTicks = (transactions: any[]): Set<string> => {
+  let newest: any = null;
+  for (const tx of transactions || []) if (isBalance(tx) && (!newest || madeAt(tx) > madeAt(newest))) newest = tx;
+  if (!newest || !Array.isArray(newest.aheadIn) || !newest.aheadIn.length) return new Set();
+  const out = new Set<string>(newest.aheadIn.map(String));
+  for (const tx of transactions || []) {
+    if (tx?.type !== "income" || isBalance(tx) || isOccurrenceRow(tx) || !tx?.recurringTransactionId) continue;
+    const id = occurrenceIdOf(tx);
+    if (id) out.delete(id);
+  }
+  return out;
+};
+
+/** Whether `row` (an occurrence of this month) is a direct deposit in question under P-10, its day reached by `now`. */
+export const isWithdrawnAhead = (row: any, withdrawn: Set<string>, now?: Date) => {
+  if (!withdrawn.size || !isOccurrenceRow(row) || row?.type !== "income" || !row?.autoPay) return false;
+  const id = occurrenceIdOf(row);
+  if (!id || !withdrawn.has(id)) return false;
+  return !now || startOfDay(Number(row.date)) <= now.getTime();
+};

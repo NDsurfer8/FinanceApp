@@ -1,3 +1,5 @@
+import { anchoredSavingsSets } from "./savingsSetAnchor";
+
 /**
  * Whole calendar days from today to `date`: 0 today, 1 tomorrow, -1
  * yesterday. Rounded, so a clock change in between does not matter.
@@ -92,7 +94,11 @@ export const onItsDay = <T>(tx: T): T => {
   };
 };
 
-/** Every entry on its own day (see onItsDay). The same list when none moves. */
+/**
+ * Every entry on its own day (see onItsDay), and each "set savings" entry
+ * as it counts now (README D18 with D22, utils/savingsSetAnchor). The same
+ * list when nothing changes.
+ */
 export const onTheirDays = <T>(list: T[]): T[] => {
   if (!Array.isArray(list)) return list;
   let moved: T[] | null = null;
@@ -102,7 +108,7 @@ export const onTheirDays = <T>(list: T[]): T[] => {
     if (placed !== tx && !moved) moved = list.slice(0, index);
     if (moved) moved.push(placed);
   }
-  return moved ?? list;
+  return anchoredSavingsSets(moved ?? list);
 };
 
 /** The entry with the day its moment falls on here stored as its own. */

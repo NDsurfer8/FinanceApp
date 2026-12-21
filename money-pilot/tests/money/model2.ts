@@ -577,6 +577,31 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     question: boolean;
   }
   const payState: PayState[] = [];
+  /**
+   * README §8.5 P-10: a tick of this pay made and dated before its day,
+   * held by the newest balance given before the tick was deleted (a balance
+   * of an earlier day than the pay's), the tick deleted, and no balance
+   * given since the delete. Then the deposit is in question.
+   */
+  const earlyTickWithdrawn = (tpl: string, day: Day): boolean => {
+    const balances = ev
+      .map((e, i) => ({ e, i }))
+      .filter(({ e, i }) => e.body.type === "updateBalance" && visible[i] && !removed.has(i));
+    return ev.some((e, i) => {
+      const b = e.body;
+      if (b.type !== "tickPay" || b.templateId !== tpl || b.occurrence !== day || !removed.has(i) || !visible[i]) return false;
+      if (!(e.at.day < day)) return false;
+      const delIdx = ev.findIndex((d, j) => visible[j] && d.body.type === "delete" && d.body.eventIndex === i);
+      if (delIdx < 0) return false;
+      const delAt = stamp(ev[delIdx].enteredAt);
+      const before = balances.filter(({ e: k }) => stamp(k.enteredAt) < delAt);
+      if (!before.length) return false;
+      const K = before.reduce((a, c) => (stamp(c.e.enteredAt) > stamp(a.e.enteredAt) || (stamp(c.e.enteredAt) === stamp(a.e.enteredAt) && c.i > a.i) ? c : a));
+      if (!(K.e.at.day < day)) return false;
+      if (!(stamp(e.enteredAt) < stamp(K.e.enteredAt) && stamp(e.at) <= stamp(K.e.enteredAt))) return false;
+      return !balances.some(({ e: k }) => stamp(k.enteredAt) > delAt);
+    });
+  };
   for (const o of payOcc) {
     const list = chosenTicks(o.key, false);
     const skipped = skips.has(o.key) && list.length === 0;
@@ -630,6 +655,10 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
         add({ kind: "pay", at: stamp(t.at), entered: stamp(t.entered), idx: t.idx, amount: t.amount, user: true, occ: o.key }, t.at.day);
         got(t.at.day, t.amount);
       }
+    } else if (payTpl.get(o.tpl)!.directDeposit && o.day <= today && earlyTickWithdrawn(o.tpl, o.day)) {
+      // README §8.5 P-10 (approved 2026-12-21): the early tick a balance held
+      // was deleted, so the deposit is in question (decision 1; D22).
+      question = true;
     } else if (payTpl.get(o.tpl)!.directDeposit && o.day <= today) {
       add({ kind: "pay", at: atStamp(o.day), entered: atStamp(o.day), idx: -1, amount: o.amount, user: false, occ: o.key }, o.day);
       got(o.day, o.amount);

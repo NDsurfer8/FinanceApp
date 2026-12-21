@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
-import { useCarry } from "./useCarryOver";
+import { useCarry, useCarryOverSetting } from "./useCarryOver";
 import { useData } from "../contexts/DataContext";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { removeTransaction, saveTransaction, updateTransaction } from "../services/userData";
@@ -25,6 +25,7 @@ export const useSavingsJar = () => {
   const { user } = useAuth();
   const { transactions, recurringTransactions, savingsPlan, updateTransactionsOptimistically } = useData();
   const carry = useCarry(new Date());
+  const { carryStart } = useCarryOverSetting();
 
   /** The savings total now (D9): max(S, 0) + SaveHeld. */
   const totalNow = useCallback(
@@ -93,11 +94,11 @@ export const useSavingsJar = () => {
   const setTo = useCallback(
     (amount: number, total: number) => {
       if (!user?.uid) return false;
-      const entry = savingsSetEntry(total, amount, new Date(), user.uid);
+      const entry = savingsSetEntry(total, amount, new Date(), user.uid, { transactions, carryStart });
       if (!entry) return true;
       return save({ ...entry, description: t("savings.set_desc") });
     },
-    [t, user?.uid, save]
+    [t, user?.uid, save, transactions, carryStart]
   );
 
   /** A different amount for one already moved in or taken out. */

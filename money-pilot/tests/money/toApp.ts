@@ -89,8 +89,6 @@
 //   instead), a tick of an autopay bill (the D6 answer "already paid": the
 //   app has no such question and counts autopay from midnight anyway).
 // REPRESENTED THE CLOSEST WAY (also tagged "no-feature:<event>"):
-//   setSavings X > 0   Reset (carry = this month) and a move of X into the
-//                      jar (SavingsScreen.tsx:257 + useSavingsJar.ts:26-38)
 //   tickConflictIs     D11 "Which amount is right?" (TickConflictAsker,
 //                      triage-3) for two people's saved amounts: the
 //                      chosen entry gets `tickChosenAt`. One person's own
@@ -688,7 +686,8 @@ export class AppReplay {
       ? occurrencesForMonth([template], [], y, m - 1)
       : (() => {
           const month = summarizeMonth(this.transactions, [template], y, m - 1, { carriedDue: false });
-          return [...month.income, ...month.expenses].filter((row: any) => isOccurrence(row));
+          // With P-10's direct deposits in question, which Plan shows open (useBudgetMonth).
+          return [...month.income, ...month.expenses, ...(month.questionAhead ?? [])].filter((row: any) => isOccurrence(row));
         })();
     return rows.find((row: any) => localDayOf(row.date) === day);
   }
@@ -1014,7 +1013,8 @@ export class AppReplay {
         const idx = monthIndexOf(n);
         const carried = carryOf(this.transactions, this.recurring, this.plan.saving, carryStartOf(this.plan, n), idx, n);
         const total = monthFigures(this.transactions, this.recurring, this.plan.saving, n, carried).savingsTotal;
-        const made = savingsSetEntry(total, majorOf(body.amount, this.digits), n, ME);
+        // useSavingsJar.setTo: with the jar's net before it (MR-34 anchor).
+        const made = savingsSetEntry(total, majorOf(body.amount, this.digits), n, ME, { transactions: this.transactions, carryStart: carryStartOf(this.plan, n) });
         if (made) this.add(i, { ...made, description: made.type === "income" ? "Taken from savings" : "Moved to savings" });
         return;
       }

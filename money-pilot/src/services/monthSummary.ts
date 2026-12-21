@@ -12,7 +12,7 @@ import {
   paidForOf,
   withSettledLower,
 } from "./recurring";
-import { countedBalances, heldDueEntries, isHeldDue, isInQuestion, lateTicksOnDueDays, sameDayBalancesOf, sameDayReading, withDerivedBalances, withoutReplacedSameDayTicks } from "./balanceMoment";
+import { countedBalances, heldDueEntries, isHeldDue, isInQuestion, isWithdrawnAhead, lateTicksOnDueDays, sameDayBalancesOf, sameDayReading, withDerivedBalances, withdrawnAheadTicks, withoutReplacedSameDayTicks } from "./balanceMoment";
 import { cardOwed, isOlderCardBalance, olderCardEntries } from "./creditCard";
 import { firstRolloverMonth, goalIn, monthIndexOf } from "./savingsPlan";
 // Used only inside functions (savings.ts imports this module too).
@@ -20,6 +20,7 @@ import { carryFromHistory } from "./savings";
 import type { GoalSource } from "./savingsPlan";
 import { moneyDigits, roundMoney } from "../utils/money";
 import { onTheirDays } from "../utils/dateUtils";
+import { anchoredSavingsSets } from "../utils/savingsSetAnchor";
 // Plan's "Still to pay" and the saving screen's limit (MR-61, MR-63). A
 // cycle used only inside functions, as with savings.ts.
 export { planStillToPay, leftBeforeSaving } from "./planFigures";
@@ -252,7 +253,7 @@ export const summarizeMonth = (
   const firstD3 = firstRolloverMonth();
   const legacyMonth = firstD3 === Infinity || (firstD3 !== null && year * 12 + monthIndex < firstD3);
   const sameDay = sameDayBalancesOf(transactions);
-  const repeating = occurrencesForMonth(
+  let repeating = occurrencesForMonth(
     recurringTransactions,
     counted.map(namingItsDue),
     year,
@@ -265,6 +266,21 @@ export const summarizeMonth = (
     const template = recurringTransactions.find((item) => item?.id === row.recurringTransactionId);
     return !(Number(template?.createdAt) > Number(row.date));
   }).map((row: any) => sameDayReading(row, sameDay)); // D19: as answered on a balance of its day
+  // README §8.5 P-10: a direct deposit whose early tick the newest balance
+  // held was deleted is in question from its day: not received, not still
+  // to come, nothing in the bank (that balance's correction holds it, D22).
+  // Kept apart, so Plan can still show it to tick or skip.
+  // In the month's income as a row of nothing: it moves no money and is in
+  // no total, but its amount (`questionAmount`) counts for the month's
+  // saving and its share is held, as for pay in question (D19 point 4).
+  const withdrawn = withdrawnAheadTicks(transactions);
+  const questionAhead = withdrawn.size ? repeating.filter((row: any) => isWithdrawnAhead(row, withdrawn, options.now)) : [];
+  if (questionAhead.length)
+    repeating = repeating.map((row: any) =>
+      questionAhead.includes(row)
+        ? { ...row, amount: 0, questionAmount: row.amount, questionAhead: true, inQuestion: true, awaitsConfirming: false }
+        : row
+    );
   // Card debt the app learns of from a payment above what it knew was owed,
   // or a "set" above it (D15): money gone, not spending (see creditCard).
   // A card payment dated a later day moves no money until its day (README
@@ -349,6 +365,8 @@ export const summarizeMonth = (
   return {
     income,
     expenses,
+    /** P-10: direct deposits in question (README §8.5), in no total. */
+    questionAhead,
     usedBefore,
     totalIncome: toCents(sum(income)),
     totalExpenses: toCents(sum(expenses)),
@@ -381,7 +399,7 @@ export const summarizeMonth = (
      * refunds (spending given back) or balances given (D9).
      */
     savingBase: toCents(
-      sum(income.filter((tx) => !isFromSavings(tx) && !isRefund(tx) && !isCorrection(tx)))
+      sum(income.filter((tx) => !isFromSavings(tx) && !isRefund(tx) && !isCorrection(tx)).map(withShareAmount))
     ),
   };
 };
@@ -405,6 +423,11 @@ export const isRefund = (tx: any) => tx?.type === "income" && tx?.refund === tru
 /** A correction entry: not income earned, not money spent. */
 export const isCorrection = (tx: any) => !!tx?.isAdjustment;
 
+/** A direct deposit in question under P-10 (README §8.5): a row of nothing whose amount counts for the saving only. */
+export const isQuestionAhead = (tx: any) => tx?.questionAhead === true;
+/** The row as the month's saving counts it (P-10: its own amount). */
+const withShareAmount = (tx: any) => (isQuestionAhead(tx) ? { ...tx, amount: tx.questionAmount } : tx);
+
 /**
  * Money moved into the savings jar (out of what can be spent, like
  * spending), and money taken back out of it (into what can be spent, like
@@ -427,7 +450,8 @@ export const jarHeld = (transactions: any[], now: Date) => {
   // stamped minutes ahead (a partner's fast clock) is in the jar already.
   const until = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   let held = 0;
-  for (const tx of transactions) {
+  // "Set savings" entries as they count now (README D18 with D22).
+  for (const tx of anchoredSavingsSets(transactions)) {
     if (!(Number(tx?.date) < until)) continue;
     if (isSavingsMove(tx)) held += Number(tx.amount) || 0;
     else if (isFromSavings(tx)) held -= Number(tx.amount) || 0;
@@ -438,7 +462,7 @@ export const jarHeld = (transactions: any[], now: Date) => {
 /** The part of jarHeld from months before `monthStart` (ms). */
 export const jarHeldBefore = (transactions: any[], monthStart: number) => {
   let held = 0;
-  for (const tx of transactions) {
+  for (const tx of anchoredSavingsSets(transactions)) {
     if (!(Number(tx?.date) < monthStart)) continue;
     if (isSavingsMove(tx)) held += Number(tx.amount) || 0;
     else if (isFromSavings(tx)) held -= Number(tx.amount) || 0;
@@ -1199,7 +1223,7 @@ export const cashInHand = (
       .map((tx) => {
         const repeating = isRepeating(tx);
         const day = repeating ? dueDayOf(tx) : dayOf(tx);
-        const amount = amountOf(tx);
+        const amount = isQuestionAhead(tx) ? minor(tx.questionAmount) : amountOf(tx);
         return {
           tx,
           day,
@@ -1861,7 +1885,7 @@ export const cashWithoutPay = (
   const dueFirst = minorSum(owing.filter((tx) => dayOf(tx) < payday));
   const credit = Math.max(-minor(card), 0);
   const inHand = minor(parts.known) + minorSum(arrived) + minor(correctionOf(income, expenses)) - paid - credit;
-  const base = minorSum(arrived.filter((tx) => !isRefund(tx) && !isFromSavings(tx)));
+  const base = minorSum(arrived.filter((tx) => !isRefund(tx) && !isFromSavings(tx)).map(withShareAmount));
   const saveM = minor(saving);
   const savingNow = Math.max(
     Math.min(saveM, base, saveM + Math.min(minor(left), 0), Math.max(inHand - dueFirst - window.ahead, 0)),

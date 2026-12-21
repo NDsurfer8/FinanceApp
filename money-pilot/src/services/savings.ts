@@ -23,6 +23,7 @@ import { firstRolloverMonth, goalIn } from "./savingsPlan";
 import { moneyDigits } from "../utils/money";
 import { isHeldDue, isInQuestion, newestBalanceIn, notHeldSince } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
+import { jarNetBefore } from "../utils/savingsSetAnchor";
 import { cardPastShiftOf } from "./creditCard";
 import type { GoalSource } from "./savingsPlan";
 export { isFromSavings, isSavingsMove };
@@ -405,11 +406,33 @@ export const savedThisMonth = (
  * is money out), so Behind is kept and the bank figure does not change.
  * Null when nothing changes.
  */
-export const savingsSetEntry = (savingsTotal: number, amount: number, now: Date, uid?: string) => {
+export const savingsSetEntry = (
+  savingsTotal: number,
+  amount: number,
+  now: Date,
+  uid?: string,
+  /**
+   * The budget's entries and its carry start (see carryStartOf), so the
+   * entry keeps the net of the jar's moves before it (`savingsJarBefore`,
+   * utils/savingsSetAnchor): a later change to one of them then leaves the
+   * total set here as typed (README D18 with D22, MR-34).
+   */
+  anchor?: { transactions: any[]; carryStart?: number | null }
+) => {
   const target = Math.max(toCents(amount), 0);
   const change = toCents(target - savingsTotal);
   if (change === 0) return null;
   const at = now.getTime();
+  const from =
+    anchor && typeof anchor.carryStart === "number" && Number.isFinite(anchor.carryStart)
+      ? new Date(Math.floor(anchor.carryStart / 12), anchor.carryStart % 12, 1).getTime()
+      : undefined;
+  const kept = anchor
+    ? {
+        savingsJarBefore: jarNetBefore(onTheirDays(anchor.transactions), { date: at, createdAt: at }, from),
+        ...(from !== undefined ? { savingsJarFrom: from } : {}),
+      }
+    : {};
   return {
     type: change < 0 ? ("income" as const) : ("expense" as const),
     amount: Math.abs(change),
@@ -420,6 +443,7 @@ export const savingsSetEntry = (savingsTotal: number, amount: number, now: Date,
     isManual: true,
     savingsSet: true,
     ...(change < 0 ? { fromSavings: true } : { toSavings: true }),
+    ...kept,
     ...(uid ? { userId: uid } : {}),
   };
 };
@@ -452,7 +476,7 @@ export const previewSavingsSet = (options: {
     return { savings: figures.savingsTotal, left: figures.left, bank };
   };
   const before = read(transactions);
-  const entry = savingsSetEntry(before.savings, amount, now, options.uid);
+  const entry = savingsSetEntry(before.savings, amount, now, options.uid, { transactions, carryStart: options.carryStart });
   const after = entry ? read([...transactions, { ...entry, id: "savings-set-preview" }]) : before;
   return {
     savings: { from: before.savings, to: after.savings },

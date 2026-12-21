@@ -759,6 +759,28 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const automatic = isPay ? (t as PayTemplate).directDeposit : (t as BillTemplate).autoPay;
     return govern(`t:${k}`, d, (K) => acts.some((x) => madeBefore(x, K)), automatic);
   };
+  /**
+   * P-10 (README §8.5, approved 2026-12-21): an early tick of the pay
+   * (made, and dated, before its day) inside the newest balance given
+   * before the tick was deleted, that balance on an earlier day than the
+   * pay's, the tick deleted, and no balance given since the delete.
+   */
+  const earlyTickWithdrawn = (templateId: string, d: Day): boolean => {
+    for (const x of visible) {
+      const b = x.event.body;
+      if (!deleted.has(x.index) || b.type !== "tickPay" || b.templateId !== templateId || b.occurrence !== d) continue;
+      if (!(x.event.at.day < d)) continue;
+      const del = visible.find((y) => y.event.body.type === "delete" && y.event.body.eventIndex === x.index);
+      if (!del) continue;
+      const before = balances.filter((K) => K.eventIndex >= 0 && cmpMoment(K.entered, del.event.enteredAt) < 0);
+      const K = before.sort((a, c) => cmpMoment(c.entered, a.entered) || c.eventIndex - a.eventIndex)[0];
+      if (!K || !(K.at.day < d)) continue;
+      if (!(cmpMoment(x.event.enteredAt, K.entered) < 0 && cmpMoment(x.event.at, K.entered) <= 0)) continue;
+      if (balances.some((L) => L.eventIndex >= 0 && cmpMoment(L.entered, del.event.enteredAt) > 0)) continue;
+      return true;
+    }
+    return false;
+  };
   const confirmsOf = new Map<string, Live[]>();
   for (const x of byEntered) if (x.event.body.type === "confirmIncome") push(confirmsOf, String(x.event.body.eventIndex), x);
   /**
@@ -865,6 +887,13 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           o.status = "inQuestion";
         }
         // D19 No: still to come (a direct deposit too): counted only when ticked.
+      } else if (o.status === "open" && t.directDeposit && d <= today && earlyTickWithdrawn(t.id, d)) {
+        // P-10 (approved 2026-12-21): a direct deposit whose early tick a
+        // balance held was deleted is in question (as D19 point 4): not
+        // received, not still to come, nothing in B (decision 1: never
+        // assume a scheduled paycheck has arrived; D22: the typed balance
+        // stays). Until it is ticked, skipped or a later balance is given.
+        o.status = "inQuestion";
       } else if (o.status === "open" && t.directDeposit && d <= today) {
         // D14: deposits are never dropped; an unconfirmed automatic-only
         // month holds its positive result as U instead (month loop below).

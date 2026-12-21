@@ -4,6 +4,8 @@
 
 **Report stage, 2026-12-21.** Nothing was committed, staged, stashed or deployed by this work. Every number below comes from the last frozen run (iteration 2, `/private/tmp/claude-501/s/765621734997/scratchpad/final/it2/results.md` and its outputs). Earlier runs are listed only as history in [runs-r2.md](runs-r2.md) §11.
 
+> **After the freeze: stage fix-3 (2026-12-21).** Code changed after every result on this page was measured, so the working tree **no longer matches** the freeze `008f20c6…`. fix-3 built P-10 (approved 2026-12-21), fixed the MR-34 group (a "set savings" amount saved as a fixed difference: deleting a move made before it created money to spend), and added a permanent test for G7. See [fixlog-fix3.md](fixlog-fix3.md). The results below belong to the freeze. They must be measured again on a new freeze before they describe the current code.
+
 ---
 
 ## FINAL CODE VERSION AND THE SIX CHECKS
@@ -247,7 +249,7 @@ None of these is built. Each one's current behavior is the app's reading, the ca
 | P-7 | A typed purchase matching an Apple Pay import | Both count | with P-3 |
 | P-8 | A notice to partners still on version 1 | None | P5/P8 `v1PhoneBalance` found files |
 | P-9 | No "skip" on the D19 question | The question can be left open (asked again on each opening) | customers B3 |
-| P-10 | A direct deposit whose early tick is deleted | B rises by the pay on its day | P10 B: 13 (A) + 12 (B) |
+| P-10 | A direct deposit whose early tick is deleted | **Approved 2026-12-21 and built in fix-3** (in question from its day); the frozen runs had B rising by the pay | P10 B: 13 (A) + 12 (B) on the frozen code |
 | P-11 | A pay due on a balance's day whose earlier tick is deleted | "In question" (app and model 1) | six-checks |
 | P-12 (R-6) | A part-paid bill on a version-1 balance's day in a legacy month | The rest leaves B after the balance (app = model 1; model 2 differs) | 229 + 6 oracle disagreements in 8 scenarios of 20,000 |
 | P-13 | An item answered Yes, then skipped (then ticked) | The skip withdraws the Yes; a later bill tick lowers B | P11 B #10750 |

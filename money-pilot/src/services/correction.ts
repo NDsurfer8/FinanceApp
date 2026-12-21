@@ -37,7 +37,7 @@ import {
 import type { Carried } from "./monthSummary";
 import { atNoon, dayKeyOf, isAutoPaid, isExpectedIncome, isLateIncome, isOccurrence } from "./recurring";
 export { balanceQuestionOf, countedBalances, isAfterBalance } from "./balanceMoment";
-import { entryIdOf, insideTotalOf, occurrenceIdOf, openSameDayItemOf, sameDayBalancesOf } from "./balanceMoment";
+import { aheadTicksInside, entryIdOf, insideTotalOf, occurrenceIdOf, openSameDayItemOf, sameDayBalancesOf } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import { moneyDigits } from "../utils/money";
 import { cardOwed, cardPastOf } from "./creditCard";
@@ -316,6 +316,8 @@ export const planCorrection = (options: {
         balanceAnchor: typed,
         balanceInside: toCents(inside / 10 ** moneyDigits()),
         ...(Object.keys(answers).length ? { sameDayIn: { ...answers } } : {}),
+        // README §8.5 P-10: direct deposits it holds by an early tick.
+        ...((ahead) => (ahead.length ? { aheadIn: ahead } : {}))(aheadTicksInside(transactions, recurringTransactions, at)),
         createdAt: at,
         updatedAt: at,
       };

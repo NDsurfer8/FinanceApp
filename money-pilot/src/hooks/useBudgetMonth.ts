@@ -11,6 +11,7 @@ import { useToday } from "./useToday";
 import {
   carryParts,
   isFromSavings,
+  isQuestionAhead,
   isRefund,
   jarHeldNow,
   keptBack,
@@ -247,7 +248,11 @@ export const useBudgetMonth = () => {
   }, [selectedMonth, income, todayKey]);
   // Refunds are spending taken back: they are listed with spending, not
   // as income.
-  const earnedIncome = income.filter((tx) => !tx.isAdjustment && !isRefund(tx) && !isFromSavings(tx));
+  // A direct deposit in question (P-10, README §8.5) is a row of nothing in
+  // the month's sums; Plan shows it open, with its amount, to tick or skip.
+  const earnedIncome = income
+    .filter((tx) => !tx.isAdjustment && !isRefund(tx) && !isFromSavings(tx))
+    .map((tx) => (isQuestionAhead(tx) ? { ...tx, amount: tx.questionAmount } : tx));
   // Repeating income is ticked when it arrives, like a bill when it is
   // paid; until then it is expected, not received.
   const isTickable = (tx: any) =>

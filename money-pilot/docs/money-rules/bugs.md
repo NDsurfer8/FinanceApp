@@ -68,7 +68,7 @@ The register below (§1) keeps each bug's original description, root cause and f
 | **MR-31** | medium | fixed | tests/regressions4.test.mts | yes |
 | **MR-32** | medium | fixed | tests/regressions4.test.mts | yes |
 | **MR-33** | medium | fixed; README D21 settled class C in MR-33's favour (credit by default) | tests/regressions4.test.mts | yes |
-| **MR-34** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-34** | medium | fixed (fix-3: the set is anchored, so deleting an earlier move leaves the total set) | tests/regressions4.test.mts, tests/regressionsFix3.test.mts | yes |
 | **MR-35** | medium | fixed | tests/regressions4.test.mts | yes |
 | **MR-36** | medium | fixed | tests/regressions4.test.mts | yes |
 | **MR-37** | medium | fixed | tests/regressions5.test.mts | yes |

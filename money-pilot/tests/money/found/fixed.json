@@ -304,7 +304,11 @@
   "P10_delta_d22-cardRefundBeforeSetAdded.json",
   "P2_B_d19-autopayNoMonthEnd.json",
   "P7_frozen_sc1-pastDaysLaterBalance.json",
-  "P9_interrupted_d20-m3AnchorsChain.json"
+  "P9_interrupted_d20-m3AnchorsChain.json",
+  "P10_B_d22-ddReexpectedAfterEarlyTickDeleted.json",
+  "P10_modelB_d22-ddReexpectedAfterEarlyTickDeleted.json",
+  "P2_L_setSavingsMoveDeleted-f3.json",
+  "P2_R_setSavingsMoveDeleted-f3.json"
  ],
  "reopened": [
   {
