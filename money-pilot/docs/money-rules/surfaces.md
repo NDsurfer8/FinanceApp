@@ -33,6 +33,8 @@ All app values below were run again on 2026-12-16 and are unchanged. Every "targ
 
 ---
 
+> **Round 3 Part A (2026-12-21).** Two screen changes, no new numbers: a tick's entry screen labels its date "Paid on" / "Received on" (changing it saves the actual day, README §8.5 P-2); skipping an item a balance answered "Yes, already in this balance" asks "Skip it anyway?" (Keep it / Skip it, §8.5 P-13). Every figure on every surface comes from the same functions as before ([fixlog-round3A.md](fixlog-round3A.md)).
+
 ## Section 1: Consistency matrix (principle 7: one number, one function, one name)
 
 ### The canonical numbers

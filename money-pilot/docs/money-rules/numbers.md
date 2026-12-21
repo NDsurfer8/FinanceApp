@@ -2,6 +2,8 @@
 
 [← Money rules](README.md)
 
+> **Round 3 Part A (2026-12-21).** Rule changes that move numbers (README §8.5 round 3 block): **Due** also holds the unpaid rest of a part-paid bill on a version-1 balance's day (P-12), and **R** holds that rest while the bank has it (L unchanged, B the typed balance); the **month** a tick counts in follows P-2 (actual day, else due day when a balance holds it, else when confirmed or typed); **C** within a day follows P-1. See [fixlog-round3A.md](fixlog-round3A.md).
+
 > **Final status (report stage, 2026-12-21; final code = freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780`, recorded by git commit `e6de588`).** This page was written against the code of 2026-12-16. Read its "Today in code" / ⚠️ markers as the state **before** the fixes. Since then:
 > - **Every bug a ⚠️ names is fixed**, with an active regression test that passes in strict mode: MR-01 to MR-72, MR-64 included (both halves), and MR-28 ([bugs.md](bugs.md) §0, [reconciliation.md](reconciliation.md)).
 > - **The user's decisions of 2026-12-17 replace three readings on this page:**

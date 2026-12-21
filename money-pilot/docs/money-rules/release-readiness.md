@@ -8,6 +8,8 @@
 
 > **Release blocker found and fixed: MR-84 (2026-12-21).** A budget kept by the released app showed, until its migration's writes were read back, a number that was neither the released app's nor the migrated one: every open while the live database rules refused the migration, and the open that migrated. On a phone: "−46,100.00 · Short until Jan 1", then 1,093.28 a day on the next open. Every figure now reads the budget's balances anchored in memory from the first render (README §10.7). Startup replay of 282 legacy-budget opens: 7 changing figures before, 0 after. See [fixlog-MR84.md](fixlog-MR84.md). The database-rules emulator suite (`npm run test:rules`, Java 21) runs here: 26 / 26 pass.
 
+
+> **Round 3 Part A (2026-12-21).** The user's decisions P-1, P-2, P-11, P-12, P-13 and P-14 are built in the app and both calculators ([fixlog-round3A.md](fixlog-round3A.md)); P-12 ends the R-6 disagreement. The rules file gained `sameDayChanged` (deploy is the user's). The figures on this page are still those of the freeze `008f20c6…`; the final validation reruns on one new frozen version after Parts B and C.
 ---
 
 ## FINAL CODE VERSION AND THE SIX CHECKS
