@@ -2,7 +2,7 @@
 
 [← Money rules](README.md)
 
-As of 2026-12-16
+As of 2026-12-16 (register); final status as of 2026-12-21 (§0)
 
 Built from the audit (the audit): 6 `map:` areas and their `verify:` verdicts, 90 suspected bugs plus 5 identity checks. Line numbers are from the working tree on branch `calculation-running-fixes`. I re-checked the merges I was unsure of against the code: `monthSummary.ts` 379, 612/630-634/662, 1003/1043, 1374-1389; `budgetStatus.ts:56`; `correction.ts:318/320`; `SavingsScreen.tsx:57-58`; `afford.ts:58/86`. The amounts below come from the verifiers' reproductions, and I re-added each one in whole cents. Every Fix and Decision below follows the README; where a fix names a number (A, L, SaveNow, Ahead, S, Behind, Bridge), it is the README §3–§6 definition.
 
@@ -19,6 +19,105 @@ Built from the audit (the audit): 6 `map:` areas and their `verify:` verdicts, 9
 - P10: exact amounts in the currency's smallest unit; rounding never makes or loses money
 
 **Severity.** Each row takes the highest severity any confirmed item in it was given. Rows are sorted by severity, then by how often a user would hit the bug.
+
+## 0. Final status of every bug (report stage, 2026-12-21)
+
+The status below is on the final code: freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780`, recorded exactly by git commit `e6de588257d1eda8af6ee3b93cef4b2e8ce17195`.
+
+**All 83 bugs are fixed.** Every one has an active regression test that passes with `REGRESSION_STRICT=1` (the final run's suite 1: regressions1–8 and regressionsBigRuns 0 failures; regressionsSixChecks 0 failures outside its 2 README-gap todos).
+- MR-64 is finished: its open half, a bill settled lower, is built and tested.
+- MR-28's test is active.
+- MR-73 to MR-83 were found and fixed in this round.
+- Bugs that the frameworks found without an MR number (F1–F20, triage R1–R10, BR-5 harness, CUST, CF1/CF2): [reconciliation.md](reconciliation.md).
+- Points that are README gaps rather than bugs: [release-readiness.md](release-readiness.md), UNRESOLVED DECISIONS.
+
+The register below (§1) keeps each bug's original description, root cause and fix, as found in the audit on 2026-12-16. Its line numbers refer to the code of that date.
+
+| ID | Sev | Final status | Proving test(s) | Active |
+|---|---|---|---|---|
+| **MR-01** | critical | fixed | tests/regressions1.test.mts | yes |
+| **MR-02** | critical | fixed | tests/regressions1.test.mts | yes |
+| **MR-03** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-04** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-05** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-06** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-07** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-08** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-09** | high | fixed | tests/regressions1.test.mts | yes |
+| **MR-10** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-11** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-12** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-13** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-14** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-15** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-16** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-17** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-18** | high | fixed | tests/regressions2.test.mts | yes |
+| **MR-19** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-20** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-21** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-22** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-23** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-24** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-25** | medium | fixed by D22 (corrections worked out when read; class E resolved) | tests/regressions3.test.mts | yes |
+| **MR-26** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-27** | medium | fixed | tests/regressions3.test.mts | yes |
+| **MR-28** | medium | fixed; test **active** (premise stated as legacy, README §8.5); the D3 premise (3,800) is the active test "found (MR-28 under D3)" in tests/regressionsFound.test.mts | tests/regressions4.test.mts; tests/regressionsFound.test.mts | yes |
+| **MR-29** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-30** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-31** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-32** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-33** | medium | fixed; README D21 settled class C in MR-33's favour (credit by default) | tests/regressions4.test.mts | yes |
+| **MR-34** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-35** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-36** | medium | fixed | tests/regressions4.test.mts | yes |
+| **MR-37** | medium | fixed | tests/regressions5.test.mts | yes |
+| **MR-38** | medium | fixed | tests/regressions5.test.mts | yes |
+| **MR-39** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-40** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-41** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-42** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-43** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-44** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-45** | low | fixed | tests/regressions5.test.mts | yes |
+| **MR-46** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-47** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-48** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-49** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-50** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-51** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-52** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-53** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-54** | low | fixed | tests/regressions6.test.mts | yes |
+| **MR-55** | low | fixed | tests/regressions7.test.mts (2 tests) | yes |
+| **MR-56** | medium | fixed | tests/regressions7.test.mts | yes |
+| **MR-57** | medium | fixed | tests/regressions7.test.mts | yes |
+| **MR-58** | medium | fixed | tests/regressions7.test.mts | yes |
+| **MR-59** | low | fixed | tests/regressions7.test.mts | yes |
+| **MR-60** | low | fixed | tests/regressions7.test.mts | yes |
+| **MR-61** | low | fixed | tests/regressions7.test.mts | yes |
+| **MR-62** | low | fixed | tests/regressions7.test.mts | yes |
+| **MR-63** | low | fixed | tests/regressions7.test.mts | yes |
+| **MR-64** | medium | fixed, **both halves**: the refund half (tests/regressions8.test.mts) and the "bill settled lower" half, finished in stage fix-horizon (tests/regressionsDecisions.test.mts "MR-64: a bill that 'varies' settled lower…", active) | tests/regressions8.test.mts; tests/regressionsDecisions.test.mts | yes |
+| **MR-65** | medium | fixed | tests/regressions8.test.mts | yes |
+| **MR-66** | low | fixed | tests/regressions8.test.mts | yes |
+| **MR-67** | medium | fixed | tests/regressions8.test.mts | yes |
+| **MR-68** | low | fixed | tests/regressions8.test.mts | yes |
+| **MR-69** | low | fixed | tests/regressions8.test.mts | yes |
+| **MR-70** | low | fixed | tests/regressions8.test.mts | yes |
+| **MR-71** | low | fixed | tests/regressions8.test.mts | yes |
+| **MR-72** | low | fixed | tests/regressions8.test.mts | yes |
+| **MR-73** | high | fixed (big-runs BR-1) | tests/regressionsBigRuns.test.mts "BR-1" | yes |
+| **MR-74** | low | fixed (big-runs BR-2) | tests/regressionsBigRuns.test.mts "BR-2" | yes |
+| **MR-75** | high | fixed (finish-fixes BR-3, and BR-3b for a direct deposit) | tests/regressionsBigRuns.test.mts "BR-3", "BR-3b" | yes |
+| **MR-76** | high | fixed (finish-fixes BR-4) | tests/regressionsBigRuns.test.mts "BR-4" | yes |
+| **MR-77** | high | fixed (finish-fixes BR-6) | tests/regressionsBigRuns.test.mts "BR-6" | yes |
+| **MR-78** | low | fixed (six-checks SC-1) | tests/regressionsSixChecks.test.mts "SC-1" | yes |
+| **MR-79** | high | fixed (six-checks SC-2) | tests/regressionsSixChecks.test.mts "SC-2" | yes |
+| **MR-80** | high | fixed (six-checks SC-3) | tests/regressionsSixChecks.test.mts "SC-3" | yes |
+| **MR-81** | high | fixed (six-checks SC-4) | tests/regressionsSixChecks.test.mts "SC-4" | yes |
+| **MR-82** | medium | fixed (six-checks SC-5) | tests/regressionsSixChecks.test.mts "SC-5" | yes |
+| **MR-83** | medium | fixed (six-checks SC-6) | tests/regressionsSixChecks.test.mts "SC-6" | yes |
 
 ## 1. Register
 

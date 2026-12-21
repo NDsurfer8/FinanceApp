@@ -1,6 +1,12 @@
 # Budget Geek money rules
 
-**Status:** rules as approved on 2026-12-16 (§8.1–8.2), extended by the user's decisions of 2026-12-17 (D19–D24, §8.4). This page is **rules version 2** (§10). Implementation status and test results: [validation-report.md](validation-report.md).
+**Status:** rules as approved on 2026-12-16 (§8.1–8.2), extended by the user's decisions of 2026-12-17 (D19–D24, §8.4). This page is **rules version 2** (§10).
+
+**Final implementation status (report stage, 2026-12-21).**
+- **D1–D24 are built** in the code of freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780`. The user's commit `e6de588257d1eda8af6ee3b93cef4b2e8ce17195` records exactly that tree.
+- Every audited bug (MR-01 to MR-72) and every bug found this round (MR-73 to MR-83) has an active regression test that passes.
+- What is **not** built: the PROPOSED rules P-1 to P-14 (§8.5) and the readings of Appendix A. They await the user.
+- Per-decision status: §8.6. Results: [validation-report.md](validation-report.md), [runs-r2.md](runs-r2.md) and [release-readiness.md](release-readiness.md). Nothing is committed by this work or deployed.
 - Code references are to the working tree of branch `calculation-running-fixes` on this date. That tree includes the not-yet-committed Update balance and How Today screen changes.
 - Where an older paragraph of this page and §8.4 disagree, §8.4 wins. Every such paragraph has been rewritten or carries a "(revised by Dxx)" note.
 - Rulings made by reviewers, not by the user, are listed for the user's review in [Appendix A](#appendix-a-readings-awaiting-the-users-review). Rules marked **PROPOSED** (§8.5) are not approved and must not be built until the user confirms them.
@@ -757,11 +763,28 @@ Classes A, B, C, E and H of [validation-report.md](validation-report.md) §5 are
   - What the app does: it asks only when the payment is entered; an extra created later stays a card credit (the D21 default, the cautious side for L). Example (KWD, #82243 with no answer): purchases 398.192, payment 389.617 (not extra, no question); one purchase of 96.879 deleted the next day: C = 301.313 − 389.617 = −88.304, a card credit, in the app and both models.
   - PROPOSED: no new question; an extra created after the payment stays a credit unless the user confirms older debt from the card screen (D21 point 3). Not a code change.
 
+
+### 8.6 Implementation status of D19–D24 (final freeze `008f20c6…ffaa501780`, report stage 2026-12-21)
+
+Each decision is built. "Proof" names the tests that check it on the frozen code. The counts are failures out of checks made ([release-readiness.md](release-readiness.md), first section; [runs-r2.md](runs-r2.md)). "Open" lists the points the user has not ruled on. They are not built beyond the app's current (cautious) reading.
+
+| Decision | Built (stage, fix log) | Proof on the final code | Open |
+|---|---|---|---|
+| **D19** pay and bills due on the balance's day | fix-balance (one Yes/No row per item on Setup, Update balance and Catch up; `sameDayIn` stored on the balance; the defaults of point 4; a later tick per point 5), with fixes from triage-1/2/3, customer-fix-2, big-runs BR-1, finish-fixes BR-6 and six-checks SC-2 | regressionsDecisions "D19 (E70 cases Y, N, U1, U2)", "D19 (E71)", "D19 at Setup" (all pass); six-checks C-4: 4 / 483,530 (stored, persist, reload, restart, flip, changeLater); P11 B: Run A 8 / 53,726, Run B 6 / 48,730 | P-3 with D11 (#50469; P11 B ×11), G-payTickAhead (#75024; ×2), P-13 (#10750), P-4, P-9, P-11, G-aheadTick, G-heldLater, G-D19NoThenD7; A.7.1–A.7.4 |
+| **D20** historical months, versioned migration | fix-migrate (`rulesVersion`, steps M1–M4, legacy months netted, LB = 0), with BR-2 (MR-74) and SC-6 (MR-83, an interrupted M3) | regressionsDecisions "D20 (E72)", "D20 point 8", "D20 / §10.2, §11", "D20 point 5 / D3"; six-checks C-2: 0 / 263,438; P9 rerun, rerunNumbers, idempotent and interrupted: 0 / 100,610 (A), 0 / 91,692 (B) | The §10 migration needs the user's confirmation before release (§10.5 changes, Q5); P-8; P-12 (R-6); G-legacyUnpaid; M3 (b) for entries; A.7.5 |
+| **D21** card refunds, payments above the debt, credits | fix-card (credit by default; the `cardExcess` question; refunds off the debt first), with BR-5 (harness) and SC-5 (MR-82) | regressionsDecisions "D21 (E73)" ×2, "D21 point 3", "D21 point 6 (MR-33)"; P3 `cardPayToday` 0 / 90,810 (A), 0 / 82,272 (B); customers C3:C 0 / 803,957 | P-6, P-14, D-older, A.4.10 (P3 `cardPayL` 34,147 / 318,559 in A) |
+| **D22** earlier entries vs a reconciled balance | fix-balance (corrections worked out when read; anchors), with BR-4 (MR-76), SC-3 (MR-80), SC-4 (MR-81), SC-5 (MR-82) and BR-3 (MR-75) | regressionsDecisions "D22 (E74)", "D22 with D7 (E74)", "D22 point 5 with D20"; six-checks C-1 0 / 329,875 and C-5 0 / 593,879; P10 B: 14 / 24,964 (A), 12 / 22,500 (B) | P-10 (P10 B ×25), class D / P-1 (×1), A.7.6, A.7.7 |
+| **D23** future bill protection | fix-horizon (H = E + 1 with E = max(P ⊕ 1 month, d*), the 13-month cap, every day's minimum) | regressionsDecisions "D23 (E75)" to "D23 (E79)" (weekly, biweekly, twice-monthly, monthly, irregular); P4 `B` 0 / 4,419,614 (A), 1 / 4,009,245 (B, a pre-migration moment); time-zone test | P-5 (irregular income, Q2); A.7.8 (the cap); A.7.9; quarterly and yearly pay untested |
+| **D24** the graph never moves earlier days | fix-horizon (a tried spend changes day d and later only) | regressionsDecisions "D24 (E80)", "D24 with a payday and short days in range"; P7 `before` 0 / 1,065,812 (A), 0 / 964,713 (B); `dragToday` 0 / 2,990,367 and 0 / 2,734,270; customers graphDragD24 0 / 84,470 + 0 / 3,537 | G7 (what the dragged day shows when the overspend is covered by the held saving); A.7.10 |
+
 ---
 
 ## 9. Validation framework and status
 
-The framework, the test results and the final report are in [validation-report.md](validation-report.md).
+- The framework, the test results and the final report: [validation-report.md](validation-report.md).
+- The final 110,000 + 100,000-budget runs, every category and the smallest example of each root cause: [runs-r2.md](runs-r2.md), [runs-r2-categories.md](runs-r2-categories.md), [runs-r2-examples.md](runs-r2-examples.md).
+- What is verified, what is limited, what is undecided and what is untested: [release-readiness.md](release-readiness.md).
+- Every bug, finding and found file with its proving test: [reconciliation.md](reconciliation.md).
 
 ---
 
@@ -787,7 +810,7 @@ They run in this order each time a version-2 app opens a budget whose `rulesVers
 
 After M3, correction(K) as D22 works it out equals the stored difference of every balance saved before `rolloverFrom`, and B, L and every month's value are what the released app's entries gave. The readings recorded in (a) and (b) are the released app's, kept to preserve history (D20); they are not D19 defaults, and the ones dated in the current month are asked about (§10.5).
 
-**In the framework**, a version-1 balance's stored difference is X − B⁻ with the readings (a) and (b), so its anchor after M3 is its typed X.
+**In the framework**, a version-1 balance's stored difference is X − B⁻ with the readings (a) and (b), so its anchor after M3 is its typed X. *(Note added by the report stage, 2026-12-21, from the oracle review; no rule changes: this holds unless an entry inside the balance was deleted or edited after the balance was saved and before the migration. Then the anchor is X − that entry's bank effect inside K, which is what (c) writes (model-changes.md t1-5, #1566: 2,135.56).)*
 
 ### 10.3 Legacy months: the released app's rule, exactly
 
@@ -942,7 +965,7 @@ The user approved D1–D24. Everything below was decided by reviewers or stage a
 2. An automatic item on a balance's own day: a deposit already inside, an autopay not yet out. **Replaced by D19** (unanswered deposit = pay in question; unanswered autopay = still due, held in Due and cash(t) but not taken from B until answered or ticked). For balances saved before the migration, M3 records the released app's reading instead (§10.2).
 3. Ended legacy month: a bill left unpaid counts as spent there, and D8 starts at rolloverFrom. Kept (§10.3).
 4. An ended legacy month with nothing entered adds nothing. Kept (§10.3).
-5. Any further row added to model-changes.md this round must be listed here before release. None was logged when this appendix was written.
+5. Any further row added to model-changes.md this round must be listed here before release. None was logged when this appendix was written. *(Listed in A.8, report stage 2026-12-21.)*
 
 **A.4 "AMBIGUITY" readings written in the reference model (`tests/money/model.ts`)**
 1. A repeating item has no occurrences before its first day. Kept.
@@ -975,3 +998,28 @@ The user approved D1–D24. Everything below was decided by reviewers or stage a
 9. D23: with no repeating pay, the strict reading holds every obligation up to Cap against today's money (P-5 asks the user to choose).
 10. D24 is read as applying to a spend **tried by dragging** the graph. A spend actually entered today for a later day still lowers today and the days before its day, as D13 (approved) requires. If the user meant that case too, D13 would need to change.
 11. MR-28: the test's 3,000 is the legacy (D20) premise and stays; 3,800 is the "rules from November" premise (§8.5).
+
+**A.8 This round's model readings and changes, listed per A.3.5 (report stage, 2026-12-21).** Each is in [model-changes.md](model-changes.md) with its README section and hand calculation. The oracle review judged every change justified and reverted none. Listed for the user's review; none is a new rule.
+1. Model readings kept where the README is silent (no model change):
+   - R-1: legacy-month card sets and payments answered "older debt" stay in v (check M).
+   - R-2 / o1-R6: a finished month's SaveM counts received income only.
+   - R-3: "the end of day(K)" (E71).
+   - R-4: a pay tick, then a "didn't come" skip. Open; saved as `ORA_R4_…`.
+   - R-5: resolved by t1-1.
+   - R-6 = PROPOSED P-12.
+   - o1-R1: "settled by entries made before K" judged with the live entries.
+   - o1-R2: M3 (b) only for items a version-2 balance would ask about.
+   - o1-R3: a "No" tick's money moment.
+   - o1-R4: unanswered spending entered ahead stays Due.
+   - o1-R5: as R-1.
+2. Model changes made in triage-1 and customer-fix-1:
+   - t1-1: an unanswered same-day bill tick is never earlier than the balance.
+   - t1-2: a bill answered Yes leaves nothing due.
+   - t1-3: the rest of a part-paid legacy bill counts as paid.
+   - t1-4: legacy one-off income entered ahead counts on its date.
+   - t1-5: an entry deleted inside a version-1 balance before the migration moves its anchor.
+   - cf1-1: no weekly or every-two-weeks occurrence before the rhythm's start.
+3. Edits found unlogged by the oracle review and logged by the report stage: rv-1 to rv-4 (model 1's window of 430 days, `edit` in META, model 2's refactor, and `0 − x`). None changes a figure.
+4. Documentation gaps the oracle review found:
+   - §10.2's framework sentence: a qualifying note was added there.
+   - §10.3 does not list ruling A.1.12 among the rules legacy months skip, though t1-4 relies on it. **For the user:** should A.1.12 (unconfirmed income entered ahead is dropped at month end) be listed as not applying to legacy months? The released app counted such income on its date (MR-67).

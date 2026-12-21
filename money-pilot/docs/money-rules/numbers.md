@@ -2,6 +2,16 @@
 
 [← Money rules](README.md)
 
+> **Final status (report stage, 2026-12-21; final code = freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780`, recorded by git commit `e6de588`).** This page was written against the code of 2026-12-16. Read its "Today in code" / ⚠️ markers as the state **before** the fixes. Since then:
+> - **Every bug a ⚠️ names is fixed**, with an active regression test that passes in strict mode: MR-01 to MR-72, MR-64 included (both halves), and MR-28 ([bugs.md](bugs.md) §0, [reconciliation.md](reconciliation.md)).
+> - **The user's decisions of 2026-12-17 replace three readings on this page:**
+>   - D15's "older card balance by default" is replaced by **D21**: a payment above what is owed is a card credit unless the user confirms older debt.
+>   - The **bridge (LB)** of D3/MR-11 is **retired by D20**: LB = 0, and legacy savings are never cash.
+>   - D6's same-day question is replaced by **D19**: one Yes/No per item, stored on the balance.
+>   - Where an older paragraph here disagrees with README §8.4, §8.4 wins.
+> - D19–D24 are built. Their status, tests and open points are in README §8.6. The final validation is in [validation-report.md](validation-report.md), [runs-r2.md](runs-r2.md) and [release-readiness.md](release-readiness.md).
+> - For every number here, the app's figure was compared field by field with reference model 1 over 110,000 + 100,000 budgets (P2), and with the customer audit's own ledger (C1–C9). B and C never differ from real money: customers C3:B and C3:C 0 / 803,957. Every remaining difference is an open README item awaiting the user ([runs-r2.md](runs-r2.md) §5).
+
 > Experiment files named below (`*.test.mts`) were throwaway scripts run against the real code while writing this guide. They are not in the repo; step 3 turns these examples into permanent tests.
 
 **How to read this section.** Every amount is a whole number of the currency's smallest unit (cents for USD/EUR, whole yen for JPY, fils for KWD). The examples are written in dollars to keep them readable, but every sum was done in whole cents. The symbols (B, Rcv, Exp, Due, C, Goal, SaveM, SaveNow, carry, Behind, Moved, S, Bridge, L, A, Short, P, H, DueBeforeP, Ahead) are defined in README section 3 and README §4.2. Each entry uses the README's name on screen, one name per number (D5).

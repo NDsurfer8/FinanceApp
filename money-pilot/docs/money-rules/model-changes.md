@@ -41,7 +41,7 @@ Stage **oracle2**, 2026-12-17. File: `tests/money/model2.ts`, function `compute`
 - **R-2. Pay or bills in question when a month ends.** The finished month's SaveM uses received income only, as before. §3's SaveM definition "every pay occurrence of the month: received, expected or in question" is read as the current month's plan, because "pay still in question when m ends is not income of m" and pay that never came is dropped (D12).
 - **R-3. "The end of day(K)".** An autopay answered No (and spending entered ahead answered No) counts from the next day. On day(K) itself it is still due: in Due and in cash(today), not in B. This is E71's figures (Dec 15 B 59000, Due 9000; Dec 16 B 53000).
 - **R-4. A tick and then a "didn't come" skip of one pay occurrence** (#4378, 1 reading in 69,415). model2 counts the tick (a skip removes only an occurrence with no tick); model.ts lets the later skip win. The README has no rule for this. D11's "one record per occurrence" suggests the latest action wins, but for bills that reading is not the cautious one. For the rules stage.
-- **R-5. The month of an unanswered same-day bill tick dated before the balance** (#2849, 5 readings in 69,415; R only, B agrees). The bill is due on day(K) and left unanswered there. A tick is entered after K but dated before τ_K. model2 books it at the tick's own date: D19 point 5, "B − a at the tick's moment, the D7 reading for money out". model.ts books it after the balance, as it does for an explicit No (m2-22). Since P-2 (class F) is not approved, model2 keeps the literal reading. For the rules stage: is "the tick's moment" its date or when it was made?
+- **R-5. The month of an unanswered same-day bill tick dated before the balance** *(Resolved by t1-1 below, per the oracle review: model2 now moves the money at the later of the tick's moment and the asking balance, as model.ts does. The text that follows is kept for the record.)* (#2849, 5 readings in 69,415; R only, B agrees). The bill is due on day(K) and left unanswered there. A tick is entered after K but dated before τ_K. model2 books it at the tick's own date: D19 point 5, "B − a at the tick's moment, the D7 reading for money out". model.ts books it after the balance, as it does for an explicit No (m2-22). Since P-2 (class F) is not approved, model2 keeps the literal reading. For the rules stage: is "the tick's moment" its date or when it was made?
 
 ## model.ts
 
@@ -107,3 +107,23 @@ One change, from the customer audit's only model disagreement (customer-outcomes
   - **Hand calculation** (#749, BHD, 2 events): Streaming 89.643 due Dec 31, 2028; ticked 37.291 at 16:11 (entered 16:19); version-1 balance 146.867 at 20:11; migration Jan 1, 2029. Rest 89.643 − 37.291 = 52.352. model.ts: B = S = 146.867 − 52.352 = **94.515** (Jan 1 13:30). model2.ts: B = S = **146.867**. L (−89.643) and A agree. In every one of the six the B difference is exactly the unpaid rest: 386 (#1403), 1,435 (#3101), 120 (#3740), 185,290 (#6421), 335 (#4835).
   - **README**: §10.3, §10.2 M3 (b) and D19 point 1 point different ways; it belongs with G-legacyUnpaid (triage-2, R6). Asked as **PROPOSED P-12** (README §8.5): the cautious reading (model.ts's) is proposed. If the user approves it, model2.ts changes that one reading and a row is added above; if the user chooses model2's, model.ts and the app change.
   - **Permanent record**: `tests/money/found/oracles/ORA_R6_legacyPartTickV1Day-*.json` (6 files, shrunk, both models' values saved), replayed by `tests/regressionsFinalFix.test.mts` (FF-5 written out, active; FF-6 one todo per file until the user rules). The two known disagreements of the same comparison are saved the same way: `ORA_R4_payTickThenSkip-20261216-4378.json` (R-4) and `ORA_shareOrder_samePayDay-762764649-6328.json` (same-day share order).
+
+## Report stage (2026-12-21): the oracle review's findings, logged
+
+**No model changed.** `tests/money/model.ts` and `tests/money/model2.ts` are byte-identical in the final freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780` and in iteration 1's freeze `2d9b5a90…`, and neither changed after the oracle review.
+
+The oracle review found four edits that earlier stages made without a row here. Each was judged justified and behavior-equivalent for every scenario the generators make today. They are logged below as rule 1 requires. No file under `src/` was read for this entry. Its source is the oracle review's report (stage oracle-review, 2026-12-18).
+
+| # | File | Function | Old behavior | New behavior | README section | Hand calculation |
+|---|---|---|---|---|---|---|
+| rv-1 | model.ts | occurrence window | occurrences generated up to today + 400 days | up to today + 430 days, so the window reaches Cap | D23 point 4 (Cap = (today ⊕ 13 months) − 1 day, or P ⊕ 1 month when later) | none: no figure changes in generated scenarios. model2 sizes its window by the longest pay period instead; the two differ only for quarterly or yearly **pay**, which no generator makes (coverage gap, validation-report §14) |
+| rv-2 | model.ts | the `META` set (events that do not make a month "counted") | `edit` absent | `edit` included: an edit alone does not make a month counted for D14 | D14 (an edit changes an entry; it is not a new entry) | none: no figure risk (oracle review) |
+| rv-3 | model2.ts | the D7 tick-date check | `crosses` helper | `bals.some(…)`, an equivalent rewrite | D7 | none: behavior-equivalent (oracle review) |
+| rv-4 | model2.ts | DueBeforeP | written as `-x` | written as `0 - x`, to avoid −0 | §2.1 (integer minor units) | none: the same value; only −0 becomes 0 |
+
+**Notes the review found out of date:**
+- R-5 above: resolved by t1-1, now marked.
+- README §10.2's framework sentence ("its anchor after M3 is its typed X") does not hold when an entry inside a version-1 balance was deleted before the migration (t1-5). A qualifying note was added to README §10.2. No rule changed.
+- README §10.3 does not list ruling A.1.12 among the rules that do not apply to legacy months, but t1-4 depends on it. This is noted in README Appendix A.8 for the user. No rule changed.
+- README A.3.5 asks that every row of this round be listed in Appendix A. They are now listed in A.8.
+

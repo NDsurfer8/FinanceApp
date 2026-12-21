@@ -2,6 +2,17 @@
 
 [← Money rules](README.md)
 
+> **Final status (report stage, 2026-12-21; final code = freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780`, recorded by git commit `e6de588`).** This page was written against the code of 2026-12-16. Read its "Today in code" / ⚠️ markers as the state **before** the fixes. Since then:
+> - **Every bug a ⚠️ names is fixed**, with an active regression test that passes in strict mode: MR-01 to MR-72, MR-64 included (both halves), and MR-28 ([bugs.md](bugs.md) §0, [reconciliation.md](reconciliation.md)).
+> - **The user's decisions of 2026-12-17 replace three readings on this page:**
+>   - D15's "older card balance by default" is replaced by **D21**: a payment above what is owed is a card credit unless the user confirms older debt.
+>   - The **bridge (LB)** of D3/MR-11 is **retired by D20**: LB = 0, and legacy savings are never cash.
+>   - D6's same-day question is replaced by **D19**: one Yes/No per item, stored on the balance.
+>   - Where an older paragraph here disagrees with README §8.4, §8.4 wins.
+> - D19–D24 are built. Their status, tests and open points are in README §8.6. The final validation is in [validation-report.md](validation-report.md), [runs-r2.md](runs-r2.md) and [release-readiness.md](release-readiness.md).
+> - **E70–E80** (D19–D24) are asserted by named tests that pass on the final code: `tests/regressionsDecisions.test.mts` (38 / 38 strict, the tests named "D19 (E70 …)", "D19 (E71)", "D20 (E72)", "D21 (E73)", "D22 (E74)", "D23 (E75)" to "D23 (E79)" and "D24 (E80)") and `tests/moneyModel2Examples.test.mts` (model 2's hand-worked examples). The earlier examples' ⚠️ cases are covered by the regression test of the MR bug each one names.
+> - E23 (a bill that "varies" settled lower, MR-64's open half) is built: today 680.63, tomorrow 761.25 (`regressionsDecisions` "MR-64 …", active).
+
 Each example is worked out by hand under the rules in [README.md](README.md), in whole minor units, then run through the app's current code. ✅ means the app already agrees; ⚠️ means it differs, with the bug and the decision that fixes it. Bug ids are the audit's (INC-, COR-, BUG-, SB, CB, core-B, surf-B); [bugs.md](bugs.md#audit-id-index) maps each one to its MR number. E-numbers are grouped: E1–E9 income, E20–E29 card and savings, E40–E48 shortfalls and your case, E60–E65 calendar and currency, E70–E80 the user's decisions D19–D24 (target figures only, not run against the app).
 
 > Experiment files named below (`*.test.mts`) were throwaway scripts run against the real code while writing this guide. They are not in the repo; step 3 turns these examples into permanent tests.
