@@ -239,7 +239,7 @@ test("CUST-9 (reference models): a weekly item has no occurrence before its rhyt
 // ---------------------------------------------------------------------------
 // PINNED READINGS (app vs both models; README does not settle it)
 
-test("CUST-4 (rule question Q3): a paycheck ticked late in the next month: app counts it in the month it was ticked, both models in its due month (customer #14; README §8.5 class F covers only ticks after a balance)", () => {
+test("CUST-4 (rule question Q3, decided by P-2 on 2026-12-21): a paycheck ticked late in the next month with the circle, no balance between: it counts in the month it was confirmed, in the app and both models (customer #14; README §8.5 P-2)", () => {
   // JPY, Honolulu. Set up Feb 2 2027 with ¥1,006,954; Salary ¥302,700 twice
   // a month on the 30th and 31st (June: 29th and 30th, MR-47). June 30's
   // pay is ticked on Plan on Jul 3. Jul 6 08:00:
@@ -255,9 +255,13 @@ test("CUST-4 (rule question Q3): a paycheck ticked late in the next month: app c
   const { n } = app(f, m);
   const a = numbersAt(f.scenario, m);
   const b = numbersAt2(f.scenario, m);
-  assert.deepEqual(pick(n, ["Rcv", "R", "L", "B"]), { Rcv: 302700, R: 1006954, L: 1915054, B: 1309654 }, "app");
-  assert.deepEqual(pick(a, ["Rcv", "R", "L", "B"]), { Rcv: 0, R: 1309654, L: 1915054, B: 1309654 }, "model.ts");
-  assert.deepEqual(pick(b, ["Rcv", "R", "L", "B"]), pick(a, ["Rcv", "R", "L", "B"]), "model2.ts = model.ts");
+  // P-2 (2026-12-21): with no actual day given and no balance holding it, a
+  // tick counts when it was confirmed; the calculators use what the app is
+  // told (test-changes.md: the models' figures were Rcv 0, R 1,309,654).
+  const want = { Rcv: 302700, R: 1006954, L: 1915054, B: 1309654 };
+  assert.deepEqual(pick(n, ["Rcv", "R", "L", "B"]), want, "app");
+  assert.deepEqual(pick(a, ["Rcv", "R", "L", "B"]), want, "model.ts");
+  assert.deepEqual(pick(b, ["Rcv", "R", "L", "B"]), want, "model2.ts");
 });
 
 test("CUST-5 (rule question Q4): an amount-varies bill entered ahead below its schedule: app holds the entered amount, both models the scheduled one (customer #34; README D10, §8.4 notation)", () => {

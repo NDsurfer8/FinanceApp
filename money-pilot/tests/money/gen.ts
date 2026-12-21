@@ -135,6 +135,21 @@ import {
 import type { TemplateEdit } from "./days.ts";
 import type { Day } from "./types.ts";
 
+/**
+ * Round 3 (2026-12-21): a fixed choice from an event's own data, so adding
+ * these fields draws nothing from the generator's random stream (every
+ * scenario's other events stay as they were).
+ *   - actualDay (README §8.5 P-2): about one late tick by hand in three
+ *     says the day the money really moved ("Paid on" / "Received on").
+ *   - reversal (README §8.5 P-13): about half the skips are "Skip it" at
+ *     "Skip it anyway?" (a no-op when the item has no stored Yes).
+ */
+const pick3 = (key: string, mod: number) => {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return h % mod === 0;
+};
+
 /** The app's card tracking start (creditCard.ts CARD_TRACKING_START): no card screen before it. */
 const CARD_TRACKING_START: Day = "2026-12-01";
 
@@ -839,7 +854,7 @@ export const generate = (seed: number, index: number): Scenario => {
         else realOcc.set(occKey(p.id, day), midnight);
         if (o === "missingSkip") {
           const when = moment(addDays(day, r.int(1, 5)), r.int(480, 1320));
-          push({ at: when, enteredAt: when, body: { type: "skip", templateId: p.id, occurrence: day } });
+          push({ at: when, enteredAt: when, body: { type: "skip", templateId: p.id, occurrence: day, ...(pick3(`${p.id}|${day}|r`, 2) ? { reversal: true as const } : {}) } });
           continue;
         }
         if (o === "missing") {
@@ -870,7 +885,7 @@ export const generate = (seed: number, index: number): Scenario => {
         realOcc.set(occKey(p.id, day), null);
         if (r.chance(0.7)) {
           const when = moment(addDays(day, r.int(0, 5)), r.int(600, 1320));
-          push({ at: when, enteredAt: when, body: { type: "skip", templateId: p.id, occurrence: day } });
+          push({ at: when, enteredAt: when, body: { type: "skip", templateId: p.id, occurrence: day, ...(pick3(`${p.id}|${day}|r`, 2) ? { reversal: true as const } : {}) } });
         }
         continue;
       }
@@ -902,7 +917,10 @@ export const generate = (seed: number, index: number): Scenario => {
         at: arrive,
         enteredAt,
         bankReal: true,
-        body: { type: "tickPay", templateId: p.id, occurrence: day, amount, method },
+        body: {
+          type: "tickPay", templateId: p.id, occurrence: day, amount, method,
+          ...(method === "manual" && arrive.day < enteredAt.day && pick3(`${p.id}|${day}|a`, 3) ? { actualDay: arrive.day } : {}),
+        },
       });
       // The savings estimate counts income the app is told of.
       if (!tick.dropped) track(arrive, amount, 0);
@@ -958,7 +976,7 @@ export const generate = (seed: number, index: number): Scenario => {
       if (outcome === "skipped") {
         const when = moment(addDays(day, r.int(-6, 3)), r.int(480, 1320));
         const at = afterStart(when) ? when : later(start, r.int(1, 120));
-        push({ at, enteredAt: at, body: { type: "skip", templateId: b.id, occurrence: day } });
+        push({ at, enteredAt: at, body: { type: "skip", templateId: b.id, occurrence: day, ...(pick3(`${b.id}|${day}|r`, 2) ? { reversal: true as const } : {}) } });
         continue;
       }
       let paid = moment(day, r.int(8 * 60, 20 * 60));
@@ -1000,7 +1018,10 @@ export const generate = (seed: number, index: number): Scenario => {
         enteredAt,
         bankReal: true,
         realAt,
-        body: { type: "tickBill", templateId: b.id, occurrence: day, amount, method },
+        body: {
+          type: "tickBill", templateId: b.id, occurrence: day, amount, method,
+          ...(method === "manual" && paid.day < enteredAt.day && pick3(`${b.id}|${day}|a`, 3) ? { actualDay: paid.day } : {}),
+        },
       });
       partnerTick(tick, "tickBill", b.id, day, amount, exp, { same: 0.03, diff: 0.02 });
       if (outcome === "partial" && !b.amountVaries && r.chance(0.65)) {
@@ -1668,7 +1689,7 @@ export const generate = (seed: number, index: number): Scenario => {
         d6Left += 1;
         continue;
       }
-      push({ at: when, enteredAt: when, body: { type: "skip", templateId: m.p.id, occurrence: m.day } });
+      push({ at: when, enteredAt: when, body: { type: "skip", templateId: m.p.id, occurrence: m.day, ...(pick3(`${m.p.id}|${m.day}|r`, 2) ? { reversal: true as const } : {}) } });
     }
   }
 

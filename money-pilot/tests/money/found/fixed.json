@@ -309,7 +309,21 @@
   "P10_modelB_d22-ddReexpectedAfterEarlyTickDeleted.json",
   "P2_L_setSavingsMoveDeleted-f3.json",
   "P2_R_setSavingsMoveDeleted-f3.json",
-  "P5_noShortfall_cardRefundD21.json"
+  "P5_noShortfall_cardRefundD21.json",
+  "P10_delta_d22Add.json",
+  "P11_B_d19-billYesSkipThenTick.json",
+  "P5_noShortfall_cardCreditD21.json",
+  "P5_noShortfall_setSavings.json",
+  "P5_noShortfall_v1PhoneBalance.json",
+  "P5_todayPositive_cardCreditD21.json",
+  "P5_todayPositive_v1PhoneBalance.json",
+  "P8_verdict@most+1_cardCreditD21.json",
+  "P8_verdict@most+1_d19Unanswered.json",
+  "P8_verdict@most_earlyTickNextMonth.json",
+  "P8_verdict@most_takeout.json",
+  "P8_verdict@todayLeft+1_d19Unanswered.json",
+  "P8_verdict@todayLeft+1_d19Yes.json",
+  "P8_verdict@todayLeft+1_earlyTickNextMonth.json"
  ],
  "reopened": [
   {

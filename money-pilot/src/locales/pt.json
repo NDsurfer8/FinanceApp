@@ -1025,5 +1025,14 @@
     "disconnect": "Desconectar",
     "disconnect_title": "Desconectar o Apple Pay?",
     "disconnect_message": "O atalho para de funcionar na hora e o acompanhamento é desativado. As compras já adicionadas continuam. Você pode apagar o atalho no app Atalhos."
+  },
+  "skip": {
+    "answered_confirm": "Você disse que {{name}} já estava no seu saldo de {{date}}. Pular mesmo assim?",
+    "keep": "Manter",
+    "skip": "Pular"
+  },
+  "tick": {
+    "paid_on": "Pago em",
+    "received_on": "Recebido em"
   }
 }

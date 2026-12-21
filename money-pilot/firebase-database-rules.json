@@ -83,6 +83,11 @@
               "sameDayBy": {
                 "$occurrence": { ".validate": "$occurrence.length <= 128 && newData.val() === 'v1'" }
               },
+              // When a stored "Yes, already in this balance" was reversed
+              // ("Skip it anyway?" → Skip it, README §8.5 P-13), by occurrence.
+              "sameDayChanged": {
+                "$occurrence": { ".validate": "$occurrence.length <= 128 && newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000" }
+              },
               "$other": { ".validate": "!newData.hasChildren() && (!newData.isString() || newData.val().length <= 500)" }
             }
           }

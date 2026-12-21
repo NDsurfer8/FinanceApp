@@ -221,7 +221,7 @@ test("FF-3: a card payment that becomes 'extra' only when an earlier purchase is
 // ---------------------------------------------------------------------------
 // FF-4: D19 Yes, then skip, then tick (README gap, PROPOSED P-13).
 
-test("FF-4: a bill answered 'Yes, already in this balance' at Setup, then skipped, then ticked keeps B at the balance (seed 762764649 #10750; README D19 points 2 and 5)", todo("D19 Yes then skip (README gap, triage-2 #4495; PROPOSED P-13): after the skip the app treats the later tick as new money out"), () => {
+test("FF-4: a bill answered 'Yes, already in this balance' at Setup, then skipped (without the explicit reversal), then ticked keeps B at the balance (seed 762764649 #10750; README D19 points 2 and 5; §8.5 P-13 decided 2026-12-21: a skip never erases a confirmed answer)", () => {
   // Found P11_B_d19-billYesSkipThenTick.json (Run B, New York, 2 events),
   // KWD. Set up Sun Aug 9, 2026 20:28 with 1,946.214. Water 13.059 every
   // week from Sun Aug 9, by hand. Setup asks "Is Water (Aug 9) already in
@@ -244,31 +244,35 @@ test("FF-4: a bill answered 'Yes, already in this balance' at Setup, then skippe
 // FF-5, FF-6: the reference models' disagreement R-6 and the saved
 // disagreements (tests/money/found/oracles/).
 
-test("FF-5 (R-6, written out): a bill due on a version-1 balance's own day in a legacy month, part-paid before it: app = model.ts take the rest after the balance, model2.ts does not (seed 762764649 #749; README §10.2 M3 (b), §10.3, D19 point 1)", () => {
+test("FF-5 (R-6, written out; P-12 decided 2026-12-21): a bill due on a version-1 balance's own day in a legacy month, part-paid before it: the unpaid rest stays owed and reserved, and B stays the typed balance until it is paid; app = model.ts = model2.ts (seed 762764649 #749; README §8.5 P-12, §10.2 M3 (b), §10.3, A.4.4)", () => {
   // ORA_R6_legacyPartTickV1Day-762764649-749 (BHD). Set up Dec 9, 2028 with
   //   786.060; Streaming 89.643 monthly on the 31st, by hand. Legacy budget:
   //   rolloverFrom January 2029, migrated Jan 1 00:00.
   // Dec 31 16:11 (entered 16:19): Streaming ticked 37.291, below its amount.
   // Dec 31 20:11: Update balance 146.867 (saved before the migration: a
-  //   version-1 balance, M3 records the released app's readings).
-  // Rest of the bill: 89.643 - 37.291 = 52.352.
-  // model.ts and the app: the rest is still unpaid (A.4.4 "a partly paid
-  //   bill is not settled"); M3 (b) records false for it (the released app
-  //   counted a bill by hand when ticked), and §10.3 treats a legacy bill
-  //   left unpaid as paid on its day, so it leaves B after the balance:
-  //   B = 146.867 - 52.352 = 94.515; S (legacy, protected) = 94.515.
-  // model2.ts: the tick made before the balance settles the occurrence (D19
-  //   point 1, "ticked" items are not asked): B = S = 146.867.
-  // L (-89.643) and A agree. PROPOSED P-12: the cautious first reading.
+  //   version-1 balance).
+  // Rest of the bill: r = 89.643 - 37.291 = 52.352.
+  // The user's decision of 2026-12-21 (P-12 with a change): r is an
+  //   outstanding obligation, reserved at once; B drops only when it is
+  //   paid. So B = 146.867 (the typed balance). December (legacy) keeps the
+  //   released app's total, the whole bill: S (legacy, protected) =
+  //   146.867 - 52.352 = 94.515. r, still in the bank, is rollover R = 52.352,
+  //   reserved by its Due: Due = r 52.352 + January's 89.643 = 141.995.
+  //   L = R 52.352 - Due 141.995 = -89.643.
+  //   Check M: B 146.867 = L -89.643 + Due 141.995 + S 94.515.
+  // Earlier readings (test-changes.md): app = model.ts B = S = 94.515 (the rest
+  //   left B after the balance); model2.ts B = S = 146.867.
   const f = json("./money/found/oracles/ORA_R6_legacyPartTickV1Day-762764649-749.json");
   const s = f.scenario as Scenario;
   const at = f.moment as Moment;
+  const want = { B: 146867, S: 94515, R: 52352, Due: 141995, L: -89643 };
   inZones(() => {
-    assert.deepEqual(pick(appAt(s, at), ["B", "S", "L"]), { B: 94515, S: 94515, L: -89643 }, `app ${process.env.TZ}`);
-    assert.deepEqual(pick(model1At(s, at), ["B", "S", "L"]), { B: 94515, S: 94515, L: -89643 }, `model.ts ${process.env.TZ}`);
-    assert.deepEqual(pick(model2At(s, at), ["B", "S", "L"]), { B: 146867, S: 146867, L: -89643 }, `model2.ts ${process.env.TZ}`);
+    assert.deepEqual(pick(appAt(s, at), Object.keys(want)), want, `app ${process.env.TZ}`);
+    assert.deepEqual(pick(model1At(s, at), Object.keys(want)), want, `model.ts ${process.env.TZ}`);
+    assert.deepEqual(pick(model2At(s, at), Object.keys(want)), want, `model2.ts ${process.env.TZ}`);
   });
-  // The other five of the class differ by exactly the unpaid rest (scheduled - ticked).
+  // The other five of the class: the app and both models agree, and B is the
+  // models' old first reading plus exactly the unpaid rest (scheduled - ticked).
   for (const [name, rest] of [
     ["ORA_R6_legacyPartTickV1Day-762764649-1403", 20394 - 20008],
     ["ORA_R6_legacyPartTickV1Day-762764649-3101", 42370 - 40935],
@@ -277,8 +281,11 @@ test("FF-5 (R-6, written out): a bill due on a version-1 balance's own day in a 
     ["ORA_R6_legacyPartTickV1Day-20261216-4835", 766 - 431],
   ] as const) {
     const g = json(`./money/found/oracles/${name}.json`);
-    const [a, b] = inZone(g.tz, () => [model1At(g.scenario, g.moment), model2At(g.scenario, g.moment)]);
-    assert.equal(b.B - a.B, rest, `${name}: B differs by the unpaid rest`);
+    const keys = ["B", "S", "R", "Due", "L", "A"];
+    const [a, b, c] = inZone(g.tz, () => [model1At(g.scenario, g.moment), model2At(g.scenario, g.moment), appAt(g.scenario, g.moment)]);
+    assert.deepEqual(pick(b, keys), pick(a, keys), `${name}: model2.ts = model.ts`);
+    assert.deepEqual(pick(c, keys), pick(a, keys), `${name}: app = model.ts`);
+    assert.ok(a.Due >= rest, `${name}: the rest ${rest} is owed`);
   }
 });
 
@@ -290,7 +297,6 @@ const modelsAgree = (base: string) => () => {
   const differ = Object.keys(a).filter((k) => JSON.stringify((a as any)[k]) !== JSON.stringify((b as any)[k]));
   assert.deepEqual(differ, [], `${base} at ${f.moment.day} ${f.moment.minute}: ${differ.map((k) => `${k} ${JSON.stringify((a as any)[k])} vs ${JSON.stringify((b as any)[k])}`).join("; ").slice(0, 400)}`);
 };
-const R6 = "R-6 (README gap, PROPOSED P-12): a part-paid bill on a version-1 balance's day; no model change before the user rules";
 
 test("FF-6: every saved disagreement of the two models has its own test below", () => {
   const files = readdirSync(ORACLE_DIR).filter((f) => f.endsWith(".json"));
@@ -298,11 +304,11 @@ test("FF-6: every saved disagreement of the two models has its own test below", 
   assert.equal(files.length, 8, "saved disagreements");
   for (const f of files) assert.ok(self.includes(`test("FF-6 ${f.replace(/\.json$/, "")}:`), `${f} has a test`);
 });
-test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-749: model.ts and model2.ts agree (BHD, New York)", todo(R6), modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-749"));
-test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-1403: model.ts and model2.ts agree (JPY, New York)", todo(R6), modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-1403"));
-test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-3101: model.ts and model2.ts agree (KWD, New York)", todo(R6), modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-3101"));
-test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-3740: model.ts and model2.ts agree (EUR, New York)", todo(R6), modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-3740"));
-test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-6421: model.ts and model2.ts agree (KWD, New York)", todo(R6), modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-6421"));
-test("FF-6 ORA_R6_legacyPartTickV1Day-20261216-4835: model.ts and model2.ts agree (GBP, New York)", todo(R6), modelsAgree("ORA_R6_legacyPartTickV1Day-20261216-4835"));
+test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-749: model.ts and model2.ts agree (BHD, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-749"));
+test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-1403: model.ts and model2.ts agree (JPY, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-1403"));
+test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-3101: model.ts and model2.ts agree (KWD, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-3101"));
+test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-3740: model.ts and model2.ts agree (EUR, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-3740"));
+test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-6421: model.ts and model2.ts agree (KWD, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-6421"));
+test("FF-6 ORA_R6_legacyPartTickV1Day-20261216-4835: model.ts and model2.ts agree (GBP, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-20261216-4835"));
 test("FF-6 ORA_R4_payTickThenSkip-20261216-4378: model.ts and model2.ts agree (USD, New York)", todo("R-4 (README gap, model-changes.md model2 readings): a pay tick and then a 'didn't come' skip of the same occurrence"), modelsAgree("ORA_R4_payTickThenSkip-20261216-4378"));
 test("FF-6 ORA_shareOrder_samePayDay-762764649-6328: model.ts and model2.ts agree (USD, New York)", todo("same-day share order (README gap, triage-2): the order of two pays on one day for the cumulative rounding of saving shares, 1 minor unit"), modelsAgree("ORA_shareOrder_samePayDay-762764649-6328"));

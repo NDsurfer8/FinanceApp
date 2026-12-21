@@ -1025,5 +1025,14 @@
     "disconnect": "Déconnecter",
     "disconnect_title": "Déconnecter Apple Pay ?",
     "disconnect_message": "Le raccourci cesse aussitôt de fonctionner et le suivi est désactivé. Les achats déjà ajoutés restent. Vous pouvez supprimer le raccourci dans Raccourcis."
+  },
+  "skip": {
+    "answered_confirm": "Vous avez indiqué que {{name}} était déjà dans votre solde du {{date}}. L'ignorer quand même ?",
+    "keep": "Le garder",
+    "skip": "L'ignorer"
+  },
+  "tick": {
+    "paid_on": "Payé le",
+    "received_on": "Reçu le"
   }
 }

@@ -295,6 +295,29 @@ test("what the app writes today is accepted, including fields of older versions"
   await refused(patch(at("a"), OWNER, { id: "b" }), "edit changing the id");
 });
 
+test("round 3 (README §8.5 P-2, P-13): a tick's actual day, and when a balance's answer was reversed", async () => {
+  const at = (id) => `users/${OWNER}/transactions/2026-12/${id}`;
+  await allowed(
+    put(at("t"), OWNER, entry("t", OWNER, { recurringTransactionId: "r1", paidByCheck: true, scheduledFor: Date.UTC(2026, 11, 1), actualDay: "2026-12-03" })),
+    "a tick with the day the money moved"
+  );
+  await allowed(
+    put(at("k"), OWNER, entry("k", OWNER, {
+      type: "income", isAdjustment: true, adjustmentTo: 120000,
+      sameDayIn: { "tick-r1-2026-12-10": false }, sameDayChanged: { "tick-r1-2026-12-10": Date.now() },
+    })),
+    "a balance whose Yes was reversed"
+  );
+  await refused(
+    put(at("k2"), OWNER, entry("k2", OWNER, { type: "income", isAdjustment: true, sameDayChanged: { "tick-r1-2026-12-10": "yesterday" } })),
+    "a reversal time as text"
+  );
+  await refused(
+    put(at("k3"), OWNER, entry("k3", OWNER, { type: "income", isAdjustment: true, sameDayChanged: { "tick-r1-2026-12-10": Date.now() + 86400000 } })),
+    "a reversal time in the future"
+  );
+});
+
 test("an entry is by someone on the budget", async () => {
   const at = (id) => `users/${OWNER}/transactions/2026-12/${id}`;
   await allowed(put(at("a"), PARTNER, entry("a", OWNER)), "partner, in the owner's name");

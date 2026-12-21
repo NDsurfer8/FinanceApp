@@ -11,8 +11,9 @@ import {
   oneTickPerOccurrence,
   paidForOf,
   withSettledLower,
+  withStandingYes,
 } from "./recurring";
-import { countedBalances, heldDueEntries, isHeldDue, isInQuestion, isWithdrawnAhead, lateTicksOnDueDays, sameDayBalancesOf, sameDayReading, withDerivedBalances, withdrawnAheadTicks, withoutReplacedSameDayTicks } from "./balanceMoment";
+import { countedBalances, heldDueEntries, legacyRestsOwed, isHeldDue, isInQuestion, isWithdrawnAhead, lateTicksOnDueDays, sameDayBalancesOf, sameDayReading, withDerivedBalances, withdrawnAheadTicks, withoutReplacedSameDayTicks } from "./balanceMoment";
 import { cardOwed, isOlderCardBalance, olderCardEntries } from "./creditCard";
 import { firstRolloverMonth, goalIn, monthIndexOf } from "./savingsPlan";
 // Used only inside functions (savings.ts imports this module too).
@@ -132,7 +133,12 @@ const dueFromEarlier = (
   if (firstD3 === Infinity || recurringTransactions.length === 0) return [];
   const last = Math.min(target, now ? monthIndexOf(now) : target) - 1;
   const first = Math.max(target - DUE_MONTHS, firstD3 ?? -Infinity);
-  if (last < first) return [];
+  // README §8.5 P-12: the unpaid rest of a part-paid bill on a version-1
+  // balance's day in a legacy month is owed on until it is paid.
+  const legacyRows = legacyRestsOwed(transactions, recurringTransactions)
+    .filter((item) => item.owed > 0 && item.month <= last)
+    .map((item) => ({ ...item.row, carriedDue: true, legacyRest: true }));
+  if (last < first) return legacyRows;
   const key = `${target}|${first}|${last}`;
   const cached = dueCache.get(transactions)?.get(key);
   if (cached && cached.length === transactions.length && cached.templates === recurringTransactions) {
@@ -158,7 +164,7 @@ const dueFromEarlier = (
     firstUse = Math.min(firstUse, Number(tx?.createdAt) || Number(tx?.date) || Infinity, Number(tx?.date) || Infinity);
   }
   const useFrom = Number.isFinite(firstUse) ? startOfDay(new Date(firstUse)) : Infinity;
-  const rows: any[] = [];
+  const rows: any[] = [...legacyRows];
   // README D19 point 4: an autopay due on a balance's day and left without
   // an answer is still due (not paid until answered or ticked): owed on
   // after its month ends too, like any unpaid bill.
@@ -211,6 +217,9 @@ export const summarizeMonth = (
   // Each entry on the local day it was made for, in any time zone
   // (README §2.2, MR-59); a late tick a balance holds, on its due day (D7).
   const transactions = lateTicksOnDueDays(onTheirDays(entries));
+  // README §8.5 P-13: a skip never erases a standing "Yes, already in this
+  // balance" (only the explicit reversal does).
+  recurringTransactions = withStandingYes(recurringTransactions, transactions);
   // The month and the months either side of it: a payment names the
   // occurrence it pays (`paidFor`), which may be in a neighbouring month
   // (December's rent paid on Jan 3, January's paid on Dec 28: MR-07, MR-30).

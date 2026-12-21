@@ -674,6 +674,14 @@ In correction terms (D22): B⁻(K) counts the item's money when the answer is Ye
 
 ### 8.5 What the rules already say about the remaining failure classes, MR-28, and proposals
 
+> **Round 3 decisions (the user, 2026-12-21; [decisions-needed.md](decisions-needed.md)).** Built in round 3 Part A ([fixlog-round3A.md](fixlog-round3A.md)), in the app and both reference calculators:
+> - **P-1 approved.** The day-level card order below is the rule. With it, the card's D7 ruling still holds for a set made that day: a refund or payment typed on another day for the set's own day and entered after it is cautiously in the set (MR-82).
+> - **P-2 approved with a change.** A tick keeps its scheduled day (`scheduledFor`), the day the money really moved (`actualDay`, optional: "Paid on" / "Received on"), and when it was confirmed (`createdAt`) apart. (1) `actualDay` decides when given. (2) Otherwise, a tick a later balance holds (answered Yes, or pay read cautiously inside) counts on its due day: for a tick made with the circle (which knows only its confirmation), and for a payment typed with the item's name whose typed date is after that balance (its money moved before it, triage-2 R2). A typed date on or before the holding balance is its actual day and stands. (3) Otherwise a tick counts when it was confirmed (the circle) or on its typed date. B is unchanged (D7, D22). A payment typed after a balance the released app saved, before the migration, was counted on top of it (§10.2 M3 (a)) and keeps its own date. The calculators use only what the app is told.
+> - **P-11 and P-14 approved as proposed** (no change; pinned by tests).
+> - **P-12 approved with a change.** The rest r of a bill paid by hand, due on the day of a version-1 balance in a legacy month and paid in part before it, is an outstanding obligation from the migration: owed (Due) and reserved at once, and B stays the typed balance until it is paid. The legacy month keeps the released app's total (the whole bill: protected savings kept, D20), and r, still in the bank, is rollover that its Due reserves (L unchanged). Example #749: B 146.867, Due r 52.352, S 94.515, R 52.352; after paying, B 94.515, Due 0, S 94.515.
+> - **P-13 approved with a change.** Dismissing is not reversing. Closing a question or skipping an unanswered item stores nothing (cautious defaults). Skipping an item answered "Yes, already in this balance" asks "Skip it anyway?": **Skip it** is the explicit reversal (`sameDayIn[id] = false`, `sameDayChanged[id]` = when; no answer deleted); **Keep it** skips nothing. A skip that reaches the data without that step (an older phone) leaves the Yes standing: its occurrence is read as not skipped.
+> - P-3, P-4, P-5, P-6, P-7, P-8, Q-A and Q-B are approved (some with changes) and built in Parts B and C. P-9: keep Skip.
+
 Classes A, B, C, E and H of [validation-report.md](validation-report.md) §5 are settled by D19, D20, D21, D22 and D23 above; class I follows from them. The rest:
 
 **Class D: card order within a day, for entries typed for another day.**
@@ -885,6 +893,8 @@ R_legacy   = min(V, 0)                              (Behind)
 ## 11. Storage contract (rules version 2)
 
 **Units.** Amounts stored in the database are in major units, rounded to the budget currency's minor unit, like every stored amount today. The framework and the models use integer minor units.
+
+**Round 3 fields (2026-12-21).** `actualDay` ("YYYY-MM-DD", optional) on a tick: the day its money really moved (§8.5 P-2); absent, the reading of §8.5 P-2 (2)-(3). `sameDayChanged` on a balance: by occurrence id, when a stored Yes was explicitly reversed (§8.5 P-13); `sameDayIn` then holds `false`. Database rules: `sameDayChanged` has its own rule (a number not in the future); `actualDay` passes the existing rule for plain fields.
 
 **Compatibility.** Every field is optional. An older app ignores a field it does not know, and a missing field means the default below. No field changes type.
 

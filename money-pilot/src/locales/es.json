@@ -1025,5 +1025,14 @@
     "disconnect": "Desconectar",
     "disconnect_title": "¿Desconectar Apple Pay?",
     "disconnect_message": "El atajo deja de funcionar al instante y el seguimiento se desactiva. Las compras ya añadidas se quedan. Puedes eliminar el atajo en Atajos."
+  },
+  "skip": {
+    "answered_confirm": "Dijiste que {{name}} ya estaba en tu saldo del {{date}}. ¿Omitirlo de todos modos?",
+    "keep": "Conservarlo",
+    "skip": "Omitirlo"
+  },
+  "tick": {
+    "paid_on": "Pagado el",
+    "received_on": "Recibido el"
   }
 }

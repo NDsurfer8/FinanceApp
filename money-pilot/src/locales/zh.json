@@ -1025,5 +1025,14 @@
     "disconnect": "断开连接",
     "disconnect_title": "要断开 Apple Pay 吗？",
     "disconnect_message": "快捷指令会立即停止工作，记录也会关闭。已添加的消费会保留。你可以在“快捷指令”中删除该快捷指令。"
+  },
+  "skip": {
+    "answered_confirm": "你说过{{name}}已包含在{{date}}的余额中。仍要跳过吗？",
+    "keep": "保留",
+    "skip": "跳过"
+  },
+  "tick": {
+    "paid_on": "支付日期",
+    "received_on": "收到日期"
   }
 }

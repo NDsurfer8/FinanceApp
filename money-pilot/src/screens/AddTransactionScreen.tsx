@@ -144,6 +144,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   } = (route.params as RouteParams) || {};
   const [showCategories, setShowCategories] = useState(false);
   const scrollRef = useRef<any>(null);
+  // A payment or receipt of a repeating item (a tick, or one typed and
+  // linked to its occurrence): its date is the day the money really moved,
+  // "Paid on" / "Received on" (README §8.5 P-2).
+  const isTick =
+    !!editMode &&
+    !!(transaction as any)?.recurringTransactionId &&
+    ((transaction as any)?.paidByCheck === true ||
+      typeof (transaction as any)?.paidFor === "string" ||
+      Number((transaction as any)?.scheduledFor) > 0);
 
   // The repeating series this entry belongs to, if any, and the month of
   // the occurrence being edited.
@@ -777,6 +786,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             delete (updatedTransaction as any).paidFor;
             delete (updatedTransaction as any).paidRest;
             delete updatedTransaction.paidByCheck;
+          }
+          // README §8.5 P-2: a tick whose day is changed here says when the
+          // money really moved (`actualDay`), kept apart from the day it was
+          // scheduled for and the moment it was confirmed. Unlinked, it is an
+          // ordinary entry dated by its own day.
+          if (!updatedTransaction.recurringTransactionId) {
+            delete (updatedTransaction as any).actualDay;
+          } else if (isTick && localDayKey(updatedTransaction.date) !== localDayKey(atNoon(Number(transaction.date)))) {
+            (updatedTransaction as any).actualDay = localDayKey(updatedTransaction.date);
           }
           // The D7 answer given when it was opened (see below).
           if (balanceAnswer.current !== null) {
@@ -1435,7 +1453,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         {(!template || seriesPeriod === 0) && (
           <View style={[styles.row, styles.divider]}>
             {rowIcon("calendar-outline")}
-            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.date")}</Text>
+            <Text style={[styles.rowLabel, { flex: 1 }]}>
+              {isTick ? t(formData.type === "income" ? "tick.received_on" : "tick.paid_on") : t("add_transaction.date")}
+            </Text>
             {Platform.OS === "ios" ? (
               <Pressable
                 onPress={() => {

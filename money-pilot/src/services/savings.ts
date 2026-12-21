@@ -21,7 +21,7 @@ import type { Carry, Carried } from "./monthSummary";
 import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
 import { firstRolloverMonth, goalIn } from "./savingsPlan";
 import { moneyDigits } from "../utils/money";
-import { isHeldDue, isInQuestion, newestBalanceIn, notHeldSince } from "./balanceMoment";
+import { isHeldDue, isInQuestion, legacyRestsOwed, newestBalanceIn, notHeldSince } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 import { jarNetBefore } from "../utils/savingsSetAnchor";
 import { cardPastShiftOf } from "./creditCard";
@@ -177,7 +177,14 @@ export const carryOf = (
       // out; a bill left unpaid counted as spent.
       if (![...income, ...expenses].some((tx) => !tx.isProjected)) continue;
       const neverCame = sumOf(income.filter((tx) => tx.isProjected && tx.awaitsConfirming));
-      const left = toCents(totalIncome - neverCame - totalExpenses);
+      // README §8.5 P-12: the rest of a part-paid bill on a version-1
+      // balance's day stays in the month's total as the released app
+      // counted it (the whole bill), also once it is paid later; and, still
+      // in the bank at the update, it is rollover, which its Due reserves.
+      const rests = legacyRestsOwed(transactions, recurringTransactions).filter((item) => item.month === value);
+      const paidLater = toCents(rests.reduce((sum, item) => sum + item.rest - item.owed, 0));
+      const left = toCents(totalIncome - neverCame - totalExpenses - paidLater);
+      total += toCents(rests.reduce((sum, item) => sum + item.rest, 0));
       // A "Set savings to an amount" (D18) is no move of the month: it moves
       // the difference between S and R, B unchanged. Netted into V with the
       // month, its take-out (or move in) would come straight back as legacy

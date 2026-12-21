@@ -28,7 +28,7 @@
 // balance (`sameDayIn`). sameDayReading reads a repeating occurrence of
 // that day as the answer says.
 import { moneyDigits, roundMoney } from "../utils/money";
-import { isAutoPaid, isExpectedIncome } from "./recurring";
+import { isAutoPaid, isExpectedIncome, occurrencesForMonth } from "./recurring";
 import { rolloverFrom } from "./savingsPlan";
 
 const isBalance = (tx: any) => !!tx?.isAdjustment;
@@ -88,6 +88,13 @@ const minor = (value: number) => Math.round(roundMoney(value) * 10 ** moneyDigit
  */
 export const moneyDayOf = (tx: any) => {
   const date = Number(tx?.date) || 0;
+  // README §8.5 P-2 (2026-12-21): the day given as when the money really
+  // moved ("Paid on" / "Received on", `actualDay`) decides; the entry is
+  // dated that day too.
+  if (typeof tx?.actualDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tx.actualDay)) {
+    const [y, m, d] = tx.actualDay.split("-").map(Number);
+    return new Date(y, m - 1, d).getTime();
+  }
   // A tick keeps its occurrence's day (`scheduledFor`); a payment typed and
   // linked to it (D10) names it (`paidFor`, "YYYY-MM-DD").
   const named =
@@ -654,6 +661,12 @@ export const lateTicksOnDueDays = (entries: any[]): any[] => {
       !isOccurrenceRow(tx) &&
       tx?.recurringTransactionId &&
       tx?.sameDayTick !== true &&
+      // README §8.5 P-2 (2026-12-21): a day given as when the money moved
+      // ("Paid on" / "Received on", actualDay) is never moved. Without one, a
+      // tick or a payment typed after a balance that holds it moved its money
+      // before that balance: on its due day (its typed date, after the
+      // balance, cannot be when it moved; triage-2 R2).
+      typeof tx?.actualDay !== "string" &&
       bankChangeOf(tx) !== 0 &&
       monthKey(moneyDayOf(tx)) < monthKey(Number(tx?.date) || 0)
   );
@@ -668,11 +681,17 @@ export const lateTicksOnDueDays = (entries: any[]): any[] => {
     const moved = new Map<any, any>();
     for (const tx of late) {
       const due = moneyDayOf(tx);
+      // README §8.5 P-2: a tick made with the circle knows no day its money
+      // moved; a payment typed with the item's name is dated as typed, which
+      // stands unless it is after the balance that holds it (its money moved
+      // before that balance: triage-2 R2).
+      const typedOn = tx?.paidByCheck === true ? null : startOfDay(Number(tx?.date) || 0);
       const held = balances.some(
         (balance) =>
           startOfDay(madeAt(balance)) >= due &&
           cameAfter(tx, balance) &&
-          insideOf(tx, balance, byDay)
+          insideOf(tx, balance, byDay) &&
+          (typedOn === null || typedOn > startOfDay(madeAt(balance)))
       );
       if (!held) continue;
       const day = new Date(due);
@@ -885,3 +904,101 @@ export const isWithdrawnAhead = (row: any, withdrawn: Set<string>, now?: Date) =
   if (!id || !withdrawn.has(id)) return false;
   return !now || startOfDay(Number(row.date)) <= now.getTime();
 };
+
+
+/**
+ * README §8.5 P-12 (approved with a change, 2026-12-21): a bill paid by
+ * hand (not on autopay, its amount not varying), due on the day of a
+ * balance the released app saved (version 1, before rolloverFrom), and
+ * paid in part before that balance, in a legacy month. From the migration
+ * on, the rest it had left unpaid (`rest`, as of rolloverFrom) is an
+ * outstanding obligation: owed until paid (`owed`, the rest still unpaid
+ * now, a row like an unpaid bill's) and reserved at once, and the bank
+ * stays the typed balance until it is paid. The legacy month keeps the
+ * released app's total (the whole bill), so its savings are kept (D20), and
+ * the rest, still in the bank, is rollover that its Due reserves.
+ * Empty before the migration (rolloverFrom not a real moment).
+ */
+export interface LegacyRest {
+  /** The month of the occurrence, year * 12 + month. */
+  month: number;
+  /** What was still unpaid at the migration, in major units. */
+  rest: number;
+  /** What is still unpaid now, in major units (0 once paid). */
+  owed: number;
+  /** The occurrence's row for what is owed now (amount = owed). */
+  row: any;
+}
+const legacyRestCache = new WeakMap<any[], { templates: any[]; from: number; out: LegacyRest[] }>();
+export const legacyRestsOwed = (transactions: any[], recurringTransactions: any[]): LegacyRest[] => {
+  const from = rolloverFrom();
+  if (!(typeof from === "number" && Number.isFinite(from) && from > 0) || !Array.isArray(transactions)) return [];
+  const cached = legacyRestCache.get(transactions);
+  if (cached && cached.templates === recurringTransactions && cached.from === from) return cached.out;
+  const firstD3 = new Date(from).getFullYear() * 12 + new Date(from).getMonth();
+  const units = (value: number) => Math.round(roundMoney(value) * 10 ** moneyDigits());
+  const out: LegacyRest[] = [];
+  const v1Days = new Map<number, any>();
+  for (const tx of transactions) {
+    if (!isBalance(tx) || madeAt(tx) >= from) continue;
+    const day = startOfDay(madeAt(tx));
+    const at = new Date(day);
+    if (at.getFullYear() * 12 + at.getMonth() >= firstD3) continue;
+    // The day's newest version-1 balance: a part payment made before any of them is before it.
+    const newest = v1Days.get(day);
+    if (!newest || madeAt(tx) > madeAt(newest)) v1Days.set(day, tx);
+  }
+  const bills = (recurringTransactions ?? []).filter((t: any) => t?.type === "expense" && !t?.amountVaries);
+  for (const [day, balance] of v1Days) {
+    const at = new Date(day);
+    const year = at.getFullYear();
+    const monthIndex = at.getMonth();
+    for (const template of bills) {
+      const own = transactions.filter((tx) => tx?.recurringTransactionId === template.id && !isBalance(tx));
+      const onDay = (rows: any[]) => rows.find((row) => startOfDay(Number(row.date) || 0) === day);
+      const open = onDay(occurrencesForMonth([template], [], year, monthIndex));
+      if (!open || open.autoPay) continue;
+      const before = (cut: number) => own.filter((tx) => madeAt(tx) < cut);
+      const restBy = (entries: any[]) => {
+        const row = onDay(occurrencesForMonth([template], entries, year, monthIndex));
+        return row ? units(Number(row.amount) || 0) : 0;
+      };
+      // Paid in part before the balance: some payment for it made before it.
+      if (restBy(before(madeAt(balance))) >= units(Number(open.amount) || 0)) continue;
+      const rest = restBy(before(from));
+      if (rest <= 0) continue;
+      const nowRow = onDay(occurrencesForMonth([template], own, year, monthIndex));
+      const owed = nowRow ? units(Number(nowRow.amount) || 0) : 0;
+      const major = (value: number) => value / 10 ** moneyDigits();
+      out.push({ month: year * 12 + monthIndex, rest: major(rest), owed: major(owed), row: { ...(nowRow ?? open), amount: major(owed) } });
+    }
+  }
+  legacyRestCache.set(transactions, { templates: recurringTransactions, from, out });
+  return out;
+};
+
+
+export { withStandingYes } from "./recurring";
+
+/**
+ * README §8.5 P-13: the balance whose "Yes, already in this balance" stands
+ * for occurrence `id` (`tick-<item>-<day>`), or null. Answers the migration
+ * recorded as the released app's readings are not the person's.
+ */
+export const standingYesOf = (entries: any[], id: string): any | null =>
+  (entries ?? []).find((tx) => isBalance(tx) && tx?.sameDayIn?.[id] === true && tx?.sameDayBy?.[id] !== "v1") ?? null;
+
+/**
+ * README §8.5 P-13: "Skip it" at "Skip it anyway?", the explicit reversal of a
+ * stored Yes: each balance holding it now says No (`sameDayIn[id] = false`)
+ * and records when it was changed (`sameDayChanged[id]`). No answer is ever
+ * deleted. Returns the balances to save (empty when nothing stands).
+ */
+export const reversedSameDayAnswers = (entries: any[], id: string, at: number): any[] =>
+  (entries ?? [])
+    .filter((tx) => isBalance(tx) && tx?.sameDayIn?.[id] === true && tx?.sameDayBy?.[id] !== "v1")
+    .map((tx) => ({
+      ...tx,
+      sameDayIn: { ...tx.sameDayIn, [id]: false },
+      sameDayChanged: { ...(tx.sameDayChanged && typeof tx.sameDayChanged === "object" ? tx.sameDayChanged : {}), [id]: at },
+    }));

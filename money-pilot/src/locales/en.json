@@ -1025,5 +1025,14 @@
     "disconnect": "Disconnect",
     "disconnect_title": "Disconnect Apple Pay?",
     "disconnect_message": "The shortcut stops working at once and tracking turns off. Purchases already added stay. You can delete the shortcut in Shortcuts."
+  },
+  "skip": {
+    "answered_confirm": "You said {{name}} was already in your balance of {{date}}. Skip it anyway?",
+    "keep": "Keep it",
+    "skip": "Skip it"
+  },
+  "tick": {
+    "paid_on": "Paid on",
+    "received_on": "Received on"
   }
 }

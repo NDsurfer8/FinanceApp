@@ -76,12 +76,19 @@ export type EventBody =
   | { type: "income"; amount: number; name: string; method: EntryMethod }
   // a refund; `to` is where the money comes back (D16)
   | { type: "refund"; amount: number; to: "bank" | "card"; name: string; method: EntryMethod }
-  // tick a pay occurrence as received (amount may differ from expected)
-  | { type: "tickPay"; templateId: string; occurrence: Day; amount: number; method: EntryMethod }
-  // tick a bill occurrence as paid (amount may be partial or more)
-  | { type: "tickBill"; templateId: string; occurrence: Day; amount: number; method: EntryMethod }
-  // skip an occurrence for good ("didn't come" / "not this month")
-  | { type: "skip"; templateId: string; occurrence: Day }
+  // tick a pay occurrence as received (amount may differ from expected).
+  // actualDay (README §8.5 P-2, 2026-12-21): the day the person gave as when
+  // the money really moved ("Received on"); without it the app knows only
+  // when the tick was confirmed (or, typed, its typed date = at).
+  | { type: "tickPay"; templateId: string; occurrence: Day; amount: number; method: EntryMethod; actualDay?: Day }
+  // tick a bill occurrence as paid (amount may be partial or more); actualDay: "Paid on", as above
+  | { type: "tickBill"; templateId: string; occurrence: Day; amount: number; method: EntryMethod; actualDay?: Day }
+  // skip an occurrence for good ("didn't come" / "not this month").
+  // reversal (README §8.5 P-13, 2026-12-21): the item was answered "Yes,
+  // already in this balance" and the person chose "Skip it" at "Skip it
+  // anyway?": the answer becomes No (an explicit reversal). Without it a
+  // skip never erases a standing Yes (an older phone's skip).
+  | { type: "skip"; templateId: string; occurrence: Day; reversal?: true }
   // pay the credit card from the bank
   | { type: "cardPayment"; amount: number }
   // answer to the D15 question for the last card payment above what was owed

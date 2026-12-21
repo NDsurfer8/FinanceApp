@@ -1025,5 +1025,14 @@
     "disconnect": "Trennen",
     "disconnect_title": "Apple Pay trennen?",
     "disconnect_message": "Der Kurzbefehl funktioniert sofort nicht mehr und die Erfassung wird ausgeschaltet. Bereits hinzugefügte Käufe bleiben. Du kannst den Kurzbefehl in Kurzbefehle löschen."
+  },
+  "skip": {
+    "answered_confirm": "Du hast angegeben, dass {{name}} schon in deinem Kontostand vom {{date}} enthalten war. Trotzdem überspringen?",
+    "keep": "Behalten",
+    "skip": "Überspringen"
+  },
+  "tick": {
+    "paid_on": "Bezahlt am",
+    "received_on": "Erhalten am"
   }
 }

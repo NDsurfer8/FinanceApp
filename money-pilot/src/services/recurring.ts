@@ -1176,7 +1176,8 @@ export const billLinkOf = (
   // A tick a balance screen saved for an item answered "already in this
   // balance" (README D19 point 5) leaves it open to link: the payment typed
   // for it is the same money and replaces that tick (balanceMoment).
-  const matches = findBillMatches(templates, entries.filter((tx) => tx?.sameDayTick !== true), entry);
+  // README §8.5 P-13: a skip never erases a standing Yes.
+  const matches = findBillMatches(withStandingYes(templates, entries), entries.filter((tx) => tx?.sameDayTick !== true), entry);
   if (matches.length === 1 && !matches[0].ask) return { link: matches[0], ask: [] };
   return { ask: matches.filter((match) => match.ask).slice(0, limit) };
 };
@@ -1271,4 +1272,54 @@ export const entriesOfMonth = (entries: any[], date: number) => {
   const month = localDayKey(date).slice(0, 7);
   // Each entry's month is that of the local day it was made for (MR-59).
   return entries.filter((item) => dayOfEntry(item).slice(0, 7) === month);
+};
+
+
+/**
+ * README §8.5 P-13 (approved with a change, 2026-12-21): dismissing is not
+ * reversing. An item a balance's screen answered "Yes, already in this
+ * balance" stays settled inside that balance when it is skipped without the
+ * explicit reversal ("Skip it anyway?" → Skip it, which stores No with
+ * `sameDayChanged`). A skip that reaches the data without that step (an
+ * older phone) leaves the Yes standing: its occurrence is read as not
+ * skipped, so the answer's reading applies and a later payment is the same
+ * money (D19 point 5). Answers the migration recorded as the released app's
+ * readings (`sameDayBy` "v1") are no answers of the person and do not count.
+ * Returns the templates with those skips left out (the same array when
+ * there are none). Only for reading: a template is always saved as stored.
+ */
+const standingYesCache = new WeakMap<any[], { templates: any[]; out: any[] }>();
+export const withStandingYes = (templates: any[], entries: any[]): any[] => {
+  if (!Array.isArray(templates) || !Array.isArray(entries)) return templates;
+  if (!templates.some((t) => Array.isArray(t?.skippedMonths) && t.skippedMonths.length > 0)) return templates;
+  const cached = standingYesCache.get(entries);
+  if (cached && cached.templates === templates) return cached.out;
+  const days = new Map<string, Set<string>>();
+  for (const tx of entries) {
+    const answers = tx?.isAdjustment ? tx.sameDayIn : null;
+    if (!answers || typeof answers !== "object") continue;
+    for (const [id, value] of Object.entries(answers)) {
+      if (value !== true || !id.startsWith("tick-") || tx.sameDayBy?.[id] === "v1") continue;
+      const day = id.slice(-10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const template = id.slice(5, -11);
+      const set = days.get(template) ?? new Set<string>();
+      set.add(day);
+      days.set(template, set);
+    }
+  }
+  let changed = false;
+  const out = templates.map((template) => {
+    const answered = days.get(String(template?.id));
+    const skipped: string[] = Array.isArray(template?.skippedMonths) ? template.skippedMonths : [];
+    if (!answered || skipped.length === 0) return template;
+    // An item that repeats by days is skipped by its day; a monthly one by its month.
+    const keys = new Set([...answered].map((day) => (isByDays(template) ? day : day.slice(0, 7))));
+    if (!skipped.some((key) => keys.has(key))) return template;
+    changed = true;
+    return { ...template, skippedMonths: skipped.filter((key) => !keys.has(key)) };
+  });
+  const result = changed ? out : templates;
+  standingYesCache.set(entries, { templates, out: result });
+  return result;
 };

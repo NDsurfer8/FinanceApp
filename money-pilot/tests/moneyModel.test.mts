@@ -1210,13 +1210,18 @@ test("66. D15/D21 binding: an answer belongs to the payment entered just before 
   assert.deepEqual(pick(nums(u, at("2026-12-09")), "B", "C", "L", "A"), { B: 50000, C: -20000, L: 70000, A: 50000 });
 });
 
-test("67. saving shares: two paychecks on one day go in the order their money moved", () => {
+test("67. saving shares: two paychecks on one day go in the order their money moved, as the app knows it (P-2, 2026-12-21: when each was confirmed)", () => {
   // Goal 50006. Dec 5: pay A 100000 (money at 07:00, entered first) and pay B 300000 (money at
   // 06:00, entered 07:10); pay C 600000 expected Dec 20. Rent 150000 on Dec 10 is in the pay
   // period of Dec 5 (to Dec 19): A's cap = max(0, 100000 − 150000) = 0, B's = 150000.
   // D = 1000000; exact shares: A 5000.6, B 15001.8, C 30003.6.
-  // Money order B, A, C: B = round(15001.8) = 15002; A = min(round(20002.4) − 15002, 0) = 0;
-  // C = 50006 − 20002 = 30004. (Ordered A first, B would get 20002 − 5001 = 15001.)
+  // Both are ticked with the circle, so the app knows only when each was
+  // confirmed: A at 07:00, B at 07:10 (README §8.5 P-2, decided 2026-12-21: the
+  // calculators use what the app is told, never the hidden 06:00). Order A, B, C:
+  // A = min(round(5000.6), cap 0) → its share is 5001 of the cumulative 5001;
+  // B = round(20002.4) − 5001 = 15001; C = 50006 − 20002 = 30004.
+  // (Earlier expectation, by the hidden money minute, B first: B 15002;
+  // test-changes.md.)
   const s = scen({
     openingBalance: 1000000,
     goal: 50006,
@@ -1232,11 +1237,11 @@ test("67. saving shares: two paychecks on one day go in the order their money mo
     ],
   });
   // Dec 6: B = 1400000; SaveM = 50006; L = 400000 + 600000 + 1000000 − 150000 − 50006 = 1799994
-  // SaveNow = min(15002, 50006, 1400000 − DueBeforeP 150000 − Ahead 0) = 15002 = SaveHeld
-  // P = Dec 20, H = E_min Jan 20 + 1 = Jan 21 (D23); cash: 1400000 − 15002 = 1384998, Dec 10 −150000 -> 1234998,
-  // Dec 20 + (600000 − 30004) -> 1804994. A = 1234998
+  // SaveNow = min(15001, 50006, 1400000 − DueBeforeP 150000 − Ahead 0) = 15001 = SaveHeld
+  // P = Dec 20, H = E_min Jan 20 + 1 = Jan 21 (D23); cash: 1400000 − 15001 = 1384999, Dec 10 −150000 -> 1234999,
+  // Dec 20 + (600000 − 30004) -> 1804995. A = 1234999
   assert.deepEqual(pick(nums(s, at("2026-12-06")), "B", "SaveM", "L", "SaveNow", "SaveHeld", "P", "H", "A"), {
-    B: 1400000, SaveM: 50006, L: 1799994, SaveNow: 15002, SaveHeld: 15002, P: "2026-12-20", H: "2027-01-21", A: 1234998,
+    B: 1400000, SaveM: 50006, L: 1799994, SaveNow: 15001, SaveHeld: 15001, P: "2026-12-20", H: "2027-01-21", A: 1234999,
   });
 });
 

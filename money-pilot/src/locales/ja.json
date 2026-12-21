@@ -1025,5 +1025,14 @@
     "disconnect": "接続解除",
     "disconnect_title": "Apple Payの接続を解除しますか？",
     "disconnect_message": "ショートカットはすぐに動作しなくなり、記録はオフになります。追加済みの購入は残ります。ショートカットはショートカットアプリで削除できます。"
+  },
+  "skip": {
+    "answered_confirm": "{{date}}の残高に{{name}}はすでに含まれていると回答しました。それでもスキップしますか？",
+    "keep": "残す",
+    "skip": "スキップ"
+  },
+  "tick": {
+    "paid_on": "支払日",
+    "received_on": "受取日"
   }
 }

@@ -186,10 +186,12 @@ const compareKeys = (a: number[], b: number[]) => {
 
 /**
  * Where an event falls: its day; within the day, when it was entered if
- * that was the same day. An entry typed on a later day for this one has no
- * known time: a purchase or refund is put at the start of the day and a
- * payment or a "set" at the end, so a purchase entered the next morning
- * for the day of a payment is not turned into older debt (MR-15), and a
+ * that was the same day. An entry typed on another day for this one has no
+ * known time (README §8.5 P-1, approved 2026-12-21): a purchase is put at
+ * the start of the day, and a refund, a "set" and a payment at its end, in
+ * that order (RANK). So a purchase entered the next morning for the day of
+ * a payment is not turned into older debt (MR-15), a refund typed later
+ * does not make a payment made that day look larger than its debt, and a
  * set holds what was entered for its day before it (one entered after it
  * is moved after it below, D7).
  */
@@ -202,7 +204,7 @@ const baseKey = (tx: any, kind: Kind, made: number) => {
   const inner =
     moment > 0 && startOfDay(moment) === day
       ? moment
-      : kind === "paid" || kind === "set"
+      : kind === "paid" || kind === "set" || kind === "refund"
       ? Number.MAX_SAFE_INTEGER
       : Number.MIN_SAFE_INTEGER;
   return [day, inner, RANK[kind], made];
@@ -322,6 +324,17 @@ const cardEvents = (
   const sets = events.filter((event) => event.kind === "set");
   if (sets.length > 0) {
     let moved = false;
+    // A refund or payment typed on another day for a set's own day (no
+    // time: the end of its day, P-1), entered after the set, is cautiously
+    // in it: it goes just before the set (unless answered "not in it").
+    for (const event of events) {
+      if ((event.kind !== "refund" && event.kind !== "paid") || event.key[1] !== Number.MAX_SAFE_INTEGER) continue;
+      if (event.tx?.inBalance === false) continue;
+      const set = [...sets].reverse().find((candidate) => candidate.key[0] === event.key[0] && cameAfter(event, candidate));
+      if (!set) continue;
+      event.key = [...set.key.slice(0, 2), RANK.set - 0.5, ...event.key.slice(3)];
+      moved = true;
+    }
     for (const event of events) {
       if (event.kind !== "charge") continue;
       const day = event.key[0];

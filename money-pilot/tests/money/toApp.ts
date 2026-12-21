@@ -201,7 +201,7 @@ import {
   toCents,
 } from "../../src/services/monthSummary.ts";
 import type { Carry } from "../../src/services/monthSummary.ts";
-import { insideSameDayBalance } from "../../src/services/balanceMoment.ts";
+import { insideSameDayBalance, reversedSameDayAnswers } from "../../src/services/balanceMoment.ts";
 import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
 import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
 import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
@@ -885,14 +885,34 @@ export class AppReplay {
         return;
       }
       case "tickPay":
-      case "tickBill":
+      case "tickBill": {
         this.tick(i, e, body);
+        // README §8.5 P-2: the day the money really moved given on the
+        // entry ("Paid on" / "Received on", AddTransactionScreen): the entry
+        // is dated that day and keeps it as `actualDay`.
+        if (body.actualDay) {
+          const ids = this.made.get(i) ?? [];
+          const day = localNoon(body.actualDay);
+          this.transactions = this.transactions.map((tx) =>
+            ids.includes(String(tx.id)) ? { ...tx, date: day, localDate: localDayKey(day), actualDay: body.actualDay } : tx
+          );
+        }
         return;
+      }
       case "skip": {
         const template = this.template(body.templateId);
         if (!template) return;
         const row = { date: localNoon(body.occurrence), ...(isByDays(template) ? { occurrenceKey: body.occurrence } : {}) };
         const key = slotKeyOf(template, row);
+        // README §8.5 P-13: "Skip it" at "Skip it anyway?" (PlanScreen) reverses
+        // a stored Yes first (balanceMoment.reversedSameDayAnswers).
+        if (body.reversal) {
+          const changed = reversedSameDayAnswers(this.transactions, `tick-${template.id}-${body.occurrence}`, this.stamp(e.enteredAt));
+          if (changed.length) {
+            const byId = new Map(changed.map((tx) => [String(tx.id), tx]));
+            this.transactions = this.transactions.map((tx) => byId.get(String(tx.id)) ?? tx);
+          }
+        }
         this.recurring = this.recurring.map((t) => (t.id === template.id ? withSkippedMonth(t, key) : t));
         this.skipped.set(i, { id: template.id, key });
         return;
