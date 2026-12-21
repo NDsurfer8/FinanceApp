@@ -36,7 +36,7 @@ export const useBudgetMonth = () => {
   const { selectedMonth } = useSelectedMonth();
   // Changes when the day does, so "today" figures never go stale.
   const todayKey = useToday();
-  const { transactions, recurringTransactions, hasLoadedData, budgetPlan, updateBudgetPlan } = useData();
+  const { transactions, storedTransactions, recurringTransactions, hasLoadedData, budgetPlan, updateBudgetPlan } = useData();
   const { user } = useAuth();
   // The versioned migration (README D20, §10): once the budget has loaded,
   // the steps add what its stored data still lacks (the rules version, the
@@ -44,7 +44,9 @@ export const useBudgetMonth = () => {
   // run writes nothing. Nothing an entry says is changed.
   useEffect(() => {
     if (!hasLoadedData || !user?.uid) return;
-    const data = { plan: budgetPlan, transactions, recurringTransactions };
+    // The stored entries: the figures read them anchored already (MR-84),
+    // the migration writes what they still lack.
+    const data = { plan: budgetPlan, transactions: storedTransactions, recurringTransactions };
     if (!migrationDue(data)) return;
     let live = true;
     runBudgetMigrations(user.uid, data)
@@ -57,7 +59,7 @@ export const useBudgetMonth = () => {
     return () => {
       live = false;
     };
-  }, [hasLoadedData, user?.uid, budgetPlan, transactions, recurringTransactions, updateBudgetPlan]);
+  }, [hasLoadedData, user?.uid, budgetPlan, storedTransactions, recurringTransactions, updateBudgetPlan]);
   // What earlier months hand on (README §3, D3): rollover R, inside what is
   // left to spend (below zero, Behind), and protected savings, shown on their
   // own and never cash. Worked out with the budget's plan.

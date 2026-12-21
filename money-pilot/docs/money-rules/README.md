@@ -873,6 +873,13 @@ R_legacy   = min(V, 0)                              (Behind)
 - On a budget already at version 2, nothing is written.
 - Worked: [examples.md](examples.md) E72.
 
+### 10.7 Before the migration has landed (MR-84, 2026-12-21)
+
+- Every figure (screens, widget, reminders) reads the budget's entries with what M3 and M3i add applied in memory, from the first render. The numbers shown are the migrated ones whether the migration's writes have been made, refused by the database's rules, cut off (offline, the app closed) or not read back yet (the session that made them).
+- With `rolloverFrom` stamped, the fields are worked out exactly as the migration writes them, with that moment's rule (checked field by field on every legacy budget of the regression set). Until the server has stamped it, every balance counts as saved before the update (all the released app saved is older than now), and each is anchored with the rule the figures use until then: the legacy rule of §10.3, the released app's readings, as M3 (c) intends.
+- Nothing is stored by this reading. The migration still writes from the stored entries. An entry saved again by an edit may carry the same fields, worth the same.
+- The one-time change of §10.5 therefore happens at the first render of version 2, not when the writes land. There is no other number in between.
+
 ---
 
 ## 11. Storage contract (rules version 2)

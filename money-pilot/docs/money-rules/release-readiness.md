@@ -6,6 +6,8 @@
 
 > **After the freeze: stage fix-3 (2026-12-21).** Code changed after every result on this page was measured, so the working tree **no longer matches** the freeze `008f20c6…`. fix-3 built P-10 (approved 2026-12-21), fixed the MR-34 group (a "set savings" amount saved as a fixed difference: deleting a move made before it created money to spend), and added a permanent test for G7. See [fixlog-fix3.md](fixlog-fix3.md). The results below belong to the freeze. They must be measured again on a new freeze before they describe the current code.
 
+> **Release blocker found and fixed: MR-84 (2026-12-21).** A budget kept by the released app showed, until its migration's writes were read back, a number that was neither the released app's nor the migrated one: every open while the live database rules refused the migration, and the open that migrated. On a phone: "−46,100.00 · Short until Jan 1", then 1,093.28 a day on the next open. Every figure now reads the budget's balances anchored in memory from the first render (README §10.7). Startup replay of 282 legacy-budget opens: 7 changing figures before, 0 after. See [fixlog-MR84.md](fixlog-MR84.md). The database-rules emulator suite (`npm run test:rules`, Java 21) runs here: 26 / 26 pass.
+
 ---
 
 ## FINAL CODE VERSION AND THE SIX CHECKS

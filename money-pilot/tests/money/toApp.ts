@@ -210,7 +210,7 @@ import { monthMoney } from "../../src/services/monthResult.ts";
 import { dayReader } from "../../src/services/monthDays.ts";
 import type { BudgetPlan } from "../../src/services/savingsPlan.ts";
 import { affordCheck } from "../../src/services/afford.ts";
-import { applyStepWrite, runMigrations } from "../../src/services/migrations.ts";
+import { applyStepWrite, runMigrations, withBalancesAnchored } from "../../src/services/migrations.ts";
 import { TransactionActionsService } from "../../src/services/TransactionActionsService.ts";
 
 const ME = "me";
@@ -1322,6 +1322,8 @@ interface Read {
   carried: Carry;
   carryStart: number;
   figures: ReturnType<typeof monthFigures>;
+  /** The entries the figures read (shownEntries). */
+  entries: any[];
 }
 
 /**
@@ -1342,12 +1344,31 @@ const read = (st: AppSnapshot, at: Moment): Read => {
   return r;
 };
 
+/**
+ * The entries as the app's figures read them (DataContext `transactions`,
+ * MR-84): balances the released app saved anchored as the migration anchors
+ * them, applied in memory; the snapshot's own list stays as stored.
+ */
+const shownMemo = new WeakMap<AppSnapshot, Map<number, any[]>>();
+const shownEntries = (st: AppSnapshot, now: Date): any[] => {
+  let byNow = shownMemo.get(st);
+  if (!byNow) shownMemo.set(st, (byNow = new Map()));
+  const key = now.getTime();
+  let hit = byNow.get(key);
+  if (!hit) {
+    hit = withBalancesAnchored({ plan: st.plan, transactions: st.transactions, recurringTransactions: st.recurringTransactions }, key);
+    byNow.set(key, hit);
+  }
+  return hit;
+};
+
 const readUncached = (st: AppSnapshot, at: Moment): Read => {
   const now = new Date(readTime(at));
   const carryStart = carryStartOf(st.plan, now);
-  const carried = carryOf(st.transactions, st.recurringTransactions, st.plan.saving, carryStart, monthIndexOf(now), now);
-  const figures = monthFigures(st.transactions, st.recurringTransactions, st.plan.saving, now, carried);
-  return { now, carried, carryStart, figures };
+  const entries = shownEntries(st, now);
+  const carried = carryOf(entries, st.recurringTransactions, st.plan.saving, carryStart, monthIndexOf(now), now);
+  const figures = monthFigures(entries, st.recurringTransactions, st.plan.saving, now, carried);
+  return { now, carried, carryStart, figures, entries };
 };
 
 export interface AppNumberOptions {
@@ -1371,9 +1392,9 @@ export const appNumbersAt = (st: AppSnapshot, at: Moment, options: AppNumberOpti
 const appNumbersAtUncached = (st: AppSnapshot, at: Moment, options: AppNumberOptions): Numbers => {
   const digits = st.scenario.currency.digits;
   const m = (x: number) => minorOf(x, digits);
-  const { now, carried, figures } = read(st, at);
+  const { now, carried, figures, entries } = read(st, at);
   const { month, saving, left, today } = figures;
-  const tx = st.transactions;
+  const tx = entries;
   const rec = st.recurringTransactions;
   const thisIdx = monthIndexOf(now);
   // B: Update balance's own figure for the bank (planCorrection.appBalance,
@@ -1493,7 +1514,7 @@ export interface GraphDay {
  */
 export const appTriedSpend = (st: AppSnapshot, at: Moment, tried?: { ahead: number; amount: number }): GraphDay[] | null => {
   const digits = st.scenario.currency.digits;
-  const { now, carried, figures } = read(st, at);
+  const { now, carried, figures, entries } = read(st, at);
   const { month, left, saving } = figures;
   // TodayScreen's pathWith: no graph only when there is nothing yet.
   if (month.totalIncome <= 0 && !shortfallOf(left, saving) && left <= 0) return null;
@@ -1509,7 +1530,7 @@ export const appTriedSpend = (st: AppSnapshot, at: Moment, tried?: { ahead: numb
     31,
     pretend,
     figures.later,
-    (day: Date) => cardOwed(st.transactions, st.recurringTransactions, day).owed
+    (day: Date) => cardOwed(entries, st.recurringTransactions, day).owed
   ).map((d) => ({ day: localDayOf(d.date), amount: minorOf(d.amount, digits), short: d.short }));
 };
 
@@ -1534,7 +1555,7 @@ export const appPastDays = (st: AppSnapshot, at: Moment, days: Day[]): PastDay[]
   prepareApp(st.scenario);
   const digits = st.scenario.currency.digits;
   const now = new Date(readTime(at));
-  const { read } = dayReader({ transactions: st.transactions, recurringTransactions: st.recurringTransactions, plan: st.plan.saving, carryStart: carryStartOf(st.plan, now), now });
+  const { read } = dayReader({ transactions: shownEntries(st, now), recurringTransactions: st.recurringTransactions, plan: st.plan.saving, carryStart: carryStartOf(st.plan, now), now });
   return days.map((day) => {
     const [y, m, d] = day.split("-").map(Number);
     const f = read(new Date(y, m - 1, d));
@@ -1547,8 +1568,8 @@ export type Verdict = "today" | "spread" | "no" | "none";
 
 /** "Can I afford it?" for a price in minor units, as the app answers it (afford.ts affordCheck; null = no answer). */
 export const appVerdict = (st: AppSnapshot, at: Moment, priceMinor: number): Verdict => {
-  const { now, carried } = read(st, at);
-  const answer = affordCheck(st.transactions, st.recurringTransactions, st.plan.saving, now, majorOf(priceMinor, st.scenario.currency.digits), carried);
+  const { now, carried, entries } = read(st, at);
+  const answer = affordCheck(entries, st.recurringTransactions, st.plan.saving, now, majorOf(priceMinor, st.scenario.currency.digits), carried);
   return answer ? answer.kind : "none";
 };
 

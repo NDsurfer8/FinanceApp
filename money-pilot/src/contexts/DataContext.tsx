@@ -25,6 +25,7 @@ import revenueCatService from "../services/revenueCat";
 import { onTheirDays } from "../utils/dateUtils";
 import { loadBudgetPlan } from "../services/savingsPlanSync";
 import { EMPTY_PLAN } from "../services/savingsPlan";
+import { withBalancesAnchored } from "../services/migrations";
 import {
   incomeConfirmedFrom,
   setIncomeConfirmedFrom,
@@ -66,7 +67,14 @@ const tellIfSharingEnded = () => {
 
 interface DataContextType {
   // Data
+  /**
+   * The budget's entries as every figure reads them: balances the released
+   * app saved are read as migrated (anchored) even before the migration's
+   * writes are made or read back (MR-84, migrations.withBalancesAnchored).
+   */
   transactions: any[];
+  /** The entries as stored, for the migration (useBudgetMonth) only. */
+  storedTransactions: any[];
   recurringTransactions: any[];
   /** The budget's financial settings (see services/savingsPlan). */
   budgetPlan: BudgetPlan;
@@ -444,8 +452,19 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     [recurringTransactions, confirmFrom]
   );
 
+  // MR-84: one reading for every figure, from the first render. A budget
+  // the released app kept is read with its balances anchored as the
+  // migration anchors them, so nothing on screen (or on the widget) is the
+  // unanchored reading of a budget whose migration has not landed yet:
+  // offline, refused by the database's rules, or written this session.
+  const transactionsForFigures = useMemo(
+    () => withBalancesAnchored({ plan: budgetPlan, transactions, recurringTransactions }),
+    [transactions, recurringTransactions, budgetPlan]
+  );
+
   const value: DataContextType = {
-    transactions,
+    transactions: transactionsForFigures,
+    storedTransactions: transactions,
     recurringTransactions: repeatingForFigures,
     budgetPlan,
     savingsPlan: budgetPlan.saving,

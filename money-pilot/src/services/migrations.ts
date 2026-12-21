@@ -469,6 +469,48 @@ export const M3i: MigrationStep = {
   },
 };
 
+/** A balance entry M3 or M3i still has something to add to. */
+const balanceNeedsSteps = (tx: any) =>
+  isCorrection(tx) &&
+  (!hasAnchor(tx) ||
+    stepPartsOf(tx).some((part) => part.length < 3) ||
+    !(typeof tx?.balanceInside === "number" && Number.isFinite(tx.balanceInside)));
+
+/**
+ * The budget's entries as the figures read them (MR-84): with what M3 and
+ * M3i add to balances saved by the released app applied in memory, so the
+ * numbers on screen are the migrated ones from the first moment, whether
+ * or not the migration's writes have been made, refused, cut off or not
+ * loaded back yet. Without this, the entries of a budget not yet migrated
+ * (or migrated in this session, its writes not read back) are read with
+ * version 2's rules and no anchor: a figure that is neither the released
+ * app's nor the migrated one (seen at −46,100.00 against 1,093.28 a day).
+ * Nothing is stored: the migration (migrationsSync) still writes the same
+ * fields, worked out from the stored entries. With rolloverFrom stamped,
+ * they are worked out exactly as the migration works them out (with that
+ * moment's rule). Until the server has stamped it, every balance counts as
+ * saved before the update (all the released app saved is older than `now`),
+ * and each is anchored with the rule the figures use until then (the legacy
+ * rule, README §10: the released app's readings, as M3 (c) intends), so the
+ * figures stay consistent with their own rule. The same list comes back when
+ * nothing is missing.
+ */
+export const withBalancesAnchored = (data: BudgetData, now: number = Date.now()): any[] => {
+  if (!data.transactions.some(balanceNeedsSteps)) return data.transactions;
+  const stamped = rolloverMomentOf(data.plan);
+  const from = stamped ?? now;
+  let current: BudgetData = stamped === null ? { ...data, plan: { ...data.plan, rolloverFrom: from } } : data;
+  const ctx: MigrationContext = { now, stamp: from };
+  const anchor = () => {
+    for (const step of [M3, M3i]) {
+      const result = step.run(current, ctx);
+      if (result && result !== "wait") current = applyStepWrite(current, result);
+    }
+    return current.transactions;
+  };
+  return stamped === null ? anchor() : withRollover(stamped, anchor);
+};
+
 /** M4: the rules version, set last, once every earlier step is done. */
 export const M4: MigrationStep = {
   id: "M4",

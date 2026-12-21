@@ -1,0 +1,72 @@
+# Decisions needed before the final freeze (2026-12-21)
+
+> **The user's decisions, 2026-12-21.**
+> - **Approved as proposed:** Q-A, Q-B, P-1, P-3, P-4, P-7, P-8, P-10, P-11, P-12, P-14. **P-9:** keep Skip.
+> - **Approved with changes:**
+>   - **P-2:** use the actual transaction date whenever it is known; keep the scheduled date, the actual date and the confirmation time distinct. When the actual date is unknown, use the proposed fallback, preserving reconciliation and closed-month integrity.
+>   - **P-5:** no unexplained 13-month cumulative shortfall for irregular income. Optional expected next income date. With no reliable payday, distinguish current available funds, the remaining monthly budget and projected future funding gaps, over a clearly explained planning period. Never count estimated income as received or release money needed for known obligations. Conservative, but not misleading or needlessly alarming.
+>   - **P-6:** allow the exact portion of an excess card payment that was older untracked debt; optional, behind the existing question.
+>   - **P-12:** the unpaid rest (e.g. $52.35) stays an outstanding obligation, reserved at once; the bank figure drops only when it is paid.
+>   - **P-13:** skipping an unanswered question may keep the cautious defaults; skipping an answered one must not erase a confirmed fact. Dismissing a question and reversing an answer are different actions.
+> - **Additional requirements:** one consistent duplicate-detection experience for Q-A, P-3 and P-7; ask only when genuinely necessary, never interrupt ordinary entry (ten Apple Pay purchases must not mean ten questions); never merge two identical purchases on merchant, amount and date alone; pending duplicate income never raises available spending; document the reason for every reference-calculator change (especially P-1 and P-12); automate the obvious, ask about genuine uncertainty, every financial decision reversible and explainable; keep Budget Geek simple.
+
+Each item is a point the approved rules (D1–D24) do not settle. Until you decide, the app keeps the reading in "Today", which was chosen because it never makes spending look safer than it is. Examples use round dollar amounts for illustration; the "Evidence" line gives the real counts from the final runs ([release-readiness.md](release-readiness.md)).
+
+"Work" says what a yes costs: **none** (the app already does it), **models** (only the two test calculators change), **app** (code change, no new screen text), or **new question** (a new line the customer sees). Anything but "none" changes the code, so the final 12-hour validation must run after it is built.
+
+## Summary
+
+| # | Question | Today | Recommendation | Work |
+|---|---|---|---|---|
+| Q-A | Ask when a typed pay or bill matches one your partner already ticked that day | Counted as a separate entry | **Yes** (with P-3) | new question |
+| Q-B | Ask "Was it already in the balance you gave at …?" when you confirm income you entered ahead | Not asked; counted as new | **Yes** | new question |
+| P-1 | Order within a day of card entries typed for another day | Purchases first, refunds then payments last | **Yes, keep** | models |
+| P-2 | Which month a late tick counts in | The day it was entered | **Yes** | app |
+| P-3 | Ask "Is this the Rent you already ticked?" | Counted as a separate entry | **Yes** | new question |
+| P-4 | Also ask about late pay and overdue bills when a balance is typed | Not asked | **Yes** | new question rows (same screen) |
+| P-5 | Budgets with no repeating pay | "Short until <date>" over 13 months | **(a)**: keep strict, drop "until <date>" | app (label) |
+| P-6 | "Part of it was older card debt" | All or nothing | **Not now** | none |
+| P-7 | Ask when a typed purchase matches an Apple Pay import | Both count | **Yes** | new question |
+| P-8 | Tell partners still on the old app to update | Nothing | **Yes**, shown on the updated phone | new question/notice |
+| P-9 | Remove "skip" from the same-day Yes/No question | Can be skipped, asked again | **No, keep skip** | none |
+| P-10 | Deleted early tick of a direct deposit | **Approved and built today** | — | done |
+| P-11 | Pay due on a balance's day whose earlier tick is deleted | "In question" | **Yes, keep** | none |
+| P-12 | Part-paid bill on an old-version balance's day | Unpaid rest still owed | **Yes, keep** | models |
+| P-13 | Answered Yes, then skipped, then ticked | Newest action wins | **Yes, keep** | none |
+| P-14 | Card payment that becomes "extra" later | Stays a card credit, no new question | **Yes, keep** | none |
+
+## The two new customer questions
+
+**Q-A. A pay or bill your partner already ticked.** You and your partner share a budget. Your partner ticks Salary $2,000 as received on Feb 28. That evening you add "Salary $2,000" in Quick add. Today the app links your entry to the *next* Salary (Feb 29) and treats Feb 29 as received, so on Feb 29 the app never asks about it and your Today figure may count the pay twice or not at all. Proposed question on your entry: **"Is this the Salary already ticked?"** Yes = same money, counted once. No = a separate payment. Until answered: a bill counts as spending (cautious), and pay does not raise your bank figure. Evidence: the one remaining failure of the six-check "same-day answer kept" (#50469) and 11 + 3 budgets in the big runs. This is the same as P-3, for a partner's tick.
+
+**Q-B. Confirming income you entered ahead, after a balance.** On Dec 10 you add next Friday's $500 side-job pay ahead of time. On Dec 12 you type your bank balance, $3,000. On Dec 13 you tap "Received" on that pay. Was the $500 already inside the $3,000? The app doesn't ask, so it adds $500 again ($3,500). Proposed: ask **"Was it already in the balance you gave at Dec 12, 9:14 PM?"**, the same question the app already asks for other entries made around a balance (D7). Until answered: pay cautiously counts as already inside (the bank figure doesn't rise). Evidence: one open saved example (`P8_verdict@most_applePayReimport`).
+
+## P-1 to P-14
+
+**P-1. Card order within a day for entries typed for another day.** An entry typed for another day has no time. Example: on Dec 9 you record, for Dec 8, a $100 card purchase, a $20 refund and a $90 card payment. The app counts the purchase at the start of Dec 8, then the refund, then the payment at the end, so the payment is measured against the most debt and the least of it is called "extra". The test calculators sometimes used the hidden real minute instead. **Recommend yes**: it's the cautious order, it only changes the test calculators, and it clears the largest group of calculator disagreements (32,937 cases in Run A).
+
+**P-2. Which month a late tick counts in.** Rent $1,500 was due Nov 30. You type your balance on Dec 2, then tick Rent on Dec 3. Was the money already gone before your balance? If you answered Yes (it was in the balance), the rent belongs to November, its due day. If not, the money left after the balance, so it counts on the later of the due day and the day you ticked it: December. That protects November's kept savings from being lowered after the month closed. Today the app always uses the day you ticked. **Recommend yes.** Evidence: 12,017 (A) and 16,800 (B) scenario-checks.
+
+**P-3. A typed entry matching one already ticked.** You ticked Rent $1,500 on Dec 1. On Dec 2 you also add "Rent $1,500" by hand. Proposed: ask **"Is this the Rent you already ticked?"** Until answered, spending counts (cautious) and income doesn't raise your bank figure. Today it counts as a second $1,500 of spending. **Recommend yes**, together with Q-A. Evidence: 6,329 + 3,473 budgets.
+
+**P-4. Late pay and overdue bills at a balance.** Your Dec 15 paycheck ($2,000) hasn't been ticked; on Dec 17 you type your balance, $4,000, which already includes it. Today the app still expects the $2,000 to arrive, so Left to spend is $2,000 too high until you tick it. Proposed: add those late items to the same Yes/No list the balance screen already shows for today's items ("Already in this balance?"). Until answered, late pay is not counted again. **Recommend yes**: it removes a real double count and uses the existing screen.
+
+**P-5. No repeating pay.** A freelancer with $2,000 in the bank, $1,500 rent on the 1st and a $50 phone bill on the 20th gets "Short $18,150 until <date>": $2,000 − 13 × $1,500 − 13 × $50 = −$18,150, because 13 months of bills are held against today's money (worked example E79, asserted by the test "D23 (E79)"). *(Corrected 2026-12-21: the first version of this brief left out the phone bill; the figure itself was right.)* (a) Keep the strict number but drop "until <date>", since there is no real payday. (b) Ask for a cautious "typical monthly income" in Plan. **Recommend (a)**: no new question, and it never makes spending look safe.
+
+**P-6. Part of a card payment was older debt.** The card question allows only "all of it" or "none". Proposed: allow an amount. **Recommend not now**: rare, and the default (treat it as a card credit) is safe.
+
+**P-7. A typed purchase matching an Apple Pay import.** An Apple Pay coffee for $5.40 arrives, and you also type "Coffee $5.40" the same day. Proposed: ask **"Same as the Apple Pay Starbucks purchase?"** Until answered, both count (cautious). **Recommend yes.**
+
+**P-8. A partner still on the old app.** After your budget updates, the new database rules refuse the old app's saves, so a partner on version 1.1.1 can't change savings until they update. The old app can't be changed, so the notice must appear on the updated phone: **"Ask <name> to update Budget Geek so you both see the same numbers."** **Recommend yes**, and mention it in the App Store release notes.
+
+**P-9. No skip on the same-day question.** **Recommend no**: keep skip. Keeping setup tiny matters, and an unanswered item already follows cautious defaults and is asked again.
+
+**P-10. Built today** (approved with your "keep going"): a direct deposit whose early tick you delete after a balance is "in question" until ticked, skipped or covered by a later balance.
+
+**P-11. Pay due on a balance's day, ticked before the balance, then the tick deleted.** It becomes "in question" (not received, not expected) until you tick it, skip it, or type a new balance. Your bank figure stays your typed balance. **Recommend keep** (no change).
+
+**P-12. A part-paid bill on an old-version balance's day.** Streaming $89.64 due Dec 31; you ticked $37.29; the old app saved a balance that evening. The unpaid $52.35 is still owed and leaves your bank figure after the balance. **Recommend keep** (the app does this; only test calculator 2 changes).
+
+**P-13. Answered Yes, then skipped, then ticked.** Water $13.06 due on your balance day: you answered "Yes, already in this balance", then skipped it, then ticked it. The newest action wins: the skip withdraws the Yes, and the tick counts as new spending ($13.06 lower) until you answer "Was it already in the balance?". **Recommend keep.**
+
+**P-14. A card payment that becomes "extra" later.** You paid $389.62 against $398.19 of purchases, then deleted a $96.88 purchase, so the payment is now $389.62 − ($398.19 − $96.88) = $88.31 more than the debt. *(Corrected 2026-12-21: the real case, #82243, is in Kuwaiti dinars with three decimals: 389.617 − (398.192 − 96.879) = 88.304. The first version of this brief rounded each amount to two places and printed $88.30, a documentation error; the app and both calculators work in exact minor units.)* It stays a card credit with no new question. **Recommend keep.**

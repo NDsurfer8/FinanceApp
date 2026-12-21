@@ -11,6 +11,7 @@ import { readBudgetPlan } from "./savingsPlanSync";
 import { EMPTY_PLAN, carryStartOf } from "./savingsPlan";
 import { carryOf } from "./savings";
 import { setIncomeConfirmedFrom } from "./recurring";
+import { withBalancesAnchored } from "./migrations";
 import { say } from "./notifyText";
 
 // The words of a budget reminder: see budgetStatus.ts.
@@ -387,7 +388,8 @@ export class BudgetReminderService {
       // Leftover always goes into savings; until the plan is read, from
       // last month, as the app counts it (see carryStartOf).
       let carryStart: number = carryStartOf(EMPTY_PLAN, at);
-      const [transactions, recurringTransactions, savingsPlan] =
+      let budgetPlan = EMPTY_PLAN;
+      const [stored, recurringTransactions, savingsPlan] =
         await Promise.all([
           getUserTransactions(userId),
           getUserRecurringTransactions(userId),
@@ -400,10 +402,14 @@ export class BudgetReminderService {
                 setIncomeConfirmedFrom(plan.incomeFrom);
               }
               carryStart = carryStartOf(plan, at);
+              budgetPlan = plan;
               return plan.saving;
             })
             .catch(() => ({})),
         ]);
+      // Read as the screens read them: balances the released app saved
+      // anchored as the migration anchors them (MR-84).
+      const transactions = withBalancesAnchored({ plan: budgetPlan, transactions: stored, recurringTransactions });
       // The same figures as the Budget card: the monthly saving kept back,
       // corrections apart from income and spending, and today's amount with
       // what has rolled over.

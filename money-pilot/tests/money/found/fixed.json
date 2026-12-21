@@ -308,7 +308,8 @@
   "P10_B_d22-ddReexpectedAfterEarlyTickDeleted.json",
   "P10_modelB_d22-ddReexpectedAfterEarlyTickDeleted.json",
   "P2_L_setSavingsMoveDeleted-f3.json",
-  "P2_R_setSavingsMoveDeleted-f3.json"
+  "P2_R_setSavingsMoveDeleted-f3.json",
+  "P5_noShortfall_cardRefundD21.json"
  ],
  "reopened": [
   {
