@@ -490,9 +490,17 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     }
     return ans;
   };
+  /** r3-27: an item whose answer is only a version-1 reading, with the person's latest D7 answer on one of its ticks put in its place. */
+  const toldOver = (item: D19Item | undefined, ticks: { idx: number }[]): D19Item | undefined => {
+    if (!item?.v1) return item;
+    const told = ticks.map((t) => inBalance.get(t.idx)).filter((a): a is boolean => a !== undefined);
+    return told.length ? { ...item, ans: told[told.length - 1], v1: false } : item;
+  };
   interface D19Item {
     bals: Set<number>;
     ans: boolean | undefined;
+    /** the answer is only the released app's reading recorded for version-1 balances (§10.2 M3 (b)), not the person's */
+    v1?: boolean;
     /** the latest moment among those balances: money answered "not in it" moved after it */
     lastAt: number;
   }
@@ -527,6 +535,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           // bills keep the reading (a bill "not in" is still due, cautious).
           // Before the update the released app's own figures stand.
           ans: answerOf(here, match, auto ? true : payTpl.has(o.tpl) && stamp(evalAt) >= migStamp ? undefined : false),
+          v1: here.every((k) => k.v1 && !k.answers.some(match)),
           lastAt: Math.max(...here.map((k) => k.at)),
         }
       : null;
@@ -840,7 +849,11 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     let received = 0;
     let flag = false;
     let question = false;
-    const item = d19Tpl.get(o.key);
+    // Round 3 D3b (r3-27; the user's legacy-balance decision and P-13 of
+    // 2026-12-21): a version-1 balance's recorded reading is an assumption;
+    // the person's own answer on a tick of the occurrence (D7, shared by
+    // partners' ticks under D11) is a verified fact and decides over it.
+    const item = toldOver(d19Tpl.get(o.key), list);
     const got = (day: Day, amount: number) => {
       if (day <= today) {
         received += amount;
@@ -926,7 +939,8 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       for (const t of plain) {
         // per tick: ticks by one person are separate payments (§3 rulings); partners'
         // duplicate ticks share their answer already (chosenTicks, D11)
-        const later = item.ans ?? inBalance.get(t.idx);
+        // r3-27: over a version-1 reading, the person's own D7 answer on the tick decides.
+        const later = item.v1 && inBalance.has(t.idx) ? inBalance.get(t.idx) : item.ans ?? inBalance.get(t.idx);
         if (later === true) {
           // Yes: the same money, inside the balance
           addD19({ ...tickBase(t), at: atStamp(o.day) }, o.day, item, true);
@@ -1180,7 +1194,25 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   const untrackedLegacy = (p: Posting) =>
     !p.user && RF !== undefined && monthOf(p.day) < RF && monthOf(p.day) < monthOf(today) && !userMonthsLegacy.has(monthOf(p.day));
   const due = postings.filter((p) => p.day <= today && !untrackedLegacy(p));
-  due.sort((a, b) => a.at - b.at || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.idx - b.idx);
+  // README §8.5 P-1's principle for bank entries (round 3 D3b, r3-29): a
+  // plain bank posting stands where the app learns it, never at the
+  // scenario's hidden minute. Made on its own day: at the moment it was made
+  // (an Apple Pay purchase at its purchase time; a partner's entry when the
+  // partner made it), so one made after a balance that day is after it.
+  // Typed on a later day for an earlier one (only its day is known): at the
+  // start of its day, so on a balance's own day countsAfter decides by when
+  // it was made (D7). Its day and month are unchanged.
+  const BANK2 = new Set<string>(["income", "spend", "refundBank", "cardPay"]);
+  const orderAt = (p: Posting) => {
+    // A balance stands where it was typed (the app orders by when each was made).
+    if (p.kind === "balance") return p.entered;
+    if (!(p.idx >= 0 && !p.d19 && BANK2.has(p.kind) && p.at === stamp(ev[p.idx].at))) return p.at;
+    const e = ev[p.idx];
+    const method = (e.body as { method?: string }).method;
+    const made = method === "applePay" ? e.at : method === "partner" ? (stamp(e.at) <= stamp(e.enteredAt) ? e.at : e.enteredAt) : e.enteredAt;
+    return made.day !== e.at.day ? atStamp(p.day) - 0.5 : stamp(made);
+  };
+  due.sort((a, b) => orderAt(a) - orderAt(b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.idx - b.idx);
   const byDay = new Map<Day, Posting[]>();
   for (const p of due) {
     if (!byDay.has(p.day)) byDay.set(p.day, []);

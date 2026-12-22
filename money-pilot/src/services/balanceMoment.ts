@@ -616,13 +616,8 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
       // Spending (a card payment too) is inside only when answered Yes; not
       // answered, it is still to pay (D19 point 4, sameDayEntryReading).
       // Income not answered is in question, cautiously inside.
-      // MR-88 (the user's decision of 2026-12-21): spending entered ahead
-      // for a version-1 balance's day is not inside it, whatever the
-      // migration stored (v1OutReading).
-      const v1Out = !!found?.byV1 && tx.type !== "income";
-      const answer = v1Out ? false : found?.answer;
-      const money = tx.type === "income" ? answer === false : answer !== true;
-      if (found && (!found.byV1 || v1Out) && String(found.balance.id) === String(balance.id) && money) return false;
+      const money = tx.type === "income" ? found?.answer === false : found?.answer !== true;
+      if (found && !found.byV1 && String(found.balance.id) === String(balance.id) && money) return false;
     }
     return true;
   }
@@ -673,8 +668,10 @@ export const insideTotalOf = (rows: any[], balance: any, byDay: SameDayBalances 
  */
 export const withDerivedBalances = (given: any[], repeating: any[], all: any[]) => {
   const answers = sameDayBalancesOf(all);
+  // MR-88: spending entered ahead for a released-app balance's day.
+  const v1 = v1BalancesByDayOf(all);
   // README D19: one-off income entered ahead for a balance's day, as answered.
-  const entered = answers.size ? given.map((tx) => sameDayEntryReading(tx, answers)) : given;
+  const entered = answers.size || v1.size ? given.map((tx) => sameDayEntryReading(tx, answers, v1)) : given;
   if (!entered.some((tx) => isDerived(tx) && tx.derivedFrom === undefined)) return entered;
   // Entries dated a later month count in that month's bank; one made after
   // the balance for a day before it is inside it as D7 reads it, so they
@@ -917,14 +914,38 @@ export const cardPaymentsAsAnswered = (transactions: any[]) => {
 };
 
 /**
+ * MR-88: the balances the released app saved (before the update: anchored
+ * by the migration, `readsSameDay` false), by the local day they were
+ * given, oldest first.
+ */
+export const v1BalancesByDayOf = (entries: any[]): SameDayBalances => {
+  const byDay: SameDayBalances = new Map();
+  for (const tx of entries) {
+    if (!isBalance(tx) || readsSameDay(tx) || typeof tx?.balanceAnchor !== "number" || !Number.isFinite(tx.balanceAnchor)) continue;
+    const day = startOfDay(madeAt(tx));
+    byDay.set(day, [...(byDay.get(day) ?? []), tx]);
+  }
+  for (const list of byDay.values()) list.sort((a, b) => madeAt(a) - madeAt(b) || String(a.id).localeCompare(String(b.id)));
+  return byDay;
+};
+
+/** MR-88: the reading "not yet" for plain spending entered ahead that a released-app balance of its day listed (M3 (b)), or null. */
+const v1AheadSpendingOf = (v1ByDay: SameDayBalances | undefined, tx: any, day: number) => {
+  if (!v1ByDay?.size || tx?.type !== "expense" || tx?.recurringTransactionId || isCardPayment(tx)) return null;
+  const id = entryIdOf(tx);
+  const balance = (v1ByDay.get(day) ?? []).find((b) => b?.sameDayBy?.[id] === "v1" && b?.sameDayIn && typeof b.sameDayIn === "object" && id in b.sameDayIn);
+  return balance ? { answer: false as boolean | undefined, balance, byV1: false } : null;
+};
+
+/**
  * README D19 for one-off income entered ahead for the day a balance was
  * given (asked as `entry-<id>`), until it is confirmed: Yes, received that
  * day (inside the balance); No, still to come until confirmed; no answer,
  * "in question" like pay (received-like here, inside the balance, so the
  * correction takes it back out; not in Rcv or the month's result).
  */
-const sameDayEntryReading = (tx: any, byDay: SameDayBalances) => {
-  if (byDay.size === 0 || !isEnteredAhead(tx)) return tx;
+const sameDayEntryReading = (tx: any, byDay: SameDayBalances, v1ByDay?: SameDayBalances) => {
+  if ((byDay.size === 0 && !v1ByDay?.size) || !isEnteredAhead(tx)) return tx;
   if (tx?.type === "expense" || isCardPayment(tx)) {
     // Spending (a card payment too) answered "not yet": it leaves the bank
     // at the end of its day (README D19 point 2), so it is read as dated
@@ -935,13 +956,14 @@ const sameDayEntryReading = (tx: any, byDay: SameDayBalances) => {
     // A hold it; from the next day it is out of B rather than in Due (the
     // same L and A).
     const day = startOfDay(Number(tx.date) || 0);
-    const found0 = sameDayAnswerOf(byDay, entryIdOf(tx), day);
-    // MR-88 (the user's decision of 2026-12-21): spending entered ahead for
-    // a version-1 balance's day is read as answered "not yet" (README D19
-    // point 2: it lowers B at the end of that day), whatever the migration
-    // stored for it (budgets migrated before the decision stored true).
-    const found = found0 && found0.byV1 ? { ...found0, answer: false as boolean | undefined } : found0;
-    if (!found || found.answer === true || !cameAfter(found.balance, tx)) return tx;
+    // MR-88 (the user's decision of 2026-12-21): plain spending entered
+    // ahead for the day of a balance the released app saved (one M3 (b)
+    // listed it for) is not inside that balance: it is read as answered
+    // "not yet" (README D19 point 2, it lowers B at the end of that day),
+    // whatever the migration stored (budgets migrated before the decision
+    // stored true). A balance of this version that day answers instead.
+    const found = sameDayAnswerOf(byDay, entryIdOf(tx), day) ?? v1AheadSpendingOf(v1ByDay, tx, day);
+    if (!found || found.byV1 || found.answer === true || !cameAfter(found.balance, tx)) return tx;
     // Spending (not a card payment, not a bill's payment) left without an answer: README D19
     // point 4, "a bill still due". It is held (in Due, DueBeforeP and
     // cash(t) from its day) and not taken from B until it is answered

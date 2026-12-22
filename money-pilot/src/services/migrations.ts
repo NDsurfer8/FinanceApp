@@ -452,7 +452,15 @@ export const M3: MigrationStep = {
             fields.sameDayIn = sameDayIn;
             fields.sameDayBy = Object.fromEntries(Object.keys(sameDayIn).map((key) => [key, "v1"]));
           }
-          // (c)
+          // (c) MR-85 (#1974; the user's legacy-balance decision of
+          // 2026-12-21: "preserve the original reconciled bank balance"):
+          // the anchor is the bank figure the person typed (`adjustmentTo`,
+          // saved by the released app with `adjustmentBasis: "balance"`),
+          // not B worked out again from the entries as they are now: an
+          // entry that existed at the balance and changed after it (income
+          // entered ahead confirmed later, an edit, a delete) must not move
+          // the reconciled figure (D22). Older corrections without a typed
+          // figure keep B just after them.
           anchor = balanceJustAfter(read, at, made);
         }
         fields.balanceAnchor = anchor;

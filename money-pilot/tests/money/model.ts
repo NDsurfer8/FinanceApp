@@ -902,7 +902,8 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   // = unanswered). A version-1 balance carries the released app's readings
   // instead (§10.2 M3 (b)): a direct deposit or an autopay inside, anything
   // else not.
-  type Gov = { K: Balance; ans: boolean | undefined };
+  // v1: the answer is the released app's reading recorded for a version-1 balance (§10.2 M3 (b)), not the person's.
+  type Gov = { K: Balance; ans: boolean | undefined; v1?: boolean };
   const govern = (key: string, day: Day, settledBy: (K: Balance) => boolean, v1Reading: boolean | undefined): Gov | null => {
     let g: Gov | null = null;
     for (const K of balances) {
@@ -910,7 +911,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       if (g && g.ans === true) break; // answered Yes: settled, not asked again
       if (settledBy(K)) break; // settled by an entry made before K (and so before every later K)
       const ans = K.answers.has(key) ? K.answers.get(key) : K.v1 ? v1Reading : undefined;
-      g = { K, ans };
+      g = { K, ans, v1: !K.answers.has(key) && K.v1 };
     }
     return g;
   };
@@ -1046,7 +1047,13 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       let monthDay = money.day;
       let d19: Movement["d19"];
       if (gov) {
-        const inside = gov.ans ?? answerFor(answerIdx) ?? isPay;
+        // Round 3 D3b (r3-26; the user's legacy-balance decision and P-13 of
+        // 2026-12-21): the released app's reading recorded for a version-1
+        // balance is an assumption; the person's own answer on the tick (D7,
+        // wasInBalance) is a verified fact and decides over it. A stored
+        // answer the person gave still decides over a D7 answer.
+        const own = answerFor(answerIdx);
+        const inside = (gov.v1 && own !== undefined ? own : gov.ans ?? own) ?? isPay;
         const actual = (tk.event.body as { actualDay?: Day }).actualDay;
         money = inside ? dayStart(occurrence) : laterOf(actual ? money : toldTickMoment(tk, occurrence, expected), gov.K.at);
         monthDay = money.day;
@@ -1434,6 +1441,26 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
    * Is movement x inside balance K (README D22: B⁻(K) counts it, so the
    * correction never counts it again)?
    */
+  /**
+   * README §8.5 P-1's principle for bank entries (round 3 D3b, r3-28): a
+   * plain bank entry stands where the app learns it, never at the
+   * scenario's hidden minute. Made on its own day, at the moment it was
+   * made (an Apple Pay purchase at its purchase time; a partner's entry
+   * when the partner made it): made after a balance that day, it is after
+   * it (balanceMoment.isAfterBalance). Typed on a later day for an earlier
+   * one, it carries only its day: against a balance it is ordered by day,
+   * and on the balance's own day D7 decides by when it was made (below).
+   */
+  const BANK_KINDS = new Set<string>(["spend", "income", "refundBank", "cardPayment"]);
+  const toldAfter = (x: Movement, K: Balance): boolean => {
+    const e = x.eventIndex === null || x.auto || !BANK_KINDS.has(x.kind) ? null : s.events[x.eventIndex];
+    if (!e || cmpMoment(x.money, e.at) !== 0) return cmpMoment(x.money, K.at) > 0;
+    const method = (e.body as { method?: EntryMethod }).method;
+    const made: Moment = method === "applePay" ? e.at : method === "partner" ? (cmpMoment(e.at, e.enteredAt) <= 0 ? e.at : e.enteredAt) : e.enteredAt;
+    if (made.day !== e.at.day) return e.at.day > K.at.day;
+    // Both as the app orders them: by when each was made (cameAfter).
+    return cmpMoment(made, K.entered) > 0;
+  };
   const absorbed = (x: Movement, K: Balance): boolean => {
     // D19: an item K's day asked about is inside its governing balance
     // exactly when answered Yes (or its tick is read as inside, point 5);
@@ -1442,7 +1469,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       if (K === x.d19.g) return x.d19.inside;
       if (x.d19.inside && K.order > x.d19.g.order) return true;
     }
-    if (cmpMoment(x.money, K.at) > 0) return false;
+    if (toldAfter(x, K)) return false;
     if (x.auto) {
       if (x.money.day < K.at.day) return true;
       // An automatic item on a balance's own day is governed by D19 above;

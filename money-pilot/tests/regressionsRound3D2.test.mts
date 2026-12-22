@@ -193,14 +193,19 @@ const fromUpdate = async (property: string, index: number) => {
 test("D3 (MR-85, #225): income entered ahead and confirmed after a balance the released app saved: from the update on, the app and both models agree here (inside, unanswered; the update-day question asks)", async () => {
   assert.deepEqual((await fromUpdate("P2", 225)).after, []);
 });
-test("D2 open (MR-85 after the update, #1974 JPY): a Bonus of 10,521 entered ahead (Apr 6, for Apr 8) and confirmed Apr 13 (dated its arrival, Apr 11) after the released app's Apr 12 balance: after the update the app counts it on top (B 1,235,338 at Apr 14 16:40) and both models inside (1,224,817). Not the anchor (balanceJustAfter read with the entry as saved changed nothing); cause open", strict("MR-85 after the update (#1974): cause not yet found in D3"), async () => {
+test("D2 open (MR-85 after the update, #1974 JPY; harness, classified in D3b): a Bonus of 10,521 entered ahead (Apr 6, for Apr 8) and \"confirmed\" Apr 13 (dated Apr 11) before the update, after the released app's Apr 12 balance. The released app had no confirmation for one-off income (it counted it on its date, recurring.isExpectedIncome at 86b2dd4); the adapter replays a version-2 confirmation there and saves that balance's difference with version-2 readings. Without that event (what 1.1.1 could store) the app and both models agree (regressionsRound3D3b). Real data: MR-90", strict("harness (v1 emulation): the adapter replays a version-2 confirmation of one-off income before the update, which the released app could not store"), async () => {
   assert.deepEqual((await fromUpdate("P2", 1974)).after, []);
 });
 test("D2 open (MR-85, before the update; preMigration harness category): the app's reading of the released app's stored data at moments before the update (#225: the confirmation on top) differs from the models' (inside)", strict("preMigration harness category: moments before the update are read from data the released app stored"), async () => {
   assert.deepEqual((await fromUpdate("P2", 225)).before, []);
 });
 
-test("D2 open (MR-86, #691): before the update the released app's 1.1.1 tick dating (preMigration harness category); after it a purchase typed ahead for a released-app balance's own day (Hardware 1,602 JPY, Feb 25) is inside that balance in the app (the released app's actual reading: it existed when the balance was saved) and not in the models (both read §10.2 M3 (b) 'anything else not'): open finding MR-88", strict("MR-88: §10.2 M3 (b) for entries made ahead for a version-1 balance's day: the app records them inside (sameDayIn true), the models not; README to settle which"), async () => {
+test("D3b (MR-88, #691): from the update on, a purchase typed ahead for a released-app balance's own day (Hardware 1,602 JPY, Feb 25) is not inside that balance (the user's decision of 2026-12-21) in the app and both models alike (regressionsRound3D3b)", async () => {
+  const { generate } = await import("./money/gen.ts");
+  const mig = generate(20261216, 691).migratedAt!;
+  assert.deepEqual((await replay("P5", 691)).filter((f: string) => !((f.split("@")[1]?.slice(0, 10) ?? "") < mig.day)), []);
+});
+test("D2 open (MR-86, #691, before the update; preMigration harness category): moments before the update are read from data the released app stored (its 1.1.1 tick dating)", strict("preMigration harness category: moments before the update are read from data the released app stored"), async () => {
   assert.deepEqual(await replay("P5", 691), []);
 });
 
