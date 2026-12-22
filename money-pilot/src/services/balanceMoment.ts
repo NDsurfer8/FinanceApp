@@ -286,7 +286,7 @@ export const countedBalances = (input: any[]): any[] => {
  * the money may have come before that balance. D7's question is asked
  * ("Was it already in the balance you gave at <time>?"); until answered it
  * is inside (the bank does not rise). Only the newest balance of its month
- * given before it is asked about.
+ * given before it, on the day it was marked or the day before, is asked about.
  */
 export const isEarlyPayTick = (tx: any) =>
   tx?.type === "income" &&
@@ -303,6 +303,12 @@ export const earlyPayBalanceOf = (tx: any, entries: any[]) => {
   for (const balance of entries) {
     if (!isBalance(balance) || monthOf(balance) !== monthOf(tx) || !cameAfter(tx, balance)) continue;
     if (startOfDay(madeAt(balance)) > startOfDay(Number(tx.date) || 0)) continue;
+    // Only a balance given on the day it was marked or the day before can
+    // hold pay that came early: an older one cannot (asking would be noise,
+    // and reading it inside would hide pay that came after it).
+    const marked = new Date(Number(tx.date) || 0);
+    const dayBefore = new Date(marked.getFullYear(), marked.getMonth(), marked.getDate() - 1).getTime();
+    if (startOfDay(madeAt(balance)) < dayBefore) continue;
     if (!found || madeAt(balance) > madeAt(found) || (madeAt(balance) === madeAt(found) && String(balance.id) > String(found.id))) found = balance;
   }
   return found;
@@ -610,8 +616,13 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
       // Spending (a card payment too) is inside only when answered Yes; not
       // answered, it is still to pay (D19 point 4, sameDayEntryReading).
       // Income not answered is in question, cautiously inside.
-      const money = tx.type === "income" ? found?.answer === false : found?.answer !== true;
-      if (found && !found.byV1 && String(found.balance.id) === String(balance.id) && money) return false;
+      // MR-88 (the user's decision of 2026-12-21): spending entered ahead
+      // for a version-1 balance's day is not inside it, whatever the
+      // migration stored (v1OutReading).
+      const v1Out = !!found?.byV1 && tx.type !== "income";
+      const answer = v1Out ? false : found?.answer;
+      const money = tx.type === "income" ? answer === false : answer !== true;
+      if (found && (!found.byV1 || v1Out) && String(found.balance.id) === String(balance.id) && money) return false;
     }
     return true;
   }
@@ -924,8 +935,13 @@ const sameDayEntryReading = (tx: any, byDay: SameDayBalances) => {
     // A hold it; from the next day it is out of B rather than in Due (the
     // same L and A).
     const day = startOfDay(Number(tx.date) || 0);
-    const found = sameDayAnswerOf(byDay, entryIdOf(tx), day);
-    if (!found || found.byV1 || found.answer === true || !cameAfter(found.balance, tx)) return tx;
+    const found0 = sameDayAnswerOf(byDay, entryIdOf(tx), day);
+    // MR-88 (the user's decision of 2026-12-21): spending entered ahead for
+    // a version-1 balance's day is read as answered "not yet" (README D19
+    // point 2: it lowers B at the end of that day), whatever the migration
+    // stored for it (budgets migrated before the decision stored true).
+    const found = found0 && found0.byV1 ? { ...found0, answer: false as boolean | undefined } : found0;
+    if (!found || found.answer === true || !cameAfter(found.balance, tx)) return tx;
     // Spending (not a card payment, not a bill's payment) left without an answer: README D19
     // point 4, "a bill still due". It is held (in Due, DueBeforeP and
     // cash(t) from its day) and not taken from B until it is answered

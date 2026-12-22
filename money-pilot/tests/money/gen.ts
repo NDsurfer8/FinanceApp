@@ -1862,7 +1862,7 @@ export const generate = (seed: number, index: number): Scenario => {
       cmpMoment(w.enteredAt, d.enteredAt) <= 0);
     if (!firstTick) continue;
     const K = balances
-      .filter((u) => !u.dropped && u.enteredAt.day.slice(0, 7) === d.enteredAt.day.slice(0, 7) && cmpMoment(u.enteredAt, d.enteredAt) < 0)
+      .filter((u) => !u.dropped && u.enteredAt.day.slice(0, 7) === d.enteredAt.day.slice(0, 7) && cmpMoment(u.enteredAt, d.enteredAt) < 0 && cmpDay(u.enteredAt.day, addDays(d.enteredAt.day, -1)) >= 0)
       .sort((x, y) => cmpMoment(y.enteredAt, x.enteredAt))[0];
     if (!K) continue;
     const when = later(d.enteredAt, 1);

@@ -708,7 +708,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     const earlyK =
       !actual && b.type === "tickPay" && circleTicks.has(i) && told.day < b.occurrence
         ? bals
-            .filter((k) => k.day.slice(0, 7) === told.day.slice(0, 7) && k.entered < stamp(told) && k.day <= told.day)
+            .filter((k) => k.day.slice(0, 7) === told.day.slice(0, 7) && k.entered < stamp(told) && k.day <= told.day && dayNo(k.day) >= dayNo(told.day) - 1)
             .sort((x, y) => y.entered - x.entered)[0]
         : undefined;
     if (actual) tickAt = actual === ev[i].enteredAt.day ? ev[i].enteredAt : { day: actual, minute: 0 };

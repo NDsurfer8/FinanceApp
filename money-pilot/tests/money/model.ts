@@ -791,7 +791,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     if (!(told.day < occurrence)) return null;
     let found: Balance | null = null;
     for (const K of balances) {
-      if (monthOf(K.at.day) !== monthOf(told.day) || cmpMoment(K.entered, told) >= 0 || K.at.day > told.day) continue;
+      if (monthOf(K.at.day) !== monthOf(told.day) || cmpMoment(K.entered, told) >= 0 || K.at.day > told.day || K.at.day < addDays(told.day, -1)) continue;
       if (!found || cmpMoment(K.entered, found.entered) > 0) found = K;
     }
     return found;

@@ -99,7 +99,7 @@ test("D3, Q-B for pay ticked early: answered Yes it stays inside (B 1,200.00); a
     allThree(no, earlyAt, { B: 320000 }, "No");
   }));
 
-test("D3, Q-B for pay ticked early: the app asks D7's question about the newest balance of its month given before the tick (and not for a pay ticked on or after its day)", async () => {
+test("D3, Q-B for pay ticked early: the app asks D7's question about the newest balance of its month given before the tick, on the day it was marked or the day before (not an older one, and not for a pay ticked on or after its day)", async () => {
   const { balanceQuestionOf } = await import("../src/services/balanceMoment.ts");
   const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
   const balance = { id: "b1", isAdjustment: true, type: "income", amount: 0, date: at(12, 21), createdAt: at(12, 21) };
@@ -108,7 +108,10 @@ test("D3, Q-B for pay ticked early: the app asks D7's question about the newest 
   assert.equal(balanceQuestionOf(tick, [older, balance])?.id, "b1");
   assert.equal(balanceQuestionOf({ ...tick, inBalance: true }, [older, balance]), null, "answered: not asked again");
   assert.equal(balanceQuestionOf({ ...tick, scheduledFor: at(13, 12) }, [older, balance]), null, "on its day: not early");
-  assert.equal(balanceQuestionOf({ ...tick, createdAt: at(12, 20) }, [older, balance])?.id, "b0", "made before the Dec 12 balance: the newest before it");
+  // Made before the Dec 12 balance: the newest before it is Dec 5's, too old to hold pay that came early (more than a day before it was marked).
+  assert.equal(balanceQuestionOf({ ...tick, createdAt: at(12, 20) }, [older, balance]), null, "an older balance is not asked about");
+  const lastNight = { id: "b2", isAdjustment: true, type: "income", amount: 0, date: at(12, 8), createdAt: at(12, 8) };
+  assert.equal(balanceQuestionOf({ ...tick, createdAt: at(12, 20) }, [older, lastNight])?.id, "b2", "a balance given the day before: asked");
 });
 
 // ------------------------------------- the update-day "ask once" (D3)

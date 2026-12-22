@@ -442,7 +442,11 @@ export const M3: MigrationStep = {
             // Entered ahead: dated the balance's day, made on an earlier one.
             if (moneyDayOf(tx) !== startOfDay(at) || startOfDay(arrivedAt(tx)) >= startOfDay(at)) continue;
             const key = `entry-${tx.id}`;
-            if (!(key in asked)) sameDayIn[key] = true;
+            // MR-88 (the user's decision of 2026-12-21): spending entered
+            // ahead for the balance's day is not inside it (it lowers B: the
+            // cautious money-out reading); money in entered ahead stays inside
+            // (the legacy-balance decision: unanswered money in is inside).
+            if (!(key in asked)) sameDayIn[key] = bankChangeOf(tx) > 0;
           }
           if (Object.keys(sameDayIn).length) {
             fields.sameDayIn = sameDayIn;
