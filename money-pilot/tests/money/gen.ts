@@ -1843,6 +1843,71 @@ export const generate = (seed: number, index: number): Scenario => {
     push({ at: when, enteredAt: when, target: d, body: { type: "wasInBalance", eventIndex: -1, answer } });
   }
 
+  // Round 3 D3, Q-B for pay ticked early (the user's decision of 2026-12-21:
+  // the time it was marked decides): a pay ticked with the circle before its
+  // day, after a balance of its month, is asked D7's question about the newest
+  // such balance. The person answers from the real bank (75%), wrongly (8%) or
+  // never (17%); chosen from the tick's own data (hashLate: no draw, so
+  // nothing else changes).
+  for (const d of [...drafts]) {
+    if (d.dropped || d.mistake || !d.bankReal) continue;
+    const b = d.body;
+    if (b.type !== "tickPay" || b.method !== "manual" || (b as { actualDay?: Day }).actualDay) continue;
+    if (!(cmpDay(d.at.day, d.enteredAt.day) <= 0 && cmpDay(d.enteredAt.day, b.occurrence) < 0)) continue;
+    const tpl = pay.find((p) => p.id === b.templateId);
+    if (!tpl || tpl.amount !== b.amount) continue;
+    if (drafts.some((w) => !w.dropped && w.target === d && w.body.type === "wasInBalance")) continue;
+    const firstTick = !drafts.some((w) => w !== d && !w.dropped && (w.body.type === "tickPay" || w.body.type === "payRest") &&
+      (w.body as { templateId: string }).templateId === b.templateId && (w.body as { occurrence: Day }).occurrence === b.occurrence &&
+      cmpMoment(w.enteredAt, d.enteredAt) <= 0);
+    if (!firstTick) continue;
+    const K = balances
+      .filter((u) => !u.dropped && u.enteredAt.day.slice(0, 7) === d.enteredAt.day.slice(0, 7) && cmpMoment(u.enteredAt, d.enteredAt) < 0)
+      .sort((x, y) => cmpMoment(y.enteredAt, x.enteredAt))[0];
+    if (!K) continue;
+    const when = later(d.enteredAt, 1);
+    if (beforeMigration(when)) continue;
+    const roll = hashLate(`qb|${b.templateId}|${b.occurrence}|${d.enteredAt.day}|${d.enteredAt.minute}`);
+    if (roll >= 0.83) continue;
+    const truth = cmpMoment(d.realAt ?? d.at, K.enteredAt) <= 0;
+    push({ at: when, enteredAt: when, target: d, body: { type: "wasInBalance", eventIndex: -1, answer: roll < 0.75 ? truth : !truth } });
+  }
+
+  // Round 3 D3, the update-day question (the user's decision of 2026-12-21,
+  // "Ask once"): after the update the person is asked, once, about money in
+  // marked after the released app's newest balance for a day on or before it
+  // (at most 3, newest first): "Was it already in that balance?". Answered
+  // from the real bank (75%), wrongly (8%) or never (17%); chosen from the
+  // item's own data (hashLate: no draw, so nothing else changes).
+  if (migratedAt !== undefined) {
+    const released = [
+      ...(cmpMoment(start, migratedAt) < 0 ? [start] : []),
+      ...balances.filter((u) => !u.dropped && cmpMoment(u.enteredAt, migratedAt) < 0).map((u) => u.enteredAt),
+    ].sort((x, y) => cmpMoment(y, x));
+    const K = released[0];
+    if (K) {
+      const asked = drafts
+        .filter((d) => {
+          if (d.dropped || d.mistake || !d.bankReal) return false;
+          const b = d.body;
+          if (!(b.type === "tickPay" || (b.type === "income" && !(b as { card?: boolean }).card))) return false;
+          if (!(cmpMoment(d.enteredAt, K) > 0 && cmpMoment(d.enteredAt, migratedAt) < 0)) return false;
+          const dated = b.type === "tickPay" && cmpDay(b.occurrence, d.at.day) < 0 ? b.occurrence : d.at.day;
+          if (cmpDay(dated, K.day) > 0) return false;
+          return !drafts.some((w) => !w.dropped && w.target === d && w.body.type === "wasInBalance");
+        })
+        .sort((x, y) => cmpMoment(y.enteredAt, x.enteredAt))
+        .slice(0, 3);
+      asked.forEach((d, k) => {
+        const roll = hashLate(`upd|${d.enteredAt.day}|${d.enteredAt.minute}|${(d.body as { amount?: number }).amount ?? 0}`);
+        if (roll >= 0.83) return;
+        const truth = cmpMoment(d.realAt ?? d.at, K) <= 0;
+        const when = later(migratedAt, 1 + k);
+        push({ at: when, enteredAt: when, target: d, body: { type: "wasInBalance", eventIndex: -1, answer: roll < 0.75 ? truth : !truth } });
+      });
+    }
+  }
+
   // Contract R2 (D19): the same-day question at Setup and at every version-2
   // balance, for each item due on its own day that no entry made before it
   // settled and no earlier balance that day settled with a Yes.

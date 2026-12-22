@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "Already in this balance: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "Was your {{amount}} {{name}} already in the {{balance}} balance you typed on {{date}}?",
+    "check_line": "Since the update: {{count}} to check"
   }
 }

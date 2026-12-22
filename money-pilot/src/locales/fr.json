@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "Déjà dans ce solde : {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "Votre {{name}} de {{amount}} était-il déjà dans le solde de {{balance}} saisi le {{date}} ?",
+    "check_line": "Depuis la mise à jour : {{count}} à vérifier"
   }
 }

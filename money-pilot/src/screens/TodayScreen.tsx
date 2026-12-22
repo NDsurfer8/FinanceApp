@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { oldAppNoticeDue, partnersOnOldApp } from "../services/partnerVersion";
+import { updateQuestionsOf, withUpdateAnswer } from "../services/updateQuestions";
+import { updateTransaction as saveAnswer } from "../services/userData";
+import { askUpdateInBalance } from "../utils/entryAlerts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -203,6 +206,41 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasLoadedOnce, b.todayKey]);
+  // README §8.5 round 3 (D3, the user's decision "Ask once"): after the
+  // update, money in marked after the released app's newest balance, for a
+  // day on or before it, may already have been inside it. Until answered it
+  // is (cautious: never counted twice). One line under the number offers
+  // the few questions (at most 3), once; nothing interrupts opening the app.
+  const { updateTransactionsOptimistically: showAnswer } = useData() as any;
+  const updateQuestions = useMemo(
+    () => updateQuestionsOf(transactions, planForNotice),
+    [transactions, planForNotice]
+  );
+  const [updateAskDone, setUpdateAskDone] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem("updateAskDone")
+      .then((done) => setUpdateAskDone(done === "1"))
+      .catch(() => setUpdateAskDone(false));
+  }, []);
+  const askUpdateQuestions = useCallback(async () => {
+    tapFeedback();
+    setUpdateAskDone(true);
+    AsyncStorage.setItem("updateAskDone", "1").catch(() => {});
+    for (const { entry, balance } of updateQuestions) {
+      const answer = await askUpdateInBalance(t, i18n.language, {
+        amount: formatCurrency(Number(entry.amount) || 0),
+        name: String(entry.description || entry.category || ""),
+        balance: formatCurrency(Number(balance.adjustmentTo ?? balance.amount) || 0),
+        givenAt: Number(balance.createdAt) || Number(balance.date) || 0,
+      });
+      // Dismissed: the rest stay unanswered (inside, the cautious reading).
+      if (answer === null) break;
+      const changed = withUpdateAnswer(entry, answer);
+      showAnswer?.((current: any[]) => current.map((item) => (item.id === entry.id ? changed : item)));
+      saveAnswer({ ...changed, userId: entry.userId || me?.uid } as any).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updateQuestions, i18n.language]);
   const thisMonthDate = useMemo(
     () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -279,6 +317,13 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           icon: "alert-circle",
           tone: colors.warning,
           onPress: () => navigation.navigate("Plan"),
+        }
+      : !updateAskDone && updateQuestions.length > 0
+      ? {
+          text: t("update.check_line", { count: updateQuestions.length }),
+          icon: "help-circle",
+          tone: colors.primary,
+          onPress: askUpdateQuestions,
         }
       : b.beenAway
       ? // A few quiet days: the number has probably drifted.

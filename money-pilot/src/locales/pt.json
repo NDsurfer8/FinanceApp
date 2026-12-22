@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "Já neste saldo: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "O seu {{name}} de {{amount}} já estava no saldo de {{balance}} que você digitou em {{date}}?",
+    "check_line": "Desde a atualização: {{count}} para verificar"
   }
 }

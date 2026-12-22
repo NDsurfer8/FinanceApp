@@ -737,6 +737,16 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     // when the money really moved ("Paid on" / "Received on") decides.
     const actual = (x.event.body as { actualDay?: Day }).actualDay;
     if (actual) return actual === x.event.enteredAt.day ? x.event.enteredAt : { day: actual, minute: 0 };
+    // Round 3 D3, Q-B for pay ticked early (the user's decision of 2026-12-21:
+    // the time it was marked decides; r3-23): a pay ticked with the circle
+    // before its day, after a balance of its month, is asked D7's question
+    // about the newest such balance; until answered it is inside it (cautious:
+    // the bank does not rise). Inside, its money is at that balance's moment.
+    const K0 = earlyPayBalance(x, occurrence, expected);
+    if (K0) {
+      const held = inside ?? answerFor([x.index]) ?? true;
+      return held ? K0.at : toldTickMoment(x, occurrence, expected);
+    }
     const due: Moment = { day: occurrence, minute: 0 };
     const after = balances.filter((K) => cmpMoment(due, K.at) < 0 && cmpMoment(K.entered, x.event.enteredAt) < 0);
     const told = toldTickMoment(x, occurrence, expected);
@@ -773,6 +783,18 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     if (!isCircleTick(x, occurrence, expected)) return x.event.at;
     if (b.method === "partner") return cmpMoment(x.event.at, x.event.enteredAt) <= 0 ? x.event.at : x.event.enteredAt;
     return x.event.enteredAt;
+  };
+  /** Round 3 D3: the balance a pay ticked early with the circle is asked about (see tickMoney), or null. */
+  const earlyPayBalance = (x: Live, occurrence: Day, expected?: number): Balance | null => {
+    if (x.event.body.type !== "tickPay" || !isCircleTick(x, occurrence, expected)) return null;
+    const told = toldTickMoment(x, occurrence, expected);
+    if (!(told.day < occurrence)) return null;
+    let found: Balance | null = null;
+    for (const K of balances) {
+      if (monthOf(K.at.day) !== monthOf(told.day) || cmpMoment(K.entered, told) >= 0 || K.at.day > told.day) continue;
+      if (!found || cmpMoment(K.entered, found.entered) > 0) found = K;
+    }
+    return found;
   };
   const isCircleTick = (x: Live, occurrence: Day, expected?: number): boolean => {
     const b = x.event.body as { method?: EntryMethod; amount?: number; templateId?: string };
@@ -881,7 +903,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   // instead (§10.2 M3 (b)): a direct deposit or an autopay inside, anything
   // else not.
   type Gov = { K: Balance; ans: boolean | undefined };
-  const govern = (key: string, day: Day, settledBy: (K: Balance) => boolean, v1Reading: boolean): Gov | null => {
+  const govern = (key: string, day: Day, settledBy: (K: Balance) => boolean, v1Reading: boolean | undefined): Gov | null => {
     let g: Gov | null = null;
     for (const K of balances) {
       if (K.at.day !== day) continue;
@@ -897,7 +919,13 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const k = `${t.id}|${d}`;
     const acts = [...(ticksOf.get(k) ?? []), ...(skipsOf.get(k) ?? []), ...(restsOf.get(k) ?? [])];
     const automatic = isPay ? (t as PayTemplate).directDeposit : (t as BillTemplate).autoPay;
-    return govern(`t:${k}`, d, (K) => acts.some((x) => madeBefore(x, K)), automatic);
+    // Round 3 D3 (MR-87, the user's legacy-balance decision of 2026-12-21; r3-25):
+    // a version-1 balance's reading of pay that is not a direct deposit is not
+    // the released app's "not in" (an assumption, not a verified fact) but no
+    // answer: D19 point 4/5 (in question; a later tick inside). Automatic
+    // items and bills keep §10.2 M3 (b)'s reading. Before the update the
+    // released app's own figures stand (the app records nothing yet).
+    return govern(`t:${k}`, d, (K) => acts.some((x) => madeBefore(x, K)), automatic ? true : isPay && migratedAt !== null && cmpMoment(until, migratedAt) >= 0 ? undefined : false);
   };
   /**
    * README §8.5 P-4 (approved 2026-12-21): pay past its day and not received
@@ -1037,12 +1065,21 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         one(tk, tickAmount(tk), [tk.index, ...r.ticks.filter((x) => personOf(x) !== personOf(tk)).map((x) => x.index)]);
     return out;
   };
-  const restMovements = (k: string): Movement[] =>
+  const restMovements = (k: string, gov: Gov | null = null): Movement[] =>
     (restsOf.get(k) ?? [])
       .filter((x) => x.event.at.day <= today)
       .map((x) => {
         const b = x.event.body as Body<"payRest">;
-        // AMBIGUITY: a payment of the rest moves money on its own date (D7 as for any spending).
+        // Round 3 D3 (the user's decision of 2026-12-21, r3-21): the rest of a bill
+        // answered "Yes, already in this balance" is the same money (D19 point 5,
+        // P-13: a confirmed answer is a fact): inside that balance, on the due day.
+        if (gov?.ans === true)
+          return {
+            id: `e${x.index}`, kind: "billTick" as const, amount: b.amount, bank: -b.amount, money: dayStart(b.occurrence),
+            created: x.event.enteredAt, eventIndex: x.index, auto: false, month: acctMonth(b.occurrence),
+            templateId: b.templateId, occurrence: b.occurrence, d19: { g: gov.K, inside: true },
+          };
+        // Otherwise a payment of the rest moves money on its own date (D7 as for any spending).
         return {
           id: `e${x.index}`, kind: "billTick" as const, amount: b.amount, bank: -b.amount, money: x.event.at,
           created: x.event.enteredAt, eventIndex: x.index, auto: false, month: acctMonth(x.event.at.day),
@@ -1119,7 +1156,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       };
       const gov = d <= today ? itemGovern(t, false, d) : null;
       const r = resolveTicks(k, false, undefined, undefined, amount);
-      const rests = restMovements(k);
+      const rests = restMovements(k, gov);
       if (r && "skipped" in r) {
         o.status = "skipped";
       }

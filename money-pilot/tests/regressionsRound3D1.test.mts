@@ -142,9 +142,9 @@ test("P-4 friction: late pay left unanswered at a balance is not asked again eac
 // the item's name, dated Feb 11. The models read the rest as new money after
 // the balance (B − 40.71); the app reads a typed payment dated after the
 // balance that holds the item as moved on its due day (Part A's P-2 reading,
-// triage-2 R2), inside the balance (B unchanged). Which applies to the REST
-// of a bill whose answer was Yes is a rule the user has not given.
-test("README gap (D1 sample #163): the rest of a bill answered 'Yes, already in this balance', paid after that balance with a lower partner tick in between: the models move B by −40.71, the app by 0", todo("needs the user's rule: is a rest payment typed after a Yes balance new money (models) or the same money (app's P-2 reading)?"), async () => {
+// triage-2 R2), inside the balance (B unchanged). The user decided (2026-12-21): the same money;
+// both models now read it so (model-changes r3-21, r3-22).
+test("D3 (the user's decision of 2026-12-21; D1 sample #163): the rest of a bill answered 'Yes, already in this balance', paid after that balance with a lower partner tick in between, is the same money: B does not move (app and both models)", async () => {
   const { generate } = await import("./money/gen.ts");
   const full = generate(20261216, 163);
   const upTo = full.events.findIndex((e: any) => e.body.type === "payRest" && e.body.templateId === "bill6" && e.body.occurrence === "2027-02-01");
@@ -153,7 +153,7 @@ test("README gap (D1 sample #163): the rest of a bill answered 'Yes, already in 
   process.env.TZ = "America/New_York";
   const before = mo("2027-02-11", 1095), after = mo("2027-02-11", 1097);
   const d = (f: (s: Scenario, m: Moment) => Numbers) => f(s, after).B - f(s, before).B;
-  assert.equal(d((x, m) => model1.numbersAt(x, m)), -4071);
-  assert.equal(d((x, m) => model2.numbersAt2(x, m)), -4071);
-  assert.equal(d((x, m) => appAt(x, m)), -4071, "app");
+  assert.equal(d((x, m) => model1.numbersAt(x, m)), 0);
+  assert.equal(d((x, m) => model2.numbersAt2(x, m)), 0);
+  assert.equal(d((x, m) => appAt(x, m)), 0, "app");
 });

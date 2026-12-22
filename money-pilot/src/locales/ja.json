@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "この残高に含まれている: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "{{amount}}の{{name}}は、{{date}}に入力した残高{{balance}}にすでに含まれていましたか?",
+    "check_line": "アップデート以降: 確認が{{count}}件"
   }
 }

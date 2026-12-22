@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { answeredRowsOf, withChangedSameDayAnswer } from "../services/balanceMoment";
+import { updateAnswersOf, withUpdateAnswer } from "../services/updateQuestions";
 import { updateTransaction } from "../services/userData";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { moneyDigits } from "../utils/money";
@@ -474,6 +475,26 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           </Pressable>
         ));
       })()}
+      {/* README §8.5 round 3 (D3): the update-day answers, each changeable
+          the same way. */}
+      {updateAnswersOf(transactions).map((entry: any) => (
+        <Pressable
+          key={`update-${entry.id}`}
+          onPress={() => {
+            tapFeedback();
+            const changed = withUpdateAnswer(entry, !entry.inBalance);
+            updateTransactionsOptimistically((current: any[]) => current.map((item) => (item.id === entry.id ? changed : item)));
+            updateTransaction(changed).catch(() => {});
+          }}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.howLink, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={styles.howLinkText}>
+            {`${entry.description || entry.category}: ${t("balance.answer_line", { answer: t(entry.inBalance ? "common.yes" : "common.no") })} · ${t("common.change")}`}
+          </Text>
+        </Pressable>
+      ))}
       {/* How it works, for anyone who wants to know; folded away. */}
       <Pressable
         onPress={() => {

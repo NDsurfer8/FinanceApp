@@ -279,6 +279,36 @@ export const countedBalances = (input: any[]): any[] => {
 };
 
 /**
+ * README §8.5 round 3, Q-B for pay ticked early (the user's decision of
+ * 2026-12-21: the time it was marked decides). A tick of a pay occurrence
+ * made with the circle before its scheduled day (dated the day it was
+ * marked, `scheduledFor` later) after a balance of its month was given:
+ * the money may have come before that balance. D7's question is asked
+ * ("Was it already in the balance you gave at <time>?"); until answered it
+ * is inside (the bank does not rise). Only the newest balance of its month
+ * given before it is asked about.
+ */
+export const isEarlyPayTick = (tx: any) =>
+  tx?.type === "income" &&
+  tx?.paidByCheck === true &&
+  !!tx?.recurringTransactionId &&
+  typeof tx?.actualDay !== "string" &&
+  Number(tx?.scheduledFor) > 0 &&
+  startOfDay(Number(tx.scheduledFor)) > startOfDay(Number(tx?.date) || 0);
+
+/** The balance an early pay tick is asked about (see isEarlyPayTick), or null. */
+export const earlyPayBalanceOf = (tx: any, entries: any[]) => {
+  if (!isEarlyPayTick(tx)) return null;
+  let found: any = null;
+  for (const balance of entries) {
+    if (!isBalance(balance) || monthOf(balance) !== monthOf(tx) || !cameAfter(tx, balance)) continue;
+    if (startOfDay(madeAt(balance)) > startOfDay(Number(tx.date) || 0)) continue;
+    if (!found || madeAt(balance) > madeAt(found) || (madeAt(balance) === madeAt(found) && String(balance.id) > String(found.id))) found = balance;
+  }
+  return found;
+};
+
+/**
  * The balance the D7 question is about for `tx`, or null when there is none
  * to ask: the newest balance of its month, given before it was made, for a
  * day after it, and not answered yet. Screens that save an entry (add,
@@ -288,6 +318,9 @@ export const countedBalances = (input: any[]): any[] => {
  */
 export const balanceQuestionOf = (tx: any, transactions: any[]) => {
   if (typeof tx?.inBalance === "boolean") return null;
+  // Round 3, Q-B: pay ticked early after a balance (see isEarlyPayTick).
+  const early = earlyPayBalanceOf(tx, transactions);
+  if (early) return early;
   const balance = newestBalances(transactions).get(monthOf(tx));
   return balance && isAfterBalance(tx, balance) ? balance : null;
 };
@@ -455,7 +488,14 @@ export const sameDayReading = (row: any, byDay: SameDayBalances) => {
   // day inside that balance (also when the answer was changed to Yes later,
   // "Change", P-13, with no tick made); No and no answer leave it due. The
   // newest asking balance's answer counts unless one said Yes (point 3).
-  const found = itemAnswerOf(byDay, id, day, !row.autoPay, row.type === "income");
+  const found0 = itemAnswerOf(byDay, id, day, !row.autoPay, row.type === "income");
+  // Round 3 D3 (MR-87, the user's legacy-balance decision of 2026-12-21): the
+  // released app's reading of pay that is not a direct deposit (recorded by
+  // the migration, M3 (b)) is an assumption, not a verified fact: it is read
+  // as no answer (D19 point 4: in question). Automatic items and bills keep
+  // that app's reading: the row as it is.
+  const v1Pay = !!found0 && found0.byV1 && row.type === "income" && row.autoPay !== true;
+  const found = v1Pay ? { ...found0!, answer: undefined, byV1: false } : found0;
   if (!found || found.byV1) return row;
   const { answer } = found;
   // Kept on the row, so the balance screens ask only what is still open.
@@ -594,7 +634,17 @@ export const insideTotalOf = (rows: any[], balance: any, byDay: SameDayBalances 
     // only when made after it, and then as D7 and D19 read it.
     if (monthOf(tx) > month && (isOccurrenceRow(tx) || !cameAfter(tx, balance))) continue;
     const effect = rowEffectAt(tx, at);
-    if (effect !== 0 && insideOf(tx, balance, byDay)) total += effect;
+    if (effect === 0) continue;
+    // Round 3, Q-B: pay ticked early after this balance, the newest of its
+    // month given before it: the answer, or inside until answered.
+    if (isEarlyPayTick(tx) && cameAfter(tx, balance)) {
+      const asked = earlyPayBalanceOf(tx, rows);
+      if (asked && String(asked.id) === String(balance.id) && madeAt(asked) === madeAt(balance)) {
+        if (tx.inBalance !== false) total += effect;
+        continue;
+      }
+    }
+    if (insideOf(tx, balance, byDay)) total += effect;
   }
   return total;
 };

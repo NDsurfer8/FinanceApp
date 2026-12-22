@@ -477,12 +477,12 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   // "a balance saved by an older app's phone" included). A balance saved
   // before the migration answers with M3's reading (§10.2 (b): true for a
   // direct deposit or an autopay, false for anything else).
-  const answerAt = (k: Bal, match: (a: SameDayAnswer) => boolean, auto: boolean): boolean | undefined => {
+  const answerAt = (k: Bal, match: (a: SameDayAnswer) => boolean, auto: boolean | undefined): boolean | undefined => {
     let a: boolean | undefined;
     for (const x of k.answers) if (match(x)) a = x.inBalance;
     return a ?? (k.v1 ? auto : undefined);
   };
-  const answerOf = (here: Bal[], match: (a: SameDayAnswer) => boolean, auto: boolean): boolean | undefined => {
+  const answerOf = (here: Bal[], match: (a: SameDayAnswer) => boolean, auto: boolean | undefined): boolean | undefined => {
     let ans: boolean | undefined;
     for (const k of here) {
       ans = answerAt(k, match, auto);
@@ -517,7 +517,18 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     const here = (balsOn.get(o.day) ?? []).filter((k) => k.entered < settle);
     const match = (a: SameDayAnswer) => "templateId" in a && a.templateId === o.tpl && a.occurrence === o.day;
     const own: D19Item | null = here.length
-      ? { bals: new Set(here.map((k) => k.idx)), ans: answerOf(here, match, auto), lastAt: Math.max(...here.map((k) => k.at)) }
+      ? {
+          bals: new Set(here.map((k) => k.idx)),
+          // §10.2 M3 (b): a version-1 balance's reading of an item due on its day.
+          // Round 3 D3 (MR-87, the user's legacy-balance decision of 2026-12-21;
+          // r3-25): pay that is not a direct deposit is not given the released
+          // app's "not in" (an assumption, not a verified fact): unanswered, D19
+          // point 4/5 (in question; a later tick inside). Automatic items and
+          // bills keep the reading (a bill "not in" is still due, cautious).
+          // Before the update the released app's own figures stand.
+          ans: answerOf(here, match, auto ? true : payTpl.has(o.tpl) && stamp(evalAt) >= migStamp ? undefined : false),
+          lastAt: Math.max(...here.map((k) => k.at)),
+        }
       : null;
     // README §8.5 P-4 (approved 2026-12-21): late pay (not a direct deposit)
     // and late bills (not autopay) are asked at every version-2 balance of a
@@ -689,8 +700,23 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     let tickAt: Moment = told;
     const occStamp = dayNo(b.occurrence) * 1440;
     const tEntered = stamp(ev[i].enteredAt);
+    // Round 3 D3, Q-B for pay ticked early (the user's decision of 2026-12-21:
+    // the time it was marked decides; r3-24): a pay ticked with the circle
+    // before its day, after a balance of its month, is asked D7's question about
+    // the newest such balance; until answered it is inside it (the bank does not
+    // rise), its money at that balance's moment. Answered No: when it was told.
+    const earlyK =
+      !actual && b.type === "tickPay" && circleTicks.has(i) && told.day < b.occurrence
+        ? bals
+            .filter((k) => k.day.slice(0, 7) === told.day.slice(0, 7) && k.entered < stamp(told) && k.day <= told.day)
+            .sort((x, y) => y.entered - x.entered)[0]
+        : undefined;
     if (actual) tickAt = actual === ev[i].enteredAt.day ? ev[i].enteredAt : { day: actual, minute: 0 };
-    else if (b.type !== "payRest" && bals.some((k) => occStamp < k.at && k.entered < tEntered)) {
+    else if (earlyK) {
+      if (inBalance.get(i) !== false) {
+        tickAt = { day: earlyK.day, minute: earlyK.at - dayNo(earlyK.day) * 1440 };
+      }
+    } else if (b.type !== "payRest" && bals.some((k) => occStamp < k.at && k.entered < tEntered)) {
       const holding = [...bals].filter((k) => occStamp < k.at && k.entered < tEntered).sort((x, y) => x.at - y.at || x.entered - y.entered);
       // §10.2 M3 (a): a payment typed after a balance the released app saved (and
       // before the migration) was counted on top of it, at its own date: not held.
@@ -932,6 +958,14 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       }
       // unanswered and unticked: still due, not taken from B (an autopay included)
       for (const t of list.filter((x) => x.rest)) {
+        // Round 3 D3 (the user's decision of 2026-12-21, r3-22): the rest of a bill
+        // answered "Yes, already in this balance" is the same money (D19 point 5,
+        // P-13): inside that balance, on the due day.
+        if (item.ans === true && t.at.day <= today) {
+          addD19({ ...tickBase(t), at: atStamp(o.day) }, o.day, item, true);
+          got(o.day, t.amount);
+          continue;
+        }
         add({ kind: "bill", at: stamp(t.at), entered: stamp(t.entered), idx: t.idx, amount: t.amount, user: true, ...(t.book !== t.at.day ? { bookMonth: monthOf(t.book) } : {}) }, t.at.day);
         got(t.at.day, t.amount);
       }

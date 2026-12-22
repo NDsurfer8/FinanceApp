@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "इस बैलेंस में पहले से: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "क्या आपका {{amount}} का {{name}} पहले से {{date}} को डाले गए {{balance}} बैलेंस में शामिल था?",
+    "check_line": "अपडेट के बाद: {{count}} जाँचने हैं"
   }
 }

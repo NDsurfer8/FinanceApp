@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "已包含在此余额中：{{answer}}"
+  },
+  "update": {
+    "in_balance_question": "您的{{amount}}{{name}}是否已包含在您于{{date}}输入的余额{{balance}}中?",
+    "check_line": "更新后:有{{count}}项需确认"
   }
 }

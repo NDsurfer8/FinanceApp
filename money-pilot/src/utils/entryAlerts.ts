@@ -42,6 +42,26 @@ export const askInBalance = (
     t
   );
 
+/**
+ * The update-day question (README §8.5 round 3, D3): "Was your <amount>
+ * <name> already in the <balance> balance you typed on <date>?".
+ */
+export const askUpdateInBalance = (
+  t: TFunction,
+  language: string,
+  about: { amount: string; name: string; balance: string; givenAt: number }
+) =>
+  yesNo(
+    t("update.in_balance_question", {
+      amount: about.amount,
+      name: about.name,
+      balance: about.balance,
+      date: new Date(about.givenAt).toLocaleDateString(language, { month: "short", day: "numeric" }),
+    }),
+    undefined,
+    t
+  );
+
 /** D10: "Is this Rent for December?" */
 export const askIsThisBill = (
   t: TFunction,

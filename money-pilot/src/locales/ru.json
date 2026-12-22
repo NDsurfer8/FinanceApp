@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "Уже в этом балансе: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "Ваш {{name}} на {{amount}} уже входил в баланс {{balance}}, введённый {{date}}?",
+    "check_line": "После обновления: проверить {{count}}"
   }
 }

@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "موجود بالفعل في هذا الرصيد: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "هل كان {{name}} بقيمة {{amount}} مشمولًا بالفعل في الرصيد {{balance}} الذي أدخلته في {{date}}؟",
+    "check_line": "منذ التحديث: {{count}} للمراجعة"
   }
 }

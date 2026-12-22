@@ -1065,5 +1065,9 @@
   },
   "balance": {
     "answer_line": "Schon in diesem Kontostand: {{answer}}"
+  },
+  "update": {
+    "in_balance_question": "War Ihr {{name}} über {{amount}} schon im Kontostand von {{balance}} enthalten, den Sie am {{date}} eingegeben haben?",
+    "check_line": "Seit dem Update: {{count}} zu prüfen"
   }
 }

@@ -177,14 +177,33 @@ const replay = async (property: string, index: number) => {
   return (run.failures ?? []).map((f: any) => `${f.field} @${f.moment?.day}: ${f.message}`);
 };
 
-test("D2 open (MR-85): income entered ahead and confirmed after a balance the released app saved is read on top of it by the app's month rows; the legacy-balance decision (and both models) read it inside, unanswered (#225: Side gig 209.21 confirmed Oct 13 after the 12:25 balance; app B 2,537.16, models 2,327.95)", strict("MR-85: the released-app balance's month reads the confirmation as new money (correction.ts figures / summarizeMonth); the anchor alone does not change it"), async () => {
-  assert.deepEqual(await replay("P2", 225), []);
+// MR-85 (#225), classified by D3: from the update on, the app and both models
+// agree (the confirmation after the released app's balance is inside it,
+// unanswered, as the decision reads it; the update-day question asks about
+// it). Before the update the app's reading of the released app's stored data
+// differs from the models' (the known preMigration harness category): todo.
+const fromUpdate = async (property: string, index: number) => {
+  const { generate } = await import("./money/gen.ts");
+  const s = generate(20261216, index);
+  const all = await replay(property, index);
+  const mig = s.migratedAt!;
+  const before = (day: string) => day < mig.day;
+  return { after: all.filter((f: string) => !before(f.split("@")[1]?.slice(0, 10) ?? "")), before: all.filter((f: string) => before(f.split("@")[1]?.slice(0, 10) ?? "")) };
+};
+test("D3 (MR-85, #225): income entered ahead and confirmed after a balance the released app saved: from the update on, the app and both models agree here (inside, unanswered; the update-day question asks)", async () => {
+  assert.deepEqual((await fromUpdate("P2", 225)).after, []);
+});
+test("D2 open (MR-85 after the update, #1974 JPY): a Bonus of 10,521 entered ahead (Apr 6, for Apr 8) and confirmed Apr 13 (dated its arrival, Apr 11) after the released app's Apr 12 balance: after the update the app counts it on top (B 1,235,338 at Apr 14 16:40) and both models inside (1,224,817). Not the anchor (balanceJustAfter read with the entry as saved changed nothing); cause open", strict("MR-85 after the update (#1974): cause not yet found in D3"), async () => {
+  assert.deepEqual((await fromUpdate("P2", 1974)).after, []);
+});
+test("D2 open (MR-85, before the update; preMigration harness category): the app's reading of the released app's stored data at moments before the update (#225: the confirmation on top) differs from the models' (inside)", strict("preMigration harness category: moments before the update are read from data the released app stored"), async () => {
+  assert.deepEqual((await fromUpdate("P2", 225)).before, []);
 });
 
-test("D2 open (MR-86, exposed by the adapter's 1.1.1 tick dating): a tick of another month's occurrence made before the update and not held by a balance is dated its due day by App Store 1.1.1, and the app counts it in that (legacy) month; P-2's fallback counts it when it was confirmed (#691: the Jan 31 rent ticked Feb 11 after the Feb 1 balance; app today 5.56, models' A −1,559.81)", strict("MR-86: P-2's confirmation-time fallback for 1.1.1-dated ticks (createdAt), legacy months"), async () => {
+test("D2 open (MR-86, #691): before the update the released app's 1.1.1 tick dating (preMigration harness category); after it a purchase typed ahead for a released-app balance's own day (Hardware 1,602 JPY, Feb 25) is inside that balance in the app (the released app's actual reading: it existed when the balance was saved) and not in the models (both read §10.2 M3 (b) 'anything else not'): open finding MR-88", strict("MR-88: §10.2 M3 (b) for entries made ahead for a version-1 balance's day: the app records them inside (sameDayIn true), the models not; README to settle which"), async () => {
   assert.deepEqual(await replay("P5", 691), []);
 });
 
-test("D2 open (MR-87): with the legacy-balance reading a pay ticked after a released-app balance is inside it, A becomes negative, and Today's amount stays positive (#1032, Mar 17 2028: app today 219.77, A −262.48; P2 agrees on A at the check days)", strict("MR-87: Today's amount not bounded by a negative A in this path (P5 todayPositive; P8 #771 the same shape)"), async () => {
+test("D3 (MR-87, #1032): a pay due on a version-1 balance's day, ticked after it, is read in question / inside under the legacy-balance decision by the app and both models alike, so Today is never positive while A < 0 (Mar 17 2028: A −262.48, Today short)", async () => {
   assert.deepEqual(await replay("P5", 1032), []);
 });

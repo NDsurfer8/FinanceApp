@@ -1422,8 +1422,13 @@ export const P9 = (s: Scenario, ctx: Ctx): PropertyRun => {
       const byId = new Map(once.transactions.map((t: any) => [String(t.id), t]));
       const changed = before.transactions.filter((t: any) => !byId.has(String(t.id)) || !sameEntry(t, byId.get(String(t.id))));
       c.check(changed.length === 0, { moment: mig, field: "entries", expected: 0, actual: changed.length, message: `the migration removed or overwrote ${changed.length} existing entries (README §10.1)` }, { measure: { dir: "neither" } });
-      // README §10.5: B, and S and R from the legacy months, are unchanged at
-      // the update, against what the RELEASED app showed just before it. The
+      // README §10.5 as the user's legacy-balance decision of 2026-12-21 reads
+      // it (round 3 D3; test-changes D3-4): at the update B is the reconciled
+      // balance and the verified facts (money in marked after a released-app
+      // balance, unanswered, inside it; answered "No" on the update-day
+      // question, on top of it, which is the released app's own figure), and
+      // S and R from the legacy months follow from that. Not loosened: the
+      // reference is still the model at the update moment, field by field. The
       // version-2 code reading the data before M1-M4 (n0) is not that app (it
       // reads unanswered entries with the D7/D19 defaults, where the released
       // app counted them as M3 records), so the reference is the model at the
@@ -1434,7 +1439,7 @@ export const P9 = (s: Scenario, ctx: Ctx): PropertyRun => {
       if (ref && !ref.ok) c.check(false, { moment: mig, field: "model", message: `model threw: ${ref.error}` });
       else if (ref)
         for (const f of ["B", "S", "R"] as const)
-          c.check(same(ref.value[f], n1[f]), { moment: mig, field: `history:${f}`, expected: ref.value[f], actual: n1[f], message: `${f} after the migration differs from the released app's figure just before it (README §10.5: unchanged; reference: the model, v1 readings)` });
+          c.check(same(ref.value[f], n1[f]), { moment: mig, field: `history:${f}`, expected: ref.value[f], actual: n1[f], message: `${f} after the migration differs from the figure at the update (README §10.5 with the legacy-balance decision: the reconciled balance and the verified facts; reference: the model at the update moment)` });
       void n0;
     }
   }
