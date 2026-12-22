@@ -378,7 +378,11 @@ test("P-3 with D11 at a balance: a twice-monthly pay on the 30th and 31st (Feb 2
   // (sameDayIn["tick-pay1-2028-02-29"] = true).
   const { generate } = await import("./money/gen.ts");
   const full = generate(762764649, 50469);
-  const s: Scenario = { ...full, events: full.events.slice(0, 58), checkDays: [] };
+  // Up to the Feb 29 balance, found by its day and figure (round 3 D1: the
+  // generator's answer events moved its index; test-changes.md D1-2).
+  const upTo = full.events.findIndex((e: any) => e.body.type === "updateBalance" && e.body.typed === 560333 && e.enteredAt.day === "2028-02-29");
+  assert.ok(upTo > 0, "the Feb 29 balance is generated");
+  const s: Scenario = { ...full, events: full.events.slice(0, upTo + 1), checkDays: [] };
   const was = process.env.TZ;
   process.env.TZ = "Pacific/Honolulu";
   try {

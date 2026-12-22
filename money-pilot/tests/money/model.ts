@@ -454,7 +454,7 @@ type Body<T extends EventBody["type"]> = Extract<EventBody, { type: T }>;
 /** Events that are answers, edits or settings, not entries of money (D14 "entry the user made"). */
 const META = new Set<EventBody["type"]>([
   "delete", "wasInBalance", "cardExcessIs", "tickConflictIs", "reimport", "editTemplate", "setGoal", "edit",
-  "expectedIncome", "answerDuplicate",
+  "expectedIncome", "answerDuplicate", "changeSameDay",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -590,6 +590,15 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   balances.sort((a, b) => cmpMoment(a.at, b.at) || cmpMoment(a.entered, b.entered) || a.eventIndex - b.eventIndex);
   balances.forEach((K, i) => (K.order = i));
   balances.forEach(reversed);
+  // README §8.5 P-13 (round 3, "Already in this balance: Yes · Change"): a
+  // changed answer replaces the one the balance holds, as if answered so
+  // there (an explicit reversal, in either direction).
+  for (const x of live) {
+    const b = x.event.body;
+    if (b.type !== "changeSameDay") continue;
+    const K = balances.find((k) => k.eventIndex === b.eventIndex);
+    if (K && !K.v1) K.answers.set(`t:${b.templateId}|${b.occurrence}`, b.answer);
+  }
 
   // --- occurrence actions: ticks, payments of the rest, skips (D10, D11) --
   // Pay and bills dated before the first day of use are history (ruling):
@@ -701,8 +710,11 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       const earlier = all.filter((y) => laterFirst(y, t) < 0 && !out.includes(y) && !dropped.includes(y));
       if (earlier.length === 0) continue;
       const b = t.event.body as Body<"tickPay"> | Body<"tickBill">;
+      // The partner's phone offers Plan's circle for the scheduled amount (not
+      // ahead of its day): a tick, never typed, so never a possible duplicate.
+      const partnerCircle = b.method === "partner" && b.amount === expected && t.event.at.day <= t.event.enteredAt.day;
       const typed = b.method === "quickAdd" || b.method === "receipt" || b.method === "applePay" ||
-        ((b.method === "manual" || b.method === "partner") && earlier.some((y) => personOf(y) === personOf(t)));
+        ((b.method === "manual" || (b.method === "partner" && !partnerCircle)) && earlier.some((y) => personOf(y) === personOf(t)));
       if (!typed) continue;
       const paid = sum(earlier.map(tickAmount));
       const settled = isPay || (expected !== undefined && (paid >= expected || (varies && paid > 0)));
@@ -884,6 +896,33 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     return govern(`t:${k}`, d, (K) => acts.some((x) => madeBefore(x, K)), automatic);
   };
   /**
+   * README §8.5 P-4 (approved 2026-12-21): pay past its day and not received
+   * (not a direct deposit), or a bill not paid (not autopay), is asked
+   * "Already in this balance?" at each version-2 balance given on a later
+   * day of the same month while nothing made before that balance settled
+   * it (Update balance lists it; Setup asks only today's items). As D19
+   * point 3, Yes settles it, otherwise the newest asking balance's answer
+   * counts; pay asked and not answered is in question. A late bill's No or
+   * no answer leaves it due, as before P-4; an answer given (Yes or No)
+   * governs it, a No as D19 point 5 reads a later tick (new money).
+   * The asking balance then governs it exactly as a balance of its own day
+   * does (D19 points 2, 4 and 5).
+   */
+  const lateGovern = (t: PayTemplate | BillTemplate, isPay: boolean, d: Day): Gov | null => {
+    if (isPay ? (t as PayTemplate).directDeposit : (t as BillTemplate).autoPay) return null;
+    const k = `${t.id}|${d}`;
+    const acts = [...(ticksOf.get(k) ?? []), ...(skipsOf.get(k) ?? []), ...(restsOf.get(k) ?? [])];
+    let g: Gov | null = null;
+    for (const K of balances) {
+      if (K.eventIndex < 0 || K.v1 || !(K.at.day > d) || monthOf(K.at.day) !== monthOf(d)) continue;
+      if (g && g.ans === true) break;
+      if (acts.some((x) => madeBefore(x, K))) break;
+      g = { K, ans: K.answers.get(`t:${k}`) };
+    }
+    if (g && !isPay && g.ans === undefined) return null;
+    return g;
+  };
+  /**
    * P-10 (README §8.5, approved 2026-12-21): an early tick of the pay
    * (made, and dated, before its day) inside the newest balance given
    * before the tick was deleted, that balance on an earlier day than the
@@ -1001,7 +1040,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       const k = `${t.id}|${d}`;
       usedKeys.add(k);
       const o: PayOcc = { templateId: t.id, day: d, expected: amount, directDeposit: t.directDeposit, status: "open", received: 0 };
-      const gov = d <= today ? governTemplate(t, true, d) : null;
+      const gov = d <= today ? governTemplate(t, true, d) ?? lateGovern(t, true, d) : null;
       const r = resolveTicks(k, true, undefined, undefined, amount);
       if (r && "skipped" in r) {
         o.status = "skipped";
@@ -1063,7 +1102,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         templateId: t.id, day: d, expected: amount, autoPay: t.autoPay, amountVaries: t.amountVaries,
         status: "unpaid", paid: 0, remaining: amount,
       };
-      const gov = d <= today ? governTemplate(t, false, d) : null;
+      const gov = d <= today ? governTemplate(t, false, d) ?? lateGovern(t, false, d) : null;
       const r = resolveTicks(k, false, undefined, undefined, amount);
       const rests = restMovements(k);
       if (r && "skipped" in r) {

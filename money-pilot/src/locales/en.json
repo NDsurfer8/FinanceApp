@@ -1050,11 +1050,14 @@
     "question_apple_pay": "This looks like the Apple Pay purchase at {{merchant}} · {{amount}} on {{date}}. Same purchase?",
     "same": "Same one",
     "different": "Different",
-    "counted_with": "Counted with the Apple Pay purchase"
+    "counted_with": "Counted with the Apple Pay purchase",
+    "held": "Held: {{amount}} may be a duplicate"
   },
   "card": {
     "part_of_it": "Part of it",
-    "older_part_question": "How much of {{extra}} was older debt?"
+    "older_part_question": "How much of {{extra}} was older debt?",
+    "answer_older": "Older debt: {{amount}}",
+    "answer_credit": "Credit on the card: {{amount}}"
   },
   "partner": {
     "old_version": "{{name}} is on an older Budget Geek. Ask them to update so you both see the same numbers.",

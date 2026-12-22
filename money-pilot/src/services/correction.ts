@@ -163,6 +163,12 @@ export const planCorrection = (options: {
    * `sameDayIn` is not given.
    */
   notInBalance?: string[];
+  /**
+   * README §8.5 P-4: the late pay asked about with this balance (answersOf),
+   * ";"-joined occurrence ids. An id here with no answer in `sameDayIn` is
+   * "in question". Kept on the balance as `lateAsked`.
+   */
+  lateAsked?: string;
 }) => {
   const { transactions, recurringTransactions, goal, now } = options;
   const replaced = correctionsThisMonth(transactions, now);
@@ -206,6 +212,7 @@ export const planCorrection = (options: {
             createdAt: now.getTime(),
             balanceAnchor: toCents(options.balance),
             sameDayIn: answers,
+            ...(options.lateAsked ? { lateAsked: options.lateAsked } : {}),
             // Absorbs nothing (balanceMoment.countedBalances): it is the
             // balance being worked out.
             absorbedFrom: 0,
@@ -317,6 +324,8 @@ export const planCorrection = (options: {
         balanceAnchor: typed,
         balanceInside: toCents(inside / 10 ** moneyDigits()),
         ...(Object.keys(answers).length ? { sameDayIn: { ...answers } } : {}),
+        // README §8.5 P-4: the late pay asked about with it.
+        ...(options.lateAsked ? { lateAsked: options.lateAsked } : {}),
         // README §8.5 P-10: direct deposits it holds by an early tick.
         ...((ahead) => (ahead.length ? { aheadIn: ahead } : {}))(aheadTicksInside(transactions, recurringTransactions, at)),
         createdAt: at,
@@ -667,22 +676,52 @@ export const answersOf = (
   const day = new Date(now);
   // README D19: the answers about what is due today, kept on the balance.
   const sameDayIn: Record<string, boolean> = {};
+  // README §8.5 P-4 (approved 2026-12-21): late pay (repeating pay past its
+  // day, not received) asked "Already in this balance?" too, and the ids
+  // asked (`lateAsked`, answered or not), so an unanswered one reads "in
+  // question" (D19 point 4) at this balance only.
+  const lateAsked: string[] = [];
   for (const item of items) {
     const answer = marked(item);
     const id = item?.aheadEntry ? entryIdOf(item) : occurrenceIdOf(item);
-    if (id && typeof answer === "boolean" && isDueToday(item, day)) sameDayIn[id] = answer;
+    if (!id) continue;
+    if (isDueToday(item, day)) {
+      if (typeof answer === "boolean") sameDayIn[id] = answer;
+    } else if (isLateItem(item)) {
+      // A late bill's No and no answer both leave it due (P-4); a No given
+      // is kept all the same (the person's answer, shown and changeable).
+      if (item.type === "income" && lateAsked.length < LATE_ASKED_MAX) lateAsked.push(id);
+      if (typeof answer === "boolean") sameDayIn[id] = answer;
+    }
   }
   const ticked = items.filter((item) => marked(item) === true && !isAutomatic(item) && !item?.aheadEntry);
   return {
     // A tick for an item due today answered Yes is that answer (D19 point
-    // 5): a later tick or typed payment of it replaces it.
-    payments: paymentsFor(ticked, uid, now).map((tick, index) =>
-      isDueToday(ticked[index], day) ? { ...tick, sameDayTick: true } : tick
-    ),
+    // 5): a later tick or typed payment of it replaces it. P-4: so is the
+    // tick of a late item answered Yes, and its money moved on its due day
+    // (P-2: inside the balance, the due day).
+    payments: paymentsFor(ticked, uid, now).map((tick, index) => {
+      const item = ticked[index];
+      if (isDueToday(item, day)) return { ...tick, sameDayTick: true };
+      if (isLateItem(item)) return { ...tick, sameDayTick: true, date: atNoon(Number(item.date)) };
+      return tick;
+    }),
     notInBalance: items.filter((item) => isAutomatic(item) && marked(item) === false).map((item) => String(item.id)),
     sameDayIn,
+    ...(lateAsked.length ? { lateAsked: lateAsked.join(";") } : {}),
   };
 };
+
+/** At most this many late pay ids are kept as asked on one balance (they fit the 500-character field). */
+export const LATE_ASKED_MAX = 12;
+
+/**
+ * README §8.5 P-4: a repeating occurrence of overdueOf due before today
+ * that a person pays or receives by hand (not autopay, not a direct
+ * deposit), asked about at a balance: pay not received, a bill not paid.
+ */
+export const isLateItem = (item: any) =>
+  isOccurrence(item) && !item?.aheadEntry && !isAutomatic(item) && (item.type === "income" || item.type === "expense");
 
 /**
  * README D19 point 1: one-off income and spending entered on an earlier day

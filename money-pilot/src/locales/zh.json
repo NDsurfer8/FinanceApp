@@ -1050,11 +1050,14 @@
     "question_apple_pay": "这看起来是 {{date}} 在 {{merchant}} 的 Apple Pay 消费 · {{amount}}。是同一笔消费吗？",
     "same": "是同一笔",
     "different": "不是",
-    "counted_with": "已与 Apple Pay 消费合并计算"
+    "counted_with": "已与 Apple Pay 消费合并计算",
+    "held": "暂缓：{{amount}} 可能重复"
   },
   "card": {
     "part_of_it": "部分",
-    "older_part_question": "{{extra}} 中有多少是以前的欠款？"
+    "older_part_question": "{{extra}} 中有多少是以前的欠款？",
+    "answer_older": "之前的欠款：{{amount}}",
+    "answer_credit": "卡上余额：{{amount}}"
   },
   "partner": {
     "old_version": "{{name}} 正在使用旧版 Budget Geek。请让对方更新，以便你们看到相同的数字。",

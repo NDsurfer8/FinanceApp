@@ -435,6 +435,10 @@ test("a balance's same-day answers are true/false per occurrence; the migration'
   await refused(put(path, OWNER, balance({ sameDayIn: { "tick-pay-2026-12-15": "yes" } })), "an answer that is not true/false");
   await refused(put(path, OWNER, balance({ sameDayBy: { "tick-pay-2026-12-15": "me" } })), "a mark other than v1");
   await allowed(put(`users/${OWNER}/transactions/2026-12/e9`, PARTNER, entry("e9", PARTNER, { inBalance: false, inBalanceBy: "v1" })), "an entry's recorded reading");
+  // README §8.5 P-4 (round 3, D1): the late pay a balance asked about, ";"-joined,
+  // plain text the rules already accept (at most 12 ids, under 500 characters).
+  const asked = Array.from({ length: 12 }, (_, i) => `tick-pay${i}-2026-12-${String(i + 1).padStart(2, "0")}`).join(";");
+  await allowed(put(path, OWNER, balance({ balanceAnchor: 1585, sameDayIn: { "tick-pay0-2026-12-01": false }, lateAsked: asked })), "the late pay asked (P-4)");
 });
 
 test("the plan's contents must be well formed", async () => {

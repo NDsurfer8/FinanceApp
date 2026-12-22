@@ -72,7 +72,7 @@ export const useSaveBalance = () => {
    * "Already in this balance?" for what is due today (answersOf; an item
    * left out is not answered, README D19). False when it could not start.
    */
-  const saveBalance = (balance: number, payments: any[] = [], sameDayIn: Record<string, boolean> = {}) => {
+  const saveBalance = (balance: number, payments: any[] = [], sameDayIn: Record<string, boolean> = {}, lateAsked?: string) => {
     if (!user?.uid || busy.current || !Number.isFinite(balance)) return false;
     busy.current = true;
     const uid = user.uid;
@@ -92,6 +92,7 @@ export const useSaveBalance = () => {
       carried: carriedAt(now),
       uid,
       sameDayIn,
+      lateAsked,
       date: atNoon(now.getTime()),
       labels: {
         less: t("home.catch_up_expense"),

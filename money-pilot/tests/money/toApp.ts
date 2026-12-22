@@ -202,8 +202,8 @@ import {
   toCents,
 } from "../../src/services/monthSummary.ts";
 import type { Carry } from "../../src/services/monthSummary.ts";
-import { insideSameDayBalance, reversedSameDayAnswers } from "../../src/services/balanceMoment.ts";
-import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
+import { insideSameDayBalance, reversedSameDayAnswers, withChangedSameDayAnswer } from "../../src/services/balanceMoment.ts";
+import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, isLateItem, overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
 import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
 import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
 import { applyEdit, carryStartOf, expectedIncomeOnOf, goalFor, monthIndexOf, setExpectedIncomeOn, setRolloverFrom } from "../../src/services/savingsPlan.ts";
@@ -549,7 +549,7 @@ export class AppReplay {
    * budget's update) was difference-only: those fields are left off, and
    * the migration adds them (README §10.2 M3, M3i).
    */
-  private saveBalance(typedMinor: number, now: Date, payments: any[], id: string, sameDayIn?: Record<string, boolean>) {
+  private saveBalance(typedMinor: number, now: Date, payments: any[], id: string, sameDayIn?: Record<string, boolean>, lateAsked?: string) {
     const balance = majorOf(typedMinor, this.digits);
     const withPayments = [...this.transactions, ...payments];
     const thisIdx = monthIndexOf(now);
@@ -565,6 +565,7 @@ export class AppReplay {
       carried,
       uid: ME,
       sameDayIn,
+      lateAsked,
       date: atNoon(now.getTime()),
       labels: { less: "Spending not tracked", more: "Balance adjustment" },
     });
@@ -1009,11 +1010,12 @@ export class AppReplay {
           const mig = legacyMigrationOf(this.s);
           return !!mig && n.getTime() < localDate(mig).getTime();
         })();
+        const listed = overdueOf(this.transactions, this.recurring, n);
         const dueToday = [
-          ...overdueOf(this.transactions, this.recurring, n).filter(
-            (item: any) => isDueToday(item, n) && (!released || isAutomatic(item))
-          ),
+          ...listed.filter((item: any) => isDueToday(item, n) && (!released || isAutomatic(item))),
           ...(released ? [] : aheadTodayOf(this.transactions, n)),
+          // README §8.5 P-4: late pay and bills, asked on Update balance (CatchUpScreen); not by the released app.
+          ...(released ? [] : listed.filter((item: any) => !isDueToday(item, n) && isLateItem(item))),
         ];
         const answer = this.sameDayAnswer(body.sameDay, `event ${i}`);
         const paidBefore = (item: any) => this.autopayPaid.has(`${item.recurringTransactionId}|${localDayOf(item.date)}`);
@@ -1030,7 +1032,7 @@ export class AppReplay {
           n.getTime()
         );
         const paid = asked.payments.map((tx, k) => ({ ...tx, id: `bal-${i}-tick-${k}` }));
-        const id = this.saveBalance(body.typed, n, paid, `bal-${i}`, asked.sameDayIn);
+        const id = this.saveBalance(body.typed, n, paid, `bal-${i}`, asked.sameDayIn, asked.lateAsked);
         if (id) this.made.set(i, [id]);
         return;
       }
@@ -1163,6 +1165,18 @@ export class AppReplay {
         const nowMs = this.stamp(e.enteredAt);
         const amount = majorOf(body.amount, this.digits);
         this.transactions = this.transactions.map((tx) => (ids.includes(String(tx.id)) ? { ...tx, amount, updatedAt: nowMs } : tx));
+        return;
+      }
+      case "changeSameDay": {
+        // Round 3 (README §8.5 P-13): "Already in this balance: Yes · Change"
+        // on Update balance (CatchUpScreen), balanceMoment.withChangedSameDayAnswer
+        // on the balance that holds the answer.
+        const ids = (this.made.get(body.eventIndex) ?? []).map(String);
+        const nowMs = this.stamp(e.enteredAt);
+        const id = `tick-${body.templateId}-${body.occurrence}`;
+        this.transactions = this.transactions.map((tx) =>
+          ids.includes(String(tx.id)) ? { ...withChangedSameDayAnswer(tx, id, body.answer, nowMs), updatedAt: nowMs } : tx
+        );
         return;
       }
       case "answerDuplicate": {

@@ -451,6 +451,17 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       );
     }
   }
+  // README §8.5 P-13 (round 3, "Already in this balance: Yes · Change"): a
+  // changed answer replaces the one the balance holds, as if answered so
+  // there (an explicit reversal, in either direction).
+  for (const i of liveIdx) {
+    const b = ev[i].body;
+    if (b.type !== "changeSameDay") continue;
+    const k = bals.find((x) => x.idx === b.eventIndex);
+    if (!k || k.v1) continue;
+    const others = k.answers.filter((x) => !("templateId" in x && x.templateId === b.templateId && x.occurrence === b.occurrence));
+    k.answers = [...others, { templateId: b.templateId, occurrence: b.occurrence, inBalance: b.answer }];
+  }
   const balOf = new Map(bals.map((k) => [k.idx, k]));
   const balsOn = new Map<Day, Bal[]>();
   for (const k of [...bals].sort((a, b) => a.entered - b.entered || a.idx - b.idx)) {
@@ -502,7 +513,25 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   ]) {
     if (o.day > today) continue;
     const list = balsOn.get(o.day);
-    if (!list) continue;
+    if (!list) {
+      // README §8.5 P-4 (approved 2026-12-21): late pay (not a direct deposit)
+      // and late bills (not autopay) are asked at every version-2 balance of a
+      // later day in the same month, until something entered before that
+      // balance settles them; read as D19 points 2 to 5 read an item of the
+      // balance's own day. A late bill is governed only by an answer given
+      // (no answer leaves it due, as before P-4; No: a later tick is new money).
+      if (auto) continue;
+      const settleLate = settledAt.get(o.key) ?? Number.POSITIVE_INFINITY;
+      const isPay = payTpl.has(o.tpl);
+      const late = [...bals]
+        .sort((a, b) => a.entered - b.entered || a.idx - b.idx)
+        .filter((k) => k.idx >= 0 && !k.v1 && k.day > o.day && monthOf(k.day) === monthOf(o.day) && k.day <= today && k.entered < settleLate);
+      if (!late.length) continue;
+      const lateAns = answerOf(late, (a) => "templateId" in a && a.templateId === o.tpl && a.occurrence === o.day, false);
+      if (!isPay && lateAns === undefined) continue;
+      d19Tpl.set(o.key, { bals: new Set(late.map((k) => k.idx)), ans: lateAns, lastAt: Math.max(...late.map((k) => k.at)) });
+      continue;
+    }
     // "Not asked: items ticked, paid in full or skipped by an entry created before K"
     const settle = settledAt.get(o.key) ?? Number.POSITIVE_INFINITY;
     const here = list.filter((k) => k.entered < settle);
@@ -597,8 +626,11 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     });
     if (skippedSince) return null;
     const who = (j: number) => ((ev[j].body as any).method === "partner" ? "partner" : "me");
+    // On the partner's phone Plan's circle is offered for the scheduled amount,
+    // not ahead of its day: a plain tick, never a possible duplicate.
+    const partnerCircle = b.method === "partner" && amt(i, b.amount, "tick amount") === schedAmount.get(key) && e.at.day <= e.enteredAt.day;
     const typed = b.method === "quickAdd" || b.method === "receipt" || b.method === "applePay" ||
-      ((b.method === "manual" || b.method === "partner") && earlier.some((j) => who(j) === who(i)));
+      ((b.method === "manual" || (b.method === "partner" && !partnerCircle)) && earlier.some((j) => who(j) === who(i)));
     if (!typed) return null;
     const varies = b.type === "tickBill" && !!billTpl.get(b.templateId)?.amountVaries;
     const firstAmt = amt(earlier[0], (ev[earlier[0]].body as any).amount, "tick amount");

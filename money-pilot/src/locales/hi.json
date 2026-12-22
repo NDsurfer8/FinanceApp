@@ -1050,11 +1050,14 @@
     "question_apple_pay": "यह {{date}} को {{merchant}} पर Apple Pay खरीद · {{amount}} जैसा लगता है। क्या यह वही खरीद है?",
     "same": "वही है",
     "different": "अलग है",
-    "counted_with": "Apple Pay खरीद के साथ गिना गया"
+    "counted_with": "Apple Pay खरीद के साथ गिना गया",
+    "held": "रोका गया: {{amount}} डुप्लिकेट हो सकता है"
   },
   "card": {
     "part_of_it": "इसका कुछ हिस्सा",
-    "older_part_question": "{{extra}} में से कितना पुराना कर्ज़ था?"
+    "older_part_question": "{{extra}} में से कितना पुराना कर्ज़ था?",
+    "answer_older": "पुराना कर्ज़: {{amount}}",
+    "answer_credit": "कार्ड पर क्रेडिट: {{amount}}"
   },
   "partner": {
     "old_version": "{{name}} Budget Geek का पुराना संस्करण उपयोग कर रहे हैं। उनसे अपडेट करने को कहें ताकि आप दोनों एक जैसे आंकड़े देखें।",

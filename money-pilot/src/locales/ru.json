@@ -1050,11 +1050,14 @@
     "question_apple_pay": "Похоже на покупку Apple Pay в {{merchant}} · {{amount}} {{date}}. Та же покупка?",
     "same": "То же самое",
     "different": "Другое",
-    "counted_with": "Учтено вместе с покупкой Apple Pay"
+    "counted_with": "Учтено вместе с покупкой Apple Pay",
+    "held": "Удержано: {{amount}} может быть дубликатом"
   },
   "card": {
     "part_of_it": "Часть",
-    "older_part_question": "Какая часть из {{extra}} была старым долгом?"
+    "older_part_question": "Какая часть из {{extra}} была старым долгом?",
+    "answer_older": "Старый долг: {{amount}}",
+    "answer_credit": "Кредит на карте: {{amount}}"
   },
   "partner": {
     "old_version": "{{name}} использует старую версию Budget Geek. Попросите обновить, чтобы вы видели одинаковые цифры.",

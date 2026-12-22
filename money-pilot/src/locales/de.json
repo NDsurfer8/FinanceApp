@@ -1050,11 +1050,14 @@
     "question_apple_pay": "Das sieht aus wie der Apple-Pay-Kauf bei {{merchant}} · {{amount}} am {{date}}. Derselbe Kauf?",
     "same": "Dasselbe",
     "different": "Etwas anderes",
-    "counted_with": "Mit dem Apple-Pay-Kauf gezählt"
+    "counted_with": "Mit dem Apple-Pay-Kauf gezählt",
+    "held": "Zurückgehalten: {{amount}} ist vielleicht doppelt"
   },
   "card": {
     "part_of_it": "Ein Teil",
-    "older_part_question": "Wie viel von {{extra}} waren ältere Schulden?"
+    "older_part_question": "Wie viel von {{extra}} waren ältere Schulden?",
+    "answer_older": "Ältere Schulden: {{amount}}",
+    "answer_credit": "Guthaben auf der Karte: {{amount}}"
   },
   "partner": {
     "old_version": "{{name}} nutzt eine ältere Version von Budget Geek. Bitte um ein Update, damit ihr dieselben Zahlen seht.",

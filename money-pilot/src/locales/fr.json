@@ -1050,11 +1050,14 @@
     "question_apple_pay": "Cela ressemble à l'achat Apple Pay chez {{merchant}} · {{amount}} du {{date}}. Même achat ?",
     "same": "C'est le même",
     "different": "C'est un autre",
-    "counted_with": "Compté avec l'achat Apple Pay"
+    "counted_with": "Compté avec l'achat Apple Pay",
+    "held": "En attente : {{amount}} est peut-être un doublon"
   },
   "card": {
     "part_of_it": "Une partie",
-    "older_part_question": "Quelle part de {{extra}} était une dette antérieure ?"
+    "older_part_question": "Quelle part de {{extra}} était une dette antérieure ?",
+    "answer_older": "Dette antérieure : {{amount}}",
+    "answer_credit": "Crédit sur la carte : {{amount}}"
   },
   "partner": {
     "old_version": "{{name}} utilise une ancienne version de Budget Geek. Demandez-lui de mettre à jour pour voir les mêmes chiffres.",

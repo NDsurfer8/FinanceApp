@@ -150,6 +150,13 @@ const pick3 = (key: string, mod: number) => {
   return h % mod === 0;
 };
 
+/** A number in [0, 1) from a key, for answers chosen from an event's own data (no random draw). */
+const hashLate = (key: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+  return (h >>> 0) / 4294967296;
+};
+
 /** The app's card tracking start (creditCard.ts CARD_TRACKING_START): no card screen before it. */
 const CARD_TRACKING_START: Day = "2026-12-01";
 
@@ -1450,10 +1457,21 @@ export const generate = (seed: number, index: number): Scenario => {
           const when = later(maxMoment(enteredAt, at), 1);
           // The released app had no D21 question (README §11): none before the migration.
           const gives = !!answer && give && !beforeMigration(when);
-          if (gives) push({ at: when, enteredAt: when, body: { type: "cardExcessIs", answer: answer! } });
+          // README §8.5 round 3 (P-6, "Part of it"): a payment above even the
+          // real debt, when the real card owed more than the app knew, is
+          // partly older debt (the real debt the app did not know) and partly
+          // a credit. Answered so about half the time, chosen from the
+          // payment's own data (hashLate: no draw, so nothing else changes).
+          const realOwed = trueOwed + amount - injT;
+          const appKnew = Math.max(appC, appCKnownAt(askedAt));
+          const olderPart = realOwed - appKnew;
+          const split =
+            gives && answer === "credit" && olderPart > 0 && olderPart < amount - appKnew && hashLate(`split|${at.day}|${at.minute}|${amount}`) < 0.5;
+          if (gives) push({ at: when, enteredAt: when, body: split ? { type: "cardExcessIs", answer: "split", part: olderPart } : { type: "cardExcessIs", answer: answer! } });
           if (answerFirst === "olderBalance") knownOwed = trueOwed;
           // D21: confirmed older debt leaves min(C, 0); otherwise the whole payment comes off C.
-          appC = gives && answer === "olderBalance" ? Math.min(appC, 0) : appC - amount;
+          // P-6: with "Part of it", that part is older debt paid: C = C + part − payment.
+          appC = split ? appC + olderPart - amount : gives && answer === "olderBalance" ? Math.min(appC, 0) : appC - amount;
           // Contract R2 (D21): a refund to the card after the payment, often making a credit.
           if (r2.chance(0.15)) {
             const rAt = later(at, r2.int(30, 4 * 1440));
@@ -1867,6 +1885,9 @@ export const generate = (seed: number, index: number): Scenario => {
     }
   }
   const v2Balances = drafts.filter((d) => !d.dropped && isV2Balance(d)).sort((a, b) => cmpMoment(a.enteredAt, b.enteredAt));
+  /** README §8.5 P-4: late items answered Yes (settled), and the balances that answered each. */
+  const lateYes = new Set<string>();
+  const lateAnswered = new Map<string, Draft[]>();
   const yesEntries = new Set<Draft>();
   for (const k of v2Balances) {
     const day = k.enteredAt.day;
@@ -1901,7 +1922,56 @@ export const generate = (seed: number, index: number): Scenario => {
       answers.push({ target: x, inBalance: ans });
       if (ans) yesEntries.add(x);
     }
+    // README §8.5 P-4 (approved 2026-12-21): late pay (not a direct deposit)
+    // and late bills (not autopay) of this balance's month, due on an earlier
+    // day and not settled by anything made before it, are asked too. The
+    // answer is chosen from the item's and the balance's own data (hashLate),
+    // never from a random stream, so every other event stays as it was.
+    for (const t of [...pay.filter((p) => !p.directDeposit), ...allBills.filter((b) => !b.autoPay)]) {
+      for (const o of sched.get(t.id)!) {
+        if (!(cmpDay(o.day, day) < 0) || o.day.slice(0, 7) !== day.slice(0, 7) || cmpDay(o.day, startDay) <= 0) continue;
+        const key = occKey(t.id, o.day);
+        if (lateYes.has(key) || yesSet(o.day).has(t.id)) continue;
+        if (drafts.some((x) => isTickOf(x, t.id, o.day) && madeBy(x, k.enteredAt))) continue;
+        const truth = realOcc.get(key);
+        if (truth === undefined) continue;
+        const roll = hashLate(`${key}|${k.enteredAt.day}|${k.enteredAt.minute}`);
+        const real = truth !== null && cmpMoment(truth, k.enteredAt) <= 0;
+        const ans = roll < 0.75 ? real : roll < 0.8 ? !real : undefined;
+        if (ans === undefined) continue;
+        answers.push({ templateId: t.id, occurrence: o.day, inBalance: ans });
+        if (ans) lateYes.add(key);
+        lateAnswered.set(key, [...(lateAnswered.get(key) ?? []), k]);
+      }
+    }
     if (answers.length) k.sameDay = answers;
+  }
+  // README §8.5 P-13 (round 3, "Already in this balance: Yes · Change"): an
+  // answer given wrongly is sometimes put right 30 minutes later, on the
+  // newest balance (Update balance lists that one's answers). Chosen from
+  // the answer's own data (hashLate: no draw).
+  for (const k of v2Balances) {
+    const when = later(k.enteredAt, 30);
+    if (beforeMigration(when) || isQuiet(when)) continue;
+    if (v2Balances.some((o) => o !== k && cmpMoment(o.enteredAt, k.enteredAt) > 0 && cmpMoment(o.enteredAt, when) <= 0)) continue;
+    for (const a of k.sameDay ?? []) {
+      if (!("templateId" in a)) continue;
+      const real = realOcc.get(occKey(a.templateId, a.occurrence));
+      if (real === undefined) continue;
+      const truth = real !== null && cmpMoment(real, k.enteredAt) <= 0;
+      if (a.inBalance === truth || hashLate(`chg|${a.templateId}|${a.occurrence}|${k.enteredAt.day}|${k.enteredAt.minute}`) >= 0.5) continue;
+      push({ at: when, enteredAt: when, target: k, body: { type: "changeSameDay", eventIndex: -1, templateId: a.templateId, occurrence: a.occurrence, answer: truth } });
+    }
+  }
+  // A later tick of a late item answered at a balance: that answer decides
+  // (as for an item of the balance's own day, D19 point 5), so a D7 answer
+  // on the tick goes. Dropping draws nothing.
+  for (const [key, by] of lateAnswered) {
+    const [templateId, day] = key.split("|");
+    for (const x of drafts) {
+      if (x.dropped || !isTickOf(x, templateId, day) || !by.some((k) => cmpMoment(x.enteredAt, k.enteredAt) > 0)) continue;
+      for (const w of drafts) if (!w.dropped && w.target === x && w.body.type === "wasInBalance") w.dropped = true;
+    }
   }
   // A later tick of an item asked at a balance: answered there, its D19
   // answer decides (an older D7 answer on the tick goes); left unanswered,
@@ -1932,6 +2002,30 @@ export const generate = (seed: number, index: number): Scenario => {
       push({ at: when, enteredAt: when, target: tick, r2: true, body: { type: "wasInBalance", eventIndex: -1, answer: r2.chance(0.9) ? truth : !truth } });
       d19Later += 1;
     }
+  }
+
+  // README §8.5 round 3 (Q-A, P-3; round3-design §1): a pay or bill typed
+  // (Quick add or by hand) for an occurrence something entered earlier
+  // already ticked is a possible duplicate; opening it asks "Is this the
+  // same one?". Here such a tick is always the same money (the real bank
+  // moved once), so the true answer is "Same one": given truthfully about
+  // 75% of the time, wrongly 5%, and otherwise never, chosen from the
+  // tick's own data (hashLate: no draw, so nothing else changes). The app
+  // asks only about the entries it marks; an answer to anything else is
+  // ignored by the app and both reference models.
+  for (const x of drafts) {
+    if (x.dropped || x.mistake || (x.body.type !== "tickPay" && x.body.type !== "tickBill")) continue;
+    const b = x.body;
+    if (b.method !== "quickAdd" && b.method !== "manual") continue;
+    const earlier = drafts.some(
+      (y) => y !== x && !y.dropped && !y.mistake && isTickOf(y, b.templateId, b.occurrence) && cmpMoment(y.enteredAt, x.enteredAt) < 0
+    );
+    if (!earlier) continue;
+    const when = later(x.enteredAt, 2);
+    if (beforeMigration(when) || isQuiet(when)) continue;
+    const roll = hashLate(`dup|${b.templateId}|${b.occurrence}|${x.enteredAt.day}|${x.enteredAt.minute}`);
+    if (roll >= 0.8) continue;
+    push({ at: when, enteredAt: when, target: x, body: { type: "answerDuplicate", eventIndex: -1, answer: roll < 0.75 ? "same" : "different" } });
   }
 
   // Answers, deletes and confirmations of something never entered go too.

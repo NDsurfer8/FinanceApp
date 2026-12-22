@@ -140,7 +140,13 @@ export type EventBody =
   // typed tick or purchase). "same": a payment of that occurrence (D11 with
   // the other), or a purchase counted with the Apple Pay purchase; "different":
   // a separate entry. The newest answer wins (Change).
-  | { type: "answerDuplicate"; eventIndex: number; answer: "same" | "different" };
+  | { type: "answerDuplicate"; eventIndex: number; answer: "same" | "different" }
+  // Round 3 (README §8.5 P-13, "Already in this balance: Yes · Change" on
+  // Update balance): the answer a balance (event `eventIndex`, an
+  // updateBalance) holds for an occurrence is changed to `answer`, an
+  // explicit reversal (balanceMoment.withChangedSameDayAnswer). From then on
+  // the balance reads as if it had been answered so.
+  | { type: "changeSameDay"; eventIndex: number; templateId: string; occurrence: Day; answer: boolean };
 
 export interface Event {
   /** When the money really moved (the entry's own date). */

@@ -19,6 +19,7 @@ import {
   cardOwed,
   excessesBeforeUpdate,
   needsCardBalance,
+  paymentExcess,
   showsUnseenDebt,
 } from "../services/creditCard";
 import { rolloverFrom } from "../services/savingsPlan";
@@ -179,6 +180,40 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     return waitingId;
   };
 
+  /**
+   * README §8.5 round 3 (P-6, explainability): what a payment's D21 answer
+   * says, and the extra it was about (the payment read as never answered).
+   */
+  const answerLineOf = (entry: any): { older: boolean; amount: number; extra: number } | null => {
+    if (entry?.cardAction !== "paid" || !entry?.cardExcess) return null;
+    const { cardExcess: _answer, cardOlderPart: _part, ...unanswered } = entry;
+    const extra = paymentExcess(
+      transactions.map((item) => (item.id === entry.id ? unanswered : item)),
+      recurringTransactions,
+      unanswered,
+      new Date()
+    );
+    if (!(extra > 0)) return null;
+    if (entry.cardExcess === "split") return { older: true, amount: Math.min(Number(entry.cardOlderPart) || 0, extra), extra };
+    return { older: entry.cardExcess === "older", amount: extra, extra };
+  };
+  /** "Change": asked again; dismissing it changes nothing (dismissing is not reversing). */
+  const changeAnswer = async (entry: any, extra: number) => {
+    const uid = user?.uid;
+    if (!uid) return;
+    const answer = await askCardExcess(t, formatCurrency(extra), extra);
+    if (!answer) return;
+    const { cardOlderPart: _part, ...rest } = entry;
+    const changed =
+      typeof answer === "object"
+        ? { ...rest, cardExcess: "split", cardOlderPart: answer.older, updatedAt: Date.now() }
+        : { ...rest, cardExcess: answer, updatedAt: Date.now() };
+    updateTransactionsOptimistically((current) => current.map((item) => (item.id === entry.id ? changed : item)));
+    updateTransaction({ ...changed, userId: uid }).catch(() => {
+      updateTransactionsOptimistically((current) => current.map((item) => (item.id === entry.id ? entry : item)));
+      fail();
+    });
+  };
   const fail = () => {
     warningFeedback();
     busy.current = false;
@@ -495,6 +530,16 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                     : t("home.card_history_paid")}{" "}
                   · {shortDay(entry.date)}
                 </Text>
+                {((line) =>
+                  line ? (
+                    <Text style={styles.historyNote}>
+                      {t(line.older ? "card.answer_older" : "card.answer_credit", { amount: formatCurrency(line.amount) })}
+                      {" · "}
+                      <Text style={styles.historyChange} onPress={() => changeAnswer(entry, line.extra)} accessibilityRole="button">
+                        {t("common.change")}
+                      </Text>
+                    </Text>
+                  ) : null)(answerLineOf(entry))}
               </Pressable>
               <Text style={styles.historyAmount}>
                 {entry.cardAction === "set" && entry.cardCredit === true
@@ -521,6 +566,8 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 48 },
+    historyNote: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    historyChange: { fontSize: 13, color: colors.primary, fontWeight: "600" },
     owed: { fontSize: 15, fontWeight: "600", color: colors.textSecondary, marginTop: 4 },
     question: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 8 },
     amountCard: {

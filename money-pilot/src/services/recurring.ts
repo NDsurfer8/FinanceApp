@@ -1028,9 +1028,10 @@ interface MatchInput {
  *   the settling payment's, to the unit (within a quarter for an item whose
  *   amount varies); the day is in D10's window for the occurrence.
  * - Only when no open occurrence that fits is due by the entry's day (late
- *   pay, an unpaid bill: owed, so D10 links it) and no later open one is
- *   nearer the entry's day: rent paid on Dec 28 for Jan 1 is January's
- *   rent, even with December's paid.
+ *   pay, an unpaid bill: owed, so D10 links it); and, when a later open one
+ *   fits (a payment made ahead), only for the occurrence due on the entry's
+ *   own day: rent paid on Dec 28 for Jan 1 is January's rent, even with
+ *   December's paid; a weekly bill paid on the 23rd is the 28th's.
  */
 export const settledMatchOf = (
   templates: any[],
@@ -1057,10 +1058,8 @@ export const settledMatchOf = (
   const open = findBillMatches(withStandingYes(templates, others), others.filter((tx) => tx?.sameDayTick !== true), entry);
   const openKeys = new Set(open.map((match) => `${match.template.id}|${match.paidFor}`));
   // An open occurrence due by the entry's day fits: that is money owed (late
-  // pay, an unpaid bill), never a duplicate. A later one (pay a day early)
-  // competes with the settled one on distance.
+  // pay, an unpaid bill), never a duplicate.
   if (open.some((match) => dayNumber(dateOfKey(match.paidFor)) <= day)) return undefined;
-  const nearestOpen = open.reduce((best, match) => Math.min(best, Math.abs(dayNumber(dateOfKey(match.paidFor)) - day)), Infinity);
   let found: { template: any; key: string; dueDay: number; tick: any; byDays: boolean } | undefined;
   for (const offset of [-1, 0, 1]) {
     const month = thisMonth + offset;
@@ -1088,7 +1087,10 @@ export const settledMatchOf = (
       if (!found || away < Math.abs(found.dueDay - day)) found = { template, key, dueDay, tick: ticks[0], byDays: isByDays(template) };
     }
   }
-  if (!found || nearestOpen < Math.abs(found.dueDay - day)) return undefined;
+  // A later open occurrence fits too (a payment made ahead, D10): only the
+  // occurrence due on the entry's own day, already settled, makes it a
+  // possible duplicate (today's pay typed again after it was marked today).
+  if (!found || (open.length > 0 && found.dueDay !== day)) return undefined;
   return { template: found.template, paidFor: found.key, ...(found.byDays ? { occurrenceKey: found.key } : {}), tick: found.tick };
 };
 

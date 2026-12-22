@@ -1050,11 +1050,14 @@
     "question_apple_pay": "{{date}} の {{merchant}} での Apple Pay 購入（{{amount}}）と同じようです。同じ購入ですか？",
     "same": "同じ",
     "different": "別のもの",
-    "counted_with": "Apple Pay の購入として計上済み"
+    "counted_with": "Apple Pay の購入として計上済み",
+    "held": "保留中：{{amount}} は重複の可能性があります"
   },
   "card": {
     "part_of_it": "一部",
-    "older_part_question": "{{extra}} のうち以前の借入はいくらですか？"
+    "older_part_question": "{{extra}} のうち以前の借入はいくらですか？",
+    "answer_older": "以前の負債：{{amount}}",
+    "answer_credit": "カードのクレジット：{{amount}}"
   },
   "partner": {
     "old_version": "{{name}} は古い Budget Geek を使っています。同じ数字を見られるようアップデートを頼んでください。",

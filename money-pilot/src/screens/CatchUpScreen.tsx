@@ -12,7 +12,7 @@ import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { isDueToday, planCorrection, undoBalanceLine } from "../services/correction";
+import { isDueToday, isLateItem, planCorrection, undoBalanceLine } from "../services/correction";
 import { SameDayChoice } from "../components/SameDayChoice";
 import { aheadTodayOf, answersOf, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
 import { useData } from "../contexts/DataContext";
@@ -65,13 +65,25 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     [transactions, recurringTransactions]
   );
   const today = new Date();
-  const earlier = overdue.filter((bill: any) => !isDueToday(bill, today));
-  const dueToday = overdue.filter((bill: any) => isDueToday(bill, today));
+  // README §8.5 P-4: late pay (past its day, not received) is asked like
+  // today's items, "Already in this balance?", and starts unanswered: left
+  // so, it is "in question" (never counted again on top of this balance).
+  // Late bills keep their tick: not ticked, they stay due.
+  const lateYesNo = (bill: any) => !isDueToday(bill, today) && isLateItem(bill) && bill.type === "income";
+  const earlier = overdue.filter((bill: any) => !isDueToday(bill, today) && !lateYesNo(bill));
+  const dueToday = overdue.filter((bill: any) => isDueToday(bill, today) || lateYesNo(bill));
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const marked = (bill: any): boolean | undefined =>
     answers[bill.id] ??
-    (isDueToday(bill, new Date()) ? (bill.sameDayAnswer === false ? false : undefined) : startsTicked(bill));
-  const { payments, sameDayIn } = useMemo(
+    (isDueToday(bill, new Date())
+      ? bill.sameDayAnswer === false
+        ? false
+        : undefined
+      : isLateItem(bill)
+      ? // P-4: late pay and late bills start unanswered (a tick is Yes; untouched is no answer).
+        undefined
+      : startsTicked(bill));
+  const { payments, sameDayIn, lateAsked } = useMemo(
     () => answersOf(overdue, marked, user?.uid || ""),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [overdue, answers, user?.uid]
@@ -95,8 +107,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         now: new Date(),
         carried,
         sameDayIn,
+        lateAsked,
       }).appBalance < 0,
-    [withPayments, recurringTransactions, goal, carried, sameDayIn]
+    [withPayments, recurringTransactions, goal, carried, sameDayIn, lateAsked]
   );
   const overdrawn = signChoice ?? belowZeroNow;
   const target = (overdrawn ? -1 : 1) * parseFloat(amount);
@@ -116,8 +129,9 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         balance: typed ? target : undefined,
         carried,
         sameDayIn,
+        lateAsked,
       }),
-    [withPayments, recurringTransactions, goal, typed, target, carried, sameDayIn]
+    [withPayments, recurringTransactions, goal, typed, target, carried, sameDayIn, lateAsked]
   );
   const { replaced } = plan;
   const until = plan.until
@@ -129,7 +143,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
 
   const save = () => {
     if (!canSave) return;
-    if (!saveBalance(target, payments, sameDayIn)) return;
+    if (!saveBalance(target, payments, sameDayIn, lateAsked)) return;
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
   };
@@ -179,7 +193,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
                 setSignChoice(below);
               }}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              accessibilityState={{ checked: on === true }}
               style={[
                 styles.signOption,
                 on && {
@@ -250,16 +264,16 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
                 key={bill.id}
                 onPress={() => {
                   tapFeedback();
-                  setAnswers((given) => ({ ...given, [bill.id]: !on }));
+                  setAnswers((given) => ({ ...given, [bill.id]: on !== true }));
                 }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
                 style={({ pressed }) => [styles.workingRow, pressed && { opacity: 0.6 }]}
               >
                 <Ionicons
-                  name={on ? "checkmark-circle" : "ellipse-outline"}
+                  name={on === true ? "checkmark-circle" : "ellipse-outline"}
                   size={22}
-                  color={on ? colors.success : colors.textTertiary}
+                  color={on === true ? colors.success : colors.textTertiary}
                 />
                 <Text style={[styles.workingLabel, { marginLeft: 8 }]} numberOfLines={1}>
                   {bill.description} ·{" "}

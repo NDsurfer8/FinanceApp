@@ -376,6 +376,35 @@ export const sameDayAnswerOf = (byDay: SameDayBalances, id: string, day: number)
 };
 
 /**
+ * README §8.5 P-4 (approved 2026-12-21): the answer that counts for a late
+ * item `id` due on `day` (pay past its day not received, a bill not paid)
+ * asked at a balance given on a later day of the same month: the balance
+ * lists it in `lateAsked` (pay) or holds an answer for it in `sameDayIn`.
+ * As D19 point 3: an answer Yes settles it; otherwise the newest asking
+ * balance's answer counts (undefined: asked, not answered). Null when no
+ * balance asked.
+ */
+export const lateAnswerOf = (byDay: SameDayBalances, id: string, day: number) => {
+  const month = (time: number) => {
+    const date = new Date(time);
+    return date.getFullYear() * 12 + date.getMonth();
+  };
+  let found: { answer: boolean | undefined; balance: any; byV1: false } | null = null;
+  for (const balanceDay of [...byDay.keys()].sort((a, b) => a - b)) {
+    if (balanceDay <= day || month(balanceDay) !== month(day)) continue;
+    for (const balance of byDay.get(balanceDay) ?? []) {
+      const value = balance?.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn[id] : undefined;
+      const answer = typeof value === "boolean" ? value : undefined;
+      const asked = typeof balance?.lateAsked === "string" && balance.lateAsked.split(";").includes(id);
+      if (!asked && answer === undefined) continue;
+      if (found?.answer === true) return found;
+      found = { answer, balance, byV1: false };
+    }
+  }
+  return found;
+};
+
+/**
  * A repeating occurrence due on the day a balance was given, read as the
  * answer to "Already in this balance?" says (README D19 point 2 and 4).
  *
@@ -402,7 +431,12 @@ export const sameDayReading = (row: any, byDay: SameDayBalances) => {
   const id = occurrenceIdOf(row);
   if (!id) return row;
   const day = startOfDay(Number(row.date) || 0);
-  const found = sameDayAnswerOf(byDay, id, day);
+  const sameDay = sameDayAnswerOf(byDay, id, day);
+  // README §8.5 P-4: late pay asked at a balance of a later day: Yes,
+  // received on its day (inside that balance); No, still to come; not
+  // answered, in question (as D19 point 4). A late bill reads as before
+  // (its Yes is a tick; No and no answer leave it due).
+  const found = sameDay ?? (row.type === "income" && !row.autoPay ? lateAnswerOf(byDay, id, day) : null);
   if (!found || found.byV1) return row;
   const { answer } = found;
   // Kept on the row, so the balance screens ask only what is still open.
@@ -481,7 +515,8 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
   const id = after ? occurrenceIdOf(tx) : null;
   if (id) {
     const itemDay = dayStartOfKey(id.slice(-10));
-    const found = sameDayAnswerOf(byDay, id, itemDay);
+    // README §8.5 P-4: an item asked late at a balance of a later day follows that answer as D19 point 5 does.
+    const found = sameDayAnswerOf(byDay, id, itemDay) ?? lateAnswerOf(byDay, id, itemDay);
     if (found && !found.byV1 && cameAfter(tx, found.balance) && madeAt(found.balance) <= madeAt(balance)) {
       if (found.answer === true) return true;
       if (String(found.balance.id) === String(balance.id)) {

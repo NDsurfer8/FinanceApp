@@ -54,6 +54,14 @@ test("D22 / D7 (seed 20261216 #8, shrunk): a late pay tick made days after a bal
   //   127285, Exp 3 x 127285 = 381855, corrections 451334 - 127285 =
   //   324049; L = 127285 + 381855 + 324049 = 833189.
   //   (The app counted the tick on top: B 578619.)
+  // README §8.5 P-4 (approved 2026-12-21; test-changes.md D1-1): the Dec 20
+  // balance asks about the late Dec 9 and Dec 16 pay ("Already in this
+  // balance?"), left unanswered: both are in question, not expected.
+  //   Before: B = 451334; Exp = Dec 23 (today), 30 = 2 x 127285 = 254570;
+  //   L = B + Exp = 451334 + 254570 = 705904.
+  //   After: the Dec 16 tick, unanswered, is cautiously inside (D19 point 5):
+  //   B = 451334, Rcv 127285, Exp 254570 (Dec 9 still in question);
+  //   L = B + Exp = 705904.
   const s = scenario({
     start: mo("2027-12-05", 610),
     openingBalance: 307839,
@@ -63,8 +71,8 @@ test("D22 / D7 (seed 20261216 #8, shrunk): a late pay tick made days after a bal
       late(mo("2027-12-16", 388), mo("2027-12-23", 451), { type: "tickPay", templateId: "pay1", occurrence: "2027-12-16", amount: 127285, method: "manual" }),
     ],
   });
-  expectNumbers(s, mo("2027-12-23", 450), { B: 451334, L: 960474 }, "before the tick");
-  expectNumbers(s, mo("2027-12-23", 452), { B: 451334, Rcv: 127285, L: 833189 }, "after the tick");
+  expectNumbers(s, mo("2027-12-23", 450), { B: 451334, L: 705904 }, "before the tick");
+  expectNumbers(s, mo("2027-12-23", 452), { B: 451334, Rcv: 127285, L: 705904 }, "after the tick");
 });
 
 test("D22 / D7 (seed 20261216 #79, shrunk): a tick made next month for a pay due before a month-end balance leaves B at the typed figure", () => {

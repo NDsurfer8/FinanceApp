@@ -7,6 +7,8 @@ import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
 import { explainToday } from "../services/explainToday";
+import { useData } from "../contexts/DataContext";
+import { isPendingDuplicate } from "../services/duplicates";
 import { shortfallOf } from "../services/monthSummary";
 import { tapFeedback } from "../utils/feedback";
 
@@ -24,6 +26,21 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   // The two numbers first; every line behind them only when asked for.
   const [open, setOpen] = useState(false);
   const b = useBudgetMonth();
+  // Income held as a possible duplicate (this month's), explained below.
+  const { transactions } = useData();
+  const heldIncome = useMemo(() => {
+    const now = new Date();
+    return transactions.filter((tx: any) => {
+      const day = new Date(Number(tx?.date) || 0);
+      return (
+        tx?.type === "income" &&
+        isPendingDuplicate(tx) &&
+        day.getFullYear() === now.getFullYear() &&
+        day.getMonth() === now.getMonth()
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, b.todayKey]);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t("how.title") });
@@ -110,6 +127,15 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               })}
             </Text>
           )}
+
+          {/* README §8.5 round 3 (requirement 4): income waiting for the
+              duplicate answer counts nothing until answered; said here, one
+              line each, so the number is explained. */}
+          {heldIncome.map((tx: any) => (
+            <Text key={`held-${tx.id}`} style={styles.note}>
+              {t("dup.held", { amount: money(Number(tx.amount) || 0) })}
+            </Text>
+          ))}
 
           {/* The day itself. */}
           <Text style={styles.heading}>{t("how.today")}</Text>

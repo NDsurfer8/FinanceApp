@@ -1050,11 +1050,14 @@
     "question_apple_pay": "يبدو هذا مثل عملية الشراء عبر Apple Pay في {{merchant}} · {{amount}} بتاريخ {{date}}. هل هي نفس عملية الشراء؟",
     "same": "نفسه",
     "different": "مختلف",
-    "counted_with": "محسوب مع عملية شراء Apple Pay"
+    "counted_with": "محسوب مع عملية شراء Apple Pay",
+    "held": "محجوز: قد يكون {{amount}} مكررًا"
   },
   "card": {
     "part_of_it": "جزء منه",
-    "older_part_question": "كم من {{extra}} كان دينًا سابقًا؟"
+    "older_part_question": "كم من {{extra}} كان دينًا سابقًا؟",
+    "answer_older": "دين سابق: {{amount}}",
+    "answer_credit": "رصيد على البطاقة: {{amount}}"
   },
   "partner": {
     "old_version": "يستخدم {{name}} إصدارًا أقدم من Budget Geek. اطلب منه التحديث لتريا نفس الأرقام.",

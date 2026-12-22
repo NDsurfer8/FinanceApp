@@ -59,11 +59,13 @@ const contractProblems = (s: Scenario): string[] => {
       if (e.body.v1Phone && (e.body.sameDay || !s.rolloverFrom)) out.push(`event ${j}: a version-1 phone gives no D19 answer, on a legacy budget only`);
       const seen = new Set<string>();
       for (const a of e.body.sameDay ?? []) {
-        const k = "templateId" in a ? `t:${a.templateId}` : `e:${a.eventIndex}`;
+        const k = "templateId" in a ? `t:${a.templateId}|${a.occurrence}` : `e:${a.eventIndex}`;
         if (seen.has(k)) out.push(`event ${j}: one answer per item`);
         seen.add(k);
         if ("templateId" in a) {
-          if (a.occurrence !== e.enteredAt.day) out.push(`event ${j}: answer for an item of another day`);
+          // README §8.5 P-4 (approved 2026-12-21): a late item, due on an earlier day of the same month, is asked too.
+          const lateItem = a.occurrence < e.enteredAt.day && a.occurrence.slice(0, 7) === e.enteredAt.day.slice(0, 7);
+          if (a.occurrence !== e.enteredAt.day && !lateItem) out.push(`event ${j}: answer for an item of another day`);
         } else {
           const t = ev[a.eventIndex];
           if (!t || !(t.body.type === "spend" || t.body.type === "income") || t.at.day !== e.enteredAt.day || t.enteredAt.day >= t.at.day)
