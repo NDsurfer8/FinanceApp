@@ -275,7 +275,7 @@ const same = (a: unknown, b: unknown) =>
 const isUnavailable = (v: unknown) => v === "n/a" || (typeof v === "number" && Number.isNaN(v));
 
 const SCALAR_FIELDS: (keyof Numbers)[] = [
-  "B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB",
+  "B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB", "G",
 ];
 
 /** U and LB (README §3, §10); 0 when a model predates them or the app has no such figure (NaN). */

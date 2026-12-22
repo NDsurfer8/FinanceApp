@@ -17,6 +17,7 @@ import {
   keptBack,
   laterMonthsOf,
   spendableToday,
+  planningOf,
   summarizeMonth,
 } from "../services/monthSummary";
 import { cardOwed } from "../services/creditCard";
@@ -220,6 +221,18 @@ export const useBudgetMonth = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth, income, expenses, left, todayKey, month.usedBefore, setAside, carriedNow, selectedCurrency, later, card.owed]);
 
+  // P-5 (round 3): with no repeating pay, the planning period's end and the
+  // projected gap after it (Plan's line, How Today's explanation); null
+  // when repeating pay is set up (D23 applies) or in another month.
+  const planning = useMemo(
+    () =>
+      isThisMonth
+        ? planningOf(income, expenses, new Date(), carriedNow, setAside, left, card.owed, later)
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isThisMonth, income, expenses, left, todayKey, setAside, carriedNow, later, card.owed]
+  );
+
   // More income is on its way and nothing is in hand until it arrives.
   // With no repeating pay, short until P (the 1st of next month) too
   // (README §4.2): `held` is the same figure either way.
@@ -289,6 +302,7 @@ export const useBudgetMonth = () => {
   return {
     selectedMonth,
     month,
+    planning,
     held,
     income,
     expenses,

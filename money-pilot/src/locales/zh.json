@@ -14,7 +14,8 @@
     "undo": "撤销",
     "back": "返回",
     "yes": "是",
-    "no": "否"
+    "no": "否",
+    "change": "更改"
   },
   "auth": {
     "email": "邮箱",
@@ -657,7 +658,8 @@
     "in_balance_question": "这笔是否已包含在你 {{date}} 填写的余额中？",
     "is_this_bill": "这是{{month}}的{{name}}吗？",
     "same_day_question": "已包含在这个余额里吗？",
-    "tick_conflict_question": "{{name}} 记录了两个金额。哪个是对的？"
+    "tick_conflict_question": "{{name}} 记录了两个金额。哪个是对的？",
+    "short_by": "{{date}}前会不足"
   },
   "quick": {
     "title": "快速添加",
@@ -866,7 +868,10 @@
     "done": "已完成",
     "add_income": "收入",
     "add_bill": "账单",
-    "still_to_pay": "待付"
+    "still_to_pay": "待付",
+    "next_income": "预计下次收入日期",
+    "next_income_note": "仅用于规划，到账前不会计入。",
+    "gap": "截至{{date}}的账单还需要{{amount}}。知道收入后请添加。"
   },
   "today": {
     "ask": "你花了什么？",
@@ -951,7 +956,8 @@
     "rule_over": "如果超支，会分摊到剩下的日子里。",
     "rule_pay": "待到账的收入计入本月，但今天可花的钱不会超过你现在手头的钱。",
     "bills_later": "留给发薪日之后的账单",
-    "runs_out": "钱将用完"
+    "runs_out": "钱将用完",
+    "planning_period": "未设置固定发薪日，因此 Budget Geek 规划到{{date}}：提前一个月，或在您的预计收入日期更晚时规划到该日期。该期间内的所有账单会优先预留。"
   },
   "savings": {
     "title": "储蓄",
@@ -1034,5 +1040,27 @@
   "tick": {
     "paid_on": "支付日期",
     "received_on": "收到日期"
+  },
+  "dup": {
+    "marker": "可能重复",
+    "question_tick": "{{name}} · {{amount}} 已于 {{date}}{{by}}标记为{{state}}。是同一笔吗？",
+    "state_paid": "已付",
+    "state_received": "已收",
+    "by_partner": "（由你的伴侣）",
+    "question_apple_pay": "这看起来是 {{date}} 在 {{merchant}} 的 Apple Pay 消费 · {{amount}}。是同一笔消费吗？",
+    "same": "是同一笔",
+    "different": "不是",
+    "counted_with": "已与 Apple Pay 消费合并计算"
+  },
+  "card": {
+    "part_of_it": "部分",
+    "older_part_question": "{{extra}} 中有多少是以前的欠款？"
+  },
+  "partner": {
+    "old_version": "{{name}} 正在使用旧版 Budget Geek。请让对方更新，以便你们看到相同的数字。",
+    "your_partner": "你的伴侣"
+  },
+  "balance": {
+    "answer_line": "已包含在此余额中：{{answer}}"
   }
 }

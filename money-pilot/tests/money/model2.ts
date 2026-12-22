@@ -317,6 +317,14 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   ev.forEach((e, i) => {
     if (visible[i] && e.body.type === "delete") removed.add(e.body.eventIndex);
   });
+  // Round 3 (P-7): a typed purchase answered "the same as the Apple Pay purchase"
+  // counts nothing from then on, as if deleted then (D22).
+  ev.forEach((e, i) => {
+    const b = e.body;
+    if (!visible[i] || b.type !== "answerDuplicate" || b.answer !== "same") return;
+    const t = ev[b.eventIndex]?.body.type;
+    if (t === "spend" || t === "cardSpend") removed.add(b.eventIndex);
+  });
   // takeoutCut: when judging a take-out, take-outs at or after its moment are left out
   const live = (i: number) =>
     i >= 0 && i < ev.length && visible[i] && !removed.has(i) && !(ev[i].body.type === "takeFromSavings" && stamp(ev[i].at) >= takeoutCut);
@@ -325,7 +333,8 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   // answers
   const inBalance = new Map<number, boolean>(); // D7 (and a later D19 answer, §11)
   const conflictPick = new Map<string, number>(); // D11
-  const excessAnswer = new Map<number, "olderBalance" | "credit">(); // D21
+  const excessAnswer = new Map<number, "olderBalance" | "credit" | "split">(); // D21
+  const excessPart = new Map<number, number>(); // round 3 (P-6): the older part of a "split"
   const confirmOf = new Map<number, number>(); // income idx -> confirm idx
   const amountOf = new Map<number, number>(); // D22: an entry edited in place (latest edit wins)
   const edits: Edit[] = [];
@@ -340,7 +349,10 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       // before it; the first answer counts.
       for (let j = i - 1; j >= 0; j--)
         if (live(j) && ev[j].body.type === "cardPayment") {
-          if (!excessAnswer.has(j)) excessAnswer.set(j, b.answer);
+          if (!excessAnswer.has(j)) {
+            excessAnswer.set(j, b.answer);
+            if (b.answer === "split") excessPart.set(j, b.part ?? 0);
+          }
           break;
         }
     } else if (b.type === "confirmIncome" && live(b.eventIndex)) confirmOf.set(b.eventIndex, i);
@@ -551,6 +563,65 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     if (b.method === "partner") return stamp(e.at) <= stamp(e.enteredAt) ? e.at : e.enteredAt;
     return e.enteredAt;
   };
+  /**
+   * Round 3: is tick i a payment typed again for an occurrence already settled,
+   * not answered "Same one"? The app types a tick when Plan's circle is done
+   * (Quick add, a receipt, Apple Pay, or the same person by hand; the other
+   * person's circle enters nothing) and marks it when its amount is the
+   * scheduled one or the first payment's (within 25% for a bill whose amount
+   * varies) and the occurrence was settled (pay ticked; a bill paid in full,
+   * or at all when its amount varies). "held" (pay), "extra" (a bill, or an
+   * answer "Different"), or null.
+   */
+  const dupMemo = new Map<number, "held" | "extra" | null>();
+  const duplicateOf = (i: number): "held" | "extra" | null => {
+    if (dupMemo.has(i)) return dupMemo.get(i)!;
+    const r = duplicateOfRaw(i);
+    dupMemo.set(i, r);
+    return r;
+  };
+  const duplicateOfRaw = (i: number): "held" | "extra" | null => {
+    const e = ev[i];
+    const b = e.body;
+    if (b.type !== "tickPay" && b.type !== "tickBill") return null;
+    const key = `${b.templateId}|${b.occurrence}`;
+    const before = (j: number) => stamp(ev[j].enteredAt) < stamp(e.enteredAt) || (stamp(ev[j].enteredAt) === stamp(e.enteredAt) && j < i);
+    const earlier = liveIdx.filter((j) => {
+      const c = ev[j].body;
+      return j !== i && (c.type === "tickPay" || c.type === "tickBill") && `${c.templateId}|${c.occurrence}` === key && before(j) && duplicateOf(j) === null;
+    });
+    if (earlier.length === 0) return null;
+    const skippedSince = liveIdx.some((j) => {
+      const c = ev[j].body;
+      return c.type === "skip" && `${c.templateId}|${c.occurrence}` === key && before(j) && earlier.every((x) => stamp(ev[x].enteredAt) < stamp(ev[j].enteredAt) || (stamp(ev[x].enteredAt) === stamp(ev[j].enteredAt) && x < j));
+    });
+    if (skippedSince) return null;
+    const who = (j: number) => ((ev[j].body as any).method === "partner" ? "partner" : "me");
+    const typed = b.method === "quickAdd" || b.method === "receipt" || b.method === "applePay" ||
+      ((b.method === "manual" || b.method === "partner") && earlier.some((j) => who(j) === who(i)));
+    if (!typed) return null;
+    const varies = b.type === "tickBill" && !!billTpl.get(b.templateId)?.amountVaries;
+    const firstAmt = amt(earlier[0], (ev[earlier[0]].body as any).amount, "tick amount");
+    const paid = earlier.reduce((a, j) => a + amt(j, (ev[j].body as any).amount, "tick amount"), 0);
+    const sched = schedAmount.get(key);
+    const settled = b.type === "tickPay" || (sched !== undefined && (paid >= sched || (varies && paid > 0)));
+    if (!settled) return null;
+    const near = (x: number, base: number | undefined) => base !== undefined && (varies ? Math.abs(x - base) <= base * 0.25 : x === base);
+    const mine = amt(i, b.amount, "tick amount");
+    if (!near(mine, sched) && !near(mine, firstAmt)) return null;
+    let answer: "same" | "different" | undefined;
+    for (const j of liveIdx) {
+      const c = ev[j].body;
+      if (c.type === "answerDuplicate" && c.eventIndex === i) answer = c.answer;
+      // D11's "Which amount is right?" naming a tick of this occurrence, given after it: the same payment.
+      if (c.type === "tickConflictIs" && !before(j) && (c.eventIndex === i || earlier.includes(c.eventIndex))) answer = answer ?? "same";
+    }
+    // "Same one" by the person who made the first record: the same money as
+    // it (that one stands); by the other person: one payment under D11.
+    if (answer === "same") return who(i) === who(earlier[0]) ? "held" : null;
+    if (answer === "different") return "extra";
+    return b.type === "tickPay" ? "held" : "extra";
+  };
   for (const i of liveIdx) {
     const b = ev[i].body;
     if (b.type !== "tickPay" && b.type !== "tickBill" && b.type !== "payRest") continue;
@@ -560,7 +631,13 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     // plain ticks by different people are the same payment (D11).
     // A paycheck occurrence arrives once: every plain pay tick is the same receipt
     // (the data carries no person id, and a pay is never received in parts).
-    const person = b.type === "payRest" ? `rest#${i}` : b.type === "tickPay" ? `tick#${i}` : b.method === "partner" ? "partner" : "me";
+    let person = b.type === "payRest" ? `rest#${i}` : b.type === "tickPay" ? `tick#${i}` : b.method === "partner" ? "partner" : "me";
+    // Round 3 (README §8.5 P-3, Q-A): typed again after its occurrence was
+    // settled, a possible duplicate until "Same one" (or D11's question naming
+    // it): a bill payment counts on top, pay is held. "Different": its own payment.
+    const dup = duplicateOf(i);
+    if (dup === "held") continue;
+    if (dup === "extra") person = `rest#dup${i}`;
     if (!ticks.has(key)) ticks.set(key, new Map());
     const per = ticks.get(key)!;
     if (!per.has(person)) per.set(person, []);
@@ -575,7 +652,6 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     const told = toldTick(i);
     const actual = b.type !== "payRest" ? b.actualDay : undefined;
     let tickAt: Moment = told;
-    let bookDay: Day | null = null;
     const occStamp = dayNo(b.occurrence) * 1440;
     const tEntered = stamp(ev[i].enteredAt);
     if (actual) tickAt = actual === ev[i].enteredAt.day ? ev[i].enteredAt : { day: actual, minute: 0 };
@@ -586,20 +662,18 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       // (That app dated a tick made with the circle on its due day.)
       const v1Typed = !circleTicks.has(i) && holding[0].v1 && tEntered < migStamp;
       const inside = v1Typed ? false : inBalance.get(i) ?? b.type === "tickPay";
-      // A payment typed with the item's name is dated as typed; that date stands
-      // unless it is after the balance holding it (its money moved before it).
-      // (Only the month: for the bank, inside it is on its due day either way, D7.)
+      // Held, its money moved before that balance: on its due day, or at the start
+      // of its typed date when that date is on or before every balance holding it
+      // (a typed date stands). Not held: when it was confirmed or typed.
       const typedStands = !circleTicks.has(i) && holding.every((k) => ev[i].at.day <= k.day);
-      if (inside) {
-        tickAt = { day: b.occurrence, minute: 0 };
-        if (typedStands) bookDay = ev[i].at.day;
-      }
+      if (inside) tickAt = typedStands ? { day: ev[i].at.day, minute: 0 } : { day: b.occurrence, minute: 0 };
+      else if (stamp(tickAt) < occStamp) tickAt = { day: b.occurrence, minute: 0 };
     }
     per
       .get(person)!
       .push({
         idx: i, at: tickAt, own: actual ? tickAt : told,
-        book: bookDay ?? tickAt.day,
+        book: tickAt.day,
         entered: ev[i].enteredAt, amount: amt(i, b.amount, "tick amount"), rest: b.type === "payRest",
       });
   }
@@ -1243,6 +1317,11 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           if (excess > 0 && excessAnswer.get(p.idx) === "olderBalance") {
             dC = -(p.amount - excess); // Older card balance paid: lowers L, not spending
             k.older += excess;
+          } else if (excess > 0 && excessAnswer.get(p.idx) === "split") {
+            // Round 3 (P-6): only the part named was older debt; the rest is a credit.
+            const part = Math.min(excess, Math.max(0, excessPart.get(p.idx) ?? 0));
+            dC = -(p.amount - part);
+            k.older += part;
           }
           C += dC;
           cardApplied.push({ p, delta: dC });
@@ -1293,10 +1372,27 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   // ---- P, and the D23 window bounds
   const paydays = [...new Set(payState.filter((x) => !x.receivedFlag && !x.question && x.occ.day > today).map((x) => x.occ.day))].sort();
   const nextM = monthAfter(M);
-  const P: Day = s.pay.length === 0 || paydays.length === 0 ? `${nextM}-01` : paydays[0];
-  const Emin = plusMonths(P, 1);
   const capBase = plusDays(plusMonths(today, 13), -1);
-  const Cap = Emin > capBase ? Emin : capBase;
+  // P-5 (round 3, README §8.5, decided 2026-12-21; model-changes r3-9): with
+  // no repeating pay waiting at all (none to come, none late this month),
+  // the planning period ends at planEnd = max(expected income day, today ⊕
+  // 1 month), never past the cap; P = planEnd and the window ends there
+  // (H = planEnd + 1). The flows go on two months past it (never past the
+  // cap) for the projected gap G. The expected day is the newest
+  // "expectedIncome" setting entered by now (a date only, never money).
+  const latePay = payState.some((x) => !x.receivedFlag && !x.question && x.occ.day <= today && monthOf(x.occ.day) === M);
+  const noPay = paydays.length === 0 && !latePay;
+  const expectedIdx = liveIdx
+    .filter((i) => ev[i].body.type === "expectedIncome")
+    .sort((a, b) => stamp(ev[a].enteredAt) - stamp(ev[b].enteredAt) || a - b);
+  const expectedOn: Day | null = expectedIdx.length ? ((ev[expectedIdx[expectedIdx.length - 1]].body as any).on ?? null) : null;
+  const monthOn = plusMonths(today, 1);
+  const wantedEnd: Day = expectedOn !== null && expectedOn > monthOn ? expectedOn : monthOn;
+  const planEnd: Day | null = noPay ? (wantedEnd < capBase ? wantedEnd : capBase) : null;
+  const P: Day = planEnd ?? (s.pay.length === 0 || paydays.length === 0 ? `${nextM}-01` : paydays[0]);
+  const Emin = plusMonths(P, 1);
+  const gapEnd: Day | null = planEnd ? (plusMonths(planEnd, 2) < capBase ? plusMonths(planEnd, 2) : capBase) : null;
+  const Cap = gapEnd ?? (Emin > capBase ? Emin : capBase);
 
   // ---- saving shares (cumulative rounding, bills before saving)
   const scheduledPaydays = [...new Set(payState.map((x) => x.occ.day))].sort();
@@ -1390,7 +1486,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   // later day); the window runs to E = max(P ⊕ 1 month, d*), so H = E + 1.
   let low = 0;
   for (let i = 1; i < full.length; i++) if (full[i].flow <= full[low].flow) low = i;
-  const E = full[low].day > Emin ? full[low].day : Emin;
+  const E = planEnd ?? (full[low].day > Emin ? full[low].day : Emin);
   const H = plusDays(E, 1);
   const walk = full.slice(0, dayNo(E) - dayNo(today) + 1);
   const pIdx = dayNo(P) - 1 - dayNo(today);
@@ -1419,6 +1515,9 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   const most = Math.max(0, Math.min(L, A));
   const neg = cash.find((c) => c.amount < 0);
   const runOut: Numbers["runOut"] = B < 0 ? "overdrawn" : neg ? neg.day : null;
+  // P-5: the projected gap, max(0, max(0, −lowest cash(t) after planEnd) − Short).
+  const afterEnd = planEnd ? full.filter((w) => w.day > planEnd).map((w) => cash0 + w.flow) : [];
+  const G = afterEnd.length ? Math.max(0, Math.max(0, -Math.min(...afterEnd)) - Short) : 0;
 
   return {
     n: {
@@ -1444,6 +1543,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       runOut,
       U,
       LB,
+      G,
     },
     inside: insideOf,
   };

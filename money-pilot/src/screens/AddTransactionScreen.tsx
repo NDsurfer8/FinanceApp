@@ -1,4 +1,5 @@
 import { learnMerchantCategory } from "../services/applePay";
+import { duplicateFieldsOf, duplicateQuestionOf, isPendingDuplicate, withDuplicateAnswer } from "../services/duplicates";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -71,7 +72,7 @@ import {
   withBalanceAnswer,
   withCardExcessAnswer,
 } from "../services/entryQuestions";
-import { askCardExcess, askInBalance, askIsThisBill } from "../utils/entryAlerts";
+import { askCardExcess, askDuplicate, askInBalance, askIsThisBill } from "../utils/entryAlerts";
 import { localDayKey } from "../utils/dateUtils";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
@@ -1004,6 +1005,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ? { paymentType: bill.paymentType }
             : {}),
           ...(isRefundEntry ? { refund: true } : {}),
+          // Round 3 (P-3, Q-A, P-7): marked when it may be the same payment
+          // typed again, or an Apple Pay purchase typed too; asked when opened.
+          ...(match || isRefundEntry
+            ? {}
+            : duplicateFieldsOf(recurringTransactions, getTransactions(), {
+                description: formData.description,
+                amount: parseFloat(removeCommas(formData.amount)),
+                type: formData.type,
+                date: entryDate,
+              })),
         };
 
         // A credit card paid from the bank, entered as spending: it is a
@@ -1031,7 +1042,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           [...getTransactions(), made],
           recurringTransactions,
           new Date(),
-          (extra) => askCardExcess(t, formatCurrency(extra))
+          (extra) => askCardExcess(t, formatCurrency(extra), extra)
         );
         // D7: made after a balance was given but dated before it: was it
         // already in that balance?
@@ -1223,20 +1234,35 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     // paid. Exactly one fitting occurrence was linked when it came (see
     // ImportLinker); otherwise it is asked here, once: "Is this Rent for
     // December?". It keeps its own date.
-    const linked = isUnlinkedImport(opened)
+    // Round 3 (Q-A, P-3, P-7): marked a possible duplicate when it was
+    // saved: asked here, once ("Is this the same one?"). Same one: a payment
+    // of that occurrence (D11 with the other), or counted with the Apple Pay
+    // purchase. Different: an ordinary entry, linked as D10 says. Dismissed:
+    // nothing stored, the marker stays.
+    const other = isPendingDuplicate(opened) ? getTransactions().find((item: any) => String(item.id) === String(opened.dupOf)) : null;
+    const dupAsked: Promise<any> = other
+      ? askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency)).then((answer) =>
+          answer ? withDuplicateAnswer(opened, answer, other, Date.now()) : opened
+        )
+      : Promise.resolve(opened);
+    const linked = dupAsked.then((start: any) => {
+      if (start?.dupAnswer === "same") return start;
+      return isUnlinkedImport(start) || (start !== opened && start?.dupAnswer === "different" && !start.recurringTransactionId)
       ? billLinkFor(
           recurringTransactions,
           getTransactions().filter((item: any) => item.id !== opened.id),
           {
-            description: opened.description || "",
-            amount: Number(opened.amount) || 0,
-            type: "expense",
-            date: Number(opened.date) || 0,
+            description: start.description || "",
+            amount: Number(start.amount) || 0,
+            type: start.type === "income" ? "income" : "expense",
+            date: Number(start.date) || 0,
+            notDupOf: start.notDupOf,
           },
           (candidate) =>
             askIsThisBill(t, i18n.language, candidate.template.name || opened.description, occurrenceDateOf(candidate), about)
-        ).then((match) => (match ? { ...opened, ...linkFields(match) } : opened))
-      : Promise.resolve(opened);
+        ).then((match) => (match ? { ...start, ...linkFields(match) } : start))
+      : start;
+    });
     linked
       .then((withLink: any) => {
         if (withLink !== opened) {
@@ -1249,6 +1275,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       .then((answered: any) => {
         if (typeof answered.inBalance === "boolean" && answered.inBalance !== opened.inBalance) {
           balanceAnswer.current = answered.inBalance;
+        }
+        if (answered !== opened && answered.dupAnswer && answered.recurringTransactionId) {
+          const { recurringTransactionId, paidFor, occurrenceKey } = answered;
+          linkOnOpen.current = { recurringTransactionId, paidFor, ...(occurrenceKey ? { occurrenceKey } : {}) };
         }
         if (!unseen && answered === opened) return;
         const { unconfirmed: _seen, ...looked } = answered;

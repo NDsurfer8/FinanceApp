@@ -51,7 +51,7 @@ export const withBalanceAnswer = async (
 export const billLinkFor = async (
   templates: any[],
   entries: any[],
-  entry: { description?: string; amount: number; date: number; type?: "income" | "expense" },
+  entry: { description?: string; amount: number; date: number; type?: "income" | "expense"; notDupOf?: string },
   ask: (match: BillMatch) => Promise<Answer>
 ): Promise<BillMatch | null> => {
   const { link, ask: candidates } = billLinkOf(templates, entries, entry);
@@ -117,11 +117,13 @@ export const withCardExcessAnswer = async (
   transactions: any[],
   recurringTransactions: any[],
   now: Date,
-  ask: (extra: number) => Promise<"older" | "credit" | null>
+  ask: (extra: number) => Promise<"older" | "credit" | { older: number } | null>
 ) => {
   if (entry?.cardAction !== "paid" || entry.cardExcess) return entry;
   const extra = paymentExcess(transactions, recurringTransactions, entry, now);
   if (!(extra > 0)) return entry;
   const answer = await ask(extra);
+  // Round 3 (P-6): "Part of it": the part that was older debt (cardOlderPart, saved encrypted).
+  if (answer && typeof answer === "object") return { ...entry, cardExcess: "split", cardOlderPart: answer.older };
   return answer ? { ...entry, cardExcess: answer } : entry;
 };

@@ -1005,7 +1005,92 @@ interface MatchInput {
   amount: number;
   date: number;
   type?: "income" | "expense";
+  /** The entry's own id, when it is saved already (left out of the search). */
+  id?: string;
+  /** Records the person said this entry is not a duplicate of (README §8.5 round 3, `notDupOf`). */
+  notDupOf?: string;
 }
+
+/**
+ * README §8.5 round 3 (P-3, Q-A; round3-design §1.2 kind T): an occurrence
+ * already settled that a newly logged entry fits on name, amount and date,
+ * with the record that settled it (`tick`, the oldest). The entry may be
+ * that same payment typed again (by the same person, or after a partner
+ * ticked it): a possible duplicate, asked about when the entry is opened,
+ * never linked on its own to another occurrence (that one stays open, and
+ * a balance on its day asks about it, D19).
+ *
+ * - Settled: a payment linked to it (a tick, a typed or imported payment)
+ *   and no rest still to pay. A balance screen's "Yes, already in this
+ *   balance" tick (sameDayTick) is not counted: a payment typed for it is
+ *   that same money and replaces it (D19 point 5).
+ * - Fits: the name agrees (D10's rule); the amount is the occurrence's or
+ *   the settling payment's, to the unit (within a quarter for an item whose
+ *   amount varies); the day is in D10's window for the occurrence.
+ * - Only when no open occurrence that fits is due by the entry's day (late
+ *   pay, an unpaid bill: owed, so D10 links it) and no later open one is
+ *   nearer the entry's day: rent paid on Dec 28 for Jan 1 is January's
+ *   rent, even with December's paid.
+ */
+export const settledMatchOf = (
+  templates: any[],
+  entries: any[],
+  entry: MatchInput
+): { template: any; paidFor: string; occurrenceKey?: string; tick: any } | undefined => {
+  const type = entry.type || "expense";
+  const kind = templates.filter((template) => template?.type === type);
+  if (kind.length === 0 || !(Number(entry.amount) > 0) || words(entry.description).length === 0) return undefined;
+  const others = entries.filter((tx) => tx && (entry.id === undefined || String(tx.id) !== String(entry.id)));
+  const date = new Date(entry.date);
+  const day = dayNumber(date);
+  const thisMonth = monthNumber(date);
+  const units = unitsOf(entry.amount);
+  const fits = (template: any, scheduled: number, paid: number) => {
+    const near = (base: number) =>
+      template.amountVaries
+        ? Math.abs(units - unitsOf(base)) <= unitsOf(base) * AMOUNT_TOLERANCE
+        : units === unitsOf(base);
+    return near(scheduled) || near(paid);
+  };
+  // Open as D10 sees it (billLinkOf): an item answered "already in this
+  // balance" stays open for the payment typed for it (D19 point 5).
+  const open = findBillMatches(withStandingYes(templates, others), others.filter((tx) => tx?.sameDayTick !== true), entry);
+  const openKeys = new Set(open.map((match) => `${match.template.id}|${match.paidFor}`));
+  // An open occurrence due by the entry's day fits: that is money owed (late
+  // pay, an unpaid bill), never a duplicate. A later one (pay a day early)
+  // competes with the settled one on distance.
+  if (open.some((match) => dayNumber(dateOfKey(match.paidFor)) <= day)) return undefined;
+  const nearestOpen = open.reduce((best, match) => Math.min(best, Math.abs(dayNumber(dateOfKey(match.paidFor)) - day)), Infinity);
+  let found: { template: any; key: string; dueDay: number; tick: any; byDays: boolean } | undefined;
+  for (const offset of [-1, 0, 1]) {
+    const month = thisMonth + offset;
+    for (const occurrence of occurrencesForMonth(kind, [], Math.floor(month / 12), month % 12)) {
+      const template = kind.find((item) => item.id === occurrence.recurringTransactionId);
+      if (!template || !sameTitle(occurrence.description, entry.description)) continue;
+      const key = occurrence.occurrenceKey || dayKeyOf(occurrence.date);
+      if (openKeys.has(`${template.id}|${key}`)) continue;
+      const dueDay = dayNumber(new Date(occurrence.date));
+      if ((offset > 0 || type === "income") && day < dueDay - EARLY_DAYS) continue;
+      const ticks = others
+        .filter(
+          (tx) =>
+            tx.recurringTransactionId === template.id &&
+            (tx.paidFor === key || tx.occurrenceKey === key) &&
+            tx.sameDayTick !== true &&
+            !tx.isAdjustment &&
+            !isOccurrence(tx)
+        )
+        .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+      if (ticks.length === 0) continue;
+      if (entry.notDupOf && ticks.some((tx) => String(tx.id) === String(entry.notDupOf))) continue;
+      if (!fits(template, Number(occurrence.amount) || 0, Number(ticks[0].amount) || 0)) continue;
+      const away = Math.abs(dueDay - day);
+      if (!found || away < Math.abs(found.dueDay - day)) found = { template, key, dueDay, tick: ticks[0], byDays: isByDays(template) };
+    }
+  }
+  if (!found || nearestOpen < Math.abs(found.dueDay - day)) return undefined;
+  return { template: found.template, paidFor: found.key, ...(found.byDays ? { occurrenceKey: found.key } : {}), tick: found.tick };
+};
 
 /**
  * One open occurrence an entry may be paying. `occurrenceKey` (items that
@@ -1172,7 +1257,13 @@ export const billLinkOf = (
   entries: any[],
   entry: MatchInput,
   limit = Infinity
-): { link?: BillMatch; ask: BillMatch[] } => {
+): { link?: BillMatch; ask: BillMatch[]; dup?: ReturnType<typeof settledMatchOf> } => {
+  // README §8.5 round 3 (P-3, Q-A): the same payment typed again, for an
+  // occurrence already settled, is a possible duplicate: never linked on its
+  // own to another occurrence (#50469: the next one stays open and is asked
+  // about at its balance). Asked when the entry is opened.
+  const dup = settledMatchOf(templates, entries, entry);
+  if (dup) return { ask: [], dup };
   // A tick a balance screen saved for an item answered "already in this
   // balance" (README D19 point 5) leaves it open to link: the payment typed
   // for it is the same money and replaces that tick (balanceMoment).

@@ -1,0 +1,662 @@
+{
+ "property": "P7",
+ "field": "after",
+ "cause": "planningPeriodSlide",
+ "mr": "P-5",
+ "why": "P-5 (round 3): with no repeating pay, each graph day plans one month ahead from itself, so a later day's reading sees bills (the Mar 13 rent) the reading of the drag did not; a drag within the day's amount then, past it at that later reading, is shared out kindly (open: README §8.5 P-5 note, round 3B)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 259,
+ "moment": {
+  "day": "2028-02-20",
+  "minute": 0
+ },
+ "expected": 205512,
+ "actual": 233122,
+ "message": "tried 263656 on day +3 (read 2028-02-07): day +13 shows 233122; with the spend within day d's amount it carries 263656 less: 205512",
+ "scenario": {
+  "seed": 20261216,
+  "index": 259,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-01",
+   "minute": 539
+  },
+  "openingBalance": 1473519,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 112690,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 13
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2028-02-01"
+   },
+   {
+    "id": "bill2",
+    "name": "Daycare",
+    "amount": 12434,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 20
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 548
+    },
+    "enteredAt": {
+     "day": "2028-02-01",
+     "minute": 568
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5607,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 548
+    },
+    "enteredAt": {
+     "day": "2028-02-01",
+     "minute": 571
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5607,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-11",
+     "minute": 801
+    },
+    "enteredAt": {
+     "day": "2028-02-04",
+     "minute": 665
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7004,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-04",
+     "minute": 684
+    },
+    "enteredAt": {
+     "day": "2028-02-04",
+     "minute": 684
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1467912
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-10",
+     "minute": 801
+    },
+    "enteredAt": {
+     "day": "2028-02-04",
+     "minute": 731
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2148,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-04",
+     "minute": 920
+    },
+    "enteredAt": {
+     "day": "2028-02-04",
+     "minute": 920
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-04",
+     "minute": 1152
+    },
+    "enteredAt": {
+     "day": "2028-02-04",
+     "minute": 1154
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5318,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-04",
+     "minute": 1246
+    },
+    "enteredAt": {
+     "day": "2028-02-04",
+     "minute": 1265
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1384,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-05",
+     "minute": 689
+    },
+    "enteredAt": {
+     "day": "2028-02-05",
+     "minute": 718
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3157,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-06",
+     "minute": 503
+    },
+    "enteredAt": {
+     "day": "2028-02-06",
+     "minute": 513
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1082,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-05",
+     "minute": 1157
+    },
+    "enteredAt": {
+     "day": "2028-02-07",
+     "minute": 688
+    },
+    "body": {
+     "type": "spend",
+     "amount": 4426,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-07",
+     "minute": 1153
+    },
+    "enteredAt": {
+     "day": "2028-02-07",
+     "minute": 1168
+    },
+    "body": {
+     "type": "spend",
+     "amount": 6923,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-07",
+     "minute": 1210
+    },
+    "enteredAt": {
+     "day": "2028-02-08",
+     "minute": 917
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2275,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-10",
+     "minute": 1280
+    },
+    "enteredAt": {
+     "day": "2028-02-10",
+     "minute": 1280
+    },
+    "body": {
+     "type": "spend",
+     "amount": 4228,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-13",
+     "minute": 698
+    },
+    "enteredAt": {
+     "day": "2028-02-13",
+     "minute": 723
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7316,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-14",
+     "minute": 565
+    },
+    "enteredAt": {
+     "day": "2028-02-14",
+     "minute": 569
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5797,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-15",
+     "minute": 558
+    },
+    "enteredAt": {
+     "day": "2028-02-15",
+     "minute": 560
+    },
+    "body": {
+     "type": "income",
+     "amount": 91125,
+     "name": "Tax return",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-15",
+     "minute": 780
+    },
+    "enteredAt": {
+     "day": "2028-02-15",
+     "minute": 785
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3835,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-15",
+     "minute": 633
+    },
+    "enteredAt": {
+     "day": "2028-02-15",
+     "minute": 1111
+    },
+    "body": {
+     "type": "spend",
+     "amount": 6292,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-16",
+     "minute": 1011
+    },
+    "enteredAt": {
+     "day": "2028-02-16",
+     "minute": 1022
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3214,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-16",
+     "minute": 1073
+    },
+    "enteredAt": {
+     "day": "2028-02-16",
+     "minute": 1090
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3021,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-17",
+     "minute": 589
+    },
+    "enteredAt": {
+     "day": "2028-02-17",
+     "minute": 591
+    },
+    "body": {
+     "type": "spend",
+     "amount": 6882,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-19",
+     "minute": 767
+    },
+    "enteredAt": {
+     "day": "2028-02-19",
+     "minute": 778
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2902,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-20",
+     "minute": 703
+    },
+    "enteredAt": {
+     "day": "2028-02-20",
+     "minute": 703
+    },
+    "body": {
+     "type": "spend",
+     "amount": 882,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-20",
+     "minute": 711
+    },
+    "enteredAt": {
+     "day": "2028-02-20",
+     "minute": 730
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7926,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-20",
+     "minute": 725
+    },
+    "enteredAt": {
+     "day": "2028-02-20",
+     "minute": 734
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-02-20",
+     "amount": 12434,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-22",
+     "minute": 576
+    },
+    "enteredAt": {
+     "day": "2028-02-22",
+     "minute": 1156
+    },
+    "body": {
+     "type": "spend",
+     "amount": 4861,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-24",
+     "minute": 802
+    },
+    "enteredAt": {
+     "day": "2028-02-24",
+     "minute": 810
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7867,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-24",
+     "minute": 1163
+    },
+    "enteredAt": {
+     "day": "2028-02-24",
+     "minute": 1165
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2458,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-24",
+     "minute": 1315
+    },
+    "enteredAt": {
+     "day": "2028-02-24",
+     "minute": 1322
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1131,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 1083
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 1087
+    },
+    "body": {
+     "type": "spend",
+     "amount": 4694,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-26",
+     "minute": 822
+    },
+    "enteredAt": {
+     "day": "2028-02-26",
+     "minute": 824
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7352,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-26",
+     "minute": 1030
+    },
+    "enteredAt": {
+     "day": "2028-02-26",
+     "minute": 1032
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1343,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 1176
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 1189
+    },
+    "body": {
+     "type": "spend",
+     "amount": 34952,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 810
+   },
+   {
+    "day": "2028-02-04",
+    "minute": 1018
+   },
+   {
+    "day": "2028-02-07",
+    "minute": 810
+   },
+   {
+    "day": "2028-02-13",
+    "minute": 5
+   },
+   {
+    "day": "2028-02-17",
+    "minute": 540
+   },
+   {
+    "day": "2028-02-20",
+    "minute": 5
+   },
+   {
+    "day": "2028-02-29",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=rich; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d22dup=1"
+ }
+}

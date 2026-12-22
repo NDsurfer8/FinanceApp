@@ -14,7 +14,8 @@
     "undo": "Undo",
     "back": "Back",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "change": "Change"
   },
   "auth": {
     "sign_up": "Sign Up",
@@ -657,7 +658,8 @@
     "in_balance_question": "Was this already in the balance you gave on {{date}}?",
     "is_this_bill": "Is this {{name}} for {{month}}?",
     "same_day_question": "Already in this balance?",
-    "tick_conflict_question": "Two amounts were entered for {{name}}. Which is right?"
+    "tick_conflict_question": "Two amounts were entered for {{name}}. Which is right?",
+    "short_by": "Short by {{date}}"
   },
   "quick": {
     "title": "Quick add",
@@ -866,7 +868,10 @@
     "done": "Done",
     "add_income": "Income",
     "add_bill": "Bill",
-    "still_to_pay": "Still to pay"
+    "still_to_pay": "Still to pay",
+    "next_income": "Next income expected",
+    "next_income_note": "Only used for planning, never counted until it arrives.",
+    "gap": "Bills to {{date}} need {{amount}} more. Add income when you know it."
   },
   "today": {
     "ask": "What did you spend?",
@@ -951,7 +956,8 @@
     "rule_over": "If you go over, it's shared out over the days left.",
     "rule_pay": "Pay still to come counts toward the month, but today’s number is never more than the money you have now.",
     "bills_later": "For bills after payday",
-    "runs_out": "Money runs out"
+    "runs_out": "Money runs out",
+    "planning_period": "No regular payday is set, so Budget Geek plans until {{date}}: one month ahead, or your expected income date if later. Every bill in that time is covered first."
   },
   "savings": {
     "title": "Savings",
@@ -1034,5 +1040,27 @@
   "tick": {
     "paid_on": "Paid on",
     "received_on": "Received on"
+  },
+  "dup": {
+    "marker": "Possible duplicate",
+    "question_tick": "{{name}} · {{amount}} was already marked {{state}} on {{date}}{{by}}. Is this the same one?",
+    "state_paid": "paid",
+    "state_received": "received",
+    "by_partner": " by your partner",
+    "question_apple_pay": "This looks like the Apple Pay purchase at {{merchant}} · {{amount}} on {{date}}. Same purchase?",
+    "same": "Same one",
+    "different": "Different",
+    "counted_with": "Counted with the Apple Pay purchase"
+  },
+  "card": {
+    "part_of_it": "Part of it",
+    "older_part_question": "How much of {{extra}} was older debt?"
+  },
+  "partner": {
+    "old_version": "{{name}} is on an older Budget Geek. Ask them to update so you both see the same numbers.",
+    "your_partner": "Your partner"
+  },
+  "balance": {
+    "answer_line": "Already in this balance: {{answer}}"
   }
 }

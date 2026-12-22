@@ -14,7 +14,8 @@
     "undo": "元に戻す",
     "back": "戻る",
     "yes": "はい",
-    "no": "いいえ"
+    "no": "いいえ",
+    "change": "変更"
   },
   "auth": {
     "email": "メール",
@@ -657,7 +658,8 @@
     "in_balance_question": "これは {{date}} に入力した残高にすでに含まれていましたか？",
     "is_this_bill": "これは{{month}}分の{{name}}ですか？",
     "same_day_question": "この残高にもう入っていますか？",
-    "tick_conflict_question": "{{name}}に2つの金額が入力されています。どちらが正しいですか？"
+    "tick_conflict_question": "{{name}}に2つの金額が入力されています。どちらが正しいですか？",
+    "short_by": "{{date}}までに不足"
   },
   "quick": {
     "title": "クイック追加",
@@ -866,7 +868,10 @@
     "done": "完了",
     "add_income": "収入",
     "add_bill": "請求",
-    "still_to_pay": "支払い予定"
+    "still_to_pay": "支払い予定",
+    "next_income": "次の収入予定日",
+    "next_income_note": "計画にのみ使用され、入金されるまで計上されません。",
+    "gap": "{{date}}までの請求にはあと{{amount}}必要です。収入が分かったら追加してください。"
   },
   "today": {
     "ask": "何に使いましたか？",
@@ -951,7 +956,8 @@
     "rule_over": "使いすぎた分は残りの日に分けて調整されます。",
     "rule_pay": "これから入る給料も今月分に含めますが、今日使える額が今の手持ちを超えることはありません。",
     "bills_later": "給料日後の支払い用",
-    "runs_out": "お金が尽きる日"
+    "runs_out": "お金が尽きる日",
+    "planning_period": "定期的な給料日が設定されていないため、Budget Geekは{{date}}まで計画します（1か月先、または予定収入日がそれより後ならその日まで）。その期間の請求はすべて先に確保されます。"
   },
   "savings": {
     "title": "貯金",
@@ -1034,5 +1040,27 @@
   "tick": {
     "paid_on": "支払日",
     "received_on": "受取日"
+  },
+  "dup": {
+    "marker": "重複の可能性",
+    "question_tick": "{{name}} · {{amount}} は {{date}}{{by}} にすでに{{state}}としてマークされています。同じものですか？",
+    "state_paid": "支払い済み",
+    "state_received": "受取済み",
+    "by_partner": "（パートナー）",
+    "question_apple_pay": "{{date}} の {{merchant}} での Apple Pay 購入（{{amount}}）と同じようです。同じ購入ですか？",
+    "same": "同じ",
+    "different": "別のもの",
+    "counted_with": "Apple Pay の購入として計上済み"
+  },
+  "card": {
+    "part_of_it": "一部",
+    "older_part_question": "{{extra}} のうち以前の借入はいくらですか？"
+  },
+  "partner": {
+    "old_version": "{{name}} は古い Budget Geek を使っています。同じ数字を見られるようアップデートを頼んでください。",
+    "your_partner": "パートナー"
+  },
+  "balance": {
+    "answer_line": "この残高に含まれている: {{answer}}"
   }
 }

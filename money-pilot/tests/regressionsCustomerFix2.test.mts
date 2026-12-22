@@ -86,17 +86,19 @@ test("CF2-1: an autopay due on the setup day left unanswered is asked again when
     );
     // Unanswered (D19 point 4): still due, held, not taken from B.
     //   B 2,290.87; Due 672.19; L = 2,290.87 - 672.19 = 1,618.68;
-    //   A = 2,290.87 - 14 rents (Jul 1 2027 .. Aug 1 2028) = 2,290.87 - 9,410.66 = -7,119.79.
-    assert.deepEqual(pick(appNumbersAt(st, m), ["B", "Due", "L", "A"]), { B: 229087, Due: 67219, L: 161868, A: -711979 }, `${zone} unanswered`);
+    //   P-5 (the user's decision of 2026-12-21; was D23's 14 rents, A -7,119.79):
+    //   Π = Jul 2 .. Aug 2 holds the Jul 1 and Aug 1 rents:
+    //   A = 2,290.87 - 1,344.38 = 946.49.
+    assert.deepEqual(pick(appNumbersAt(st, m), ["B", "Due", "L", "A"]), { B: 229087, Due: 67219, L: 161868, A: 94649 }, `${zone} unanswered`);
     // "Yes, already in that balance" (paid that morning): paid inside it.
     //   B 2,290.87 (nothing more out); Due 0; L 2,290.87;
-    //   A = 2,290.87 - 13 rents (Aug 1 2027 .. Aug 1 2028) = 2,290.87 - 8,738.47 = -6,447.60.
+    //   A = 2,290.87 - the Aug 1 rent 672.19 = 1,618.68 (P-5; was -6,447.60).
     // "No, not yet": an autopay answered No goes out at the end of Jul 1.
     //   B = 2,290.87 - 672.19 = 1,618.68; Due 0; L 1,618.68;
-    //   A = 1,618.68 - 8,738.47 = -7,119.79.
+    //   A = 1,618.68 - 672.19 = 946.49 (P-5; was -7,119.79).
     const want = {
-      yes: { B: 229087, Due: 0, L: 229087, A: -644760 },
-      no: { B: 161868, Due: 0, L: 161868, A: -711979 },
+      yes: { B: 229087, Due: 0, L: 229087, A: 161868 },
+      no: { B: 161868, Due: 0, L: 161868, A: 94649 },
     };
     for (const [key, answer] of [["yes", true], ["no", false]] as const) {
       const later = answered(st, open, "tick-bill1-2027-07-01", answer);
@@ -237,13 +239,15 @@ test("CF2-4: a bill answered 'Yes, already in this balance' whose tick is delete
       checkDays: [],
     };
     // Apr 1 10:00: March's Phone is paid (inside the Mar 31 balance). Due is
-    // April's Phone only, 86.13. No pay: P = May 1, the window runs to Cap
-    // Apr 30 2029: A = 2,500.00 - 13 Phones (Apr 30 2028 .. Apr 30 2029)
-    // = 2,500.00 - 1,119.69 = 1,380.31. L = 2,500.00 - 86.13 = 2,413.87.
-    // May 2: April's Phone (unpaid) and May's: Due 172.26.
+    // April's Phone only, 86.13. No pay: P-5 (the user's decision of
+    // 2026-12-21; was D23's 13 Phones to Apr 30 2029, A 1,380.31): Π = Apr 1
+    // .. May 1 holds the Apr 30 Phone: A = 2,500.00 - 86.13 = 2,413.87.
+    // L = 2,500.00 - 86.13 = 2,413.87.
+    // May 2: April's Phone (unpaid) and May's: Due 172.26; Π = May 2 .. Jun 2
+    // holds both: A = 2,500.00 - 172.26 = 2,327.74 (was 1,294.18).
     const hand = {
-      "2028-04-01": { B: 250000, Due: 8613, L: 241387, A: 138031 },
-      "2028-05-02": { B: 250000, Due: 17226, L: 232774, A: 129418 },
+      "2028-04-01": { B: 250000, Due: 8613, L: 241387, A: 241387 },
+      "2028-05-02": { B: 250000, Due: 17226, L: 232774, A: 232774 },
     };
     for (const [day, want] of Object.entries(hand)) {
       const m = { day, minute: 600 };

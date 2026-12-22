@@ -491,6 +491,11 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
     }
   }
   if (!after) {
+    // README §8.5 round 3 (Q-B): income entered ahead, made before this
+    // balance and confirmed "Received" after it, was asked D7's question
+    // then ("Was it already in the balance you gave on <date>?"): the answer
+    // decides. Not answered, it is inside (cautious: the bank does not rise).
+    if (typeof tx.inBalance === "boolean" && Number(tx.confirmedAt) > madeAt(balance)) return tx.inBalance;
     // Entered ahead for the balance's own day: the answer decides (D19).
     // Spending already read as "not yet" at its own day's balance
     // (sameDayEntryReading moved it to the next day's start) is not an item
@@ -1002,3 +1007,34 @@ export const reversedSameDayAnswers = (entries: any[], id: string, at: number): 
       sameDayIn: { ...tx.sameDayIn, [id]: false },
       sameDayChanged: { ...(tx.sameDayChanged && typeof tx.sameDayChanged === "object" ? tx.sameDayChanged : {}), [id]: at },
     }));
+
+/**
+ * README §8.5 round 3 (P-13, "Change answer"): an answer on a balance
+ * changed on purpose, either way. The newest answer is stored
+ * (`sameDayIn[id]`) and when it was changed (`sameDayChanged[id]`); no
+ * answer is deleted. This is the explicit reversal; dismissing a question,
+ * or a skip from an older phone, never changes a stored answer.
+ */
+export const withChangedSameDayAnswer = (balance: any, id: string, answer: boolean, at: number) => ({
+  ...withSameDayAnswer(balance, id, answer),
+  sameDayChanged: { ...(balance?.sameDayChanged && typeof balance.sameDayChanged === "object" ? balance.sameDayChanged : {}), [id]: at },
+});
+
+/**
+ * The answers a balance holds that can be changed, with the item each is
+ * about, for "Already in this balance: Yes · Change" (round 3, P-13). The
+ * migration's records of the released app's reading (`sameDayBy` v1) are
+ * not answers the person gave and are left out.
+ */
+export const answeredRowsOf = (balance: any, templates: any[], entries: any[]) => {
+  const answers = balance?.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn : {};
+  return Object.entries(answers)
+    .filter(([id, value]) => typeof value === "boolean" && balance?.sameDayBy?.[id] !== "v1")
+    .map(([id, value]) => {
+      const tick = /^tick-(.+)-(\d{4}-\d{2}-\d{2})$/.exec(id);
+      const entry = id.startsWith("entry-") ? (entries ?? []).find((tx) => `entry-${tx?.id}` === id) : undefined;
+      const name = tick ? (templates ?? []).find((tpl) => tpl?.id === tick[1])?.name : entry?.description || entry?.category;
+      return { id, answer: value as boolean, name: String(name || "") };
+    })
+    .filter((row) => row.name.length > 0);
+};

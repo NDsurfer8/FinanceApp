@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { isPendingDuplicate } from "../services/duplicates";
 import Animated, {
   useAnimatedStyle,
   type SharedValue,
@@ -86,13 +87,20 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   // small dot asks for a look (Apple does not say whether a tap went
   // through: see services/applePay).
   const applePay = transaction.source === "applePay";
-  const unchecked = applePay && transaction.unconfirmed === true;
+  // Round 3 (Q-A, P-3, P-7): an entry that may be a duplicate says so and
+  // gets the same dot; it is asked about when opened. One counted with an
+  // Apple Pay purchase says so.
+  const possibleDuplicate = isPendingDuplicate(transaction);
+  const countedWith = transaction.dupKind === "applePay" && transaction.dupAnswer === "same";
+  const unchecked = (applePay && transaction.unconfirmed === true) || possibleDuplicate;
   const note =
     [
       transaction.paymentType === "credit" && !isIncome
         ? [subtitle, t("home.credit")].filter(Boolean).join(" · ")
         : subtitle ?? correctionNote,
       applePay ? t("apple_pay.label") : null,
+      possibleDuplicate ? t("dup.marker") : null,
+      countedWith ? t("dup.counted_with") : null,
     ]
       .filter(Boolean)
       .join(" · ") || undefined;
@@ -155,7 +163,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
               <View
                 style={[styles.uncheckedDot, { backgroundColor: colors.info }]}
                 accessible
-                accessibilityLabel={t("apple_pay.unchecked")}
+                accessibilityLabel={possibleDuplicate ? t("dup.marker") : t("apple_pay.unchecked")}
               />
             )}
             {!!note && (

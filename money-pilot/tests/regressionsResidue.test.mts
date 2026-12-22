@@ -173,13 +173,15 @@ test("part of last month's unpaid bill paid this month (#833, D10 + D8): it is a
   expectNumbers(s, mo("2027-10-08", 540), { Due: 48378, B: 926308 });
 });
 
-test("no repeating pay and A below 0 (README §4.2, D23): Today shows 'short' until the 1st of next month, never 0", () => {
+test("no repeating pay and A below 0 (README §4.2, D23, P-5): Today shows the shortfall, never 0", () => {
   // Set up Wed Jan 27, 2027 13:52 with 4,504.47. A bill of 3,095.67 on the
   // 31st, never ticked. Read Wed Feb 24 09:00.
-  //   No repeating pay: P = Mar 1, cash(t) only falls, the window runs to
-  //   Cap = Feb 24, 2027 + 13 months - 1 day = Mar 23, 2028. Bills: Jan 31,
-  //   2027 (overdue) and the 31st or last day of each month to Feb 29, 2028
-  //   = 14 x 309567 = 4333938. A = 450447 - 4333938 = -3883491.
+  //   No repeating pay. P-5 (the user's decision of 2026-12-21; was D23's 14
+  //   bills to Feb 29, 2028, A -3883491, "short"): Π = Feb 24 .. Mar 24 holds
+  //   the overdue Jan 31 bill and the Feb 28 one: A = 450447 - 619134 =
+  //   -168687, the same as L (the month is over by as much), so Today says
+  //   "over by 1,686.87", a shortfall (amber), never 0 (README §4.2: the
+  //   deeper of the two is shown; here they are equal).
   const s = scenario({
     start: mo("2027-01-27", 832),
     openingBalance: 450447,
@@ -187,5 +189,5 @@ test("no repeating pay and A below 0 (README §4.2, D23): Today shows 'short' un
   });
   const at = mo("2027-02-24", 540);
   const shown = appTodayAmount(buildAppState({ ...s, checkDays: [at] }, at), at);
-  assert.deepEqual({ kind: shown.kind, amount: shown.amount, short: shown.short }, { kind: "short", amount: -3883491, short: true });
+  assert.deepEqual({ kind: shown.kind, amount: shown.amount, short: shown.short }, { kind: "month", amount: -168687, short: true });
 });

@@ -327,12 +327,13 @@ export const decryptFields = async (
 
 // Transaction encryption/decryption (income and expense)
 export const encryptTransaction = async (transaction: any): Promise<any> => {
-  const fieldsToEncrypt = ["description", "amount", "category", "note"];
+  // cardOlderPart (round 3, P-6): the part of a card payment that was older debt, an amount like `amount`.
+  const fieldsToEncrypt = ["description", "amount", "category", "note", "cardOlderPart"];
   return await encryptFields(transaction, fieldsToEncrypt);
 };
 
 export const decryptTransaction = async (transaction: any): Promise<any> => {
-  const fieldsToDecrypt = ["description", "amount", "category", "note"];
+  const fieldsToDecrypt = ["description", "amount", "category", "note", "cardOlderPart"];
   return await decryptFields(transaction, fieldsToDecrypt);
 };
 

@@ -92,7 +92,9 @@ export type EventBody =
   // pay the credit card from the bank
   | { type: "cardPayment"; amount: number }
   // answer to the D15 question for the last card payment above what was owed
-  | { type: "cardExcessIs"; answer: "olderBalance" | "credit" }
+  // README §8.5 round 3 (P-6): "split" = "Part of it": `part` (minor units,
+  // 0 < part < the extra) was older debt, the rest is a card credit.
+  | { type: "cardExcessIs"; answer: "olderBalance" | "credit" | "split"; part?: number }
   // the card app's own figure for what is owed (D17, or a "set")
   | { type: "cardSet"; owed: number }
   // move money into, or take it out of, protected savings
@@ -128,7 +130,17 @@ export type EventBody =
   // `amount`; its date, method, creation time (so whether it is inside a
   // balance) and everything else stay. at = enteredAt = when edited.
   // Targets: spend, cardSpend, income (received), refund, tickBill.
-  | { type: "edit"; eventIndex: number; amount: number };
+  | { type: "edit"; eventIndex: number; amount: number }
+  // P-5 (round 3, README §8.5): Plan's optional "Next income expected" for
+  // a budget with no repeating pay: a day only (never an amount, never
+  // received), or null to clear it. The newest one entered counts.
+  | { type: "expectedIncome"; on: Day | null }
+  // Round 3 (README §8.5, Q-A / P-3 / P-7): the answer to "Is this the same
+  // one?" on an entry marked a possible duplicate (event `eventIndex`, a
+  // typed tick or purchase). "same": a payment of that occurrence (D11 with
+  // the other), or a purchase counted with the Apple Pay purchase; "different":
+  // a separate entry. The newest answer wins (Change).
+  | { type: "answerDuplicate"; eventIndex: number; answer: "same" | "different" };
 
 export interface Event {
   /** When the money really moved (the entry's own date). */
@@ -210,4 +222,6 @@ export interface Numbers {
   U: number;
   /** Update-month legacy bridge (README §10). */
   LB: number;
+  /** P-5: the projected gap after the planning period (no repeating pay); 0 otherwise. */
+  G: number;
 }

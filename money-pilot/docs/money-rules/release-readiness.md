@@ -248,7 +248,7 @@ None of these is built. Each one's current behavior is the app's reading, the ca
 | P-2 (class F) | The month of a late tick not inside a balance | The day it was entered (app); the due day (models) | A 12,017; B 16,800; P9 `history` |
 | P-3 | A typed entry matching an already settled occurrence: ask "Is this the Rent you already ticked?" | Counted as a new entry (spending), linked by D10 | G-samePersonDuplicateTick A 6,329, B 3,473; P-3 with D11 A 6,985, B 10,972 |
 | P-4 | Also ask about late pay and overdue bills at a balance | Not asked | – |
-| P-5 | Horizon with no repeating pay: (a) strict, or (b) a stated typical income | Strict (13 months held against today's money) | Customers Q2 |
+| P-5 | Horizon with no repeating pay | **Decided 2026-12-21, built in round 3 Part B**: a planning period (today ⊕ 1 month, or the optional expected income day if later), A over it, a projected gap after it on Plan; see README §8.5 P-5 | regressionsRound3B 9/9; open P7_after_planningPeriodSlide-r3b (1) |
 | P-6 | "Part of it was older debt" | All or nothing | – |
 | P-7 | A typed purchase matching an Apple Pay import | Both count | with P-3 |
 | P-8 | A notice to partners still on version 1 | None | P5/P8 `v1PhoneBalance` found files |
@@ -269,7 +269,7 @@ None of these is built. Each one's current behavior is the app's reading, the ca
 | Id | Question |
 |---|---|
 | Q1 | Should a month keep exactly what Savings showed as held at its close? |
-| Q2 | Irregular income: keep the strict 13-month rule, or let people state a typical income (P-5)? |
+| Q2 | Irregular income: keep the strict 13-month rule, or let people state a typical income (P-5)? | **Answered by P-5 (2026-12-21).**
 | Q3 | Is a pay or bill ticked after its day money of its own day (models) or of the day it was ticked (app)? |
 | Q4 | Once a varying bill's real amount is known, does it replace the scheduled amount in the saving cap and in Due? |
 | Q5 | Should legacy savings at the update be only what the bank can spare after the bills before the next payday? |
@@ -338,3 +338,5 @@ Everything above was tested in Node against the app's own calculation functions.
    - (`cell.short`, listed in round 1, is no longer in `en.json`.)
    - The card-question strings `home.card_excess_question`, `home.card_excess_older` and `home.card_credit` predate this round, and their review status is not recorded.
 8. **Real bank data:** none was used. Customers and budgets are generated.
+
+**Round 3 Part B (2026-12-21, after the final freeze):** P-5 built (README §8.5). The code no longer matches freeze `008f20c6…`; the final validation must run on a new freeze. Needs the user: deploy the database rule for `expectedIncomeOn` (until then the expected date cannot be saved and the app plans one month ahead).

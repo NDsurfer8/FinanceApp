@@ -283,7 +283,7 @@ H     = E + 1 day
 ```
 
 - The window always reaches **at least one calendar month past the next payday** (E_min), and **further whenever a later obligation needs money that exists before it**: that is exactly when the lowest point of cash(t) falls after E_min (d* > E_min).
-- With no repeating pay, P is the 1st of next month (above) and no future pay is counted, so cash(t) only falls and the window runs to Cap (D23, and PROPOSED P-5 in §8.5).
+- With no repeating pay, no future pay is counted, so cash(t) only falls; P-5 (§8.5, decided 2026-12-21) replaces the window to Cap with the planning period: P = max(expected income day, today ⊕ 1 month), never past Cap, H = P + 1 day; bills after it are the projected gap G (Plan only).
 - Cap is a bound chosen by the reviewers, not by the user (Appendix A.7). It is not a full guarantee: see D23 point 4.
 
 **Cash at each deadline.** For every day t from today to Cap:
@@ -741,10 +741,16 @@ Classes A, B, C, E and H of [validation-report.md](validation-report.md) §5 are
 - **PROPOSED P-4 (D19 extension).** At a balance, also ask about pay that is late and bills that are overdue (due before day(K), not yet ticked).
   - Until answered, late pay is not in Exp after a balance, because it may already be inside X_K and L could count it twice. Overdue bills stay Due.
   - Today, late pay stays in L until month end (§4.1). If it had in fact arrived and been included in the typed balance, L counts it twice until it is ticked.
-- **PROPOSED P-5 (D23, irregular income).** With no repeating pay, the strict rule holds every obligation up to 13 months against today's money (E79: A = −18,150.00 for a budget with 2,000 in the bank and rent of 1,500). Two alternatives, for the user to choose:
-  - (a) keep the strict rule, and show "short X" without "until \<date\>" when there is no repeating pay (P is not a real payday);
-  - (b) let the user state a cautious "typical monthly income" that counts as monthly pay on the 1st. This needs one new question in Plan.
-  - Until decided, the strict rule stands, because it never makes spending look safe. The label change in (a) is not built until the user confirms it.
+- **P-5 (D23, irregular income): approved with changes by the user on 2026-12-21, built in round 3 Part B.** The user: "I do not want irregular-income customers presented with an unexplained 13-month cumulative shortfall. Support an optional expected next income date. When no reliable payday exists, distinguish between current available funds, the remaining monthly budget and projected future funding gaps. Use a clearly explained planning period. Never count estimated income as received or release funds needed for known obligations." The rule as built:
+  - **When it applies:** no repeating pay waiting at all (none to come up to the D23 cap, none late this month). With repeating pay, D23 is unchanged.
+  - **Expected next income** (optional, Plan, shared in the plan as `expectedIncomeOn`, §11): a day only, never an amount, never received. It can only lengthen the planning period.
+  - **Planning period Π** = today .. P, with **P = max(expected day, today ⊕ 1 month)**, never past the D23 cap; H = P + 1 day. cash(t), DueBeforeP, Ahead and **A = the lowest cash(t) in Π** follow D23's own definitions with this P. A real shortfall inside Π is Short (never clamped); Today then says "Short by \<the run-out day\>".
+  - **Remaining monthly budget**: L, unchanged.
+  - **Projected gap G** = max(0, max(0, −lowest cash(t) in (P, P ⊕ 2 months]) − Short), never past the D23 cap. Plan only ("Bills to \<date\> need \<G\> more. Add income when you know it."); never taken off A.
+  - **Today's amount** (§5.1): the money no bill needs is shared over the month as before (E80 unchanged); each bill of Π after the month is a deadline of the even spread (D13), so the days before it can each keep the share and the bill is funded on its day, with no cliff; Today ≤ A as always. How Today adds: "No regular payday is set, so Budget Geek plans until \<P\>: one month ahead, or your expected income date if later. Every bill in that time is covered first."
+  - **E79** under P-5: A 450.00 (Jan 1 rent covered), G 2,650.00 to Mar 17, Today 28.13 a day (450.00 over the 16 days to the rent); with an expected day of Feb 15: short 1,100.00 by Feb 1, G 3,100.00. Was −18,150.00 (the 13-month strict reading).
+  - **Known consequence (open, saved as `P7_after_planningPeriodSlide-r3b.json`):** each graph day plans from itself, so a later day can see a bill the reading of a drag did not; a drag within the day's amount then can be past it at that later reading and is shared out kindly, so that later day differs from "untried − x" (npm test's 330-budget sample: 1). Today and earlier days never move (D24 itself holds).
+  - Storage needs the database rule for `expectedIncomeOn` (deployed by the user); until then the date cannot be saved and the app plans one month ahead.
 - **PROPOSED P-6 (D21, partial confirmation).** Allow "part of it was older debt" with an amount. Today the answer is all or nothing.
 - **PROPOSED P-8 (D20, mixed versions in a shared budget).** While any partner's phone still runs version 1, show that phone a notice to update.
   - That phone writes corrections as differences and reads legacy savings as cash (MR-11).
@@ -783,7 +789,7 @@ Each decision is built. "Proof" names the tests that check it on the frozen code
 | **D20** historical months, versioned migration | fix-migrate (`rulesVersion`, steps M1–M4, legacy months netted, LB = 0), with BR-2 (MR-74) and SC-6 (MR-83, an interrupted M3) | regressionsDecisions "D20 (E72)", "D20 point 8", "D20 / §10.2, §11", "D20 point 5 / D3"; six-checks C-2: 0 / 263,438; P9 rerun, rerunNumbers, idempotent and interrupted: 0 / 100,610 (A), 0 / 91,692 (B) | The §10 migration needs the user's confirmation before release (§10.5 changes, Q5); P-8; P-12 (R-6); G-legacyUnpaid; M3 (b) for entries; A.7.5 |
 | **D21** card refunds, payments above the debt, credits | fix-card (credit by default; the `cardExcess` question; refunds off the debt first), with BR-5 (harness) and SC-5 (MR-82) | regressionsDecisions "D21 (E73)" ×2, "D21 point 3", "D21 point 6 (MR-33)"; P3 `cardPayToday` 0 / 90,810 (A), 0 / 82,272 (B); customers C3:C 0 / 803,957 | P-6, P-14, D-older, A.4.10 (P3 `cardPayL` 34,147 / 318,559 in A) |
 | **D22** earlier entries vs a reconciled balance | fix-balance (corrections worked out when read; anchors), with BR-4 (MR-76), SC-3 (MR-80), SC-4 (MR-81), SC-5 (MR-82) and BR-3 (MR-75); after the freeze, fix-3 built P-10 (approved 2026-12-21) and the D18 set's anchor (MR-34, `savingsJarBefore`): not yet in a frozen run | regressionsDecisions "D22 (E74)", "D22 with D7 (E74)", "D22 point 5 with D20"; six-checks C-1 0 / 329,875 and C-5 0 / 593,879; P10 B: 14 / 24,964 (A), 12 / 22,500 (B) | class D / P-1 (×1), A.7.6, A.7.7 (P-10, ×25 in the frozen runs, built in fix-3) |
-| **D23** future bill protection | fix-horizon (H = E + 1 with E = max(P ⊕ 1 month, d*), the 13-month cap, every day's minimum) | regressionsDecisions "D23 (E75)" to "D23 (E79)" (weekly, biweekly, twice-monthly, monthly, irregular); P4 `B` 0 / 4,419,614 (A), 1 / 4,009,245 (B, a pre-migration moment); time-zone test | P-5 (irregular income, Q2); A.7.8 (the cap); A.7.9; quarterly and yearly pay untested |
+| **D23** future bill protection | fix-horizon (H = E + 1 with E = max(P ⊕ 1 month, d*), the 13-month cap, every day's minimum) | regressionsDecisions "D23 (E75)" to "D23 (E79)" (weekly, biweekly, twice-monthly, monthly, irregular); P4 `B` 0 / 4,419,614 (A), 1 / 4,009,245 (B, a pre-migration moment); time-zone test | P-5 decided 2026-12-21 and built in round 3 Part B (planning period, projected gap; regressionsRound3B 9/9; open: P7_after_planningPeriodSlide-r3b) (Q2); A.7.8 (the cap); A.7.9; quarterly and yearly pay untested |
 | **D24** the graph never moves earlier days | fix-horizon (a tried spend changes day d and later only) | regressionsDecisions "D24 (E80)", "D24 with a payday and short days in range"; P7 `before` 0 / 1,065,812 (A), 0 / 964,713 (B); `dragToday` 0 / 2,990,367 and 0 / 2,734,270; customers graphDragD24 0 / 84,470 + 0 / 3,537 | G7 (what the dragged day shows when the overspend is covered by the held saving); A.7.10 |
 
 ---
@@ -904,6 +910,7 @@ R_legacy   = min(V, 0)                              (Behind)
 |---|---|---|---|---|
 | `rulesVersion` | integer | 1 | M4 | The rules version. Never lowered |
 | `rolloverFrom` (existing) | number (ms, server time) or null | null: not migrated yet | M1 | D3 applies from this moment's month; earlier months are legacy |
+| `expectedIncomeOn` | number (ms, a local day's start) | not set: plan one month ahead | Plan (P-5, round 3) | The day the next income is expected, for a budget with no repeating pay. A date only, never an amount; only lengthens the planning period (§8.5 P-5). Needs the database rule of round 3 Part B |
 | `legacy` | { `net`: number, `moved`: number, `carryStart`: number or null, `through`: number, `at`: number } | not yet computed (M2 runs) | M2 | V and Moved_legacy when the migration ran. `carryStart` and `through` are month indexes (year × 12 + month, 0–11). `at` is server time. A check figure: no number reads it |
 
 **Balance entry** (an entry with `isAdjustment: true`):
@@ -1015,7 +1022,7 @@ The user approved D1–D24. Everything below was decided by reviewers or stage a
 6. D22 with D7: an entry added later for a day before a balance is cautiously counted after it until answered. B at the balance's own moment never moves; B after it does, until the user answers (D7, approved 2026-12-16).
 7. D22: `inBalance` true means inside the first balance after the entry's money moment, and so inside every later one.
 8. D23: the 13-month cap (Cap). The decision sets no upper limit; a yearly deficit beyond the cap is not caught (D23 point 4).
-9. D23: with no repeating pay, the strict reading holds every obligation up to Cap against today's money (P-5 asks the user to choose).
+9. D23: with no repeating pay, the strict reading held every obligation up to Cap against today's money; replaced by P-5 (decided 2026-12-21, §8.5): a planning period of at least one month and a projected gap.
 10. D24 is read as applying to a spend **tried by dragging** the graph. A spend actually entered today for a later day still lowers today and the days before its day, as D13 (approved) requires. If the user meant that case too, D13 would need to change.
 11. MR-28: the test's 3,000 is the legacy (D20) premise and stays; 3,800 is the "rules from November" premise (§8.5).
 

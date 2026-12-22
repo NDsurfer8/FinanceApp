@@ -26,6 +26,7 @@
 // it knew was owed that the person confirmed was older debt, or from a
 // "set" above it. A credit on the card is never bank cash (README D21).
 
+import { countedEntries } from "./duplicates";
 import { toCents, isCorrection, isRefund } from "./monthSummary";
 import { isAutoPaid, isOccurrence, occurrencesForMonth } from "./recurring";
 import { CARD_TRACKING_START, cardPaymentsAsAnswered } from "./balanceMoment";
@@ -220,6 +221,8 @@ const cardEvents = (
   until: number,
   trackedFrom: number
 ): CardEvent[] => {
+  // Round 3 (P-7): a typed purchase answered "the same as the Apple Pay purchase" counts nothing.
+  transactions = countedEntries(transactions);
   const inRange = (tx: any) => {
     const date = Number(tx?.date) || 0;
     return date >= trackedFrom && date < until;
@@ -411,6 +414,15 @@ const runCard = (events: CardEvent[]) => {
         // credit. What is owed after = owed - (payment - extra) = min(owed, 0).
         lines.push({ tx: event.tx, kind: "paid", units: extra, answered: true });
         owed += extra;
+      } else if (extra > 0 && event.tx?.cardExcess === "split") {
+        // README §8.5 round 3 (P-6): "Part of it" was older debt. That part
+        // paid older card balance (it lowers L, as "older" does for the
+        // whole); the rest is a credit on the card. Never more than the extra.
+        const part = Math.min(extra, Math.max(0, toMinor(Number(event.tx?.cardOlderPart) || 0)));
+        if (part > 0) {
+          lines.push({ tx: event.tx, kind: "paid", units: part, answered: true });
+          owed += part;
+        }
       } else if (extra > 0 && event.tx?.cardExcess !== "credit") {
         unanswered.push({ tx: event.tx, units: extra });
       }

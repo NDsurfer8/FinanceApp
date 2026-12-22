@@ -1,0 +1,178 @@
+// Possible duplicates (README §8.5 round 3: Q-A, P-3 and P-7, one
+// experience; docs/money-rules/round3-design.md §1).
+//
+// Automate the obvious, ask about genuine uncertainty, never interrupt
+// ordinary entry:
+// - Never a question: the same Apple Pay purchase delivered twice (one
+//   purchase, functions/applePay.js), two Apple Pay purchases (Apple
+//   reported two taps), two typed entries that look alike (two coffees).
+//   Nothing is ever merged on merchant, amount and date alone.
+// - A possible duplicate: a typed (or imported) entry that fits an
+//   occurrence already settled (kind "tick": the person's own tick, or a
+//   partner's), or a typed purchase with the amount and day of an Apple Pay
+//   purchase (kind "applePay"). Saving never waits: the entry is marked
+//   (`dupOf`, `dupKind`) and asked about only when it is opened.
+// - While it is unanswered: spending counts in full (cautious); income is
+//   held: it never raises the bank figure, what is left or what is
+//   available (requirement 4).
+// - Answers are stored on the entry and can be changed: "same" (a payment
+//   of that occurrence, D11 with the other; or, for Apple Pay, counted with
+//   the Apple Pay purchase and nothing more), "different" (an ordinary entry;
+//   never asked about that record again: `notDupOf`).
+import { settledMatchOf } from "./recurring";
+
+export type DupKind = "tick" | "applePay";
+export type DupAnswer = "same" | "different";
+
+/** Marked a possible duplicate and not answered yet. */
+export const isPendingDuplicate = (tx: any) => !!tx?.dupOf && tx?.dupAnswer !== "same" && tx?.dupAnswer !== "different";
+
+/**
+ * Counts nothing in any figure: income still waiting for the duplicate
+ * answer (held), or a typed purchase answered "the same as the Apple Pay
+ * purchase" (that purchase counts).
+ */
+export const isHeldDuplicate = (tx: any) =>
+  (isPendingDuplicate(tx) && tx?.type === "income") ||
+  (tx?.dupKind === "applePay" && tx?.dupAnswer === "same") ||
+  // The same person's payment typed again and answered "Same one": the
+  // same money as the one they recorded first, which stands.
+  (tx?.dupKind === "tick" && tx?.dupAnswer === "same" && tx?.dupSamePerson === true);
+
+/**
+ * The entries as every figure reads them: a held duplicate counts nothing
+ * (its amount is read as 0; the stored entry is untouched). The same list
+ * when there is none.
+ */
+export const countedEntries = <T,>(list: T[]): T[] => {
+  if (!Array.isArray(list) || !list.some(isHeldDuplicate)) return list;
+  return list.map((tx: any) => (isHeldDuplicate(tx) ? { ...tx, amount: 0, heldDuplicate: true } : tx));
+};
+
+const sameDay = (a: number, b: number) => {
+  const x = new Date(a);
+  const y = new Date(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+};
+const words = (value: string | undefined) =>
+  (value || "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+const cents = (value: any) => Math.round((Number(value) || 0) * 1000);
+
+const isImport = (tx: any) => tx?.source === "applePay";
+
+/**
+ * Kind "applePay" (P-7): a typed purchase (not an import) with the amount
+ * and day of an Apple Pay purchase, whose merchant the description names
+ * (or with no description of its own). The oldest such purchase not
+ * already paired with another typed entry, and not one the person said it
+ * is not.
+ */
+export const applePayMatchOf = (entries: any[], entry: any) => {
+  if (!entry || entry.type !== "expense" || isImport(entry) || entry.refund || entry.isAdjustment) return undefined;
+  const amount = cents(entry.amount);
+  if (!(amount > 0)) return undefined;
+  const paired = new Set(entries.filter((tx) => tx?.dupKind === "applePay" && tx?.dupAnswer !== "different").map((tx) => String(tx.dupOf)));
+  const own = words(entry.description);
+  const named = (merchant: string) => {
+    const theirs = words(merchant);
+    if (own.length === 0 || theirs.length === 0) return own.length === 0;
+    return own.every((w) => theirs.includes(w)) || theirs.every((w) => own.includes(w));
+  };
+  return entries
+    .filter(
+      (tx) =>
+        tx &&
+        String(tx.id) !== String(entry.id) &&
+        isImport(tx) &&
+        tx.type === "expense" &&
+        !tx.refund &&
+        cents(tx.amount) === amount &&
+        sameDay(Number(tx.date), Number(entry.date)) &&
+        !paired.has(String(tx.id)) &&
+        String(entry.notDupOf ?? "") !== String(tx.id) &&
+        named(String(tx.description ?? ""))
+    )
+    .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))[0];
+};
+
+/**
+ * The marker a newly saved entry gets (fields to save with it), or {} when
+ * it is no possible duplicate. `templates` are the repeating items.
+ */
+export const duplicateFieldsOf = (templates: any[], entries: any[], entry: any): { dupOf?: string; dupKind?: DupKind } => {
+  if (!entry || entry.isAdjustment || entry.refund || entry.recurringTransactionId) return {};
+  const settled = settledMatchOf(templates, entries, {
+    description: entry.description,
+    amount: Number(entry.amount) || 0,
+    date: Number(entry.date) || 0,
+    type: entry.type === "income" ? "income" : "expense",
+    id: entry.id,
+    notDupOf: entry.notDupOf,
+  });
+  if (settled?.tick?.id !== undefined) return { dupOf: String(settled.tick.id), dupKind: "tick" };
+  const bought = applePayMatchOf(entries, entry);
+  if (bought?.id !== undefined) return { dupOf: String(bought.id), dupKind: "applePay" };
+  return {};
+};
+
+/**
+ * The entry with the person's answer (round3-design §1.5). "same", kind
+ * "tick": a payment of the occurrence the other record pays (its link
+ * fields), one payment with it under D11. "same", kind "applePay": counted
+ * with the Apple Pay purchase. "different": an ordinary entry, never asked
+ * about that record again. Answering again changes it (Change).
+ */
+export const withDuplicateAnswer = (entry: any, answer: DupAnswer, other: any, now: number) => {
+  const changed = entry?.dupAnswer && entry.dupAnswer !== answer ? { dupChangedAt: now } : {};
+  if (answer === "different") {
+    const { recurringTransactionId, paidFor, occurrenceKey, dupSamePerson, ...rest } = entry;
+    const keep = entry.dupKind === "tick" && entry.dupAnswer === "same" ? rest : { ...entry, dupSamePerson: undefined };
+    return { ...keep, dupAnswer: "different", dupAnsweredAt: Number(entry.dupAnsweredAt) || now, notDupOf: String(entry.dupOf), ...changed };
+  }
+  // The same person: the same money as their first record (it stands, this
+  // one counts nothing). The other person: one payment under D11 (linked).
+  const samePerson = entry.dupKind === "tick" && !!other && (other.userId ?? null) === (entry.userId ?? null);
+  if (samePerson) {
+    const { notDupOf, ...rest } = entry;
+    return { ...rest, dupAnswer: "same", dupSamePerson: true, dupAnsweredAt: Number(entry.dupAnsweredAt) || now, ...changed };
+  }
+  const link =
+    entry.dupKind === "tick" && other?.recurringTransactionId
+      ? {
+          recurringTransactionId: other.recurringTransactionId,
+          paidFor: other.paidFor ?? other.occurrenceKey,
+          ...(other.occurrenceKey ? { occurrenceKey: other.occurrenceKey } : {}),
+        }
+      : {};
+  const { notDupOf, ...rest } = entry;
+  return { ...rest, ...link, dupAnswer: "same", dupAnsweredAt: Number(entry.dupAnsweredAt) || now, ...changed };
+};
+
+/**
+ * The question for a possible duplicate, in words (round3-design §1.4):
+ * "Salary · $2,227.64 was already marked received on Feb 28 by your
+ * partner. Is this the same one?" or "This looks like the Apple Pay purchase
+ * at Blue Bottle · $5.40 on Dec 3. Same purchase?".
+ */
+export const duplicateQuestionOf = (
+  t: (...args: any[]) => any,
+  language: string,
+  entry: any,
+  other: any,
+  me: string | undefined,
+  money: (amount: number) => string
+) => {
+  const on = new Date(Number(other?.date) || Number(entry?.date) || 0).toLocaleDateString(language, { month: "short", day: "numeric" });
+  if (entry?.dupKind === "applePay")
+    return t("dup.question_apple_pay", { merchant: other?.description || "", amount: money(Number(other?.amount) || 0), date: on });
+  return t("dup.question_tick", {
+    name: other?.description || entry?.description || "",
+    amount: money(Number(other?.amount) || 0),
+    state: t(entry?.type === "income" ? "dup.state_received" : "dup.state_paid"),
+    date: on,
+    by: other?.userId && me && other.userId !== me ? t("dup.by_partner") : "",
+  });
+};

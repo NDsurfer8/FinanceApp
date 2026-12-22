@@ -7,6 +7,7 @@ import {
   remove as sendRemove,
   serverTimestamp,
 } from "firebase/database";
+import { ENTRY_RULES_VERSION } from "./partnerVersion";
 import { SAMPLE_BUDGET, guardedWrite, sample } from "../dev/sampleBudget";
 import {
   isPendingId,
@@ -133,8 +134,9 @@ export interface RecurringTransaction {
 export const saveTransaction = async (
   entry: Transaction
 ): Promise<string> => {
-  // Saved with the day it was made for, so it stays on it in any time zone.
-  const transaction = stampLocalDate(entry);
+  // Saved with the day it was made for, so it stays on it in any time zone;
+  // stamped with the rules version of this app (README §8.5 round 3, P-8).
+  const transaction = stampLocalDate({ ...entry, rv: ENTRY_RULES_VERSION });
   if (SAMPLE_BUDGET) return sample.saveTransaction(transaction);
   try {
     const { encryptTransaction } = await import("./encryption");
@@ -339,7 +341,8 @@ export const updateTransaction = async (
 ): Promise<void> => {
   // Keeps the day it was made for (an edit that moves it says its new
   // day); one saved before days were stored gets the day it shows here.
-  const transaction = stampLocalDate(entry);
+  // Stamped with the rules version of this app (README §8.5 round 3, P-8).
+  const transaction = stampLocalDate({ ...entry, rv: ENTRY_RULES_VERSION });
   if (SAMPLE_BUDGET) return sample.updateTransaction(transaction);
   // Still waiting to be sent: the waiting copy is changed, and is sent so.
   // If the send had already started with the old copy, or had finished,

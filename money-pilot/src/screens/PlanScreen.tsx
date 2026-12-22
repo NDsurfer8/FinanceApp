@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from "react";
+import { askInBalance } from "../utils/entryAlerts";
+import { balanceGivenAt } from "../services/entryQuestions";
+import { isCorrection } from "../services/monthSummary";
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -17,7 +21,8 @@ import { atNoon, enteredAhead, isAutoPaid, isOccurrence } from "../services/recu
 import { insideSameDayBalance } from "../services/balanceMoment";
 import { stillToPay } from "../services/planFigures";
 import { updateTransaction } from "../services/userData";
-import { monthIndexOf } from "../services/savingsPlan";
+import { expectedIncomeOnOf, monthIndexOf } from "../services/savingsPlan";
+import { commitBudgetPlanChange } from "../services/savingsPlanSync";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { daysUntil, localDayKey } from "../utils/dateUtils";
@@ -29,10 +34,10 @@ import { successFeedback, tapFeedback } from "../utils/feedback";
  * credit card) and savings. The band says what is still to pay.
  */
 export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const { formatCurrency } = useCurrency();
-  const { transactions, updateTransactionsOptimistically } = useData();
+  const { transactions, updateTransactionsOptimistically, budgetPlan, updateBudgetPlan } = useData();
   const { user } = useAuth();
   const b = useBudgetMonth();
   const { selectedMonth, isThisMonth, isPastMonth, isPaid, togglePaid, savings, goal } = b;
@@ -47,6 +52,38 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   const shortDate = (date: number) =>
     new Date(date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
+
+  // P-5 (round 3): with no repeating pay, "Next income expected", a date
+  // only, never an amount and never counted: it can only lengthen the
+  // planning period. Sent on its own (like the currency): a database whose
+  // rules do not know it yet refuses it, nothing changes on screen, and the
+  // app keeps planning one month ahead.
+  const expectedOn = expectedIncomeOnOf(budgetPlan);
+  const [pickingExpected, setPickingExpected] = useState(false);
+  const saveExpected = async (date: Date | null | undefined) => {
+    setPickingExpected(false);
+    if (!user?.uid || date === undefined) return;
+    const day = date ? new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() : null;
+    const plan = await commitBudgetPlanChange(user.uid, (current) =>
+      (expectedIncomeOnOf(current) ?? null) === day ? null : { ...current, expectedIncomeOn: day, rev: current.rev + 1 }
+    );
+    if (plan) updateBudgetPlan(() => plan);
+  };
+  const pickExpected = () => {
+    tapFeedback();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    if (Platform.OS === "android")
+      DateTimePickerAndroid.open({
+        value: new Date(expectedOn ?? tomorrow.getTime()),
+        mode: "date",
+        minimumDate: tomorrow,
+        onChange: (event, date) => {
+          if (event.type === "set") saveExpected(date);
+        },
+      });
+    else setPickingExpected((open) => !open);
+  };
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -86,20 +123,37 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // again.
   const isAheadIncome = (tx: any) =>
     tx?.type === "income" && !isOccurrence(tx) && !tx.recurringTransactionId && enteredAhead(tx);
-  const confirmIncome = (tx: any) => {
+  const confirmIncome = async (tx: any) => {
     if (!user?.uid) return;
     const confirm = tx.paidByCheck !== true;
     const today = atNoon(Date.now());
+    // README §8.5 round 3 (Q-B): income entered ahead, confirmed after a
+    // balance given since it was entered, for a day on or before that
+    // balance's: was it already in that balance? D7's question. Yes, or not
+    // answered (cautious): it was, so the bank does not rise and it keeps
+    // its day. No: it arrived after the balance, today.
+    const since = confirm && typeof tx.inBalance !== "boolean"
+      ? transactions
+          .filter((item: any) => isCorrection(item) && (Number(item.createdAt) || 0) > (Number(tx.createdAt) || 0))
+          .sort((a: any, b: any) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0]
+      : undefined;
+    const asked =
+      since && atNoon(Number(tx.date)) <= atNoon(Number(since.date))
+        ? await askInBalance(t, i18n.language, balanceGivenAt(since), `${tx.description || tx.category} · ${formatCurrency(Number(tx.amount) || 0)}`)
+        : undefined;
+    const inside = !!since && atNoon(Number(tx.date)) <= atNoon(Number(since.date)) && asked !== false;
     // Received: dated the day it arrived, today, whether that is before the
     // day it was entered for or after it (README §3 rulings, Appendix A.12:
     // income entered ahead and confirmed later counts on its arrival day,
     // also in a later month). The day it was entered for is kept, so taking
     // the confirmation back restores it.
-    const moved = confirm && atNoon(Number(tx.date)) !== today && !insideSameDayBalance(tx, transactions);
-    const { enteredFor, ...rest } = tx;
+    const moved = confirm && !inside && atNoon(Number(tx.date)) !== today && !insideSameDayBalance(tx, transactions);
+    const { enteredFor, confirmedAt: _was, ...rest } = tx;
     const changed = {
       ...rest,
       paidByCheck: confirm,
+      ...(confirm ? { confirmedAt: Date.now() } : {}),
+      ...(typeof asked === "boolean" ? { inBalance: asked } : {}),
       ...(moved ? { date: today, localDate: localDayKey(today), enteredFor: Number(tx.date) } : {}),
       ...(!confirm && Number(enteredFor) > 0
         ? { date: Number(enteredFor), localDate: localDayKey(Number(enteredFor)) }
@@ -404,6 +458,51 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         ) : (
           // The panel and Coming up, with room between them.
           <View style={styles.afterBand} />
+        )}
+        {/* P-5: no repeating pay. When the next income is expected (optional),
+            and the bills after the planning period that are not covered yet. */}
+        {isThisMonth && b.planning && (
+          <View style={styles.savings}>
+            <Pressable
+              onPress={pickExpected}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.carryRow, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.carryLabel}>{t("plan.next_income")}</Text>
+                <Text style={styles.jarNote}>{t("plan.next_income_note")}</Text>
+              </View>
+              <Text style={[styles.carryAmount, !expectedOn && { color: colors.primary }]}>
+                {expectedOn ? shortDate(expectedOn) : t("common.add")}
+              </Text>
+              {expectedOn !== null && (
+                <Pressable
+                  onPress={() => saveExpected(null)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.delete")}
+                >
+                  <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
+                </Pressable>
+              )}
+            </Pressable>
+            {Platform.OS === "ios" && pickingExpected && (
+              <DateTimePicker
+                value={new Date(expectedOn ?? Date.now() + 86400000)}
+                mode="date"
+                display="inline"
+                minimumDate={new Date(Date.now() + 86400000)}
+                themeVariant={isDark ? "dark" : "light"}
+                onChange={(_, date) => saveExpected(date)}
+              />
+            )}
+            {b.planning.gap > 0 && (
+              <Text style={styles.jarNote}>
+                {t("plan.gap", { date: shortDate(b.planning.gapUntil), amount: formatCurrency(b.planning.gap) })}
+              </Text>
+            )}
+          </View>
         )}
         {/* Coming up: pay and bills in one line of days, soonest first, so
             the month reads as a story. Each is ticked when it happens. */}

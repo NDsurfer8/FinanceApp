@@ -80,13 +80,13 @@ test("5. spending only: B, L, A, P = 1st of next month with no pay", () => {
   const s = scen({ events: [ev("2026-12-05", spend(2500))] });
   const n = nums(s, at("2026-12-10"));
   // B = 100000 − 2500; corrections(Dec) = 97500 − (−2500) = 100000; L = 100000 − 2500
-  // D23: no repeating pay, cash(t) is flat, so the latest lowest day is Cap = (Dec 10 ⊕ 13 months) − 1
-  // = Jan 9 2028 and H = Jan 10 2028 (was Jan 1 under the D2 horizon)
+  // P-5 (decided 2026-12-21; was D23's 13-month window, P Jan 1, H Jan 10 2028): no repeating pay,
+  // so P = the planning period's end, Dec 10 ⊕ 1 month = Jan 10 2027, H = Jan 11
   assert.deepEqual(pick(n, "B", "Rcv", "Exp", "Due", "C", "L", "A", "P", "H", "DueBeforeP", "Ahead", "most", "runOut"), {
-    B: 97500, Rcv: 0, Exp: 0, Due: 0, C: 0, L: 97500, A: 97500, P: "2027-01-01", H: "2028-01-10",
+    B: 97500, Rcv: 0, Exp: 0, Due: 0, C: 0, L: 97500, A: 97500, P: "2027-01-10", H: "2027-01-11",
     DueBeforeP: 0, Ahead: 0, most: 97500, runOut: null,
   });
-  assert.equal(n.cash.length, 396); // Dec 10 2026 .. Jan 9 2028 (365 + 31 days)
+  assert.equal(n.cash.length, 32); // Dec 10 2026 .. Jan 10 2027
 });
 
 const payRent = () =>
@@ -192,10 +192,9 @@ const tickRent = (amount: number, entered = at("2026-12-05"), method: EntryMetho
 
 test("13. bill due today, not ticked: still to pay and held now", () => {
   const n = nums(rentOnly(), at("2026-12-05"));
-  // Due 100000; DueBeforeP (P = Jan 1) 100000; L = 200000 − 100000
-  // D23 (no repeating pay): every rent up to Cap Jan 4 2028 is held: Dec 5 + Jan..Dec 2027 = 13
-  // rents: A = 200000 − 1300000 = −1100000 (cash(Dec 5) = 200000 − 100000 = 100000 is today's deadline)
-  assert.deepEqual(pick(n, "B", "Due", "DueBeforeP", "A", "L"), { B: 200000, Due: 100000, DueBeforeP: 100000, A: -1100000, L: 100000 });
+  // Due 100000; L = 200000 − 100000. P-5 (no repeating pay; was D23's 13 rents, A −1100000): Π = Dec 5 ..
+  // Jan 5 = P: the Dec 5 and Jan 5 rents are held: A = 200000 − 200000 = 0; DueBeforeP (before Jan 5) 100000
+  assert.deepEqual(pick(n, "B", "Due", "DueBeforeP", "A", "L"), { B: 200000, Due: 100000, DueBeforeP: 100000, A: 0, L: 100000 });
   assert.equal(n.cash[0].amount, 100000);
 });
 
@@ -204,9 +203,9 @@ test("14. D10: a partial payment leaves the rest due", () => {
   s.events.push(tickRent(60000));
   const n = nums(s, at("2026-12-10"));
   // B = 140000; Due = 40000 rest; L = corr 200000 − paid 60000 − Due 40000 = 100000
-  // cash(today) = 140000 − 40000 = 100000; D23: + rents Jan 2027 .. Jan 2028 (Cap Jan 9 2028), 13 × 100000:
-  // A = 100000 − 1300000 = −1200000
-  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 40000, L: 100000, A: -1200000 });
+  // cash(today) = 140000 − 40000 = 100000; P-5 (was D23's 13 rents, A −1200000): Π Dec 10 .. Jan 10 holds
+  // the Jan 5 rent: A = 100000 − 100000 = 0
+  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 40000, L: 100000, A: 0 });
   assert.equal(n.cash[0].amount, 100000);
 });
 
@@ -214,8 +213,9 @@ test("15. D10: amount varies -> a lower payment settles the bill", () => {
   const s = rentOnly({ amountVaries: true });
   s.events.push(tickRent(60000));
   const n = nums(s, at("2026-12-10"));
-  // cash(today) = 140000; D23: 13 later rents (Jan 2027 .. Jan 2028) are held: A = 140000 − 1300000
-  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 0, L: 140000, A: -1160000 });
+  // cash(today) = 140000; P-5 (was D23's 13 rents, A −1160000): Π Dec 10 .. Jan 10 holds the Jan 5 rent:
+  // A = 140000 − 100000 = 40000
+  assert.deepEqual(pick(n, "B", "Due", "L", "A"), { B: 140000, Due: 0, L: 140000, A: 40000 });
   assert.equal(n.cash[0].amount, 140000);
 });
 
@@ -276,16 +276,17 @@ test("20. D16: card refund lowers C, beyond what is owed it is a credit", () => 
 
 test("21. D16: a bank refund resolves the shortfall first", () => {
   const s = scen({ openingBalance: 50000, bills: [bill("rent", 80000, { kind: "monthly", day: 20 })] });
-  // Dec 10: L = 50000 − 80000 = −30000; runs out Dec 20 (cash −30000). D23 (no repeating pay): every
-  // rent to Cap Jan 9 2028 is held: Dec 20 + Jan..Dec 2027 = 13 × 80000: A = 50000 − 1040000 = −990000
+  // Dec 10: L = 50000 − 80000 = −30000; runs out Dec 20 (cash −30000). P-5 (no repeating pay; was D23's
+  // 13 rents, A −990000): Π = Dec 10 .. Jan 10 holds the Dec 20 rent only: A = 50000 − 80000 = −30000
   assert.deepEqual(pick(nums(s, at("2026-12-10")), "A", "Short", "L", "most", "runOut"), {
-    A: -990000, Short: 990000, L: -30000, most: 0, runOut: "2026-12-20",
+    A: -30000, Short: 30000, L: -30000, most: 0, runOut: "2026-12-20",
   });
   s.events.push(ev("2026-12-11", { type: "refund", amount: 40000, to: "bank", name: "x", method: "manual" }));
-  // B = 90000; L = 10000; the refund resolves the month's shortfall first (Dec 20 now 10000);
-  // A = 90000 − 1040000 = −950000; the first day below 0 moves to Jan 20 2027 (10000 − 80000)
-  assert.deepEqual(pick(nums(s, at("2026-12-12")), "B", "A", "Short", "L", "most", "runOut"), {
-    B: 90000, A: -950000, Short: 950000, L: 10000, most: 0, runOut: "2027-01-20",
+  // B = 90000; L = 10000; the refund resolves the month's shortfall first (Dec 20 now 10000).
+  // P-5 (was A −950000, run-out Jan 20): Π = Dec 12 .. Jan 12 ends before the Jan 20 rent, which is
+  // the projected gap: (Jan 12, Mar 12] dips to 10000 − 2 × 80000 = −150000 on Feb 20, G = 150000: A = 10000
+  assert.deepEqual(pick(nums(s, at("2026-12-12")), "B", "A", "Short", "L", "most", "runOut", "G"), {
+    B: 90000, A: 10000, Short: 0, L: 10000, most: 10000, runOut: null, G: 150000,
   });
 });
 
@@ -570,10 +571,10 @@ test("39. D14: U is never savings; a negative automatic-only month counts in R",
   const neg = scen({ bills: [bill("loan", 50000, { kind: "monthly", day: 8 }, { autoPay: true })], events: [ev("2026-12-12", spend(10000))] });
   // Dec: result −60000, corr 100000 -> R 40000. Jan (autopay only): −50000 -> R = −10000, U = 0
   // Feb 3: B = −10000; L = −Due 50000 + R −10000 = −60000; cash: −10000, Feb 8 −60000
-  // D23 (no repeating pay): every loan to Cap Mar 2 2028 is held: Feb 8 2027 .. Feb 8 2028 = 13 × 50000:
-  // A = −10000 − 650000 = −660000
+  // P-5 (no repeating pay; was D23's 13 loans, A −660000): Π = Feb 3 .. Mar 3 holds the Feb 8 loan:
+  // A = −10000 − 50000 = −60000
   assert.deepEqual(pick(nums(neg, at("2027-02-03")), "B", "R", "U", "L", "A", "runOut"), {
-    B: -10000, R: -10000, U: 0, L: -60000, A: -660000, runOut: "overdrawn",
+    B: -10000, R: -10000, U: 0, L: -60000, A: -60000, runOut: "overdrawn",
   });
 });
 
@@ -673,14 +674,15 @@ test("46. ruling: payRest adds to a partly paid occurrence (E2)", () => {
     ],
   });
   // Dec 5: paid 50000, rest 50000 due: B 250000, Due 50000, L = 300000 − 50000 − 50000, cash(today) = 250000 − 50000
-  // D23 (no repeating pay): the 13 later rents to Cap Jan 4 2028 (Jan 3 2027 .. Jan 3 2028) are held too:
-  // A = 200000 − 1300000 = −1100000
+  // P-5 (no repeating pay; was D23's 13 rents, A −1100000): Π = Dec 5 .. Jan 5 holds the Jan 3 rent:
+  // A = 200000 − 100000 = 100000
   const n5 = nums(s, at("2026-12-05"));
-  assert.deepEqual(pick(n5, "B", "Due", "L", "A"), { B: 250000, Due: 50000, L: 200000, A: -1100000 });
+  assert.deepEqual(pick(n5, "B", "Due", "L", "A"), { B: 250000, Due: 50000, L: 200000, A: 100000 });
   assert.equal(n5.cash[0].amount, 200000);
-  // Dec 11: the rest is paid: B 200000, Due 0, L = 300000 − 100000, cash(today) 200000; A = 200000 − 13 × 100000
+  // Dec 11: the rest is paid: B 200000, Due 0, L = 300000 − 100000, cash(today) 200000; Π to Jan 11
+  // holds the Jan 3 rent (P-5; was 13 rents): A = 200000 − 100000 = 100000
   const n11 = nums(s, at("2026-12-11"));
-  assert.deepEqual(pick(n11, "B", "Due", "L", "A"), { B: 200000, Due: 0, L: 200000, A: -1100000 });
+  assert.deepEqual(pick(n11, "B", "Due", "L", "A"), { B: 200000, Due: 0, L: 200000, A: 100000 });
   assert.equal(n11.cash[0].amount, 200000);
 });
 
@@ -731,15 +733,16 @@ test("49. ruling D7 for ticks: due before a balance, entered after it: pay in, b
   );
   // cautious: the bill is not yet in the balance: B = 100000 − 100000 = 0; Due 0
   // corr(Dec) = 0 − (−100000) = 100000; L = 100000 − 100000 = 0; cash(today) = 0
-  // D23 (no repeating pay): the 13 later rents to Cap Jan 6 2028 are held: A = 0 − 1300000
+  // P-5 (no repeating pay; was D23's 13 rents, A −1300000): Π = Dec 7 .. Jan 7 holds the Jan 5 rent:
+  // A = 0 − 100000 = −100000
   const b1 = nums(b, at("2026-12-07", 700));
-  assert.deepEqual(pick(b1, "B", "Due", "L", "A"), { B: 0, Due: 0, L: 0, A: -1300000 });
+  assert.deepEqual(pick(b1, "B", "Due", "L", "A"), { B: 0, Due: 0, L: 0, A: -100000 });
   assert.equal(b1.cash[0].amount, 0);
   b.events.push(ev("2026-12-07", { type: "wasInBalance", eventIndex: 1, answer: true }, at("2026-12-07", 800)));
   // "Yes": absorbed. B = 100000; corr = 100000 − (−100000) = 200000; L = 200000 − 100000 = 100000
-  // cash(today) = 100000; A = 100000 − 1300000
+  // cash(today) = 100000; P-5: A = 100000 − the Jan 5 rent 100000 = 0
   const b2 = nums(b, at("2026-12-07", 900));
-  assert.deepEqual(pick(b2, "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: -1200000 });
+  assert.deepEqual(pick(b2, "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: 0 });
   assert.equal(b2.cash[0].amount, 100000);
 });
 
@@ -853,15 +856,15 @@ test("56. ticks by the same person add up; a partner's tick of the same payment 
   const a = rentOnly(); // opening 200000, rent 100000 on Dec 5
   a.events.push(tickRent(40000, at("2026-12-05", 600)), tickRent(60000, at("2026-12-08"), "manual", "2026-12-08"));
   // Dec 6: paid 40000, rest 60000 due: B = 200000 − 40000 = 160000; L = 200000 − 40000 − 60000 = 100000
-  // cash(today) = 160000 − DueBeforeP 60000 (P = Jan 1) = 100000; D23 (no repeating pay): the 13 later
-  // rents to Cap Jan 5 2028 (Jan 5 2027 .. Jan 5 2028) are held too: A = 100000 − 1300000 = −1200000
+  // P-5 (no repeating pay; was D23's 13 rents, A −1200000): P = Jan 6 (Dec 6 ⊕ 1 month); DueBeforeP = the
+  // rest 60000 + the Jan 5 rent 100000 = 160000; A = 160000 − 160000 = 0
   const a6 = nums(a, at("2026-12-06"));
-  assert.deepEqual(pick(a6, "B", "Due", "DueBeforeP", "L", "A"), { B: 160000, Due: 60000, DueBeforeP: 60000, L: 100000, A: -1200000 });
+  assert.deepEqual(pick(a6, "B", "Due", "DueBeforeP", "L", "A"), { B: 160000, Due: 60000, DueBeforeP: 160000, L: 100000, A: 0 });
   assert.equal(a6.cash[0].amount, 100000);
   // Dec 9: 40000 + 60000 = 100000 paid: B = 100000; Due 0; L = 200000 − 100000 = 100000; cash(today) 100000
-  // A = 100000 − 13 × 100000 (Cap Jan 8 2028)
+  // P-5: Π = Dec 9 .. Jan 9 holds the Jan 5 rent: A = 100000 − 100000 = 0 (was 13 rents, −1200000)
   const a9 = nums(a, at("2026-12-09"));
-  assert.deepEqual(pick(a9, "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: -1200000 });
+  assert.deepEqual(pick(a9, "B", "Due", "L", "A"), { B: 100000, Due: 0, L: 100000, A: 0 });
   assert.equal(a9.cash[0].amount, 100000);
 
   // (b) I pay 50000 + 50000; my partner ticks the whole 100000: the same payment, counted once
@@ -877,9 +880,10 @@ test("56. ticks by the same person add up; a partner's tick of the same payment 
   assert.deepEqual(pick(nums(c, at("2026-12-06")), "B", "Due", "L"), { B: 100000, Due: 0, L: 100000 });
   c.events.push(ev("2026-12-06", { type: "tickConflictIs", eventIndex: 0 }, at("2026-12-06", 800)));
   // answered "mine is right" (index 0 is my tick): my 90000 counts: B = 110000; rest 10000 due
-  // L = 200000 − 90000 − 10000 = 100000; cash(today) = 110000 − 10000 = 100000; A = 100000 − 13 later rents (D23)
+  // L = 200000 − 90000 − 10000 = 100000; cash(today) = 110000 − 10000 = 100000; P-5 (was 13 later rents,
+  // −1200000): Π = Dec 6 .. Jan 6 holds the Jan 5 rent: A = 100000 − 100000 = 0
   const c6 = nums(c, at("2026-12-06", 900));
-  assert.deepEqual(pick(c6, "B", "Due", "L", "A"), { B: 110000, Due: 10000, L: 100000, A: -1200000 });
+  assert.deepEqual(pick(c6, "B", "Due", "L", "A"), { B: 110000, Due: 10000, L: 100000, A: 0 });
   assert.equal(c6.cash[0].amount, 100000);
 
   // (d) AMBIGUITY (pay): the same person's two ticks of one paycheck do not add up; the smaller counts
@@ -1103,10 +1107,10 @@ test("64. ruling: user entries dated before the opening balance follow D7; repea
   });
   // spend: cautious, not in the opening balance: B = 250000 − 5000; it joins December (the first month)
   // corr = 245000 − (−5000) = 250000; L = 250000 − 5000 = 245000. The Dec 10 rent is history: no Due, no bank effect
-  // cash(today) = 245000; D23 (no repeating pay): the 13 rents Jan 10 2027 .. Jan 10 2028 (Cap Jan 16 2028)
-  // are held: A = 245000 − 1040000 = −795000
+  // cash(today) = 245000; P-5 (no repeating pay; was D23's 13 rents, A −795000): Π = Dec 17 .. Jan 17
+  // holds the Jan 10 rent: A = 245000 − 80000 = 165000
   const n17 = nums(s, at("2026-12-17", 780));
-  assert.deepEqual(pick(n17, "B", "Due", "L", "A"), { B: 245000, Due: 0, L: 245000, A: -795000 });
+  assert.deepEqual(pick(n17, "B", "Due", "L", "A"), { B: 245000, Due: 0, L: 245000, A: 165000 });
   assert.equal(n17.cash[0].amount, 245000);
   s.events.push(ev("2026-12-17", { type: "wasInBalance", eventIndex: 0, answer: true }, at("2026-12-17", 800)));
   // "Yes": absorbed. B 250000; corr = 250000 + 5000 = 255000; L = 255000 − 5000 = 250000
@@ -1807,16 +1811,16 @@ test("90. D23 (E78): monthly pay; the yearly insurance in February is held from 
   assert.deepEqual(["2027-01-10", "2027-02-20"].map((d) => cashOn(n, d)), [170000, 100000]);
 });
 
-test("91. D23 (E79): irregular income: every known obligation up to the 13-month cap is held", () => {
+test("91. P-5 (E79, revised by the user's decision of 2026-12-21): irregular income plans over Π = [today, today ⊕ 1 month]; later bills are the projected gap", () => {
   const s = d23(200000, [], [bill("rent", 150000, { kind: "monthly", day: 1 }), bill("phone", 5000, { kind: "monthly", day: 20 })]);
   const n = nums(s, at("2026-12-17", 720));
-  // P = Jan 1 (1st of next month); Cap = (Dec 17 2026 ⊕ 13 months) − 1 day = Jan 16 2028.
-  // cash only falls: Jan 1–16 2028 = 200000 − 13 × 150000 − 13 × 5000 = −1815000 = A; d* = Cap; H = Jan 17 2028
-  // DueBeforeP = phone Dec 20 5000; Ahead = 195000 + 1815000 = 2010000; first below 0 on Feb 1 2027
-  assert.deepEqual(pick(n, "P", "H", "A", "Short", "DueBeforeP", "Ahead", "runOut", "most"), {
-    P: "2027-01-01", H: "2028-01-17", A: -1815000, Short: 1815000, DueBeforeP: 5000, Ahead: 2010000, runOut: "2027-02-01", most: 0,
+  // No repeating pay, no expected date: planEnd = Dec 17 ⊕ 1 month = Jan 17 2027 = P; H = Jan 18.
+  // cash: Dec 20 195000; Jan 1 45000 = A (lowest in Π); DueBeforeP = phone 5000 + rent 150000 = 155000; Ahead 0.
+  // G over (Jan 17, Mar 17]: Jan 20 40000, Feb 1 −110000, Feb 20 −115000, Mar 1 −265000 → G = 265000 − 0.
+  // (Before P-5, D23's 13-month cap gave A −1815000, Short 1815000: test-changes.md, P-5 decision row.)
+  assert.deepEqual(pick(n, "P", "H", "A", "Short", "DueBeforeP", "Ahead", "runOut", "most", "G"), {
+    P: "2027-01-17", H: "2027-01-18", A: 45000, Short: 0, DueBeforeP: 155000, Ahead: 0, runOut: null, most: 45000, G: 265000,
   });
-  assert.equal(cashOn(n, "2027-02-01"), -110000);
 });
 
 test("92. D23: E_min = P ⊕ 1 month clamps to the shorter month (pay on the 31st)", () => {

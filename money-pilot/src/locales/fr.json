@@ -14,7 +14,8 @@
     "undo": "Annuler",
     "back": "Retour",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "change": "Modifier"
   },
   "auth": {
     "email": "E-mail",
@@ -657,7 +658,8 @@
     "in_balance_question": "Était-ce déjà compris dans le solde que vous avez indiqué le {{date}} ?",
     "is_this_bill": "Est-ce {{name}} de {{month}} ?",
     "same_day_question": "Déjà dans ce solde ?",
-    "tick_conflict_question": "Deux montants ont été saisis pour {{name}}. Lequel est le bon ?"
+    "tick_conflict_question": "Deux montants ont été saisis pour {{name}}. Lequel est le bon ?",
+    "short_by": "Manque d’ici le {{date}}"
   },
   "quick": {
     "title": "Ajout rapide",
@@ -866,7 +868,10 @@
     "done": "Fait",
     "add_income": "Revenu",
     "add_bill": "Facture",
-    "still_to_pay": "Reste à payer"
+    "still_to_pay": "Reste à payer",
+    "next_income": "Prochain revenu prévu",
+    "next_income_note": "Sert uniquement à planifier, jamais compté avant son arrivée.",
+    "gap": "Les factures jusqu’au {{date}} demandent {{amount}} de plus. Ajoutez un revenu quand vous le connaissez."
   },
   "today": {
     "ask": "Qu’avez-vous dépensé ?",
@@ -951,7 +956,8 @@
     "rule_over": "Si vous dépassez, c’est réparti sur les jours restants.",
     "rule_pay": "La paie à venir compte pour le mois, mais le montant du jour ne dépasse jamais ce que vous avez maintenant.",
     "bills_later": "Pour les factures après la paie",
-    "runs_out": "L’argent s’épuise"
+    "runs_out": "L’argent s’épuise",
+    "planning_period": "Aucun jour de paie régulier n’est défini : Budget Geek planifie donc jusqu’au {{date}}, un mois à l’avance, ou votre date de revenu prévue si elle est plus tard. Toutes les factures de cette période sont couvertes en premier."
   },
   "savings": {
     "title": "Épargne",
@@ -1034,5 +1040,27 @@
   "tick": {
     "paid_on": "Payé le",
     "received_on": "Reçu le"
+  },
+  "dup": {
+    "marker": "Doublon possible",
+    "question_tick": "{{name}} · {{amount}} a déjà été marqué {{state}} le {{date}}{{by}}. Est-ce le même ?",
+    "state_paid": "payé",
+    "state_received": "reçu",
+    "by_partner": " par votre partenaire",
+    "question_apple_pay": "Cela ressemble à l'achat Apple Pay chez {{merchant}} · {{amount}} du {{date}}. Même achat ?",
+    "same": "C'est le même",
+    "different": "C'est un autre",
+    "counted_with": "Compté avec l'achat Apple Pay"
+  },
+  "card": {
+    "part_of_it": "Une partie",
+    "older_part_question": "Quelle part de {{extra}} était une dette antérieure ?"
+  },
+  "partner": {
+    "old_version": "{{name}} utilise une ancienne version de Budget Geek. Demandez-lui de mettre à jour pour voir les mêmes chiffres.",
+    "your_partner": "Votre partenaire"
+  },
+  "balance": {
+    "answer_line": "Déjà dans ce solde : {{answer}}"
   }
 }

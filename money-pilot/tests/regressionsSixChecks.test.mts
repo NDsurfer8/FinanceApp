@@ -363,7 +363,10 @@ test("G-payTickAhead with D19 No: a partner's pay tick made the day before its d
   });
 });
 
-test("P-3 with D11 at a balance: a twice-monthly pay on the 30th and 31st (Feb 28 and 29, 2028) with two people's ticks of Feb 28; the Feb 29 pay answered 'Yes' at the Feb 29 balance is stored with the balance (seed 762764649 #50469, Honolulu; README D19 points 1 and 3)", todo("P-3 with D11 (README gap, G-d11Settled, triage-3): D10 links the typed Feb 28 tick to the next open occurrence, so Feb 29 shows settled and is not asked"), async () => {
+test("P-3 with D11 at a balance: a twice-monthly pay on the 30th and 31st (Feb 28 and 29, 2028) with two people's ticks of Feb 28; the Feb 29 pay answered 'Yes' at the Feb 29 balance is stored with the balance (seed 762764649 #50469, Honolulu; README D19 points 1 and 3)", async () => {
+  // Active since round 3, Part C (2026-12-21, README §8.5 Q-A / P-3): the typed
+  // Feb 28 pay is a possible duplicate of the partner's tick, never linked on
+  // its own to Feb 29, which stays open and is asked at the balance.
   // Seed 762764649 #50469 (C-4 stored and flip), the generated budget up to
   // the balance. Salary 2,227.64 twice a month on the 30th and 31st: in
   // February 2028 the 31st is the 29th and the 30th moves to the 28th

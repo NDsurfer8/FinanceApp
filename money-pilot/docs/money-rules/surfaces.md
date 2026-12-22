@@ -1,5 +1,7 @@
 # Screens and "Can I afford it?"
 
+> **Round 3 Part B (2026-12-21): P-5.** Plan shows, for a budget with no repeating pay, "Next income expected" (optional date, never an amount) and, when bills after the planning period are not covered, "Bills to <date> need <amount> more. Add income when you know it." How Today adds "No regular payday is set, so Budget Geek plans until <date> …". Today says "Short by <run-out day>" when short inside the period. "Can I afford it?" uses A over the period. See README §8.5 P-5.
+
 [← Money rules](README.md)
 
 > **Final status (report stage, 2026-12-21; final code = freeze `008f20c6da16963ecb1fecf26e2166caca88beb44e98dec547e2a0ffaa501780`, recorded by git commit `e6de588`).** This page was written against the code of 2026-12-16. Read its "Today in code" / ⚠️ markers as the state **before** the fixes. Since then:

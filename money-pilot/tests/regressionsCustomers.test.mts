@@ -108,39 +108,43 @@ test("CUST-1: older card debt confirmed at setup is not today's spending; Today 
 test("CUST-2: How Today's total is the smaller of A and L when there is no repeating pay (customer #8; README D4, D5, D23 point 5 irregular)", () => {
   // USD, UTC. Set up Jan 11 2027 09:30 with 2,080.04; no repeating pay
   // (irregular income); Electric 85.26 on the 1st and 16th of every month.
-  // Jan 12 08:00. No repeating pay: P = Feb 1, the window runs to
-  // Cap = (Jan 12 + 13 months) - 1 day = 2028-02-11 (D23 point 5).
-  //   Electric occurrences in it: Jan 16 2027, then the 1st and 16th of
-  //   Feb 2027 .. Jan 2028 (24), and Feb 1 2028: 26 x 85.26 = 2,216.76.
-  //   A = 2,080.04 - 2,216.76 = -136.72 (short 136.72 until Feb 1).
+  // Jan 12 08:00. No repeating pay. P-5 (the user's decision of 2026-12-21;
+  // was D23's window to Feb 11 2028 with 26 Electrics, A -136.72): the
+  // planning period Jan 12 .. Feb 12 holds the Jan 16 and Feb 1 Electrics:
+  //   A = 2,080.04 - 170.52 = 1,909.52 (not short).
   //   L = 2,080.04 - 85.26 (Jan 16 still to pay) = 1,994.78.
-  // D4: How Today shows the smaller of A and L: -136.72, as Today does.
+  //   Today (D13 even spread from Jan 11, the run's day 0, with the Feb 1
+  //   bill a deadline): s = 1,909.52 / 22 days (Jan 11 .. Feb 1) = 86.795;
+  //   Jan 11's share rolled over: today = 2 x 86.795 = 173.59.
+  // D4: How Today shows the smaller of A and L: 1,909.52.
   // The app's How Today totals +1,994.78 ("left this month") under Today's
   // "short 136.72": the explanation contradicts the number it explains.
   const f = load("CUST_howTodayNoRepeatingPay");
   const m = { day: "2027-01-12", minute: 480 };
   const { st, n, today } = app(f, m);
-  assert.deepEqual(pick(n, ["B", "A", "L", "Short"]), { B: 208004, A: -13672, L: 199478, Short: 13672 });
-  assert.deepEqual({ kind: today.kind, amount: today.amount }, { kind: "short", amount: -13672 });
-  assert.equal(howToday(f, st, m)!.total, -13672, "How Today's total = min(A, L)");
+  assert.deepEqual(pick(n, ["B", "A", "L", "Short"]), { B: 208004, A: 190952, L: 199478, Short: 0 });
+  assert.deepEqual({ kind: today.kind, amount: today.amount }, { kind: "today", amount: 17359 });
+  assert.equal(howToday(f, st, m)!.total, 190952, "How Today's total = min(A, L)");
 });
 
 test("CUST-11: How Today's total is Today's figure (min of A and L) also when A is positive and there is no repeating pay (customer #3, shrunk; README D4, D5)", () => {
   // EUR, New York. Set up Oct 1 2026 00:13 with 4,318.32; no pay; Internet
   // 87.90 on the 2nd and 16th, autopay. Aug 6 2027 08:00 (bills paid
   // through Aug 2): B = 2,472.42.
-  //   No repeating pay: P = Sep 1; Cap = Sep 5 2028. Internet in the window:
-  //   Aug 16 2027, then the 2nd and 16th of Sep 2027 .. Aug 2028 (24), and
-  //   Sep 2 2028: 26 x 87.90 = 2,285.40. A = 2,472.42 - 2,285.40 = 187.02.
+  //   No repeating pay. P-5 (the user's decision of 2026-12-21; was D23's
+  //   26 Internets to Sep 2028, A 187.02 = Today): Π = Aug 6 .. Sep 6 holds
+  //   Aug 16 and Sep 2: A = 2,472.42 - 175.80 = 2,296.62.
   //   L = 2,472.42 - 87.90 (Aug 16 still due) = 2,384.52.
-  //   Today = 187.02 (A). How Today must add up to the same: min(A, L) =
-  //   187.02. The app's How Today totals 2,384.52 ("left this month").
+  //   Today (D13 even spread from Aug 1, the Sep 2 bill a deadline):
+  //   s = 2,296.62 / 33 days (Aug 1 .. Sep 2) = 69.595; Aug 1-5 unspent
+  //   rolled over: today = 6 x 69.595 = 417.57. How Today's total is
+  //   min(A, L) = 2,296.62 (D4), not "left this month" 2,384.52.
   const f = load("CUST_howTodayNoRepeatingPayPositive");
   const m = { day: "2027-08-06", minute: 480 };
   const { st, n, today } = app(f, m);
-  assert.deepEqual(pick(n, ["B", "A", "L"]), { B: 247242, A: 18702, L: 238452 });
-  assert.deepEqual({ kind: today.kind, amount: today.amount }, { kind: "today", amount: 18702 });
-  assert.equal(howToday(f, st, m)!.total, 18702, "How Today's total = min(A, L) = Today");
+  assert.deepEqual(pick(n, ["B", "A", "L"]), { B: 247242, A: 229662, L: 238452 });
+  assert.deepEqual({ kind: today.kind, amount: today.amount }, { kind: "today", amount: 41757 });
+  assert.equal(howToday(f, st, m)!.total, 229662, "How Today's total = min(A, L)");
 });
 
 test("CUST-12: when the month is also over, Today and How Today show the deeper shortfall (customer #3, legacy; README §4.2 Short, D4)", { todo: todo("CUST-12") }, () => {
@@ -175,8 +179,9 @@ test("CUST-3: an autopay due on the setup day, ticked the next day and answered 
   //   B = 2,290.87; Due = 0; L = corrections 2,963.06 - bills paid 672.19
   //   = 2,290.87 (correction = X - B-(K) = 2,290.87 - (-672.19)).
   //   Check M: B 2,290.87 + Exp 0 = L 2,290.87 + Due 0. ✓
-  //   A = 2,290.87 - 13 rents (Aug 1 2027 .. Aug 1 2028, Cap 2028-08-07)
-  //   = 2,290.87 - 8,738.47 = -6,447.60.
+  //   A: P-5 (the user's decision of 2026-12-21; was D23's 13 rents to Aug
+  //   2028, -6,447.60): Π = Jul 8 .. Aug 8 holds the Aug 1 rent:
+  //   A = 2,290.87 - 672.19 = 1,618.68.
   // The audit read Due 672.19, L 1,618.68, A -7,119.79 for ever. Stage
   // customer-fix-1 traced it to the adapter, not the app: Plan shows this
   // autopay open (sameDayPaid null, so isAutoPaid is false) and its circle
@@ -188,7 +193,7 @@ test("CUST-3: an autopay due on the setup day, ticked the next day and answered 
   const f = load("CUST_setupAutopayUnansweredTicked");
   const m = { day: "2027-07-08", minute: 480 };
   const { n } = app(f, m);
-  assert.deepEqual(pick(n, ["B", "Due", "L", "A"]), { B: 229087, Due: 0, L: 229087, A: -644760 });
+  assert.deepEqual(pick(n, ["B", "Due", "L", "A"]), { B: 229087, Due: 0, L: 229087, A: 161868 });
 });
 
 test("CUST-10: a later Update balance never moves a late paycheck tick into another month, so protected savings never fall silently (customer #88; README D7, D22, D20 'never silently change historical records', D3)", () => {

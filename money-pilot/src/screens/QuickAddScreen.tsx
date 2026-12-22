@@ -1,4 +1,5 @@
 import { learnMerchantCategory } from "../services/applePay";
+import { duplicateFieldsOf } from "../services/duplicates";
 import { AddTransactionScreen } from "./AddTransactionScreen";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { CATEGORY_NAMES, isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
@@ -961,6 +962,10 @@ const QuickAddForm: React.FC<
             ...(refund ? { refund: true } : {}),
             ...(fromApplePay ? { source: "applePay" } : {}),
           };
+          // Round 3 (P-3, Q-A, P-7): saved at once; one that may be the same
+          // payment typed again, or an Apple Pay purchase typed too, is
+          // marked and asked about when it is opened (never now).
+          if (!cardPayment && !match && !refund) Object.assign(made, duplicateFieldsOf(recurringTransactions, getTransactions(), made));
           // D21: a card payment above what the app knew was owed is asked
           // about once (a credit on the card, or older debt); not answered,
           // the extra is a credit on the card.
@@ -969,7 +974,7 @@ const QuickAddForm: React.FC<
             [...getTransactions(), made],
             recurringTransactions,
             new Date(),
-            (extra) => askCardExcess(t, formatCurrency(extra))
+            (extra) => askCardExcess(t, formatCurrency(extra), extra)
           );
           // D7: dated before a balance given earlier (a receipt or an Apple
           // Pay purchase added late): was it already in that balance?

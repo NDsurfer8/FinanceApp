@@ -269,10 +269,13 @@ test("E78 D23: monthly pay", () => {
   expect(s, today, { P: "2026-12-25", H: "2027-02-25", A: 100000, Ahead: 20000, DueBeforeP: 0 }, "E78");
 });
 
-test("E79 D23: irregular income (no repeating pay), the strict reading", () => {
+test("E79, revised by P-5 (the user's decision of 2026-12-21): irregular income (no repeating pay) plans over one month; later bills are the projected gap", () => {
+  // Π = Dec 17 .. Jan 17 = P (no expected date); H Jan 18. cash: Dec 20 195000, Jan 1 45000 = A.
+  // DueBeforeP = phone 5000 + rent 150000 = 155000; Ahead 0 (nothing on Jan 17).
+  // G over (Jan 17, Mar 17]: Mar 1 −265000 → 265000. (Was D23's strict reading: A −1815000.)
   const s = d23(200000, [], [bill("rent", 150000, monthly(1), "2026-12-17"), bill("phone", 5000, monthly(20), "2026-12-17")]);
-  const n = expect(s, today, { P: "2027-01-01", H: "2028-01-17", A: -1815000, Short: 1815000, DueBeforeP: 5000, Ahead: 2010000, runOut: "2027-02-01" }, "E79");
-  assert.equal(n.cash.find((c) => c.day === "2027-02-01")!.amount, -110000);
+  const n = expect(s, today, { P: "2027-01-17", H: "2027-01-18", A: 45000, Short: 0, DueBeforeP: 155000, Ahead: 0, runOut: null, G: 265000 }, "E79");
+  assert.equal(n.cash.find((c) => c.day === "2027-01-01")!.amount, 45000);
 });
 
 // ---------------------------------------------------------------- README rules not covered by E70-E79

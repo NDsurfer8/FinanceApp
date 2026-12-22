@@ -13,6 +13,7 @@
 // the same entry puts right both "until payday" and "this month". There is
 // one per month; a new one replaces the last and is measured from the
 // entries alone, never on top of the old one.
+import { countedEntries } from "./duplicates";
 import {
   balanceByEntries,
   balanceStepsOf,
@@ -745,7 +746,7 @@ export const openSameDayQuestionsOf = (
   const byDay = sameDayBalancesOf(transactions);
   if (byDay.size === 0) return [];
   const madeAt = (tx: any) => Number(tx?.createdAt) || Number(tx?.date) || 0;
-  const entries = onTheirDays(transactions);
+  const entries = countedEntries(onTheirDays(transactions));
   const months = new Map<number, any[]>();
   const rowsOf = (day: Date) => {
     const key = day.getFullYear() * 12 + day.getMonth();

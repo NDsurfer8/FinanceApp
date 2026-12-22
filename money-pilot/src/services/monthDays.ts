@@ -3,6 +3,7 @@
 // week strip on the Budget card and for the month calendar, so the two can
 // never disagree. No React here, so it can be tested.
 
+import { countedEntries } from "./duplicates";
 import {
   behindOf,
   isCorrection,
@@ -79,7 +80,7 @@ const sameDay = (value: number, day: Date) =>
 export const dayReader = (source: DaysSource) => {
   const { recurringTransactions, plan, carryStart, now } = source;
   // Each entry on the local day it was made for (README §2.2, MR-59).
-  const transactions = onTheirDays(source.transactions);
+  const transactions = countedEntries(onTheirDays(source.transactions));
   const months = new Map<string, ReturnType<typeof monthOf>>();
   // The dates of the balances given (corrections), sorted: a day before a
   // balance is read without it and without every later one, as it stood

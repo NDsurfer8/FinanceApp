@@ -163,6 +163,7 @@
 //   (A and Short when cashInHand is null: monthFigures' A, which is
 //   cashWithoutPay's lowest cash(t) over the D23 window, and its Short.)
 // ---------------------------------------------------------------------------
+import { duplicateFieldsOf, withDuplicateAnswer } from "../../src/services/duplicates.ts";
 import type { Day, Event, EventBody, Moment, Numbers, SameDayAnswer, Scenario } from "./types.ts";
 import { cmpDay, cmpMoment, dayNum, localDate, localDayOf, localNoon, monthIndexOfDay, rhythmDays, addDays, ymd } from "./days.ts";
 import { parseNoise, parsedText, templateDays } from "./gen.ts";
@@ -205,7 +206,7 @@ import { insideSameDayBalance, reversedSameDayAnswers } from "../../src/services
 import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
 import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
 import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
-import { applyEdit, carryStartOf, goalFor, monthIndexOf, setRolloverFrom } from "../../src/services/savingsPlan.ts";
+import { applyEdit, carryStartOf, expectedIncomeOnOf, goalFor, monthIndexOf, setExpectedIncomeOn, setRolloverFrom } from "../../src/services/savingsPlan.ts";
 import { monthMoney } from "../../src/services/monthResult.ts";
 import { dayReader } from "../../src/services/monthDays.ts";
 import type { BudgetPlan } from "../../src/services/savingsPlan.ts";
@@ -410,6 +411,8 @@ export class AppReplay {
   notes: string[] = [];
   /** Entries made by each event, by event index. */
   made = new Map<number, string[]>();
+  /** Round 3 (Q-B): the income entries a "Received" (confirmIncome) event confirmed, for its D7 answer. */
+  confirmedBy = new Map<number, string[]>();
   /** Template changes made by each skip event. */
   skipped = new Map<number, { id: string; key: string }>();
   /** The goal each setGoal event replaced (to set it back when the change is deleted). */
@@ -621,7 +624,11 @@ export class AppReplay {
       ...(f.type === "expense" || f.refund ? { paymentType: f.refund ? pay : paymentType } : {}),
       ...(f.refund ? { refund: true } : {}),
     };
-    return this.add(eventIndex, base);
+    // Round 3 (P-3, Q-A, P-7): saved at once, marked a possible duplicate
+    // when it fits an occurrence already settled or an Apple Pay purchase
+    // (QuickAddScreen / AddTransactionScreen save: duplicateFieldsOf).
+    const dup = match || f.refund ? {} : duplicateFieldsOf(this.recurring, this.transactions, base);
+    return this.add(eventIndex, { ...base, ...dup });
   }
 
   /**
@@ -646,7 +653,13 @@ export class AppReplay {
       found.link ??
       found.ask.find((c: any) => !!forOcc && c.template.id === forOcc.templateId && c.paidFor === forOcc.occurrence) ??
       null;
-    if (!match) return entry;
+    if (!match) {
+      // Round 3 (P-3, Q-A): an import paying an occurrence already settled is a possible duplicate.
+      if (!found.dup?.tick) return entry;
+      const marked = { ...entry, dupOf: String(found.dup.tick.id), dupKind: "tick" };
+      this.transactions = this.transactions.map((tx) => (tx.id === entry.id ? marked : tx));
+      return marked;
+    }
     const linked = { ...entry, ...linkFieldsOf(match) };
     this.transactions = this.transactions.map((tx) => (tx.id === entry.id ? linked : tx));
     return linked;
@@ -942,8 +955,10 @@ export class AppReplay {
         const n = now();
         if (last.cardExcess) return;
         if (!(paymentExcess(this.transactions, this.recurring, last, n) > 0)) return;
-        const answer = body.answer === "credit" ? "credit" : "older";
-        this.transactions = this.transactions.map((tx) => (tx.id === last.id ? { ...tx, cardExcess: answer } : tx));
+        const answer = body.answer === "credit" ? "credit" : body.answer === "split" ? "split" : "older";
+        // Round 3 (P-6): "Part of it" with its amount (CardScreen's sheet).
+        const part = body.answer === "split" ? { cardOlderPart: majorOf(body.part ?? 0, this.digits) } : {};
+        this.transactions = this.transactions.map((tx) => (tx.id === last.id ? { ...tx, cardExcess: answer, ...part } : tx));
         return;
       }
       case "moveToSavings":
@@ -1022,7 +1037,7 @@ export class AppReplay {
       case "wasInBalance": {
         // D7 (entryQuestions.withBalanceAnswer): the answer saved on the
         // entry as `inBalance`.
-        const ids = this.made.get(body.eventIndex) ?? [];
+        const ids = this.made.get(body.eventIndex) ?? this.confirmedBy.get(body.eventIndex) ?? [];
         this.transactions = this.transactions.map((tx) => (ids.includes(String(tx.id)) ? { ...tx, inBalance: body.answer } : tx));
         return;
       }
@@ -1059,12 +1074,16 @@ export class AppReplay {
         const amount = majorOf(body.amount, this.digits);
         const arrived = atNoon(localNoon(e.at.day));
         const all = this.transactions;
+        // Round 3 (Q-B): the D7 answer given at "Received" (a wasInBalance
+        // event naming this one) is saved on the income entry.
+        this.confirmedBy.set(i, ids);
         this.transactions = this.transactions.map((tx) =>
           ids.includes(String(tx.id))
             ? {
                 ...tx,
                 amount,
                 paidByCheck: true,
+                confirmedAt: nowMs,
                 ...(atNoon(Number(tx.date)) !== arrived && !insideSameDayBalance(tx, all)
                   ? { date: arrived, localDate: localDayKey(arrived), enteredFor: Number(tx.date) }
                   : {}),
@@ -1090,6 +1109,11 @@ export class AppReplay {
           body.method === "partner" ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt),
           { templateId: template.id, occurrence: body.occurrence }
         );
+        return;
+      }
+      case "expectedIncome": {
+        // P-5: Plan's "Next income expected" (a day only), shared in the plan.
+        this.plan = { ...this.plan, expectedIncomeOn: body.on ? localDate({ day: body.on, minute: 0 }).getTime() : null };
         return;
       }
       case "reimport": {
@@ -1141,6 +1165,18 @@ export class AppReplay {
         this.transactions = this.transactions.map((tx) => (ids.includes(String(tx.id)) ? { ...tx, amount, updatedAt: nowMs } : tx));
         return;
       }
+      case "answerDuplicate": {
+        // Round 3 (Q-A, P-3, P-7; AddTransactionScreen's open question "Is
+        // this the same one?"): saved on the entry marked a possible duplicate.
+        const ids = (this.made.get(body.eventIndex) ?? []).map(String);
+        const nowMs = this.stamp(e.enteredAt);
+        this.transactions = this.transactions.map((tx) => {
+          if (!ids.includes(String(tx.id)) || !tx.dupOf) return tx;
+          const other = this.transactions.find((o) => String(o.id) === String(tx.dupOf));
+          return { ...withDuplicateAnswer(tx, body.answer, other, nowMs), updatedAt: nowMs };
+        });
+        return;
+      }
       case "tickConflictIs": {
         const right = this.s.events[body.eventIndex];
         if (!right || (right.body.type !== "tickPay" && right.body.type !== "tickBill")) return;
@@ -1149,6 +1185,23 @@ export class AppReplay {
         const rightSaved = rightIds.length > 0;
         const template = this.template(rb.templateId);
         const nowMs = this.stamp(e.enteredAt);
+        // Round 3 (P-3, Q-A): "Which amount is right?" between a payment and
+        // one typed again that waits as a possible duplicate: opened, it was
+        // answered "Same one" first (AddTransactionScreen), which makes it a
+        // payment of that occurrence (D11 with the other).
+        const ofOccurrence = new Set(
+          this.transactions
+            .filter((tx) => tx.recurringTransactionId === rb.templateId && (tx.paidFor === rb.occurrence || tx.occurrenceKey === rb.occurrence))
+            .map((tx) => String(tx.id))
+        );
+        const otherIds = new Set(this.ticksOfOccurrence(rb.templateId, rb.occurrence, body.eventIndex).flatMap((j) => this.made.get(j) ?? []).map(String));
+        this.transactions = this.transactions.map((tx) => {
+          if (!(tx.dupKind === "tick" && !tx.dupAnswer && tx.dupOf)) return tx;
+          const mine = rightIds.includes(String(tx.id)) || otherIds.has(String(tx.id));
+          if (!mine || !ofOccurrence.has(String(tx.dupOf))) return tx;
+          const other = this.transactions.find((o) => String(o.id) === String(tx.dupOf));
+          return { ...withDuplicateAnswer(tx, "same", other, nowMs), updatedAt: nowMs };
+        });
         // The right one may have been typed while the occurrence showed
         // ticked, so D10 left it unlinked: resolving it, the person links it
         // to the occurrence (it is that payment, D11).
@@ -1353,6 +1406,8 @@ interface Read {
 export const readTime = (at: Moment) => localDate(at).getTime() + 59_999;
 
 const read = (st: AppSnapshot, at: Moment): Read => {
+  // P-5: the plan's expected income day, as DataContext sets it.
+  setExpectedIncomeOn(expectedIncomeOnOf(st.plan));
   prepareApp(st.scenario);
   let byMoment = readMemo.get(st);
   if (!byMoment) readMemo.set(st, (byMoment = new Map()));
@@ -1457,6 +1512,8 @@ const appNumbersAtUncached = (st: AppSnapshot, at: Moment, options: AppNumberOpt
     runOut: !hand ? "n/a" : hand.runsOut === null ? null : hand.runsOut.overdrawn ? "overdrawn" : localDayOf(hand.runsOut.date),
     U: m(figures.unconfirmed),
     LB: m(figures.bridge),
+    // P-5: the projected gap, from monthFigures (Plan's line).
+    G: figures.planning ? m(figures.planning.gap) : 0,
   };
 };
 
@@ -1501,6 +1558,8 @@ export interface TodayShown {
 
 /** Today's number as TodayScreen shows it (TodayScreen.tsx:347-470). */
 export const appTodayAmount = (st: AppSnapshot, at: Moment): TodayShown => {
+  // P-5: the plan's expected income day, as DataContext sets it.
+  setExpectedIncomeOn(expectedIncomeOnOf(st.plan));
   const digits = st.scenario.currency.digits;
   const { figures } = read(st, at);
   const { month, left, saving, today } = figures;
@@ -1533,6 +1592,8 @@ export interface GraphDay {
  * shows no graph (no number, or short until payday).
  */
 export const appTriedSpend = (st: AppSnapshot, at: Moment, tried?: { ahead: number; amount: number }): GraphDay[] | null => {
+  // P-5: the plan's expected income day, as DataContext sets it.
+  setExpectedIncomeOn(expectedIncomeOnOf(st.plan));
   const digits = st.scenario.currency.digits;
   const { now, carried, figures, entries } = read(st, at);
   const { month, left, saving } = figures;
@@ -1572,6 +1633,8 @@ export interface PastDay {
  * frozen as shown" (P7 frozen, six-checks C-3).
  */
 export const appPastDays = (st: AppSnapshot, at: Moment, days: Day[]): PastDay[] => {
+  // P-5: the plan's expected income day, as DataContext sets it.
+  setExpectedIncomeOn(expectedIncomeOnOf(st.plan));
   prepareApp(st.scenario);
   const digits = st.scenario.currency.digits;
   const now = new Date(readTime(at));
@@ -1588,6 +1651,8 @@ export type Verdict = "today" | "spread" | "no" | "none";
 
 /** "Can I afford it?" for a price in minor units, as the app answers it (afford.ts affordCheck; null = no answer). */
 export const appVerdict = (st: AppSnapshot, at: Moment, priceMinor: number): Verdict => {
+  // P-5: the plan's expected income day, as DataContext sets it.
+  setExpectedIncomeOn(expectedIncomeOnOf(st.plan));
   const { now, carried, entries } = read(st, at);
   const answer = affordCheck(entries, st.recurringTransactions, st.plan.saving, now, majorOf(priceMinor, st.scenario.currency.digits), carried);
   return answer ? answer.kind : "none";

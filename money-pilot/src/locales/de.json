@@ -14,7 +14,8 @@
     "undo": "Rückgängig",
     "back": "Zurück",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "change": "Ändern"
   },
   "auth": {
     "email": "E-Mail",
@@ -657,7 +658,8 @@
     "in_balance_question": "War das schon im Kontostand enthalten, den du am {{date}} angegeben hast?",
     "is_this_bill": "Ist das {{name}} für {{month}}?",
     "same_day_question": "Schon in diesem Kontostand?",
-    "tick_conflict_question": "Für {{name}} wurden zwei Beträge eingetragen. Welcher stimmt?"
+    "tick_conflict_question": "Für {{name}} wurden zwei Beträge eingetragen. Welcher stimmt?",
+    "short_by": "Fehlt bis {{date}}"
   },
   "quick": {
     "title": "Schnell hinzufügen",
@@ -866,7 +868,10 @@
     "done": "Erledigt",
     "add_income": "Einnahme",
     "add_bill": "Rechnung",
-    "still_to_pay": "Noch zu zahlen"
+    "still_to_pay": "Noch zu zahlen",
+    "next_income": "Nächstes Einkommen erwartet",
+    "next_income_note": "Nur für die Planung, wird erst gezählt, wenn es eingeht.",
+    "gap": "Rechnungen bis {{date}} brauchen {{amount}} mehr. Füge Einkommen hinzu, sobald du es kennst."
   },
   "today": {
     "ask": "Was hast du ausgegeben?",
@@ -951,7 +956,8 @@
     "rule_over": "Gehst du drüber, wird es auf die restlichen Tage verteilt.",
     "rule_pay": "Gehalt, das noch kommt, zählt für den Monat, aber deine Tageszahl ist nie höher als das, was du gerade hast.",
     "bills_later": "Für Rechnungen nach dem Zahltag",
-    "runs_out": "Geld geht aus"
+    "runs_out": "Geld geht aus",
+    "planning_period": "Kein regelmäßiger Zahltag festgelegt, daher plant Budget Geek bis {{date}}: einen Monat im Voraus oder bis zu deinem erwarteten Einkommensdatum, falls später. Alle Rechnungen in diesem Zeitraum werden zuerst gedeckt."
   },
   "savings": {
     "title": "Ersparnisse",
@@ -1034,5 +1040,27 @@
   "tick": {
     "paid_on": "Bezahlt am",
     "received_on": "Erhalten am"
+  },
+  "dup": {
+    "marker": "Mögliches Duplikat",
+    "question_tick": "{{name}} · {{amount}} wurde am {{date}}{{by}} bereits als {{state}} markiert. Ist es dasselbe?",
+    "state_paid": "bezahlt",
+    "state_received": "erhalten",
+    "by_partner": " von deinem Partner",
+    "question_apple_pay": "Das sieht aus wie der Apple-Pay-Kauf bei {{merchant}} · {{amount}} am {{date}}. Derselbe Kauf?",
+    "same": "Dasselbe",
+    "different": "Etwas anderes",
+    "counted_with": "Mit dem Apple-Pay-Kauf gezählt"
+  },
+  "card": {
+    "part_of_it": "Ein Teil",
+    "older_part_question": "Wie viel von {{extra}} waren ältere Schulden?"
+  },
+  "partner": {
+    "old_version": "{{name}} nutzt eine ältere Version von Budget Geek. Bitte um ein Update, damit ihr dieselben Zahlen seht.",
+    "your_partner": "Dein Partner"
+  },
+  "balance": {
+    "answer_line": "Schon in diesem Kontostand: {{answer}}"
   }
 }

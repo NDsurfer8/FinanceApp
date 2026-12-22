@@ -669,17 +669,15 @@ test("a month that is over is said the same way everywhere", () => {
     balance: 1200,
     uid: "u",
   });
-  // No repeating pay: A over the D23 window (README §4.2; fix-residue,
-  // logged in test-changes.md), deeper than the month's −300, so it is the
-  // figure shown, short until Jan 1 (P). Cap = Jan 8, 2028; the bill on the
-  // 20th from Dec 2026 to Dec 2027 = 13 × 1,500 = 19,500; A = 1,200 −
-  // 19,500 = −18,300. The headline (spentLeft) says the same.
-  assert.equal(plan.result, -18300);
-  assert.ok(plan.until, "short until P");
+  // No repeating pay: A over the planning period (P-5, the user's decision
+  // of 2026-12-21; was D23's 13 bills to Jan 2028, −18,300 "short until
+  // Jan 1"). Π = Dec 9 .. Jan 9 holds the Dec 20 bill only: A = 1,200 −
+  // 1,500 = −300, the month's −300: over by 300, said the same way as the card.
+  assert.equal(plan.result, -300);
   assert.equal(plan.intoSavings, false);
   assert.equal(plan.saving, 0);
-  // Its rows still add up to the result shown (later months' bills held).
-  assert.equal(plan.ahead, 18000);
+  // Its rows still add up to the result shown (nothing held for later months).
+  assert.equal(plan.ahead, 0);
   assert.equal(1200 + plan.toCome - plan.bills - plan.saving - plan.ahead, plan.result);
 });
 

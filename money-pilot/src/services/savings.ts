@@ -1,6 +1,7 @@
 // What earlier months hand on, and the savings jar. No React here, so it can
 // be tested. The rules are README §3 (R, S, U), D3, D8, D9, D14, D18 and the
 // migration of §10.
+import { countedEntries } from "./duplicates";
 import {
   balanceByEntries,
   carryParts,
@@ -112,7 +113,7 @@ export const carryOf = (
   target: number,
   now: Date = new Date()
 ): Carry & { months: MonthResult[]; legacy: number; legacyNet: number } => {
-  const transactions = onTheirDays(entries); // on their own days (MR-59)
+  const transactions = countedEntries(onTheirDays(entries)); // on their own days (MR-59)
   const movedBefore = jarHeldBefore(transactions, monthStartOf(target));
   const empty = { ...makeCarry({ total: 0, saved: 0, movedBefore, unconfirmed: 0, bridge: 0 }), months: [], legacy: 0, legacyNet: 0 };
   if (carryStart === null || target <= carryStart) return empty;
@@ -294,7 +295,7 @@ export const carryFromHistory = (
   now: Date,
   total: number
 ): Carried => {
-  const transactions = onTheirDays(entries); // on their own days (MR-59)
+  const transactions = countedEntries(onTheirDays(entries)); // on their own days (MR-59)
   const target = now.getFullYear() * 12 + now.getMonth();
   let first = target;
   for (const tx of transactions) {
@@ -347,7 +348,7 @@ export const savingsJar = (
   now: Date = new Date(),
   goal?: GoalSource
 ) => {
-  const transactions = onTheirDays(onAnyDay); // on their own days (MR-59)
+  const transactions = countedEntries(onTheirDays(onAnyDay)); // on their own days (MR-59)
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
   // To the end of today, as the month counts (MR-51).
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();

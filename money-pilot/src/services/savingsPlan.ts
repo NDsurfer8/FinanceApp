@@ -22,6 +22,11 @@
 //               with (README D20, §11): absent = 1, the released app. Set
 //               to 2 by the last migration step (services/migrations), and
 //               never lowered.
+//   expectedIncomeOn  P-5 (round 3, README §8.5): the day the next income
+//               is expected, for a budget with no repeating pay. A date only
+//               (the local day's start, ms), never an amount: it only
+//               lengthens the planning period and is never counted as
+//               received. Absent when not set.
 //   legacy      the legacy months' netted figure when the migration ran
 //               (README §10.3, §11): a check figure only, no number reads
 //               it. Written once by migration step M2.
@@ -64,6 +69,8 @@ export interface BudgetPlan {
   rulesVersion?: number;
   /** See the top of this file. Left out until migration step M2 writes it. */
   legacy?: LegacyFigure;
+  /** P-5: see the top of this file. Left out (or null) when not set. */
+  expectedIncomeOn?: number | null;
 }
 
 /**
@@ -191,6 +198,10 @@ export const cleanPlan = (value: any): BudgetPlan => {
       ? { rulesVersion: value.rulesVersion }
       : {}),
     ...(cleanLegacy(value?.legacy) ? { legacy: cleanLegacy(value?.legacy)! } : {}),
+    // P-5: only when set, so a plan without it reads exactly as before.
+    ...(Number.isFinite(value?.expectedIncomeOn) && value.expectedIncomeOn > 0
+      ? { expectedIncomeOn: value.expectedIncomeOn }
+      : {}),
   };
 };
 
@@ -221,6 +232,28 @@ export const rolloverFrom = () => rolloverMoment;
 /** The setting for a budget's plan (see setRolloverFrom): its moment, or Infinity until the server has set it. */
 export const rolloverFromOf = (plan: BudgetPlan): number =>
   typeof plan.rolloverFrom === "number" && plan.rolloverFrom > 0 ? plan.rolloverFrom : Infinity;
+
+/**
+ * P-5 (round 3, README §8.5): the day the next income is expected, for a
+ * budget with no repeating pay, as the figures use it (see
+ * monthSummary.cashWithoutPay): a local day's start in ms, or null when not
+ * set. Set wherever the plan is read, as rolloverFrom is (DataContext,
+ * savingsPlanSync), so widgets and reminders plan over the same period.
+ * Only ever lengthens the planning period; never an amount, never received.
+ */
+let expectedOn: number | null = null;
+
+export const setExpectedIncomeOn = (value: number | null | undefined) => {
+  expectedOn = typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+};
+
+export const expectedIncomeOn = () => expectedOn;
+
+/** The plan's expected income day (see setExpectedIncomeOn), or null. */
+export const expectedIncomeOnOf = (plan: BudgetPlan): number | null =>
+  typeof plan.expectedIncomeOn === "number" && Number.isFinite(plan.expectedIncomeOn) && plan.expectedIncomeOn > 0
+    ? plan.expectedIncomeOn
+    : null;
 
 /**
  * The first month (year * 12 + month) that follows the D3 rule: null when

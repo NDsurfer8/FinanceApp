@@ -155,6 +155,12 @@
           "currency": {
             ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{3}$/)"
           },
+          // P-5 (round 3, README §8.5): the day the next income is expected,
+          // for a budget with no repeating pay. A date only (a local day's
+          // start, ms), never an amount; either person may set or clear it.
+          "expectedIncomeOn": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 4102444800000 && newData.val() % 1 === 0"
+          },
           // The rules version the budget's data is read with (README D20,
           // §11): absent = 1. Set by the last migration step; never lowered.
           "rulesVersion": {

@@ -136,7 +136,10 @@ test("P-12: Streaming 89.643 due Dec 31 (legacy), 37.291 ticked before the versi
     // r = 89.643 − 37.291 = 52.352. Jan 1: Due = r + January's 89.643 = 141.995;
     // S = 146.867 − 89.643 + 37.291 = 94.515 (the released app's total);
     // R = r; L = R − Due = −89.643. Check M: 146.867 = −89.643 + 141.995 + 94.515.
-    allThree(R6.scenario, R6.moment, { B: 146867, Due: 141995, S: 94515, R: 52352, L: -89643, A: -1165359 }, "P-12 owed");
+    // A (P-5, the user's decision of 2026-12-21; was D23's 13 Streamings, −1,165.359):
+    // no repeating pay, Π = Jan 1 .. Feb 1 holds the rest and the Jan 31 Streaming:
+    // A = 146.867 − S 94.515 − 141.995 = −89.643.
+    allThree(R6.scenario, R6.moment, { B: 146867, Due: 141995, S: 94515, R: 52352, L: -89643, A: -89643 }, "P-12 owed");
   }));
 
 test("P-12: the rest 52.352 paid on Jan 2: B drops to 94.515, nothing more is owed for December, savings stay 94.515 and L is unchanged", () =>

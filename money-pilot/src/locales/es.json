@@ -14,7 +14,8 @@
     "undo": "Deshacer",
     "back": "Atrás",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "change": "Cambiar"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -657,7 +658,8 @@
     "in_balance_question": "¿Esto ya estaba en el saldo que indicaste el {{date}}?",
     "is_this_bill": "¿Es esto {{name}} de {{month}}?",
     "same_day_question": "¿Ya está en este saldo?",
-    "tick_conflict_question": "Se anotaron dos importes para {{name}}. ¿Cuál es el correcto?"
+    "tick_conflict_question": "Se anotaron dos importes para {{name}}. ¿Cuál es el correcto?",
+    "short_by": "Faltará el {{date}}"
   },
   "quick": {
     "title": "Añadir rápido",
@@ -866,7 +868,10 @@
     "done": "Hecho",
     "add_income": "Ingreso",
     "add_bill": "Factura",
-    "still_to_pay": "Por pagar"
+    "still_to_pay": "Por pagar",
+    "next_income": "Próximo ingreso previsto",
+    "next_income_note": "Solo se usa para planificar; no cuenta hasta que llegue.",
+    "gap": "Las facturas hasta el {{date}} necesitan {{amount}} más. Añade ingresos cuando los conozcas."
   },
   "today": {
     "ask": "¿Qué gastaste?",
@@ -951,7 +956,8 @@
     "rule_over": "Si te pasas, se reparte entre los días que quedan.",
     "rule_pay": "El pago por llegar cuenta para el mes, pero tu número de hoy nunca supera lo que tienes ahora.",
     "bills_later": "Para facturas después del día de pago",
-    "runs_out": "El dinero se acaba"
+    "runs_out": "El dinero se acaba",
+    "planning_period": "No hay un día de pago fijo, así que Budget Geek planifica hasta el {{date}}: un mes por delante, o tu fecha de ingreso prevista si es posterior. Primero se cubren todas las facturas de ese periodo."
   },
   "savings": {
     "title": "Ahorros",
@@ -1034,5 +1040,27 @@
   "tick": {
     "paid_on": "Pagado el",
     "received_on": "Recibido el"
+  },
+  "dup": {
+    "marker": "Posible duplicado",
+    "question_tick": "{{name}} · {{amount}} ya se marcó como {{state}} el {{date}}{{by}}. ¿Es el mismo?",
+    "state_paid": "pagado",
+    "state_received": "recibido",
+    "by_partner": " por tu pareja",
+    "question_apple_pay": "Parece la compra con Apple Pay en {{merchant}} · {{amount}} del {{date}}. ¿Es la misma compra?",
+    "same": "Es el mismo",
+    "different": "Es otro",
+    "counted_with": "Contado con la compra de Apple Pay"
+  },
+  "card": {
+    "part_of_it": "Una parte",
+    "older_part_question": "¿Cuánto de {{extra}} era deuda anterior?"
+  },
+  "partner": {
+    "old_version": "{{name}} usa una versión anterior de Budget Geek. Pídele que actualice para que ambos vean los mismos números.",
+    "your_partner": "Tu pareja"
+  },
+  "balance": {
+    "answer_line": "Ya incluido en este saldo: {{answer}}"
   }
 }

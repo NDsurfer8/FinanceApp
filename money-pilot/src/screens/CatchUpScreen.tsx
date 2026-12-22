@@ -1,4 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { answeredRowsOf, withChangedSameDayAnswer } from "../services/balanceMoment";
+import { updateTransaction } from "../services/userData";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { moneyDigits } from "../utils/money";
 import { GeekSays } from "../components/GeekSays";
@@ -34,7 +36,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { user } = useAuth();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
-  const { transactions, recurringTransactions } = useData();
+  const { transactions, recurringTransactions, updateTransactionsOptimistically } = useData();
   // Saving the balance, as setup's bank step does too (see useSaveBalance).
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
   const [amount, setAmount] = useState("");
@@ -433,6 +435,31 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           </Text>
         </Pressable>
       )}
+      {/* README §8.5 round 3 (P-13): the answers given with this month's
+          newest balance, each changeable on purpose ("Change"): the only way
+          a stored answer is reversed. */}
+      {(() => {
+        const newest = [...replaced].sort((a: any, b: any) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
+        if (!newest) return null;
+        return answeredRowsOf(newest, recurringTransactions, transactions).map((row) => (
+          <Pressable
+            key={row.id}
+            onPress={() => {
+              tapFeedback();
+              const changed = withChangedSameDayAnswer(newest, row.id, !row.answer, Date.now());
+              updateTransactionsOptimistically((current: any[]) => current.map((item) => (item.id === newest.id ? changed : item)));
+              updateTransaction(changed).catch(() => {});
+            }}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={({ pressed }) => [styles.howLink, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.howLinkText}>
+              {`${row.name}: ${t("balance.answer_line", { answer: t(row.answer ? "common.yes" : "common.no") })} · ${t("common.change")}`}
+            </Text>
+          </Pressable>
+        ));
+      })()}
       {/* How it works, for anyone who wants to know; folded away. */}
       <Pressable
         onPress={() => {

@@ -193,7 +193,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // cash.
   const withExcessAnswer = (entry: any, list: any[]) =>
     withCardExcessAnswer(entry, list, recurringTransactions, new Date(), (extra) =>
-      askCardExcess(t, formatCurrency(extra))
+      askCardExcess(t, formatCurrency(extra), extra)
     );
 
   const save = async () => {

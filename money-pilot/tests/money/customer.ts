@@ -742,7 +742,12 @@ export const simulate = (p: Persona, opts: SimOptions = {}): CustomerResult => {
     const P = nexts.length ? nexts[0] : firstNext(today);
     const eMin = monthPlus(P, 1);
     const cap13 = plus(monthPlus(today, 13), -1);
-    const cap = eMin > cap13 ? eMin : cap13;
+    // P-5 (round 3, README §8.5, the user's decision of 2026-12-21): with no
+    // repeating pay the window is the planning period, today .. today ⊕ 1
+    // month (these customers never state an expected income day); later
+    // bills are the projected gap, not today's shortfall.
+    const month1 = monthPlus(today, 1);
+    const cap = p.pay.length === 0 ? (month1 < cap13 ? month1 : cap13) : eMin > cap13 ? eMin : cap13;
     const start = informedBank(t) - Math.max(informedCard(t), 0) - Math.max(ownS(t), 0);
     const deltas = new Map<Day, number>();
     for (const x of p.pay) for (const occ of occOf(x, plus(today, 1), cap)) deltas.set(occ, (deltas.get(occ) ?? 0) + x.amount);

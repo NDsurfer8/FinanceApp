@@ -83,12 +83,13 @@ test("more than the month has left: no, and the most that would fit", () => {
   // The most that fits really does fit, and a cent more does not.
   assert.notEqual(affordCheck(paid(), [salary, rent], 0, now, answer.most)?.kind, "no");
   assert.equal(affordCheck(paid(), [salary, rent], 0, now, answer.most + 0.01)?.kind, "no");
-  // The same 3,100 as one-off income (no repeating pay, D23 strict, E79):
-  // A = 3,100 − 1,000 (Dec 1) − 12 × 1,000 (Jan 1 to Dec 1, 2027, up to the
-  // cap Dec 31, 2027) = −9,900: nothing fits.
+  // The same 3,100 as one-off income (no repeating pay). P-5 (the user's
+  // decision of 2026-12-21; was D23's 13-month window, A −9,900, most 0):
+  // the planning period Dec 1 .. Jan 1 holds the Dec 1 and Jan 1 rents:
+  // A = 3,100 − 2,000 = 1,100 < L 2,100, so most = 1,100 and 5,000 is "no".
   const irregular = affordCheck(budget(), [rent], 0, now, 5000) as any;
   assert.equal(irregular.kind, "no");
-  assert.equal(irregular.most, 0);
+  assert.equal(irregular.most, 1100);
 });
 
 test("on the last day of the month only today's money counts", () => {

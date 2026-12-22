@@ -721,18 +721,20 @@ test("D23 (E78): monthly pay, the February insurance a month past the next payda
   assert.deepEqual(["2027-01-10", "2027-02-20", "2027-02-24"].map((d) => cashOn(n, d)), [170000, 100000, 100000]);
 });
 
-test("D23 (E79): irregular income (no repeating pay): every known obligation up to the cap is held against today's money", () => {
+test("D23 (E79), revised by P-5 (the user's decision of 2026-12-21): irregular income (no repeating pay) plans over one month; later bills are a projected gap, not today's shortfall", () => {
   // B 200000; rent 150000 on the 1st; phone 5000 on the 20th; no repeating
-  // pay. P = Jan 1; Cap = Jan 16, 2028.
-  //   cash: Dec 20 195000; Jan 1 45000; Jan 20 40000; Feb 1 -110000; then
-  //   -155000 a month; Jan 1-16, 2028: 200000 - 13 x 150000 - 13 x 5000 = -1815000.
-  //   A = -1815000; Short 1815000 (the strict rule, until P-5 is decided).
-  //   (The old horizon, Jan 1, showed A 195000.)
+  // pay; no expected income date. Π = Dec 17 .. Jan 17, 2027 (today ⊕ 1 month).
+  //   cash: Dec 20 195000; Jan 1 45000 = A. Every bill in Π is covered first.
+  //   G over (Jan 17, Mar 17]: lowest cash Mar 1 = -265000, so G = 265000 (Plan only).
+  //   Today: the Jan 1 rent is a deadline of the even spread (D13): 45000
+  //   over the 16 days Dec 17 .. Jan 1 = 2812.5 → 2813 a day; money no bill
+  //   needs is shared over the month as before (E80).
+  //   (Before P-5, D23's 13-month cap gave A -1815000: test-changes.md, P-5 row.)
   const s = dec17(200000, [], [billT("rent", "Rent", 150000, { kind: "monthly", day: 1 }, "2026-12-17"), billT("phone", "Phone", 5000, { kind: "monthly", day: 20 }, "2026-12-17")]);
   const n = numbersAt(s, READ);
-  assert.deepEqual(pick(n, ["A", "Short"]), { A: -1815000, Short: 1815000 });
+  assert.deepEqual(pick(n, ["A", "Short", "G"]), { A: 45000, Short: 0, G: 265000 });
   const shown = appTodayAmount(stateAt(s, READ), READ);
-  assert.ok(!(shown.amount > 0), `nothing is shown as safe to spend (today ${shown.kind} ${shown.amount})`);
+  assert.deepEqual({ kind: shown.kind, amount: shown.amount }, { kind: "today", amount: 2813 });
 });
 
 // =========================================================================
@@ -1141,10 +1143,11 @@ test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ah
   // #335, USD. Set up Jan 27, 2027 13:52 with 4,504.47. A bill of 3,095.67
   // on the 31st (by hand, never ticked). Feb 20: 2,358.52 "Sold bike"
   // entered ahead for Feb 22, not confirmed. Read Feb 24 09:00.
-  //   B = 450447 (nothing paid). No repeating pay: P = Mar 1 and the window
-  //   runs to Cap = Mar 23, 2028 (D23): bills Jan 31, 2027 (overdue) ...
-  //   Feb 29, 2028 = 14 x 309567 = 4333938. A = 450447 - 4333938 =
-  //   -3883491. Today shows "short 38,834.91" (not 0).
+  //   B = 450447 (nothing paid). No repeating pay: P-5 (the user's decision
+  //   of 2026-12-21; was D23's window to Mar 23, 2028, A -3883491): Π = Feb
+  //   24 .. Mar 24: the overdue Jan 31 bill and the Feb 28 bill (the 31st in
+  //   February) = 2 x 309567 = 619134. A = 450447 - 619134 = -168687.
+  //   Today shows "short 1,686.87" (not 0).
   const s335 = scenario({
     start: mo("2027-01-27", 832),
     openingBalance: 450447,
@@ -1153,7 +1156,7 @@ test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ah
   });
   const r335 = mo("2027-02-24", 540);
   const t335 = appTodayAmount(stateAt(s335, r335), r335);
-  assert.deepEqual({ kind: t335.kind, amount: t335.amount }, { kind: "short", amount: -3883491 }, "#335 today");
+  assert.deepEqual({ kind: t335.kind, amount: t335.amount }, { kind: "short", amount: -168687 }, "#335 today");
 });
 
 test("P3 addThenDelete (seed 20261216 #2042, shrunk): a card payment added and deleted leaves no trace on C", () => {

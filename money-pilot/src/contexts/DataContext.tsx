@@ -24,7 +24,7 @@ import {
 import revenueCatService from "../services/revenueCat";
 import { onTheirDays } from "../utils/dateUtils";
 import { loadBudgetPlan } from "../services/savingsPlanSync";
-import { EMPTY_PLAN } from "../services/savingsPlan";
+import { EMPTY_PLAN, expectedIncomeOn, expectedIncomeOnOf, setExpectedIncomeOn } from "../services/savingsPlan";
 import { withBalancesAnchored } from "../services/migrations";
 import {
   incomeConfirmedFrom,
@@ -446,10 +446,15 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       ? budgetPlan.incomeFrom
       : null;
   if (incomeConfirmedFrom() !== confirmFrom) setIncomeConfirmedFrom(confirmFrom);
+  // P-5: the day the next income is expected (a budget with no repeating
+  // pay plans until then, never less than a month): the same way, so the
+  // figures are worked out again when it changes.
+  const expectedOn = expectedIncomeOnOf(budgetPlan);
+  if (expectedIncomeOn() !== expectedOn) setExpectedIncomeOn(expectedOn);
   const repeatingForFigures = useMemo(
     () => [...recurringTransactions],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [recurringTransactions, confirmFrom]
+    [recurringTransactions, confirmFrom, expectedOn]
   );
 
   // MR-84: one reading for every figure, from the first render. A budget

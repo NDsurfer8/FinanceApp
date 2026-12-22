@@ -1,5 +1,7 @@
 # Number dictionary
 
+> **Round 3 Part B (2026-12-21): P-5.** With no repeating pay, A is the lowest cash(t) over the planning period (today ⊕ 1 month, or the optional expected income day if later), not over 13 months; P is the period's end; the bills of the two months after it are the projected gap G (Plan only, never in A). Today's amount keeps sharing money no bill needs over the month, with each bill of the period after the month a deadline of the even spread. See README §8.5 P-5.
+
 [← Money rules](README.md)
 
 > **Round 3 Part A (2026-12-21).** Rule changes that move numbers (README §8.5 round 3 block): **Due** also holds the unpaid rest of a part-paid bill on a version-1 balance's day (P-12), and **R** holds that rest while the bank has it (L unchanged, B the typed balance); the **month** a tick counts in follows P-2 (actual day, else due day when a balance holds it, else when confirmed or typed); **C** within a day follows P-1. See [fixlog-round3A.md](fixlog-round3A.md).

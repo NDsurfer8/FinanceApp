@@ -393,6 +393,20 @@ test("the budget's currency is a currency code, and either person may change it 
   await refused(put(at, OWNER, plan(2, 3, { currency: 840 })), "a number");
 });
 
+test("round 3 (README §8.5 P-5): the expected income day is a whole number of ms, set and cleared by either person", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  const day = new Date(2027, 0, 10).getTime();
+  await allowed(put(at, OWNER, plan(0, 1, { expectedIncomeOn: day })), "the owner sets it");
+  assert.equal((await read(at, OWNER)).value.expectedIncomeOn, day);
+  await allowed(put(at, PARTNER, plan(1, 2, { expectedIncomeOn: day + 86400000 })), "a partner changes it");
+  await allowed(put(at, OWNER, plan(2, 3)), "cleared (left out)");
+  assert.equal((await read(at, OWNER)).value.expectedIncomeOn, undefined);
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: "2027-01-10" })), "not a number");
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: -1 })), "not a day");
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: 1.5 })), "not whole");
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: { amount: 500 } })), "never an amount");
+});
+
 test("the rules version is never lowered or dropped, and the legacy figure is written once (README D20, §11)", async () => {
   const at = `users/${OWNER}/budgetPlan`;
   const legacy = { net: 335, moved: 50, carryStart: 24320, through: 24322, at: NOW };

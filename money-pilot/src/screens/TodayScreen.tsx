@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { oldAppNoticeDue, partnersOnOldApp } from "../services/partnerVersion";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -58,6 +59,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const b = useBudgetMonth();
   const { transactions, recurringTransactions, hasLoadedOnce } = useData();
   const { month, today, tight, payday, left } = b;
+  // P-5: the day the money runs out inside the planning period.
+  const runsOutOn = (today?.basis as { runsOut?: { date: number; overdrawn: boolean } | null } | undefined)?.runsOut;
+  const shortBy =
+    runsOutOn && !runsOutOn.overdrawn
+      ? new Date(runsOutOn.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" })
+      : null;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // Getting started: pay, bills, debit or credit, the bank, as slides (see
   // SetupScreen). Only for a budget that began empty, until it is done. It
@@ -176,6 +183,26 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     // Once a day, after the budget has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasLoadedOnce, b.todayKey, b.isThisMonth]);
+  // README §8.5 round 3 (P-8): a partner still on the released app writes
+  // entries without the rules version; after the budget moved to version 2
+  // their saves of the plan are refused and their numbers differ. One line,
+  // at most once a week, asks to have them update.
+  const { budgetPlan: planForNotice } = useData();
+  const { user: me } = useAuth();
+  useEffect(() => {
+    if (!hasLoadedOnce || !me?.uid) return;
+    const since = typeof planForNotice?.rolloverFrom === "number" ? planForNotice.rolloverFrom : null;
+    if (partnersOnOldApp(transactions, me.uid, since).length === 0) return;
+    AsyncStorage.getItem("oldAppNoticeAt")
+      .then((last) => {
+        const now = Date.now();
+        if (!oldAppNoticeDue(Number(last), now)) return;
+        AsyncStorage.setItem("oldAppNoticeAt", String(now)).catch(() => {});
+        showToast({ message: t("partner.old_version", { name: t("partner.your_partner") }), kind: "problem" });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLoadedOnce, b.todayKey]);
   const thisMonthDate = useMemo(
     () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -418,9 +445,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               {/* Short before payday: until when. */}
               {tight && (
                 <Text style={[styles.amountLabel, ink]}>
-                  {t(today.held!.short > 0 ? "home.short_until" : "home.until_date", {
-                    date: payday,
-                  })}
+                  {/* P-5: with no regular payday, short by the day the money runs out. */}
+                  {b.planning && today.held!.short > 0 && shortBy
+                    ? t("home.short_by", { date: shortBy })
+                    : t(today.held!.short > 0 ? "home.short_until" : "home.until_date", {
+                        date: payday,
+                      })}
                 </Text>
               )}
             </View>

@@ -142,13 +142,13 @@ test("bills still to come out are taken off the balance; paid ones are not taken
   // Only the rent is still to come out: the phone bill is paid and the power
   // bill was taken by autopay on the 6th, so both are already in the balance.
   assert.equal(done.plan.bills, 800);
-  // No repeating pay: the preview shows A over the D23 window, as Today and
-  // Spent do (README §4.2, D23; fix-residue, logged in test-changes.md).
-  // Cap = Dec 9, 2026 ⊕ 13 months − 1 day = Jan 8, 2028. Held: rent Dec 20
-  // (800), Jan–Dec 2027 (12 × 950), Jan 4 and 6, 2028 (60 + 90) = 12,350.
-  // A = 2,000 − 12,350 = −10,350, below the month's 1,200 (L, unchanged).
-  assert.equal(done.plan.result, -10350);
-  assert.equal(done.plan.ahead, 2000 - 800 + 10350, "the rows add up: held for later months' bills");
+  // No repeating pay: the preview shows A over the planning period, as Today
+  // and Spent do (P-5, the user's decision of 2026-12-21; was D23's 13-month
+  // window, A −10,350). Π = Dec 9 .. Jan 9, 2027. Held: rent Dec 20 (800),
+  // phone Jan 4 and power Jan 6 (60 + 90) = 950. A = 2,000 − 950 = 1,050,
+  // below the month's 1,200 (L, unchanged).
+  assert.equal(done.plan.result, 1050);
+  assert.equal(done.plan.ahead, 2000 - 800 - 1050, "the rows add up: held for later months' bills");
   assert.equal(reading(done.txs, [rent, phone, power], 0, now).left, 1200);
 });
 
@@ -532,10 +532,10 @@ test("an overdue bill marked as already paid is not taken off twice", () => {
   const plan = planCorrection({ transactions: [...txs, paid], recurringTransactions: [rentBill], goal: 0, now: clock(11), balance: 2200 });
   assert.equal(plan.entry, null, "the entries already say 2200");
   assert.equal(plan.bills, 0);
-  // No repeating pay (README §4.2, D23; fix-residue): Cap = Jan 10, 2028.
-  // Rent on the 3rd, Jan 2027 to Jan 2028 = 13 × 800 = 10,400 held;
-  // A = 2,200 − 10,400 = −8,200 (the paid December rent is not taken twice).
-  assert.equal(plan.result, -8200);
+  // No repeating pay: P-5 (the user's decision of 2026-12-21; was D23's
+  // 13 rents to Jan 2028, A −8,200): Π = Dec 11 .. Jan 11 holds the Jan 3
+  // rent: A = 2,200 − 800 = 1,400 (the paid December rent is not taken twice).
+  assert.equal(plan.result, 1400);
 });
 
 import { setIncomeConfirmedFrom } from "../src/services/recurring";

@@ -71,8 +71,13 @@ test("R1: spending entered ahead for a balance's day and left unanswered is stil
       ev("2028-03-17", 421, { type: "updateBalance", typed: 117198 }),
     ],
   });
-  expectNumbers(s, mo("2028-03-17", 1439), { B: 117198, Due: 13048, DueBeforeP: 13048, L: 104150 }, "the balance's day");
-  expectNumbers(s, mo("2028-03-22", 1439), { B: 115967, Due: 11817, DueBeforeP: 11817, L: 104150 }, "five days on");
+  // DueBeforeP (P-5, the user's decision of 2026-12-21; was P = Apr 1 and
+  // DueBeforeP = Due): no repeating pay, so P is the planning period's end,
+  // today ⊕ 1 month. Mar 17: P = Apr 17, so the Waters of Apr 5 and Apr 12
+  // are before it too: 13,048 + 2,462 = 15,510. Mar 22: P = Apr 22: Hardware
+  // 9,355 + Water Feb 9, Mar 29, Apr 5, 12 and 19 (5 x 1,231) = 15,510.
+  expectNumbers(s, mo("2028-03-17", 1439), { B: 117198, Due: 13048, DueBeforeP: 15510, L: 104150 }, "the balance's day");
+  expectNumbers(s, mo("2028-03-22", 1439), { B: 115967, Due: 11817, DueBeforeP: 15510, L: 104150 }, "five days on");
 });
 
 test("R1: on the last day of a month, unanswered spending entered ahead is held in cash(t) that day (#1059; D19 point 4)", () => {

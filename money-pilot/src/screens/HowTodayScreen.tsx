@@ -102,6 +102,14 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               {t(how.have.untilPay ? "how.days_until" : "how.days_month", { count: how.have.days })}
             </Text>
           )}
+          {/* P-5: no regular payday, so the plan runs to a stated day. */}
+          {b.planning && (
+            <Text style={styles.note}>
+              {t("how.planning_period", {
+                date: new Date(b.planning.until).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
+              })}
+            </Text>
+          )}
 
           {/* The day itself. */}
           <Text style={styles.heading}>{t("how.today")}</Text>

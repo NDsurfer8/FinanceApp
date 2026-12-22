@@ -32,6 +32,8 @@ import {
   cleanPlan,
   monthIndexOf,
   rolloverFromOf,
+  expectedIncomeOnOf,
+  setExpectedIncomeOn,
   setRolloverFrom,
 } from "./savingsPlan";
 import {
@@ -106,6 +108,11 @@ const encode = async (plan: BudgetPlan, base: number) => {
         }
       : {}),
     ...(plan.currency ? { currency: plan.currency } : {}),
+    // P-5: kept on every write once set (sent first on its own, see
+    // setExpectedIncome: a database whose rules do not know it refuses it).
+    ...(typeof plan.expectedIncomeOn === "number" && plan.expectedIncomeOn > 0
+      ? { expectedIncomeOn: plan.expectedIncomeOn }
+      : {}),
     // README §11 (D20): kept on every write once set, so no later write
     // drops them (the database also refuses one that would).
     ...(typeof plan.rulesVersion === "number" ? { rulesVersion: plan.rulesVersion } : {}),
@@ -131,6 +138,7 @@ const encode = async (plan: BudgetPlan, base: number) => {
  */
 const noted = (plan: BudgetPlan): BudgetPlan => {
   setRolloverFrom(rolloverFromOf(plan));
+  setExpectedIncomeOn(expectedIncomeOnOf(plan));
   return plan;
 };
 

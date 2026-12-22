@@ -1,6 +1,7 @@
 // The one place a month's money is added up. Screens and notifications both
 // use this, so they can never disagree. No React here: it must be usable
 // from background services.
+import { countedEntries } from "./duplicates";
 import {
   dayKeyOf,
   isAutoPaid,
@@ -15,7 +16,7 @@ import {
 } from "./recurring";
 import { countedBalances, heldDueEntries, legacyRestsOwed, isHeldDue, isInQuestion, isWithdrawnAhead, lateTicksOnDueDays, sameDayBalancesOf, sameDayReading, withDerivedBalances, withdrawnAheadTicks, withoutReplacedSameDayTicks } from "./balanceMoment";
 import { cardOwed, isOlderCardBalance, olderCardEntries } from "./creditCard";
-import { firstRolloverMonth, goalIn, monthIndexOf } from "./savingsPlan";
+import { expectedIncomeOn, firstRolloverMonth, goalIn, monthIndexOf } from "./savingsPlan";
 // Used only inside functions (savings.ts imports this module too).
 import { carryFromHistory } from "./savings";
 import type { GoalSource } from "./savingsPlan";
@@ -216,7 +217,7 @@ export const summarizeMonth = (
 ) => {
   // Each entry on the local day it was made for, in any time zone
   // (README §2.2, MR-59); a late tick a balance holds, on its due day (D7).
-  const transactions = lateTicksOnDueDays(onTheirDays(entries));
+  const transactions = lateTicksOnDueDays(countedEntries(onTheirDays(entries)));
   // README §8.5 P-13: a skip never erases a standing "Yes, already in this
   // balance" (only the explicit reversal does).
   recurringTransactions = withStandingYes(recurringTransactions, transactions);
@@ -981,7 +982,14 @@ const windowOf = (today: number, payday: number, net: Map<number, number>, overd
   }
   if (total <= lowest) lowestDay = cap;
   const horizon = dayAfter(Math.max(eMin, lowestDay));
-  // cash(t) less what is in hand, for every day from today to H − 1.
+  return { horizon, cap, ...runOf(today, horizon, payday, net, overdue) };
+};
+
+/**
+ * cash(t) less what is in hand, for every day from today to `horizon` − 1,
+ * and Ahead: how far the days from P (`payday`) on dip below cash(P − 1).
+ */
+const runOf = (today: number, horizon: number, payday: number, net: Map<number, number>, overdue: number) => {
   const run: { day: number; amount: number }[] = [];
   const first = new Date(today);
   const [year, month, date] = [first.getFullYear(), first.getMonth(), first.getDate()];
@@ -993,12 +1001,27 @@ const windowOf = (today: number, payday: number, net: Map<number, number>, overd
     const change = net.get(day) ?? 0;
     running += change;
     run.push({ day, amount: running });
-    // Ahead: how far the days from P on dip below cash(P − 1).
     if (day < payday) continue;
     fromPayday += change;
     dip = Math.min(dip, fromPayday);
   }
-  return { horizon, cap, run, ahead: 0 - dip };
+  return { run, ahead: 0 - dip };
+};
+
+/**
+ * P-5 (round 3, README §8.5, the user's decision of 2026-12-21): with no
+ * repeating pay, the planning period Π runs from today to
+ *   planEnd = max(expected income day, today ⊕ 1 month)
+ * never past the D23 cap, (today ⊕ 13 months) − 1 day. The expected day is
+ * a date only: it can lengthen the period, never shorten it, and an
+ * expected day before today ⊕ 1 month changes nothing (so one that has
+ * passed is simply ignored). Without one, one month.
+ */
+export const planningPeriodEnd = (today: number, expected: number | null | undefined) => {
+  const month = plusMonths(today, 1);
+  const cap = dayAfter(plusMonths(today, 13), -1);
+  const wanted = typeof expected === "number" && expected > 0 ? Math.max(startOfDay(new Date(expected)), month) : month;
+  return Math.min(wanted, cap);
 };
 
 /**
@@ -1844,10 +1867,14 @@ const spentEachDay = (
 
 /**
  * Money in hand when no repeating pay is waiting (cashInHand gives null):
- * P is the 1st of next month and no pay is counted, so cash(t) only falls
- * (README §4.2, D23). The window is cashInHand's: every day from today to
- * the cap (13 months on), H just after the later of P ⊕ 1 month and the
- * last lowest day; A is the lowest cash(t). With `later`, the bills and
+ * no pay is counted, so cash(t) only falls. P-5 (round 3, README §8.5,
+ * decided 2026-12-21) replaces D23's 13-month window here: P is the end of
+ * the planning period (planningPeriodEnd: today ⊕ 1 month, or the expected
+ * income day when later) and the window is every day from today to it, so
+ * H = P + 1 day; A is the lowest cash(t) in it, a real shortfall inside it
+ * is Short (never clamped). Obligations in the two months after it are the
+ * projected gap G = max(0, max(0, −min cash(t) over (P, P ⊕ 2 months]) −
+ * max(0, −A)), shown on Plan only and never taken off A. With `later`, the bills and
  * entries of the months after this one are in it, on their days. SaveNow is
  * the month's saving, never more than the income received, never after it
  * was spent (SaveM + min(L, 0)) and never making anyone short (in hand less
@@ -1863,7 +1890,9 @@ export const cashWithoutPay = (
   /** What is owed on the card (see cashInHand): a credit is not cash. */
   card = 0,
   /** The months after this one (see laterMonthsOf): their bills and entries. */
-  later?: LaterMonth[]
+  later?: LaterMonth[],
+  /** P-5: the day the next income is expected (the plan's), or null. */
+  expected: number | null = expectedIncomeOn()
 ) => {
   const factor = 10 ** moneyDigits();
   const minor = (value: number) => Math.round(roundMoney(Number(value) || 0) * factor);
@@ -1871,7 +1900,6 @@ export const cashWithoutPay = (
   const minorSum = (items: any[]) => items.reduce((total, tx) => total + minor(tx.amount), 0);
   const today = startOfDay(now);
   const tomorrow = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-  const payday = startOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   const parts = carryParts(income, expenses, carried, now);
   const arrived = income.filter((tx) => !isExpectedIncome(tx, now) && !isCorrection(tx));
   const saved = (tx: any) => !isOccurrence(tx) && !isCorrection(tx);
@@ -1890,7 +1918,20 @@ export const cashWithoutPay = (
     else net.set(day, (net.get(day) ?? 0) - minor(tx.amount));
   }
   const known = startOfDay(new Date(now.getFullYear(), now.getMonth() + (later?.length ?? 0) + 1, 0));
-  const window = windowOf(today, payday, net, overdue, known);
+  // P-5: the planning period, never past the last month given.
+  const planEnd = planningPeriodEnd(today, expected);
+  const payday = Math.min(planEnd, Math.max(known, today));
+  const horizon = dayAfter(payday);
+  const window = { horizon, ...runOf(today, horizon, payday, net, overdue) };
+  // The two months after it (never past the D23 cap or the months given):
+  // the lowest cash(t) there, less what is in hand, for the projected gap.
+  const gapEnd = Math.min(plusMonths(payday, 2), dayAfter(plusMonths(today, 13), -1), Math.max(known, today));
+  let beyond = window.run.length ? window.run[window.run.length - 1].amount : -overdue;
+  let lowestBeyond = Infinity;
+  for (const day of [...net.keys()].filter((d) => d > payday && d <= gapEnd).sort((a, b) => a - b)) {
+    beyond += net.get(day)!;
+    lowestBeyond = Math.min(lowestBeyond, beyond);
+  }
   const dueFirst = minorSum(owing.filter((tx) => dayOf(tx) < payday));
   const credit = Math.max(-minor(card), 0);
   const inHand = minor(parts.known) + minorSum(arrived) + minor(correctionOf(income, expenses)) - paid - credit;
@@ -1926,6 +1967,9 @@ export const cashWithoutPay = (
       runsOut = { date: point.day, overdrawn: false, name: due ? String(due.description || due.name || "") : null };
     }
   }
+  // P-5: the projected gap (Plan only, never taken off A).
+  const lowAfter = lowestBeyond === Infinity ? Infinity : inHand - savingHeld + lowestBeyond;
+  const gap = Math.max(Math.max(-lowAfter, 0) - Math.max(-available, 0), 0);
   return {
     /** A: the lowest cash(t). */
     available: major(available),
@@ -1933,10 +1977,13 @@ export const cashWithoutPay = (
     savingHeld: major(savingHeld),
     /** cash(t), from today to H − 1. */
     cash,
-    /** P: the 1st of next month. */
+    /** P: the end of the planning period (P-5, planningPeriodEnd). */
     payday,
-    /** H (D23). */
+    /** H = P + 1 day (P-5). */
     horizon: window.horizon,
+    /** P-5: the projected gap G after the planning period, and its last day. */
+    gap: major(gap),
+    gapUntil: gapEnd,
     /** DueBeforeP: what is owed and dated before P (overdue included). */
     dueFirst: major(dueFirst),
     /** Ahead: how far later obligations dip below cash(P − 1). */
@@ -1956,6 +2003,28 @@ export const cashWithoutPay = (
     /** A credit on the card, left out of the cash (MR-69). */
     cardCredit: major(credit),
   };
+};
+
+/**
+ * P-5 (round 3, README §8.5): for a budget with no repeating pay waiting at
+ * all (cashInHand gives null), the planning period's end and the projected
+ * gap after it, worked out exactly as Today's figure is (cashWithoutPay);
+ * null when there is repeating pay (D23 applies unchanged). For Plan's line
+ * and How Today's explanation.
+ */
+export const planningOf = (
+  income: any[],
+  expenses: any[],
+  now: Date,
+  carried: Carried,
+  saving: number,
+  left: number,
+  card = 0,
+  later?: LaterMonth[]
+): { until: number; gap: number; gapUntil: number } | null => {
+  if (cashInHand(income, expenses, now, carried, { saving, left, later, card })) return null;
+  const w = cashWithoutPay(income, expenses, now, carried, saving, left, card, later);
+  return { until: w.payday, gap: w.gap, gapUntil: w.gapUntil };
 };
 
 /**
@@ -2244,6 +2313,9 @@ export const spendableToday = (
     const k = Math.max(data.number - 1, 0);
     // (cash(t) is a whole number of minor units: no rounding needed.)
     const now = series.map((point) => Math.round(point.amount * unit));
+    // Each point's day, counted from the first (today): consecutive days but
+    // for P-5's planning period, whose later points are its bill days only.
+    const stepOf = series.map((point) => Math.round((point.day - series[0].day) / 86400000));
     // Cash at the start of each day of the run, as an offset from cash now.
     const back: number[] = Array(k + 1).fill(0);
     back[k] = -units(data.arrive[k] ?? 0) - units(data.adjust[k] ?? 0) + units(data.early[k] ?? 0) + units(spentToday);
@@ -2252,8 +2324,8 @@ export const spendableToday = (
     }
     const shareFrom = (i: number, offset: number, rho: number): number => {
       let share = Infinity;
-      now.forEach((value, step) => {
-        share = Math.min(share, (value + offset - rho) / (k - i + step + 1));
+      now.forEach((value, index) => {
+        share = Math.min(share, (value + offset - rho) / (k - i + stepOf[index] + 1));
       });
       // Rollover is kept whole only within the deadlines; when they cannot
       // keep it, what is there is shared kindly over the days, as after an
@@ -2263,8 +2335,8 @@ export const spendableToday = (
     };
     const allowanceFrom = (i: number, offset: number, share: number) => {
       let low = Infinity;
-      now.forEach((value, step) => {
-        low = Math.min(low, value + offset - share * (k - i + step));
+      now.forEach((value, index) => {
+        low = Math.min(low, value + offset - share * (k - i + stepOf[index]));
       });
       return low;
     };
@@ -2344,6 +2416,7 @@ export const spendableToday = (
   };
 
   if (!cash) {
+    const nextMonthStart = startOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 1));
     // After the month's last payday, all of its pay is in: what is left is
     // shared from that payday to the month's end, as each pay period is,
     // so that pay is not handed out all at once on its day. Otherwise (no
@@ -2360,16 +2433,21 @@ export const spendableToday = (
     // of next month, no pay is counted, and the window runs as far as the
     // money keeps falling, up to the cap).
     const run = last ?? month;
-    // With no pay to come the money is shared over the days up to P − 1
-    // (the month's last day), as the month's plan shares it (E80). Every
-    // obligation after it, up to the cap, is held by A below: today is
-    // never more than A, so spending what is shown day after day leaves
-    // every cash(t) at 0 or more (README §5.4).
+    // With no pay to come the money is shared over the days up to the
+    // month's last day, as the month's plan shares it (E80), and every bill
+    // of the planning period after it (P-5, round 3: Π runs to P, today ⊕ 1
+    // month or the expected income day) is a deadline of the even spread
+    // (D13) on its own day: the days before it can each still have the
+    // share and the bill is funded when it comes, without a cliff. Money no
+    // bill needs is not spread past the month. Today is never more than A
+    // below either, so spending what is shown day after day leaves every
+    // cash(t) in Π at 0 or more (README §5.4).
+    const points = inHandNow!.cash;
     const deadline = fromDeadlines(
       deadlineRun(
         last ? last.carriedIn : 0,
         last ? last.days : monthDays,
-        inHandNow!.cash.filter((point) => point.day < inHandNow!.payday)
+        points.filter((point, index) => point.day < nextMonthStart || (index > 0 && point.amount < points[index - 1].amount))
       )
     );
     const picked = lowest([
@@ -2541,7 +2619,7 @@ export const monthFigures = (
    */
   carried: Carried = 0
 ) => {
-  const transactions = onTheirDays(entries); // on their own days (MR-59)
+  const transactions = countedEntries(onTheirDays(entries)); // on their own days (MR-59); held duplicates count nothing (round 3)
   const month = summarizeMonth(
     transactions,
     recurringTransactions,
@@ -2603,6 +2681,11 @@ export const monthFigures = (
     available,
     /** The most "Can I afford it?" allows: max(0, min(L, A)). */
     most,
+    /**
+     * P-5: with no repeating pay, the planning period's end (P) and the
+     * projected gap after it (Plan only, never taken off A); null otherwise.
+     */
+    planning: without ? { until: without.payday, gap: without.gap, gapUntil: without.gapUntil } : null,
   };
 };
 
