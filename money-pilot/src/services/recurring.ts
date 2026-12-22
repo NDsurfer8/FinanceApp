@@ -21,6 +21,7 @@
 
 import { moneyDigits, roundMoney } from "../utils/money";
 import { dayOfEntry, localDayKey } from "../utils/dateUtils";
+import { releasedAppIncomeOnItsDate } from "./releasedAppEntries";
 
 const MAX_FROZEN_MONTHS = 120;
 
@@ -101,6 +102,9 @@ export const enteredAhead = (entry: any) => {
     return false;
   }
   if (entry.awaitsConfirming === true) return true;
+  // MR-90 (round 3 D3c): the released app counted one-off income saved ahead
+  // on its date with no tick; dated on or before the update, it stays so.
+  if (releasedAppIncomeOnItsDate(entry)) return false;
   const made = Number(entry.createdAt);
   return (
     confirmFrom !== null &&

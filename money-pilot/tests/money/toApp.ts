@@ -1078,6 +1078,15 @@ export class AppReplay {
         // dated today when it came before the day it was entered for. A
         // different amount is put right on the entry first
         // (AddTransactionScreen), dated the day it arrived.
+        // Round 3 D3c: the released app (App Store 1.1.1) had no confirmation
+        // for one-off income (it counted it on its date: recurring.
+        // isExpectedIncome at 86b2dd4), so one made before a legacy budget's
+        // update is not stored (MR-85 #1974's harness item; MR-90).
+        const update = legacyMigrationOf(this.s);
+        if (update !== null && this.stamp(e.enteredAt) < this.stamp(update)) {
+          this.notes.push(`event ${i}: confirmIncome before the update: the released app could not store it`);
+          return;
+        }
         const ids = this.made.get(body.eventIndex) ?? [];
         if (!ids.length) {
           this.notes.push(`event ${i}: confirmIncome of event ${body.eventIndex} found no entry`);

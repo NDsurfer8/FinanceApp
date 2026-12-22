@@ -355,7 +355,10 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           }
           break;
         }
-    } else if (b.type === "confirmIncome" && live(b.eventIndex)) confirmOf.set(b.eventIndex, i);
+    }
+    // Round 3 D3c: a confirmation made before the update was not stored by the
+    // released app (it had none for one-off income): left out (r3-31).
+    else if (b.type === "confirmIncome" && live(b.eventIndex) && stamp(ev[i].enteredAt) >= migStamp) confirmOf.set(b.eventIndex, i);
     else if (b.type === "editTemplate") edits.push({ ...b, at: stamp(ev[i].at) });
     // README D22 (types.ts "edit"): from the edit's moment on, the entry has
     // the new amount; its date and creation time stay, so whether it is inside
@@ -1098,7 +1101,12 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
         // money in counts "one-off income dated in m", and the released app
         // counted income entered ahead on its date with no tick (MR-67); D1
         // never applies to legacy months (§10.5 point 4).
-        const legacyAhead = ahead && !confirmed && RF !== undefined && monthOf(e.at.day) < RF && e.at.day <= today;
+        // Round 3 D3c (MR-90, the user's decision of 2026-12-22): saved ahead
+        // by the released app (before the update) and dated on or before the
+        // update, it counts on its date as that app counted it, also in the
+        // update's month (r3-31).
+        const v1Counted = RF !== undefined && stamp(e.enteredAt) < migStamp && stamp({ day: e.at.day, minute: 0 }) <= migStamp;
+        const legacyAhead = ahead && !confirmed && RF !== undefined && (monthOf(e.at.day) < RF || v1Counted) && e.at.day <= today;
         const confirmPosting = () => ({
           kind: "income" as const,
           at: stamp(ce!.at),

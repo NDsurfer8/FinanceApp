@@ -122,6 +122,11 @@ test("D3, Q-B for pay ticked early: the app asks D7's question about the newest 
 // update (seed 20261216, Honolulu). #50 by hand (USD): the released app's
 // balance of 474.00 (Dec 11), the Dec 10 pay of 1,091.89 ticked after it:
 // unanswered and Yes L = −758.96; No L = −758.96 + 1,091.89 = 332.93.
+// Round 3 D3c (MR-90, the user's decision of 2026-12-22): the Bonus 145.22
+// the released app saved Dec 1 for Dec 5 is received on its date, inside the
+// Dec 11 balance, and no longer also expected: unanswered and Yes L =
+// −758.96 − 145.22 = −904.18; No L = −904.18 + 1,091.89 = 187.71
+// (test-changes D3c-2).
 const updateCase = async (index: number) => {
   const { generate } = await import("./money/gen.ts");
   const { updateQuestionsOf } = await import("../src/services/updateQuestions.ts");
@@ -168,8 +173,8 @@ for (const index of [50, 649, 1593, 1995, 112, 2762]) {
         for (const x of [c.s0, yes, no]) allThree(x, c.after, pick(model1.numbersAt(x, c.after)), "each way");
       }
       if (index === 50) {
-        assert.equal(model1.numbersAt(c.s0, c.after).L, -75896, "#50 unanswered L −758.96");
-        assert.equal(model1.numbersAt(no, c.after).L, 33293, "#50 No: L 332.93");
+        assert.equal(model1.numbersAt(c.s0, c.after).L, -90418, "#50 unanswered L −904.18");
+        assert.equal(model1.numbersAt(no, c.after).L, 18771, "#50 No: L 187.71");
       }
     } finally {
       process.env.TZ = was;

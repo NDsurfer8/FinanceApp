@@ -1,4 +1,5 @@
 import { anchoredSavingsSets } from "./savingsSetAnchor";
+import { releasedAppTickOnConfirmation } from "../services/releasedAppEntries";
 
 /**
  * Whole calendar days from today to `date`: 0 today, 1 tomorrow, -1
@@ -96,15 +97,17 @@ export const onItsDay = <T>(tx: T): T => {
 
 /**
  * Every entry on its own day (see onItsDay), and each "set savings" entry
- * as it counts now (README D18 with D22, utils/savingsSetAnchor). The same
- * list when nothing changes.
+ * as it counts now (README D18 with D22, utils/savingsSetAnchor). A late
+ * tick the released app dated on its due day counts on the day it was
+ * confirmed, as version 2 dates one (MR-89, services/releasedAppEntries).
+ * The same list when nothing changes.
  */
 export const onTheirDays = <T>(list: T[]): T[] => {
   if (!Array.isArray(list)) return list;
   let moved: T[] | null = null;
   for (let index = 0; index < list.length; index++) {
     const tx = list[index];
-    const placed = onItsDay(tx);
+    const placed = releasedAppTickOnConfirmation(onItsDay(tx));
     if (placed !== tx && !moved) moved = list.slice(0, index);
     if (moved) moved.push(placed);
   }

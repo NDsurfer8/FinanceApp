@@ -989,7 +989,9 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     return false;
   };
   const confirmsOf = new Map<string, Live[]>();
-  for (const x of byEntered) if (x.event.body.type === "confirmIncome") push(confirmsOf, String(x.event.body.eventIndex), x);
+  // Round 3 D3c: a confirmation made before the update was not stored by the
+  // released app (it had none for one-off income): left out (r3-30).
+  for (const x of byEntered) if (x.event.body.type === "confirmIncome" && !isV1(x.event.enteredAt)) push(confirmsOf, String(x.event.body.eventIndex), x);
   /**
    * An entry made ahead of its own day (on an earlier day, so before every
    * balance of its day): spending from the bank, or one-off income. A
@@ -1297,7 +1299,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const cardOps: Live[] = [];
   // confirmIncome: the latest confirmation of each one-off income entered ahead.
   const confirmOf = new Map<number, Live>();
-  for (const x of byEntered) if (x.event.body.type === "confirmIncome") confirmOf.set(x.event.body.eventIndex, x);
+  for (const x of byEntered) if (x.event.body.type === "confirmIncome" && !isV1(x.event.enteredAt)) confirmOf.set(x.event.body.eventIndex, x);
   const mv = (x: Live, kind: MoveKind, amount: number, bank: number): Movement => ({
     id: `e${x.index}`, kind, amount, bank, money: x.event.at, created: x.event.enteredAt,
     eventIndex: x.index, auto: false, month: acctMonth(x.event.at.day),
@@ -1370,7 +1372,11 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           }
         } else if (gov && gov.ans === undefined) {
           questionIncome.push({ day: d, amount: b.amount, eventIndex: x.index });
-        } else if (monthOf(d) < rolloverFrom && !later) {
+        } else if ((monthOf(d) < rolloverFrom || (migratedAt !== null && isV1(x.event.enteredAt) && cmpMoment({ day: d, minute: 0 }, migratedAt) <= 0)) && !later) {
+          // Round 3 D3c (MR-90, the user's decision of 2026-12-22): one-off
+          // income the released app saved ahead of its day and dated on or
+          // before the update counts as received on its date, as that app
+          // counted it, also in the update's month (r3-30).
           // §10.3 (D20): a legacy month keeps the released app's rule exactly;
           // its money in counts "one-off income dated in m", and the released
           // app counted income entered ahead on its date without a tick

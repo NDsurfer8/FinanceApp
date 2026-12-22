@@ -126,12 +126,17 @@ test("D3b, MR-88 (#691 JPY): spending entered ahead for a released-app balance's
 // 10,996 (Apr 14 14:34) = 1,224,817 (the anchor is B just after the
 // balance, §10.2 M3 (c), as D22 point 5 with D20 needs; with event 40 the
 // adapter's replay of a version-2 confirmation is MR-85's harness item).
+// Round 3 D3c (MR-90, the user's decision of 2026-12-22): the Bonus 10,521
+// the released app saved Apr 6 for Apr 8 is received on its date, as that
+// app counted it (so the Apr 12 balance holds it); it is no longer expected,
+// so L is 10,521 lower than D3b pinned (144,576 → 134,055; Apr 20 109,591 →
+// 99,070). B and S do not change (test-changes D3c-1).
 const faithful1974 = () => {
   const s = gen(1974);
   return { ...s, events: s.events.map((e, i) => (i === 40 ? { ...e, body: { type: "delete", eventIndex: -1 } as EventBody } : e)) };
 };
 test("D3b, #1974 JPY as the released app could store it: from the update the app and both calculators keep the typed balance (Apr 14: B 1,224,817)", () => {
-  at3(faithful1974(), mo("2028-04-14", 1000), { B: 1224817, L: 144576, S: 659612 }, "#1974 faithful");
+  at3(faithful1974(), mo("2028-04-14", 1000), { B: 1224817, L: 134055, S: 659612 }, "#1974 faithful");
 });
 
 // r3-26, r3-27 (the user's legacy-balance decision and P-13): #1974, the
@@ -145,7 +150,7 @@ test("D3b, #1974 JPY as the released app could store it: from the update the app
 // to the card leave B alone, and both Apr 12 Internet ticks are inside the
 // balance. Both calculators gave 1,132,310 (= 1,135,429 − 3,119) before.
 test("D3b, r3-26/r3-27 (#1974 JPY): over a released-app reading, the person's own answer on a tick decides (Apr 20: B 1,135,429 in the app and both calculators)", () => {
-  at3(faithful1974(), mo("2028-04-20", 600), { B: 1135429, L: 109591, S: 659612 }, "#1974 faithful");
+  at3(faithful1974(), mo("2028-04-20", 600), { B: 1135429, L: 99070, S: 659612 }, "#1974 faithful");
 });
 
 // P-1's principle for bank entries (r3-28, r3-29): #771 (USD). Setup May 16
@@ -176,7 +181,9 @@ const strict = (why: string) => ({ todo: process.env.REGRESSION_STRICT ? undefin
 // update's anchor must be 450.00. The app reads the Bonus with version 2's
 // rule (entered ahead after incomeFrom: waits to be confirmed), so B just
 // after the balance is 200.00 − 50.00 = 150.00 and the anchor 150.00.
-test("D3b open (MR-90): a released-app balance after one-off income entered ahead that the released app counted on its date keeps its typed figure at the update (anchor 450.00, not 150.00)", strict("MR-90: the update reads the released app's one-off income entered ahead with version 2's 'waits to be confirmed' rule; to fix in the app and both calculators (fixlog-round3D3b.md)"), async () => {
+// Fixed in round 3 D3c (the user's decision of 2026-12-22; fails on the
+// pre-D3c tree: anchor 150).
+test("D3c (MR-90): a released-app balance after one-off income entered ahead that the released app counted on its date keeps its typed figure at the update (anchor 450.00, not 150.00)", async () => {
   const { runMigrations } = await import("../src/services/migrations.ts");
   const { setActiveCurrency } = await import("../src/utils/money.ts");
   setActiveCurrency("USD", "en-US");
@@ -215,6 +222,9 @@ test("D3b open (MR-90): a released-app balance after one-off income entered ahea
 // update S differs by 73,413 (app 376,385, calculators 449,798 on Mar 31)
 // and L the other way. Which rule governs the month of a late tick made in
 // the released app: D20 (as that app showed it) or P-2 (closed months)?
-test("D3b open (MR-89, #1593): after the update the app and both calculators agree on the month of a late tick the released app dated on its due day", strict("MR-89: a question for the user: D20 (the released app's month, February) or P-2 (closed-month integrity, March) for a late tick made in the released app"), () => {
+// The user's decision of 2026-12-22: March, the month the money moved (P-2),
+// as every other late tick. Fixed in round 3 D3c (fails on the pre-D3c tree:
+// app S 376,385, L −216,111).
+test("D3c (MR-89, #1593): after the update the app and both calculators agree on the month of a late tick the released app dated on its due day (March, P-2)", () => {
   at3(gen(1593), mo("2028-03-31", 1200), { S: 449798, L: -289524 }, "#1593");
 });

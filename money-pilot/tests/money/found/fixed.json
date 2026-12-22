@@ -334,7 +334,8 @@
   "P8_verdict@most+1_balanceDayAutoItem.json",
   "P8_verdict@most_cardCreditD21.json",
   "P8_verdict@most_delete.json",
-  "P8_verdict@most_d19No.json"
+  "P8_verdict@most_d19No.json",
+  "P5_noShortfall_applePayReimport.json"
  ],
  "reopened": [
   {

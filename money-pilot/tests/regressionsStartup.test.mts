@@ -100,7 +100,7 @@ const atUpdate = (s: Scenario) => {
   };
 };
 
-test("MR-84: a budget the released app kept shows its migrated figures from the first render, before the migration has landed (seed 20261216 #50, Honolulu, USD: migrated L = -758.96 under the legacy-balance decision of 2026-12-21; 332.93 before it)", () => {
+test("MR-84: a budget the released app kept shows its migrated figures from the first render, before the migration has landed (seed 20261216 #50, Honolulu, USD: migrated L = -904.18 under the legacy-balance decision of 2026-12-21 and MR-90 of 2026-12-22; 332.93 before them)", () => {
   const s = generate(20261216, 50);
   assert.ok(s.migratedAt && s.migratedAt.minute > 0, "a legacy budget with a mid-day update");
   const r = atUpdate(s);
@@ -113,8 +113,12 @@ test("MR-84: a budget the released app kept shows its migrated figures from the 
   // L = 332.93 − 1,091.89 = −758.96, which is also the plain version-2
   // reading (test-changes D2-5). The MR-84 point stays: whatever was stored,
   // the first render shows the migrated figure (below, and the next test).
-  assert.equal(r.shown.storedAsRead.L, -758.96);
-  assert.equal(r.shown.migrated.L, -758.96);
+  // Round 3 D3c (MR-90, the user's decision of 2026-12-22): the Bonus of
+  // 145.22 the released app saved Dec 1 for Dec 5 is received on its date, as
+  // that app counted it, so the Dec 11 balance of 474.00 holds it; it is no
+  // longer also expected: L = −758.96 − 145.22 = −904.18 (test-changes D3c-2).
+  assert.equal(r.shown.storedAsRead.L, -904.18);
+  assert.equal(r.shown.migrated.L, -904.18);
   // What the app shows before the server has stamped the update moment
   // (rules refusing the write, offline), and in the session that stamped it.
   assert.deepEqual(r.shown.unstamped, r.shown.migrated);

@@ -19,6 +19,7 @@
 // a place in the order, and a function that returns what it would add.
 import type { BudgetPlan, LegacyFigure } from "./savingsPlan";
 import { SERVER_NOW, carryStartOf, goalFor, monthIndexOf, rolloverFrom, setRolloverFrom } from "./savingsPlan";
+import { withUpdateMoment } from "./releasedAppEntries";
 import { arrivedAt, isCorrection, isFromSavings, isSavingsMove, toCents } from "./monthSummary";
 import { carryOf } from "./savings";
 import { balanceInsideAt, isAutomatic, isDueToday, overdueOf, planCorrection } from "./correction";
@@ -392,7 +393,18 @@ export const M3: MigrationStep = {
   id: "M3",
   order: 30,
   always: true,
-  run: (data) => {
+  // Round 3 D3c: the released app's entries (releasedAppEntries) are known
+  // by the budget's update moment. The app always sets it from the plan
+  // (savingsPlan.rolloverFrom); where nothing has (the steps run on their
+  // own), the plan's is used for that alone. The figures' rule moment is
+  // left as it is (MR-84: before the stamp, the legacy rule).
+  run: (data, ctx) => {
+    const from = rolloverMomentOf(data.plan);
+    return from !== null && rolloverFrom() === null ? withUpdateMoment(from, () => runM3(data, ctx)) : runM3(data, ctx);
+  },
+};
+
+const runM3: MigrationStep["run"] = (data) => {
     const balances = data.transactions
       .filter(isCorrection)
       .sort((a, b) => arrivedAt(a) - arrivedAt(b) || String(a.id).localeCompare(String(b.id)));
@@ -487,7 +499,6 @@ export const M3: MigrationStep = {
       }
     }
     return writes.length ? { entries: writes } : null;
-  },
 };
 
 /**
