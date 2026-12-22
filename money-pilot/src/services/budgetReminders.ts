@@ -4,7 +4,7 @@ import {
   getUserRecurringTransactions,
 } from "./userData";
 import * as Notifications from "expo-notifications";
-import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";
+import { budgetMessage, budgetStatusOf, type BudgetStatus } from "./budgetStatus";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { amountsHidden } from "./checkInSchedule";
 import { readBudgetPlan } from "./savingsPlanSync";

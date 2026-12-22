@@ -512,32 +512,35 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     ...billOcc.map((o) => [o, billTpl.get(o.tpl)!.autoPay] as const),
   ]) {
     if (o.day > today) continue;
-    const list = balsOn.get(o.day);
-    if (!list) {
-      // README §8.5 P-4 (approved 2026-12-21): late pay (not a direct deposit)
-      // and late bills (not autopay) are asked at every version-2 balance of a
-      // later day in the same month, until something entered before that
-      // balance settles them; read as D19 points 2 to 5 read an item of the
-      // balance's own day. A late bill is governed only by an answer given
-      // (no answer leaves it due, as before P-4; No: a later tick is new money).
-      if (auto) continue;
-      const settleLate = settledAt.get(o.key) ?? Number.POSITIVE_INFINITY;
-      const isPay = payTpl.has(o.tpl);
-      const late = [...bals]
-        .sort((a, b) => a.entered - b.entered || a.idx - b.idx)
-        .filter((k) => k.idx >= 0 && !k.v1 && k.day > o.day && monthOf(k.day) === monthOf(o.day) && k.day <= today && k.entered < settleLate);
-      if (!late.length) continue;
-      const lateAns = answerOf(late, (a) => "templateId" in a && a.templateId === o.tpl && a.occurrence === o.day, false);
-      if (!isPay && lateAns === undefined) continue;
-      d19Tpl.set(o.key, { bals: new Set(late.map((k) => k.idx)), ans: lateAns, lastAt: Math.max(...late.map((k) => k.at)) });
-      continue;
-    }
-    // "Not asked: items ticked, paid in full or skipped by an entry created before K"
     const settle = settledAt.get(o.key) ?? Number.POSITIVE_INFINITY;
-    const here = list.filter((k) => k.entered < settle);
-    if (!here.length) continue;
-    const ans = answerOf(here, (a) => "templateId" in a && a.templateId === o.tpl && a.occurrence === o.day, auto);
-    d19Tpl.set(o.key, { bals: new Set(here.map((k) => k.idx)), ans, lastAt: Math.max(...here.map((k) => k.at)) });
+    // "Not asked: items ticked, paid in full or skipped by an entry created before K"
+    const here = (balsOn.get(o.day) ?? []).filter((k) => k.entered < settle);
+    const match = (a: SameDayAnswer) => "templateId" in a && a.templateId === o.tpl && a.occurrence === o.day;
+    const own: D19Item | null = here.length
+      ? { bals: new Set(here.map((k) => k.idx)), ans: answerOf(here, match, auto), lastAt: Math.max(...here.map((k) => k.at)) }
+      : null;
+    // README §8.5 P-4 (approved 2026-12-21): late pay (not a direct deposit)
+    // and late bills (not autopay) are asked at every version-2 balance of a
+    // later day in the same month, until something entered before that
+    // balance settles them; read as D19 points 2 to 5 read an item of the
+    // balance's own day. As D19 point 3, a Yes settles the item; otherwise
+    // the newest asking balance's answer counts, so a late answer replaces
+    // the own day's No or no answer. A late bill is governed only by an
+    // answer given (no answer leaves it due, as before P-4; No: a later tick
+    // is new money).
+    let late: D19Item | null = null;
+    if (!auto && own?.ans !== true) {
+      const isPay = payTpl.has(o.tpl);
+      const asking = [...bals]
+        .sort((a, b) => a.entered - b.entered || a.idx - b.idx)
+        .filter((k) => k.idx >= 0 && !k.v1 && k.day > o.day && monthOf(k.day) === monthOf(o.day) && k.day <= today && k.entered < settle);
+      if (asking.length) {
+        const lateAns = answerOf(asking, match, false);
+        if (isPay || lateAns !== undefined) late = { bals: new Set(asking.map((k) => k.idx)), ans: lateAns, lastAt: Math.max(...asking.map((k) => k.at)) };
+      }
+    }
+    const item = late ?? own;
+    if (item) d19Tpl.set(o.key, item);
   }
   // Spending and one-off income entered ahead (on an earlier day) for a
   // balance's own day (D19 point 1, Appendix A.7.1). Income confirmed before
@@ -692,7 +695,11 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
       // §10.2 M3 (a): a payment typed after a balance the released app saved (and
       // before the migration) was counted on top of it, at its own date: not held.
       // (That app dated a tick made with the circle on its due day.)
-      const v1Typed = !circleTicks.has(i) && holding[0].v1 && tEntered < migStamp;
+      // Under the user's decision of 2026-12-21 (legacy-balance-cases.md), a pay
+      // typed so is on top only when its own date is a later day than that
+      // balance's (P-2: a verified date); otherwise D7's cautious reading holds it.
+      const v1Typed = !circleTicks.has(i) && holding[0].v1 && tEntered < migStamp &&
+        (b.type !== "tickPay" || ev[i].at.day > holding[0].day);
       const inside = v1Typed ? false : inBalance.get(i) ?? b.type === "tickPay";
       // Held, its money moved before that balance: on its due day, or at the start
       // of its typed date when that date is on or before every balance holding it
@@ -1181,7 +1188,10 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     if (ans !== undefined) return !ans;
     // §10.2 M3 (a): a balance saved before the migration, an entry made after it
     // and before the migration: the released app counted it on top of the balance.
-    if (K.v1 && p.entered < migStamp) return true;
+    // The user's decision of 2026-12-21 keeps that reading for money out only (it
+    // is D7's cautious one too); money in falls to the cautious default below
+    // (legacy-balance-cases.md #1620).
+    if (K.v1 && p.entered < migStamp && !(delta > 0)) return true;
     // Cautious default: money out is not yet in the balance (keeps counting), money in already is.
     return delta < 0;
   };

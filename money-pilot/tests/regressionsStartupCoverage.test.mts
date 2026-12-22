@@ -45,19 +45,9 @@ registerHooks({
     }
     return nextResolve(specifier, context);
   },
-  load(url, context, nextLoad) {
-    const result = nextLoad(url, context);
-    // budgetReminders.ts imports the type BudgetStatus as a value; the app's
-    // Babel build drops it, Node's type stripping cannot. Test-only rewrite.
-    if (url.endsWith("/src/services/budgetReminders.ts")) {
-      const source = String(result.source).replace(
-        'import { budgetMessage, budgetStatusOf, BudgetStatus } from "./budgetStatus";',
-        'import { budgetMessage, budgetStatusOf, type BudgetStatus } from "./budgetStatus";'
-      );
-      return { ...result, source };
-    }
-    return result;
-  },
+  // budgetReminders.ts imports BudgetStatus with `import type` since Part D2
+  // (2026-12-21), so Node's type stripping loads it as it is: the test-only
+  // rewrite that stood here is gone.
 });
 
 // --- the phone's clock ------------------------------------------------------
@@ -373,8 +363,9 @@ const assertReminders = async (uid: string, shown: Shown, label: string) => {
 };
 
 // Legacy budgets with an update moment in the day (seed 20261216): the three of
-// #0-#899 whose figure the MR-84 anchoring changes (#50 is MR-84's own
-// example: unanchored L -758.96, anchored 332.93; #306 USD 4,371.42 vs
+// #0-#899 whose figure the MR-84 anchoring changed (#50 is MR-84's own
+// example: unanchored L -758.96, anchored 332.93, and since Part D2's
+// legacy-balance decision anchored -758.96 too; #306 USD 4,371.42 vs
 // 2,402.86; #618 JPY -159,294 vs -188,658), and the first two it does not.
 const firstPlain = (): number[] => {
   const out: number[] = [];
@@ -559,4 +550,43 @@ test("Startup on a shared budget: the partner opens before and after the owner's
     await loadSharedBudget("partner");
     await assertReminders("partner", ownerAfter!, `#${seed.index} partner reminders`);
   }
+});
+
+// Part D2 (2026-12-21): a plan write the database's rules refuse was taken for
+// a conflicting edit (the rules refuse both with PERMISSION_DENIED) and sent
+// five times (COMMIT_TRIES) on every load. Now a refusal with the plan
+// unchanged in between stops at once; a refusal because someone else changed
+// the plan (its revision moved) is tried again on top of theirs, as before.
+test("Plan writes (D2): a change the rules refuse is sent once, not five times; one refused because a partner changed the plan in between is tried again on top of theirs and lands", async () => {
+  const seed = seeds[0];
+  const { withPlanFields } = migrations;
+  const planWrites = (from: number, op: string) => control.log.slice(from).filter((e: any) => e.op === op && /\/budgetPlan$/.test(e.path)).length;
+  // The old rules refuse a field they do not know (rolloverFrom).
+  await setUp(seed, "old");
+  let from = control.log.length;
+  const refused = await sync.commitBudgetPlanChange("owner", (current: any) => withPlanFields(current, { rolloverFrom: seed.now }));
+  assert.equal(refused, null, "the change is not made");
+  assert.equal(planWrites(from, "denied"), 1, "refused once, not tried again");
+  // A real conflict: the partner's phone writes first; the rules refuse ours (stale base).
+  await setUp(seed, "new");
+  const base = control.allow;
+  let partnerWrote = false;
+  control.allow = (path: string, next: any, before: any, uid: string) => {
+    if (!partnerWrote && /\/budgetPlan$/.test(path) && next) {
+      partnerWrote = true;
+      const stored = control.tree.users.owner.budgetPlan;
+      control.tree.users.owner.budgetPlan = { ...stored, base: stored.rev, rev: stored.rev + 1 };
+      // Checked against what is stored now (the partner's plan).
+      return base(path, next, JSON.parse(JSON.stringify(control.tree.users.owner.budgetPlan)), uid);
+    }
+    return base(path, next, before, uid);
+  };
+  const startRev = control.tree.users.owner.budgetPlan.rev;
+  from = control.log.length;
+  const landed: any = await sync.commitBudgetPlanChange("owner", (current: any) => ({ ...current, carry: 24301, rev: current.rev + 1 }));
+  assert.ok(landed, "the change lands");
+  assert.equal(planWrites(from, "denied"), 1, "refused once (the partner's write came first)");
+  assert.equal(planWrites(from, "set"), 1, "then written on top of theirs");
+  assert.equal(control.tree.users.owner.budgetPlan.rev, startRev + 2);
+  assert.equal(control.tree.users.owner.budgetPlan.carry, 24301);
 });

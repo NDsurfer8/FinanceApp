@@ -166,6 +166,8 @@ The figures are B, L, S and A.
 
 ## 3. What the decision requires (Part D)
 
+> **Status (Part D2, 2026-12-21): built.** Changes 1, 2, 4 and 5 are in the app, both models and the adapter ([fixlog-round3D2.md](fixlog-round3D2.md)); change 3 needed no code (the legacy months already read the re-read correction through the balance's anchor since MR-84). All seven tests in `tests/regressionsLegacyBalance.test.mts` are active and pass; the three that were todos fail on the code before D2.
+
 1. **M3 (a), for income only.**
    - Where: `src/services/migrations.ts` M3, lines 374–382 in git 7fc4bcc.
    - Today: `inBalance: false, inBalanceBy: "v1"` is recorded for every unanswered entry made after a released-app balance whose money moment is on or before it.

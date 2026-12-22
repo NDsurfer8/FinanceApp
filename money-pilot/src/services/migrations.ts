@@ -23,11 +23,16 @@ import { arrivedAt, isCorrection, isFromSavings, isSavingsMove, toCents } from "
 import { carryOf } from "./savings";
 import { balanceInsideAt, isAutomatic, isDueToday, overdueOf, planCorrection } from "./correction";
 import { dayKeyOf, isOccurrence, tickIdOf } from "./recurring";
-import { moneyDayOf } from "./balanceMoment";
+import { bankChangeOf, moneyDayOf } from "./balanceMoment";
 import { onTheirDays } from "../utils/dateUtils";
 
-/** The rules version this app reads budgets with (README §11). */
-export const RULES_VERSION = 2;
+/**
+ * The rules version this app reads budgets with (README §11). 3 (2026-12-21,
+ * Part D2): step M5 takes the released app's "on top" mark off money in
+ * that the user's legacy-balance decision reads as already inside (§10.2
+ * M3 (a)); budgets migrated at version 2 get it once.
+ */
+export const RULES_VERSION = 3;
 
 /** The budget's rules version: 1 when absent (the released app). */
 export const rulesVersionOf = (plan: Pick<BudgetPlan, "rulesVersion"> | null | undefined) =>
@@ -265,6 +270,48 @@ const exactMoment = (tx: any) => isSavingsMove(tx) || isFromSavings(tx);
 /** An entry's money moment (README §2.2): the start of its day, or its moment for a jar move. */
 const moneyMomentOf = (tx: any) => (exactMoment(tx) ? Number(tx?.date) || 0 : moneyDayOf(tx));
 
+/**
+ * The day an entry's own date names, when that date is the user's (README
+ * §8.5 P-2: the actual transaction date whenever known): "Paid on" /
+ * "Received on" (`actualDay`), or the date of a typed entry. A tick
+ * (`scheduledFor`) carries no actual day of its own: the released app
+ * dated it the day it was confirmed, or its due day in another month
+ * (useBillPayment at 86b2dd4), so null.
+ */
+const ownDayOf = (tx: any): number | null => {
+  if (typeof tx?.actualDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tx.actualDay)) {
+    const [y, m, d] = tx.actualDay.split("-").map(Number);
+    return new Date(y, m - 1, d).getTime();
+  }
+  if (Number(tx?.scheduledFor) > 0) return null;
+  const date = Number(tx?.date);
+  return date > 0 ? startOfDay(date) : null;
+};
+
+/**
+ * §10.2 M3 (a) under the user's decision of 2026-12-21 for balances the
+ * released app saved ("Preserve the original reconciled bank balance and
+ * all verified historical financial facts. Apply the updated financial
+ * rules to derived calculations ... Do not preserve incorrect legacy
+ * calculations simply for backward compatibility"): an unanswered entry made
+ * after such a balance, for a moment up to it, is recorded as counted on
+ * top of it only where that is the updated rules' reading too:
+ * - money out (and anything with no bank effect), whose cautious D7 reading
+ *   is "not in the balance yet": the released app's reading, kept;
+ * - money in whose own date (P-2) is a later day than the balance's: its
+ *   money moved after the balance, a verified fact.
+ * Money in otherwise (a tick, or a typed date on or before the balance's
+ * day) is left unanswered: D7's cautious reading holds it already inside
+ * the balance, where the released app assumed, without evidence, that it
+ * came on top. (Legacy balance cases #1620 and #1685,
+ * docs/money-rules/legacy-balance-cases.md.)
+ */
+const countedOnTopAtUpdate = (tx: any, at: number) => {
+  if (!(bankChangeOf(tx) > 0)) return true;
+  const own = ownDayOf(tx);
+  return own !== null && own > startOfDay(at);
+};
+
 const startOfDay = (time: number) => {
   const day = new Date(time);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
@@ -377,7 +424,7 @@ export const M3: MigrationStep = {
             const id = String(tx.id);
             if (assigned.has(id) || moneyMomentOf(tx) > at) continue;
             assigned.add(id);
-            if (arrivedAt(tx) > made && typeof tx.inBalance !== "boolean") {
+            if (arrivedAt(tx) > made && typeof tx.inBalance !== "boolean" && countedOnTopAtUpdate(tx, at)) {
               writes.push({ id, fields: { inBalance: false, inBalanceBy: "v1" } });
             }
           }
@@ -469,6 +516,61 @@ export const M3i: MigrationStep = {
   },
 };
 
+/**
+ * The entries M3 (a) recorded as counted on top of a balance the released
+ * app saved (`inBalance: false`, `inBalanceBy: "v1"`) that the user's
+ * legacy-balance decision of 2026-12-21 reads otherwise (countedOnTopAtUpdate:
+ * money in, a tick or dated on or before that balance's day), each for the
+ * first such balance after its money moment, as M3 (a) assigned it.
+ */
+const v1MarksToClear = (data: BudgetData): any[] => {
+  const marked = data.transactions.filter((tx) => tx?.inBalanceBy === "v1" && tx?.inBalance === false && bankChangeOf(tx) > 0);
+  if (!marked.length) return [];
+  const from = rolloverMomentOf(data.plan);
+  if (from === null) return [];
+  const balances = data.transactions
+    .filter(isCorrection)
+    .sort((a, b) => arrivedAt(a) - arrivedAt(b) || String(a.id).localeCompare(String(b.id)));
+  const out: any[] = [];
+  const assigned = new Set<string>();
+  for (const balance of balances) {
+    const at = Number(balance.createdAt) || Number(balance.date) || arrivedAt(balance);
+    if (at >= from) continue;
+    for (const tx of marked) {
+      const id = String(tx.id);
+      if (assigned.has(id) || moneyMomentOf(tx) > at) continue;
+      assigned.add(id);
+      if (!countedOnTopAtUpdate(tx, at)) out.push(tx);
+    }
+  }
+  return out;
+};
+
+/**
+ * M5 (rules version 3, Part D2): on a budget migrated at version 2, the
+ * marks M3 (a) wrote on money in before the user's legacy-balance decision
+ * are taken off (`inBalance` and `inBalanceBy` cleared, only where they still
+ * read `false` / `"v1"`), so the entry is unanswered and D7's cautious
+ * reading holds it inside the balance. A user's own answer carries no "v1"
+ * mark and is never touched; money out keeps its mark (the same reading
+ * under the updated rules). A second run finds nothing.
+ */
+export const M5: MigrationStep = {
+  id: "M5",
+  order: 40,
+  run: (data) => {
+    const clear = v1MarksToClear(data);
+    if (!clear.length) return null;
+    return {
+      entries: clear.map((tx) => ({
+        id: String(tx.id),
+        fields: { inBalance: null, inBalanceBy: null },
+        expect: { inBalance: false, inBalanceBy: "v1" },
+      })),
+    };
+  },
+};
+
 /** A balance entry M3 or M3i still has something to add to. */
 const balanceNeedsSteps = (tx: any) =>
   isCorrection(tx) &&
@@ -496,13 +598,15 @@ const balanceNeedsSteps = (tx: any) =>
  * nothing is missing.
  */
 export const withBalancesAnchored = (data: BudgetData, now: number = Date.now()): any[] => {
-  if (!data.transactions.some(balanceNeedsSteps)) return data.transactions;
+  // M5 (version 3) is read in memory too, until its write lands.
+  const clearMarks = rulesVersionOf(data.plan) < RULES_VERSION && v1MarksToClear(data).length > 0;
+  if (!data.transactions.some(balanceNeedsSteps) && !clearMarks) return data.transactions;
   const stamped = rolloverMomentOf(data.plan);
   const from = stamped ?? now;
   let current: BudgetData = stamped === null ? { ...data, plan: { ...data.plan, rolloverFrom: from } } : data;
   const ctx: MigrationContext = { now, stamp: from };
   const anchor = () => {
-    for (const step of [M3, M3i]) {
+    for (const step of rulesVersionOf(current.plan) < RULES_VERSION ? [M3, M3i, M5] : [M3, M3i]) {
       const result = step.run(current, ctx);
       if (result && result !== "wait") current = applyStepWrite(current, result);
     }
@@ -525,6 +629,7 @@ registerMigrationStep(M1);
 registerMigrationStep(M2);
 registerMigrationStep(M3);
 registerMigrationStep(M3i);
+registerMigrationStep(M5);
 registerMigrationStep(M4);
 
 /** In the app: SERVER_NOW stands for the server's time (see savingsPlan). */

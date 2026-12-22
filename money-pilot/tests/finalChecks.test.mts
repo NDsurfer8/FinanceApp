@@ -152,7 +152,8 @@ test("C-2: the migration run 1x, 2x and 3x, cut off and finished, gives the same
     const thrice = appMigrate(twice, mig);
     assert.equal(stored(twice), stored(once), `${process.env.TZ}: run 2 wrote nothing`);
     assert.equal(stored(thrice), stored(once), `${process.env.TZ}: run 3 wrote nothing`);
-    assert.equal((once.plan as any).rulesVersion, 2, "rules version 2");
+    // RULES_VERSION: 3 since Part D2, 2026-12-21 (step M5; test-changes D2-4).
+    assert.equal((once.plan as any).rulesVersion, 3, "rules version 3");
     const n1 = appNumbersAt(once, mig, { most: false });
     assert.equal(n1.B, 75000, "B at the update is the Nov 5 balance (§10.5)");
     assert.equal(firstDiff(n1, appNumbersAt(thrice, mig, { most: false })), null, "every figure after 3 runs");

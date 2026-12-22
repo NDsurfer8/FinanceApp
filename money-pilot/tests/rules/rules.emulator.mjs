@@ -423,6 +423,9 @@ test("the rules version is never lowered or dropped, and the legacy figure is wr
   await refused(put(at, OWNER, plan(2, 3, { legacy: stored, rulesVersion: 1 })), "lowering the version");
   await refused(put(at, OWNER, plan(2, 3, { legacy: stored })), "dropping the version (an older app's whole-plan write)");
   await allowed(put(at, OWNER, plan(2, 3, { legacy: stored, rulesVersion: 2, carry: 24320 })), "another change keeping both");
+  // Part D2 (2026-12-21): M4 raises the version to 3 after step M5.
+  await allowed(put(at, PARTNER, plan(3, 4, { legacy: stored, rulesVersion: 3, carry: 24320 })), "M4: version 3 (step M5)");
+  await refused(put(at, OWNER, plan(4, 5, { legacy: stored, rulesVersion: 2, carry: 24320 })), "back to version 2");
 });
 
 test("a balance's same-day answers are true/false per occurrence; the migration's mark is 'v1' (README D19, §11)", async () => {
@@ -435,6 +438,9 @@ test("a balance's same-day answers are true/false per occurrence; the migration'
   await refused(put(path, OWNER, balance({ sameDayIn: { "tick-pay-2026-12-15": "yes" } })), "an answer that is not true/false");
   await refused(put(path, OWNER, balance({ sameDayBy: { "tick-pay-2026-12-15": "me" } })), "a mark other than v1");
   await allowed(put(`users/${OWNER}/transactions/2026-12/e9`, PARTNER, entry("e9", PARTNER, { inBalance: false, inBalanceBy: "v1" })), "an entry's recorded reading");
+  // Part D2, step M5: the released app's mark taken off money in (the entry
+  // written back without inBalance and inBalanceBy), by either person.
+  await allowed(put(`users/${OWNER}/transactions/2026-12/e9`, OWNER, entry("e9", PARTNER)), "M5: the v1 mark taken off");
   // README §8.5 P-4 (round 3, D1): the late pay a balance asked about, ";"-joined,
   // plain text the rules already accept (at most 12 ids, under 500 characters).
   const asked = Array.from({ length: 12 }, (_, i) => `tick-pay${i}-2026-12-${String(i + 1).padStart(2, "0")}`).join(";");

@@ -189,10 +189,10 @@ const storage: PlanStorage = {
   },
   fetchRemote,
   commit: async (owner, change) => {
+    // Reading first also means nothing is written while offline (a write
+    // made offline would be held by Firebase and sent whenever it could).
+    let current = await fetchRemote(owner);
     for (let attempt = 0; ; attempt++) {
-      // Reading first also means nothing is written while offline (a write
-      // made offline would be held by Firebase and sent whenever it could).
-      const current = await fetchRemote(owner);
       const next = change(current);
       if (!next) return current;
       try {
@@ -201,9 +201,15 @@ const storage: PlanStorage = {
         );
         return await fetchRemote(owner);
       } catch (error) {
-        // Refused: someone else changed the plan in between. Again, on
-        // top of theirs.
         if (!isDenied(error) || attempt + 1 >= COMMIT_TRIES) throw error;
+        // Refused. When someone else changed the plan in between (its
+        // revision moved), again, on top of theirs. When nothing changed,
+        // the rules refuse this change itself (a database whose rules do
+        // not know a field yet): trying again would be refused again, so
+        // stop at the first refusal (it is tried again on a later load).
+        const latest = await fetchRemote(owner);
+        if (latest.rev === current.rev) throw error;
+        current = latest;
       }
     }
   },

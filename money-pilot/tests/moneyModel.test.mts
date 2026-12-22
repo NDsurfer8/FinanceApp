@@ -1641,11 +1641,18 @@ test("81. D20 §10.2 M3: a version-1 balance keeps the released app's readings (
   // (b): the autopay due that day is "already in" (the released app counted it from midnight):
   // B⁻ = 100000 − 5000 = 95000, correction 0; B 95000; paid, nothing due. L = 100000 − 5000 = 95000
   assert.deepEqual(pick(nums(s, at("2026-10-21")), "B", "Due", "L"), { B: 95000, Due: 0, L: 95000 });
-  // (a): income dated Oct 15 entered Oct 22 (after K1, before the migration), unanswered: the
-  // released app counted it on top of the balance: B = 95000 + 3000 (a version-2 balance would
-  // cautiously read it as already inside, B 95000)
+  // (a): income dated Oct 15 entered Oct 22 (after K1, before the migration), unanswered. The
+  // released app counted it on top of the balance (B 98000); under the user's legacy-balance
+  // decision of 2026-12-21 (D2, test-changes D2-1) money in follows D7's cautious reading, already
+  // inside K1: B⁻(K1) = 100000 − 5000 + 3000 = 98000; correction(K1) = 95000 − 98000 = −3000;
+  // B = 95000 (the reconciled balance); Rcv 3000; L = 100000 − 5000 + 3000 − 3000 = 95000
   s.events.push({ at: at("2026-10-15"), enteredAt: at("2026-10-22"), body: { type: "income", amount: 3000, name: "gift", method: "manual" } });
-  assert.deepEqual(pick(nums(s, at("2026-10-23")), "B", "Rcv", "L"), { B: 98000, Rcv: 3000, L: 98000 });
+  assert.deepEqual(pick(nums(s, at("2026-10-23")), "B", "Rcv", "L"), { B: 95000, Rcv: 3000, L: 95000 });
+  // Money out keeps the released app's reading (on top), which is D7's cautious one too: a spend of
+  // 2000 dated Oct 16 entered Oct 22: B = 95000 − 2000 = 93000; L = 95000 − 2000 = 93000
+  const out = structuredClone(s);
+  out.events.push({ at: at("2026-10-16"), enteredAt: at("2026-10-22", 60), body: { type: "spend", amount: 2000, name: "x", category: "Food", method: "manual" } });
+  assert.deepEqual(pick(nums(out, at("2026-10-23")), "B", "L"), { B: 93000, L: 93000 });
   const v2 = structuredClone(s);
   delete v2.rolloverFrom;
   // the same as a version-2 budget: the autopay is unanswered (still due, not taken), the income inside
@@ -1831,7 +1838,7 @@ test("92. D23: E_min = P ⊕ 1 month clamps to the shorter month (pay on the 31s
 
 // ------------------------- found while cross-checking the two oracles (2026-12-17)
 
-test("93. D20 §10.3: the first-day-of-use ruling does not apply to legacy months (a late tick counts on top)", () => {
+test("93. D20 §10.3 with the legacy-balance decision: a late pay tick after the setup balance of a legacy budget is read as already inside it (D7's cautious reading), not on top", () => {
   // Legacy budget set up Mon Oct 26 2026 09:00 with 100000; rolloverFrom Dec (migratedAt Dec 1 00:00).
   // Pay 50000 monthly on the 10th (by tick). Oct 27 (after setup, before the migration): the user
   // ticks the Oct 10 pay, dated before the first day of use. Goal 0.
@@ -1841,15 +1848,17 @@ test("93. D20 §10.3: the first-day-of-use ruling does not apply to legacy month
       pay: [pay("job", 50000, { kind: "monthly", day: 10 }, false, "2026-10-01")],
       events: [tickPayEv("job", "2026-10-10", 50000, "2026-10-10", at("2026-10-27"))],
     });
-  // Legacy: §10.3 keeps the released app's reading ("nothing in those months is re-read under ... the
-  // first-day-of-use ruling", A.1.2). The tick was made after the setup balance K0 (version 1) and
-  // before the migration, unanswered: M3 (a) reads it as counted on top of K0. Oct 28: B = 150000;
-  // Rcv 50000; corrections(Oct) = 150000 − 50000 = 100000; L = 50000 + 100000 = 150000
+  // Legacy: the tick was made after the setup balance K0 (version 1) and before the migration,
+  // unanswered. The released app counted it on top of K0 (B 150000, test-changes D2-2: the old
+  // expectation). Under the user's legacy-balance decision of 2026-12-21 (preserve the reconciled
+  // balance; the updated rules for derived figures) money in follows D7's cautious reading: already
+  // inside K0. Oct 28: B = 100000 (the typed setup balance); Rcv 50000; B⁻(K0) = 50000, so
+  // corrections(Oct) = 100000 − 50000 = 50000; L = 50000 + 50000 = 100000
   const legacy = mk(true);
-  assert.deepEqual(pick(nums(legacy, at("2026-10-28")), "B", "Rcv", "L"), { B: 150000, Rcv: 50000, L: 150000 });
-  // Dec 2: v1(Oct) = 50000 + 100000 = 150000; v1(Nov) = 0 (nothing entered) -> V = 150000: S 150000, R 0
-  // L = Exp (Dec 10 pay) 50000; A = 150000 − S 150000 = 0 to Dec 9
-  assert.deepEqual(pick(nums(legacy, at("2026-12-02")), "B", "S", "R", "L", "A"), { B: 150000, S: 150000, R: 0, L: 50000, A: 0 });
+  assert.deepEqual(pick(nums(legacy, at("2026-10-28")), "B", "Rcv", "L"), { B: 100000, Rcv: 50000, L: 100000 });
+  // Dec 2: v1(Oct) = 50000 + 50000 = 100000; v1(Nov) = 0 (nothing entered) -> V = 100000: S 100000, R 0
+  // L = Exp (Dec 10 pay) 50000; A = 100000 − S 100000 = 0 to Dec 9
+  assert.deepEqual(pick(nums(legacy, at("2026-12-02")), "B", "S", "R", "L", "A"), { B: 100000, S: 100000, R: 0, L: 50000, A: 0 });
   // The same budget made by version 2: the Oct 10 pay is history (before the first day of use, §3
   // ruling): its tick is left out. Dec 2: B 100000; Oct: corr 100000 -> R 100000; L = 50000 + 100000
   assert.deepEqual(pick(nums(mk(false), at("2026-12-02")), "B", "S", "R", "L", "A"), { B: 100000, S: 0, R: 100000, L: 150000, A: 100000 });

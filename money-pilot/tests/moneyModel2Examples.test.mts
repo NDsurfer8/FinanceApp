@@ -299,17 +299,23 @@ test("§10.2 M3 (b): an autopay due on a balance saved before the migration is i
   expect(scenario(base), at("2026-11-11", 600), { B: 44000, Due: 6000, L: 38000 }, "v2 balance, unanswered, next day");
 });
 
-test("§10.2 M3 (a): an entry made after a pre-migration balance and dated before it counts on top of it", () => {
+test("§10.2 M3 (a) with the legacy-balance decision: money in made after a pre-migration balance and dated before it is inside it; money out counts on top", () => {
   // Opening 50000 Nov 2; Nov 10 09:00 typed 50000; Nov 12 a gift of 10000 dated Nov 9 is typed.
   const base = {
     start: at("2026-11-02", 480),
     openingBalance: 50000,
     events: [ev("2026-11-10", 540, { type: "updateBalance", typed: 50000 }), ev("2026-11-09", 720, { type: "income", amount: 10000, name: "gift", method: "manual" }, at("2026-11-12", 600))],
   };
-  // v1: inBalance false (M3 (a)): B = 50000 + 10000 = 60000.
-  expect(scenario({ ...base, rolloverFrom: "2026-12" }), at("2026-11-12", 700), { B: 60000 }, "v1 balance");
+  // v1: the released app counted it on top (B 60000). Under the user's legacy-balance decision of
+  // 2026-12-21 (test-changes D2-3) money in follows D7's cautious reading: already inside. B 50000.
+  expect(scenario({ ...base, rolloverFrom: "2026-12" }), at("2026-11-12", 700), { B: 50000, Rcv: 10000, L: 50000 }, "v1 balance");
   // v2: D7's cautious reading for money in: already inside. B 50000.
   expect(scenario(base), at("2026-11-12", 700), { B: 50000, Rcv: 10000, L: 50000 }, "v2 balance");
+  // Money out keeps the released app's reading, D7's cautious one too: a spend of 10000 dated Nov 9
+  // typed Nov 12 is not yet in the balance: B = 50000 − 10000 = 40000 under both.
+  const spend = { ...base, events: [base.events[0], ev("2026-11-09", 720, { type: "spend", amount: 10000, name: "x", category: "Food", method: "manual" }, at("2026-11-12", 600))] };
+  expect(scenario({ ...spend, rolloverFrom: "2026-12" }), at("2026-11-12", 700), { B: 40000 }, "v1 balance, money out");
+  expect(scenario(spend), at("2026-11-12", 700), { B: 40000 }, "v2 balance, money out");
 });
 
 test("§10.2 M3, P-8: a balance a version-1 phone saves after the migration follows the D19 defaults", () => {

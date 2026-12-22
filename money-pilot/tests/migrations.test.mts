@@ -296,5 +296,6 @@ test("registry: a step another stage adds runs in its place, and M4 waits for it
   ready = true;
   const done = runMigrations(waiting.data, ctx);
   assert.deepEqual(done.writes.map((w) => w.step), ["T-later", "M4"]);
-  assert.equal(rulesVersionOf(done.data.plan), 2);
+  // RULES_VERSION (3 since Part D2, 2026-12-21: step M5; test-changes D2-4).
+  assert.equal(rulesVersionOf(done.data.plan), RULES_VERSION);
 });

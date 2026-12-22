@@ -749,7 +749,11 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     // balance the released app saved, before the migration, was counted on top
     // of it (that app dated a tick made with the circle on its due day).
     const circle = isCircleTick(x, occurrence, expected);
-    const v1Typed = !circle && after[0].v1 && migratedAt !== null && cmpMoment(x.event.enteredAt, migratedAt) < 0;
+    // Under the user's decision of 2026-12-21 (legacy-balance-cases.md), a pay
+    // typed so is on top only when its own date is a later day than that
+    // balance's (P-2: a verified date); otherwise D7's cautious reading holds it.
+    const v1Typed = !circle && after[0].v1 && migratedAt !== null && cmpMoment(x.event.enteredAt, migratedAt) < 0 &&
+      (x.event.body.type !== "tickPay" || x.event.at.day > after[0].at.day);
     const held = v1Typed ? false : inside ?? answerFor([x.index]) ?? x.event.body.type === "tickPay";
     if (!held) return cmpMoment(told, due) >= 0 ? told : due;
     if (!circle && after.every((K) => x.event.at.day <= K.at.day)) return { day: x.event.at.day, minute: 0 };
@@ -923,6 +927,17 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     return g;
   };
   /**
+   * README D19 point 3 across the balance of the item's own day and the
+   * later balances that ask about it late (§8.5 P-4): a Yes settles it;
+   * otherwise the newest asking balance governs (lateGovern only looks at
+   * balances after the item's day, so it is the newer).
+   */
+  const itemGovern = (t: PayTemplate | BillTemplate, isPay: boolean, d: Day): Gov | null => {
+    const own = governTemplate(t, isPay, d);
+    if (own?.ans === true) return own;
+    return lateGovern(t, isPay, d) ?? own;
+  };
+  /**
    * P-10 (README §8.5, approved 2026-12-21): an early tick of the pay
    * (made, and dated, before its day) inside the newest balance given
    * before the tick was deleted, that balance on an earlier day than the
@@ -1040,7 +1055,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       const k = `${t.id}|${d}`;
       usedKeys.add(k);
       const o: PayOcc = { templateId: t.id, day: d, expected: amount, directDeposit: t.directDeposit, status: "open", received: 0 };
-      const gov = d <= today ? governTemplate(t, true, d) ?? lateGovern(t, true, d) : null;
+      const gov = d <= today ? itemGovern(t, true, d) : null;
       const r = resolveTicks(k, true, undefined, undefined, amount);
       if (r && "skipped" in r) {
         o.status = "skipped";
@@ -1102,7 +1117,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         templateId: t.id, day: d, expected: amount, autoPay: t.autoPay, amountVaries: t.amountVaries,
         status: "unpaid", paid: 0, remaining: amount,
       };
-      const gov = d <= today ? governTemplate(t, false, d) ?? lateGovern(t, false, d) : null;
+      const gov = d <= today ? itemGovern(t, false, d) : null;
       const r = resolveTicks(k, false, undefined, undefined, amount);
       const rests = restMovements(k);
       if (r && "skipped" in r) {
@@ -1403,8 +1418,14 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const ans = x.eventIndex === null ? undefined : answerFor(x.answerIdx ?? [x.eventIndex]);
     if (ans !== undefined) return ans;
     // §10.2 M3 (a): created after a version-1 balance and before the
-    // migration, unanswered: the released app counted it on top.
-    if (K.v1 && migratedAt && cmpMoment(x.created, migratedAt) < 0) return false;
+    // migration, unanswered: the released app counted it on top. Under the
+    // user's decision of 2026-12-21 (preserve the reconciled balance and the
+    // verified facts; the updated rules for derived figures; no incorrect
+    // legacy reading kept for compatibility) only money out keeps that
+    // reading, which is D7's cautious one as well; money in follows D7's
+    // cautious default below (already inside), not the released app's
+    // assumption (legacy-balance-cases.md #1620).
+    if (K.v1 && migratedAt && cmpMoment(x.created, migratedAt) < 0 && !(x.bank > 0)) return false;
     return x.bank > 0; // cautious: income already in, spending not yet
   };
   // §10.2 M3 (c) and §10.5 (D20, D22 point 5): a balance the released app

@@ -326,7 +326,10 @@
   "P8_verdict@todayLeft+1_earlyTickNextMonth.json",
   "P2_P_d11TypedForSettled-t3.json",
   "P8_verdict@most_applePayReimport.json",
-  "P8_verdict@most_d19YesThenSkip-t2.json"
+  "P8_verdict@most_d19YesThenSkip-t2.json",
+  "P5_todayPositive_migratedMidMonth.json",
+  "P8_verdict@todayLeft+1_migratedMidMonth.json",
+  "P8_verdict@todayLeft_migratedMidMonth.json"
  ],
  "reopened": [
   {

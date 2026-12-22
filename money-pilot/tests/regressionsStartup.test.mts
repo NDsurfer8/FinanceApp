@@ -100,13 +100,21 @@ const atUpdate = (s: Scenario) => {
   };
 };
 
-test("MR-84: a budget the released app kept shows its migrated figures from the first render, before the migration has landed (seed 20261216 #50, Honolulu, USD: the stored entries read unanchored give L = -758.96, migrated L = 332.93)", () => {
+test("MR-84: a budget the released app kept shows its migrated figures from the first render, before the migration has landed (seed 20261216 #50, Honolulu, USD: migrated L = -758.96 under the legacy-balance decision of 2026-12-21; 332.93 before it)", () => {
   const s = generate(20261216, 50);
   assert.ok(s.migratedAt && s.migratedAt.minute > 0, "a legacy budget with a mid-day update");
   const r = atUpdate(s);
-  // The bug's reading, documented: the stored entries as they are.
+  // The stored entries as they are, and the migrated reading. Before Part D2
+  // (2026-12-21) they differed: M3 (a) counted the Dec 10 pay (1,091.89),
+  // ticked Dec 13 10:55 after the released app's Dec 11 balance of 474.00 and
+  // never answered, on top of that balance (L 332.93; the App Store code
+  // showed 1,209.43). Under the user's legacy-balance decision unanswered
+  // money in is read as D7 reads it, already inside the reconciled 474.00:
+  // L = 332.93 − 1,091.89 = −758.96, which is also the plain version-2
+  // reading (test-changes D2-5). The MR-84 point stays: whatever was stored,
+  // the first render shows the migrated figure (below, and the next test).
   assert.equal(r.shown.storedAsRead.L, -758.96);
-  assert.equal(r.shown.migrated.L, 332.93);
+  assert.equal(r.shown.migrated.L, -758.96);
   // What the app shows before the server has stamped the update moment
   // (rules refusing the write, offline), and in the session that stamped it.
   assert.deepEqual(r.shown.unstamped, r.shown.migrated);

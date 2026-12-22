@@ -777,14 +777,25 @@ export class AppReplay {
       // useBillPayment.togglePaid, on this phone or the partner's.
       const nowMs = partner ? this.stamp(madeAtOf(e)) : this.stamp(e.enteredAt);
       const now = new Date(nowMs);
+      // Made before a legacy budget's update, the circle was the released
+      // app's (App Store 1.1.1, useBillPayment.ts at 86b2dd4): it dated a tick
+      // of another month's occurrence on its due day, a tick of this month's
+      // the day it was confirmed. Version 2 dates every tick the day it was
+      // confirmed (MR-07, MR-30). Legacy balance case #1620.
+      const update = legacyMigrationOf(this.s);
+      const due = new Date(row.date);
+      const v1OtherMonth =
+        update !== null && nowMs < this.stamp(update) &&
+        !(due.getMonth() === now.getMonth() && due.getFullYear() === now.getFullYear());
       this.add(i, {
         description: row.description,
         amount: row.amount,
         category: row.category,
         type,
         // Dated the day it was confirmed, whatever month the occurrence is
-        // in (it names it in paidFor).
-        date: atNoon(now.getTime()),
+        // in (it names it in paidFor); the released app's rule before the
+        // update (above).
+        date: v1OtherMonth ? row.date : atNoon(now.getTime()),
         scheduledFor: row.date,
         userId: partner ? PARTNER : ME,
         recurringTransactionId: template.id,

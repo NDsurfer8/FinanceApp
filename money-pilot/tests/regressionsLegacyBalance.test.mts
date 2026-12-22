@@ -14,9 +14,11 @@
 // Both scenarios are shrunk from the sample (seed 20261216, New York) and
 // give the same figures in Honolulu. Amounts are minor units.
 //
-// Active tests pass on the code of 2026-12-21 (git 7fc4bcc + Part A in
-// progress). Todo tests carry the hand calculation's figures and name the
-// change they wait for; REGRESSION_STRICT=1 makes them fail until it lands.
+// All tests are active since Part D2 (2026-12-21): §10.2 M3 (a) keeps the
+// released app's "on top" reading for money out only (and for money in
+// whose own date is a later day than the balance's), and the adapter stores
+// ticks made before the update as App Store 1.1.1 dated them. The three that
+// were todos fail on the code before D2 and pass after it.
 //   node --no-warnings --import ./tests/ts-loader.mjs --test tests/regressionsLegacyBalance.test.mts
 process.env.TZ = "Pacific/Honolulu";
 
@@ -28,7 +30,6 @@ import { numbersAt } from "./money/model.ts";
 import { numbersAt2 } from "./money/model2.ts";
 import type { Moment, Scenario } from "./money/types.ts";
 
-const todo = (why: string) => ({ todo: process.env.REGRESSION_STRICT ? undefined : why });
 
 /** Seed 20261216 #1620, shrunk (KWD, 3 digits). */
 const CASE_1620: Scenario = {
@@ -128,7 +129,7 @@ test("Legacy balance #1620: with the budget stored as App Store 1.1.1 stored it,
   assert.deepEqual(after, before, "the update moves nothing");
 });
 
-test("Legacy balance #1620 under the user's decision of 2026-12-21: the reconciled balance 400.818 stands, the unanswered Nov 30 pay is read as already in it (D7's cautious default), not counted on top as the released app assumed (hand calculation: B 400,818, L -196,200, S 1,836,330, A -1,435,512 before and after the update)", todo("needs Part D: migrations.ts M3 (a) records inBalance:false ('v1', on top) for income too; the decision keeps D7's cautious reading for unanswered income (and model.ts:1208, model2.ts:962 follow)"), () => {
+test("Legacy balance #1620 under the user's decision of 2026-12-21: the reconciled balance 400.818 stands, the unanswered Nov 30 pay is read as already in it (D7's cautious default), not counted on top as the released app assumed (hand calculation: B 400,818, L -196,200, S 1,836,330, A -1,435,512 before and after the update)", () => {
   const hand = { B: 400818, L: -196200, S: 1836330, A: -1435512 };
   for (const at of [BEFORE_1620, AFTER_1620]) {
     assert.deepEqual(appAsStored(CASE_1620, at), hand, `app at ${at.day}`);
@@ -137,7 +138,7 @@ test("Legacy balance #1620 under the user's decision of 2026-12-21: the reconcil
   }
 });
 
-test("Legacy balance #1620, harness: a tick made before the update for another month's occurrence is stored dated its due day, as App Store 1.1.1 stored it (the adapter dates it the day it was confirmed, as version 2 does, and so made #1620 differ from both models)", todo("needs Part D (harness, toApp.ts circle tick): pre-update ticks of another month's occurrence dated by the 1.1.1 rule"), () => {
+test("Legacy balance #1620, harness: a tick made before the update for another month's occurrence is stored dated its due day, as App Store 1.1.1 stored it (the adapter dates it the day it was confirmed, as version 2 does, and so made #1620 differ from both models)", () => {
   const st: any = buildAppState({ ...CASE_1620, checkDays: [BEFORE_1620] } as Scenario, BEFORE_1620);
   const tick = st.transactions.find((tx: any) => tx.occurrenceKey === "2028-11-30" && tx.recurringTransactionId === "pay1");
   assert.ok(tick, "the Nov 30 tick is stored");
@@ -163,7 +164,7 @@ test("Legacy balance #1685: before the update both models count the partner's Ma
   assert.deepEqual(model2(CASE_1685, BEFORE_1685), hand, "model 2");
 });
 
-test("Legacy balance #1685, entry dated before the balance: under the user's decision the unanswered pay is read as already in the Mar 1 balance (D7's cautious default), it counts in March (its own date, P-2), and the legacy savings figure V follows that reading (hand calculation: before the update B 22,538.45, L 4,300.33, S 21,686.04, A 852.41; after it B 22,538.45, L 3,447.92, S 22,538.45, A 0)", todo("needs Part D: M3 (a) for income (as #1620) and, in legacy months, V from the balance's correction as re-read (savings.ts legacy branch uses the released app's stored difference: S 2,426,242 with R -172,397 after the update); and Part A: P-2 in the models (the entry's own date)"), () => {
+test("Legacy balance #1685, entry dated before the balance: under the user's decision the unanswered pay is read as already in the Mar 1 balance (D7's cautious default), it counts in March (its own date, P-2), and the legacy savings figure V follows that reading (hand calculation: before the update B 22,538.45, L 4,300.33, S 21,686.04, A 852.41; after it B 22,538.45, L 3,447.92, S 22,538.45, A 0)", () => {
   const before = { B: 2253845, L: 430033, S: 2168604, A: 85241 };
   const after = { B: 2253845, L: 344792, S: 2253845, A: 0 };
   for (const [at, hand] of [[BEFORE_1685, before], [AFTER_1685, after]] as const) {

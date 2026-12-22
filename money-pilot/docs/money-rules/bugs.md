@@ -343,3 +343,11 @@ Every id from the audit and where it went. `core-B` and `surf-B` separate the tw
 | core-B13 | core-month | MR-41 |
 | core-B14 | core-month | X-07 (refuted) |
 | core-B15 | core-month | MR-37 |
+
+## Round 3 Part D2 (2026-12-21): open findings
+
+| Id | Severity | Status | Test | Description |
+|---|---|---|---|---|
+| MR-85 | medium | open | regressionsRound3D2 "D2 open (MR-85)" | Income entered ahead and confirmed after a balance the released app saved is counted on top by the month rows; the legacy-balance decision reads it inside (#225, +209.21). |
+| MR-86 | medium | open | regressionsRound3D2 "D2 open (MR-86)" | A circle tick of another month's occurrence made before the update and not held by a balance, dated its due day by App Store 1.1.1, counts in that legacy month; P-2 counts it when confirmed (#691). Exposed by the adapter's 1.1.1 dating. |
+| MR-87 | medium | open | regressionsRound3D2 "D2 open (MR-87)" | With A negative after the legacy-balance reading, Today's amount stays positive (#1032; #771 in P8). |

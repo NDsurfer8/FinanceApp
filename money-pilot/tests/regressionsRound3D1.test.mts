@@ -62,6 +62,8 @@ const late = (sameDay?: { templateId: string; occurrence: string; inBalance: boo
   ],
 });
 const AT = mo("2026-12-20", 720);
+/** REGRESSION_STRICT=1: a test waiting for a rule fails instead of being a todo. */
+const todo = (why: string) => ({ todo: process.env.REGRESSION_STRICT ? undefined : why });
 const payYes = { templateId: "pay1", occurrence: "2026-12-15", inBalance: true };
 const payNo = { templateId: "pay1", occurrence: "2026-12-15", inBalance: false };
 const rentYes = { templateId: "bill1", occurrence: "2026-12-10", inBalance: true };
@@ -130,4 +132,28 @@ test("P-4 friction: late pay left unanswered at a balance is not asked again eac
   assert.equal(open.filter((q: any) => q.id === "tick-pay1-2026-12-15").length, 0);
   const listed = overdueOf(snap.transactions, snap.recurringTransactions ?? snap.recurring ?? [], now);
   assert.ok(listed.some((item: any) => item.recurringTransactionId === "pay1" && new Date(item.date).getDate() === 15 && item.inQuestion === true));
+});
+
+// Found by D1's sample (seed 20261216 #163, New York; README gap, not a D1
+// regression: the models mark it "AMBIGUITY" in restMovements). Daycare
+// 109.09 due Feb 1 (2027), asked late at the Feb 2 balance and answered Yes;
+// Feb 5 the partner ticks it at 68.38 (D19 point 5: the same money, its
+// amount replaces the scheduled one); Feb 11 the rest, 40.71, is typed with
+// the item's name, dated Feb 11. The models read the rest as new money after
+// the balance (B − 40.71); the app reads a typed payment dated after the
+// balance that holds the item as moved on its due day (Part A's P-2 reading,
+// triage-2 R2), inside the balance (B unchanged). Which applies to the REST
+// of a bill whose answer was Yes is a rule the user has not given.
+test("README gap (D1 sample #163): the rest of a bill answered 'Yes, already in this balance', paid after that balance with a lower partner tick in between: the models move B by −40.71, the app by 0", todo("needs the user's rule: is a rest payment typed after a Yes balance new money (models) or the same money (app's P-2 reading)?"), async () => {
+  const { generate } = await import("./money/gen.ts");
+  const full = generate(20261216, 163);
+  const upTo = full.events.findIndex((e: any) => e.body.type === "payRest" && e.body.templateId === "bill6" && e.body.occurrence === "2027-02-01");
+  assert.ok(upTo > 0);
+  const s: Scenario = { ...full, events: full.events.slice(0, upTo + 1), checkDays: [] };
+  process.env.TZ = "America/New_York";
+  const before = mo("2027-02-11", 1095), after = mo("2027-02-11", 1097);
+  const d = (f: (s: Scenario, m: Moment) => Numbers) => f(s, after).B - f(s, before).B;
+  assert.equal(d((x, m) => model1.numbersAt(x, m)), -4071);
+  assert.equal(d((x, m) => model2.numbersAt2(x, m)), -4071);
+  assert.equal(d((x, m) => appAt(x, m)), -4071, "app");
 });

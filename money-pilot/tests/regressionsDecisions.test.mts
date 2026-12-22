@@ -412,9 +412,10 @@ test("D20 point 8 (E72): running the migration again writes nothing and changes 
 test("D20 / §10.2, §11: the migration writes the version, the legacy check figure and the balance anchors", () => {
   const st = stateAt(e72(), mo("2026-12-10", 541));
   const plan: any = st.plan;
-  // M4: rulesVersion 2. M2: legacy = { net 335.00, moved 50.00, carryStart
+  // M4: rulesVersion 3 (2 until Part D2, 2026-12-21, which added step M5;
+  // test-changes D2-4). M2: legacy = { net 335.00, moved 50.00, carryStart
   // Sep 2026 = 2026 x 12 + 8 = 24320, through Nov 2026 = 24322 }.
-  assert.equal(plan.rulesVersion, 2, "rulesVersion");
+  assert.equal(plan.rulesVersion, 3, "rulesVersion");
   assert.deepEqual(
     plan.legacy && { net: plan.legacy.net, moved: plan.legacy.moved, carryStart: plan.legacy.carryStart, through: plan.legacy.through },
     { net: 335, moved: 50, carryStart: 24320, through: 24322 },

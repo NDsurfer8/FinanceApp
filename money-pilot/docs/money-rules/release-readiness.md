@@ -340,3 +340,5 @@ Everything above was tested in Node against the app's own calculation functions.
 8. **Real bank data:** none was used. Customers and budgets are generated.
 
 **Round 3 Part B (2026-12-21, after the final freeze):** P-5 built (README §8.5). The code no longer matches freeze `008f20c6…`; the final validation must run on a new freeze. Needs the user: deploy the database rule for `expectedIncomeOn` (until then the expected date cannot be saved and the app plans one month ahead).
+
+- **Round 3 Part D2 (2026-12-21):** the legacy-balance decision built (M3 (a), step M5, rules version 3); 3 open findings MR-85 to MR-87 as todo tests. See [fixlog-round3D2.md](fixlog-round3D2.md).

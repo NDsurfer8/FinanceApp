@@ -114,7 +114,7 @@ export const moneyDayOf = (tx: any) => {
  * savings stay in the bank (savings are a label), and corrections are the
  * balance itself: none of these is asked about.
  */
-const bankChangeOf = (tx: any) => {
+export const bankChangeOf = (tx: any) => {
   if (isBalance(tx) || tx?.toSavings || tx?.fromSavings) return 0;
   if (String(tx?.id || "").startsWith("projected-")) return 0;
   if (onTrackedCard(tx)) return 0;
@@ -395,13 +395,31 @@ export const lateAnswerOf = (byDay: SameDayBalances, id: string, day: number) =>
     for (const balance of byDay.get(balanceDay) ?? []) {
       const value = balance?.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn[id] : undefined;
       const answer = typeof value === "boolean" ? value : undefined;
-      const asked = typeof balance?.lateAsked === "string" && balance.lateAsked.split(";").includes(id);
-      if (!asked && answer === undefined) continue;
+      // Every balance of a later day of the month asks about an item still
+      // unsettled (an item settled before it is not read here at all, and
+      // one whose earlier tick was deleted later is in question, as P-11
+      // reads an item of the balance's own day). `lateAsked` records what
+      // the screen listed; the reading does not depend on it.
       if (found?.answer === true) return found;
       found = { answer, balance, byV1: false };
     }
   }
   return found;
+};
+
+/**
+ * README D19 point 3 across the balance of an item's own day and the later
+ * balances that ask about it late (§8.5 P-4): an answer Yes settles it;
+ * otherwise the newest asking balance's answer counts.
+ */
+export const itemAnswerOf = (byDay: SameDayBalances, id: string, day: number, late = true, isPay = true) => {
+  const own = sameDayAnswerOf(byDay, id, day);
+  if (own?.answer === true || !late) return own;
+  const after = lateAnswerOf(byDay, id, day);
+  // A late bill is governed only by an answer given (no answer leaves it
+  // due, as before P-4); late pay also when not answered (in question).
+  if (after && (isPay || after.answer !== undefined) && (!own || madeAt(after.balance) > madeAt(own.balance))) return after;
+  return own;
 };
 
 /**
@@ -431,12 +449,13 @@ export const sameDayReading = (row: any, byDay: SameDayBalances) => {
   const id = occurrenceIdOf(row);
   if (!id) return row;
   const day = startOfDay(Number(row.date) || 0);
-  const sameDay = sameDayAnswerOf(byDay, id, day);
   // README §8.5 P-4: late pay asked at a balance of a later day: Yes,
   // received on its day (inside that balance); No, still to come; not
-  // answered, in question (as D19 point 4). A late bill reads as before
-  // (its Yes is a tick; No and no answer leave it due).
-  const found = sameDay ?? (row.type === "income" && !row.autoPay ? lateAnswerOf(byDay, id, day) : null);
+  // answered, in question (as D19 point 4). A late bill: Yes, paid on its
+  // day inside that balance (also when the answer was changed to Yes later,
+  // "Change", P-13, with no tick made); No and no answer leave it due. The
+  // newest asking balance's answer counts unless one said Yes (point 3).
+  const found = itemAnswerOf(byDay, id, day, !row.autoPay, row.type === "income");
   if (!found || found.byV1) return row;
   const { answer } = found;
   // Kept on the row, so the balance screens ask only what is still open.
@@ -516,7 +535,7 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
   if (id) {
     const itemDay = dayStartOfKey(id.slice(-10));
     // README §8.5 P-4: an item asked late at a balance of a later day follows that answer as D19 point 5 does.
-    const found = sameDayAnswerOf(byDay, id, itemDay) ?? lateAnswerOf(byDay, id, itemDay);
+    const found = itemAnswerOf(byDay, id, itemDay, tx?.autoPay !== true, tx.type === "income");
     if (found && !found.byV1 && cameAfter(tx, found.balance) && madeAt(found.balance) <= madeAt(balance)) {
       if (found.answer === true) return true;
       if (String(found.balance.id) === String(balance.id)) {

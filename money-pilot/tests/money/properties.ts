@@ -48,6 +48,7 @@ import {
 } from "./toApp.ts";
 import * as toAppModule from "./toApp.ts";
 import type { AppSnapshot, GraphDay } from "./toApp.ts";
+import { RULES_VERSION } from "../../src/services/migrations.ts";
 
 export interface ModelApi {
   numbersAt(s: Scenario, at: Moment): Numbers;
@@ -1403,7 +1404,8 @@ export const P9 = (s: Scenario, ctx: Ctx): PropertyRun => {
     if (!r.ok) c.check(false, { moment: mig, field: "app", message: `app threw: ${r.error}` });
     else {
       const { before, once, twice, n0, n1 } = r.value;
-      c.check(versionOf(once) === 2, { moment: mig, field: "version", expected: 2, actual: versionOf(once), message: "rulesVersion after M1-M4" }, { measure: { dir: "neither" } });
+      // The app's current rules version (3 since Part D2, 2026-12-21: step M5; test-changes D2-6).
+      c.check(versionOf(once) === RULES_VERSION, { moment: mig, field: "version", expected: RULES_VERSION, actual: versionOf(once), message: "rulesVersion after M1-M5" }, { measure: { dir: "neither" } });
       c.check(versionOf(twice) >= versionOf(once) && versionOf(once) >= versionOf(before), { moment: mig, field: "version", expected: "never lowered", actual: `${versionOf(before)} -> ${versionOf(once)} -> ${versionOf(twice)}`, message: "rulesVersion is never lowered" }, { measure: { dir: "neither" } });
       c.check(storedOf(once) === storedOf(twice), { moment: mig, field: "idempotent", expected: "nothing written", actual: "written", message: "running M1-M4 a second time wrote to the stored data (README §10.6)" }, { measure: { dir: "neither" } });
       // README §10.6: "an interrupted run is finished by the next one" (each
@@ -1599,6 +1601,17 @@ export const P11 = (s: Scenario, ctx: Ctx): PropertyRun => {
     if (e.body.type === "updateBalance" && isV2Balance(s, e)) bals.push({ moment: e.enteredAt, index: i, answers: e.body.sameDay ?? [] });
   });
   bals.sort((a, b) => cmpMoment(a.moment, b.moment));
+  // README §8.5 P-13 (round 3, "Already in this balance: Yes · Change"): an
+  // answer changed before moment `m` is the balance's answer from then on.
+  const answersAt = (x: Bal, m: Moment): SameDayAnswer[] => {
+    let out = x.answers;
+    s.events.forEach((c) => {
+      const cb = c.body;
+      if (cb.type !== "changeSameDay" || cb.eventIndex !== x.index || cmpMoment(c.enteredAt, m) >= 0) return;
+      out = [...out.filter((a) => !("templateId" in a && a.templateId === cb.templateId && a.occurrence === cb.occurrence)), { templateId: cb.templateId, occurrence: cb.occurrence, inBalance: cb.answer }];
+    });
+    return out;
+  };
   const allBalances = s.events.map((e, i) => ({ e, i })).filter(({ e }) => e.body.type === "updateBalance");
   const templates = new Map<string, { pay: boolean; auto: boolean; t: any }>([
     ...s.pay.map((t) => [t.id, { pay: true, auto: t.directDeposit, t }] as const),
@@ -1627,9 +1640,9 @@ export const P11 = (s: Scenario, ctx: Ctx): PropertyRun => {
       // Settled before K (not asked), or a later answer about this tick exists (point 5: checked at the tick only).
       const settledBefore = s.events.some((x, j) => j !== i && occOf(x) === key && cmpMoment(x.enteredAt, K.moment) <= 0);
       if (settledBefore) return;
-      const sameDayYes = bals.some((x) => x !== K && live(x, e.enteredAt) && x.moment.day === K.moment.day && cmpMoment(x.moment, K.moment) < 0 && x.answers.some((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence && a.inBalance));
+      const sameDayYes = bals.some((x) => x !== K && live(x, e.enteredAt) && x.moment.day === K.moment.day && cmpMoment(x.moment, K.moment) < 0 && answersAt(x, e.enteredAt).some((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence && a.inBalance));
       if (sameDayYes) return;
-      const ans = K.answers.find((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence);
+      const ans = answersAt(K, e.enteredAt).find((a) => "templateId" in a && a.templateId === b.templateId && a.occurrence === b.occurrence);
       const a = b.amount;
       if (ans && !ans.inBalance && tpl.auto) return;
       const expect = ans ? (ans.inBalance ? 0 : tpl.pay ? a : -a) : tpl.pay ? 0 : -a;

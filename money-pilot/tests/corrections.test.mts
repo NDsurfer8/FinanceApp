@@ -543,10 +543,15 @@ test("pay that has arrived but was not ticked is not counted twice when marked o
   setIncomeConfirmedFrom(at(9, 1));
   const salary = repeating("income", 4000, at(10, 1), { createdAt: at(9, 1) });
   const rentPaid = entry("expense", 1500, at(DEC, 1));
-  // Not marked: the balance looks like money from nowhere, and the 4000 is
-  // still to come on top of it.
+  // Not marked: before README §8.5 P-4 the balance looked like money from
+  // nowhere and the 4000 was still to come on top of it (a correction of
+  // +4,000 "income"). P-4 (approved 2026-12-21; test-changes.md D1-7): late
+  // pay left unanswered at a balance is in question, read as already in the
+  // typed figure (never counted again on top of it): the entries then say
+  // −1,500 + 4,000 = 2,500, the typed balance, so there is nothing to correct.
   const unsure = planCorrection({ transactions: [rentPaid], recurringTransactions: [salary], goal: 0, now: clock(2), balance: 2500 });
-  assert.equal(unsure.entry?.type, "income");
+  assert.equal(unsure.entry, null);
+  assert.equal(unsure.result, 2500);
   // Marked as received on its day (what the balance screen saves):
   const received = {
     id: "r",
