@@ -28,7 +28,7 @@
 //                            the README §6 verdict (yes / spread / no), with
 //                            the MODEL's most and the APP's today's left
 import type { Event, Moment, Numbers, SameDayAnswer, Scenario } from "./types.ts";
-import { addDays, cmpDay, cmpMoment, lastOfMonth, momentKey } from "./days.ts";
+import { addDays, cmpDay, cmpMoment, lastOfMonth, momentKey, rhythmDays } from "./days.ts";
 import { budgetKindOf, eventRefsOf, scenarioEnd, scenarioFeasible, templateDays, withEventRefs } from "./gen.ts";
 import {
   APP_UNAVAILABLE,
@@ -1050,6 +1050,74 @@ export const P6 = (s: Scenario, ctx: Ctx): PropertyRun => {
 };
 
 /**
+ * P7's "graph conditions" (README §5.5: every day on the chart is what Today
+ * shows or will show on it, nothing more being entered): the scenario as the
+ * app knows it at `at` (events whose app moment is by then, toApp.appMomentOf),
+ * with each pay occurrence due after `at` up to `lastDay` that is not a direct
+ * deposit, not ticked and not skipped ticked at the start of its day at the
+ * template's amount for its month (known template edits applied), the chart
+ * counting pay due by a day as arrived on it; and, with `spend`, the tried
+ * purchase recorded: a manual spend made at the start of its own day (D24).
+ * Graph verification, round 3 D4.
+ */
+const graphWorld = (s: Scenario, at: Moment, lastDay: string, spend?: { day: string; amount: number }): Scenario => {
+  const learnt = s.events.map((e, i) => ({ e, i })).filter(({ e }) => cmpMoment(toAppModule.appMomentOf(e), at) <= 0);
+  const gone = new Set(learnt.filter(({ e }) => e.body.type === "delete").map(({ e }) => (e.body as any).eventIndex));
+  const live = learnt.filter(({ i }) => !gone.has(i)).map(({ e }) => e);
+  const settled = new Set(
+    live.filter((e) => e.body.type === "tickPay" || e.body.type === "skip").map((e) => `${(e.body as any).templateId}@${(e.body as any).occurrence}`)
+  );
+  const edits = live.filter((e) => e.body.type === "editTemplate").sort((a, b) => cmpMoment(a.enteredAt, b.enteredAt));
+  const extra: Event[] = [];
+  const from = addDays(at.day, 1);
+  for (const p of s.pay) {
+    if (p.directDeposit) continue;
+    for (let m = from.slice(0, 7); m <= lastDay.slice(0, 7); m = addDays(`${m}-28`, 7).slice(0, 7)) {
+      let v: { amount: number; rhythm: any } = { amount: p.amount, rhythm: p.rhythm };
+      for (const e of edits) {
+        const b = e.body as any;
+        if (b.templateId !== p.id || b.fromMonth > m) continue;
+        v = { amount: b.amount ?? v.amount, rhythm: b.day !== undefined && v.rhythm.kind === "monthly" ? { ...v.rhythm, day: b.day } : v.rhythm };
+      }
+      const r = v.rhythm;
+      if (r.kind === "monthly" && (r.interval ?? 1) > 1) {
+        const k = r.interval as number;
+        if (((((Number(m.slice(5, 7)) - (r.anchorMonth ?? 1)) % k) + k) % k) !== 0) continue;
+      }
+      const lo = cmpDay(from, `${m}-01`) > 0 ? from : `${m}-01`;
+      const hi = cmpDay(lastDay, lastOfMonth(`${m}-01`)) < 0 ? lastDay : lastOfMonth(`${m}-01`);
+      const start = cmpDay(lo, p.from) > 0 ? lo : p.from;
+      for (const o of rhythmDays(r, start, hi)) {
+        if (o.slice(0, 7) !== m || settled.has(`${p.id}@${o}`)) continue;
+        const mm = { day: o, minute: 0 };
+        extra.push({ at: mm, enteredAt: mm, body: { type: "tickPay", templateId: p.id, occurrence: o, amount: v.amount, method: "manual" } as any });
+      }
+    }
+  }
+  if (spend) {
+    const mm = { day: spend.day, minute: 0 };
+    extra.push({ at: mm, enteredAt: mm, body: { type: "spend", amount: spend.amount, name: "Tried on the chart", category: "Shopping", method: "manual" } as any });
+  }
+  // The known events keep their order; each added one goes after those the
+  // app learnt by its moment. References (a delete's eventIndex, a D19
+  // answer's) are renumbered as withoutEvents does.
+  const order = [
+    ...learnt.map(({ e, i }) => ({ e, i, key: toAppModule.appMomentOf(e), n: i })),
+    ...extra.map((e, k) => ({ e, i: -1, key: e.enteredAt, n: s.events.length + k })),
+  ].sort((a, b) => cmpMoment(a.key, b.key) || a.n - b.n);
+  const newIndex = new Map<number, number>();
+  order.forEach((x, k) => x.i >= 0 && newIndex.set(x.i, k));
+  const events = order.map(({ e }) => (eventRefsOf(e).length ? withEventRefs(e, (j) => newIndex.get(j)) : e));
+  return { ...s, events };
+};
+
+/** Today's number on a day as the chart shows a day (amount in minor units; `short`: short until payday); null when Today shows none. */
+const todayShown = (st: AppSnapshot, at: Moment): GraphDay | null => {
+  const t = toAppModule.appTodayAmount(st, at);
+  return t.kind === "none" || !Number.isFinite(t.amount) ? null : { day: at.day, amount: t.amount, short: t.kind === "short" };
+};
+
+/**
  * P7: the graph's tried spend (README §5.5, D24, examples E47 and E80).
  * Dragging day d (d days from today) down by x tries a purchase of x MADE
  * ON DAY d:
@@ -1143,66 +1211,124 @@ export const P7 = (s: Scenario, ctx: Ctx): PropertyRun => {
         if (!ok) break;
       }
       if (ahead >= len) continue;
-      // Day d.
+      // Day d (README §5.5, D24, E80).
       const ud = u[ahead].amount;
       const within = amount <= ud;
       const want = ud - amount;
       const dd = t[ahead].amount;
+      // The purchase recorded on day d, as the app will have it (see
+      // graphWorld): every day checked below must show what Today shows on
+      // it then (round 3 D4: "the final graph preview must match the result
+      // of recording the identical purchase under identical conditions"),
+      // and the graph before the drag what Today shows without it.
+      const lastDay = u[len - 1].day;
+      const recorded = (days: number[]) => {
+        const moments = days.map((d) => ({ day: u[d].day, minute: 0 }));
+        const base = buildAppStates(graphWorld(s, at, lastDay), moments);
+        const rec = buildAppStates(graphWorld(s, at, lastDay, { day: u[ahead].day, amount }), moments);
+        return days.map((d, j) => ({
+          d,
+          base: todayShown(base[j], moments[j]),
+          rec: todayShown(rec[j], moments[j]),
+          A: toAppModule.appNumbersAt(rec[j], moments[j], { most: false }).A,
+        }));
+      };
+      // P-5 (round 3, decided 2026-12-21): with no repeating pay the daily
+      // amount spreads over the month with each bill in the planning period
+      // as a deadline, so a later day may lose less than x (the overspend or
+      // a deadline redistributes it); with pay, the rule is as before.
+      const noPayday = toAppModule.appNoPayday(st, at);
       // A day that showed the month's figure before the drag ("into your
       // savings by", "over by": below zero but not short) has no day's
       // amount to take x from: after x it shows the deeper of the cash
       // shortfall and the month's over-by beyond the saving (README §4.2,
       // §5.5), which this property cannot work out from the graph alone.
       // It must still show a shortfall (below zero).
-      if (ud < 0 && !u[ahead].short)
-        c.check(dd < 0, {
-          moment: { day: t[ahead].day, minute: 0 },
-          field: "dayD",
-          expected: "< 0",
-          actual: dd,
-          message: `${where}: the dragged day showed the month's figure ${ud}; after ${amount} it shows ${show(t[ahead])}, which must be below zero`,
-        });
-      else if (within || ud < 0)
-        c.check(dd === want, {
-          moment: { day: t[ahead].day, minute: 0 },
-          field: "dayD",
-          expected: want,
-          actual: dd,
-          message: `${where}: the dragged day shows ${show(t[ahead])}, its amount ${ud} − ${amount} is ${want}`,
-        });
-      else
-        c.check(
-          want <= dd && dd < 0,
-          {
-            moment: { day: t[ahead].day, minute: 0 },
-            field: "dayD",
-            expected: `${want} .. -1`,
-            actual: dd,
-            message: `${where}: past the day's amount ${ud}, the dragged day must show below zero and no deeper than ${want}, shows ${show(t[ahead])}`,
-          },
-          { measure: { diff: dd >= 0 ? dd + 1 : dd - want, dir: dd >= 0 ? "over" : "under", ref: dd >= 0 ? -1 : want } }
-        );
-      // The days after d.
-      for (let d = ahead + 1; d < len; d++) {
+      const dayDOk =
+        ud < 0 && !u[ahead].short ? dd < 0 : within || ud < 0 ? dd === want : want <= dd && dd <= 0;
+      // The days after d: a later day never gains from a spend and never
+      // loses more than it (every sum the day is the lowest of goes down by
+      // x at most, and a day never shows less than its shortfall); within
+      // day d's amount and with pay, exactly x less (E80).
+      const afterOk = (d: number) => {
         const lo = u[d].amount - amount;
         const hi = u[d].amount;
         const v = t[d].amount;
-        // A day that showed the month's figure (below zero, not short): as
-        // for day d above, only "still below zero" follows from the graph.
-        const monthFigure = u[d].amount < 0 && !u[d].short;
-        const ok = monthFigure ? v < 0 : within ? v === lo : lo <= v && v <= hi;
+        if (u[d].amount < 0 && !u[d].short) return v < 0;
+        return within && !noPayday ? v === lo : lo <= v && v <= hi;
+      };
+      // Which days to replay: day d, the next, the last, and every day the
+      // rule's own reading does not settle on its own.
+      const pick = new Set<number>([ahead, Math.min(ahead + 1, len - 1), len - 1]);
+      if (!dayDOk || (!within && dd === 0)) pick.add(ahead);
+      for (let d = ahead + 1; d < len; d++) if (!afterOk(d) || (within && t[d].amount !== u[d].amount - amount)) pick.add(d);
+      const rr = safe(() => recorded([...pick].sort((a, b) => a - b)));
+      if (!rr.ok) {
+        c.check(false, { moment: at, field: "app", message: `${where}: replaying the recorded purchase threw: ${rr.error}` });
+        continue;
+      }
+      const recAt = new Map(rr.value.map((x) => [x.d, x]));
+      for (const x of rr.value) {
+        const g = t[x.d];
+        const gb = u[x.d];
+        // The graph before the drag is Today's forecast.
+        c.check(!!x.base && x.base.amount === gb.amount && x.base.short === gb.short, {
+          moment: { day: gb.day, minute: 0 },
+          field: `forecast:day+${x.d}`,
+          expected: x.base ? show(x.base) : "no number",
+          actual: show(gb),
+          message: `the graph read ${at.day} shows ${show(gb)} on day +${x.d}; Today on that day shows ${x.base ? show(x.base) : "no number"}`,
+        });
+        // The preview is Today once the purchase is recorded.
+        c.check(!!x.rec && x.rec.amount === g.amount && x.rec.short === g.short, {
+          moment: { day: g.day, minute: 0 },
+          field: `recorded:day+${x.d}`,
+          expected: x.rec ? show(x.rec) : "no number",
+          actual: show(g),
+          message: `${where}: day +${x.d} previews ${show(g)}; with the purchase recorded on day +${ahead}, Today shows ${x.rec ? show(x.rec) : "no number"} on it`,
+        });
+        // Bill deadline protection: a day never shows more than A (README
+        // §5.4: today's left <= A), A read with the purchase recorded.
+        if (!g.short)
+          c.check(g.amount <= Math.max(x.A, 0), {
+            moment: { day: g.day, minute: 0 },
+            field: `deadline:day+${x.d}`,
+            expected: `<= ${Math.max(x.A, 0)}`,
+            actual: g.amount,
+            message: `${where}: day +${x.d} shows ${show(g)}, more than A ${x.A} once the purchase is recorded`,
+          });
+      }
+      // Day d: as before, except that past the day's amount it may show
+      // nothing left (0, short until payday) instead of below zero when
+      // nothing is short once the purchase is recorded: the held saving
+      // and A took it (README §4.2: spending eats into the saving before
+      // anything is short).
+      const xd = recAt.get(ahead);
+      const absorbed = !within && ud >= 0 && dd === 0 && t[ahead].short && !!xd && xd.A >= 0;
+      c.check(
+        dayDOk && (dd < 0 || within || ud < 0 || absorbed),
+        {
+          moment: { day: t[ahead].day, minute: 0 },
+          field: "dayD",
+          expected: ud < 0 && !u[ahead].short ? "< 0" : within || ud < 0 ? want : `${want} .. -1 (or 0 when nothing is short)`,
+          actual: dd,
+          message: `${where}: the dragged day showed ${show(u[ahead])}; after ${amount} it shows ${show(t[ahead])}`,
+        },
+        within || ud < 0 ? {} : { measure: { diff: dd >= 0 ? dd + 1 : dd - want, dir: dd >= 0 ? "over" : "under", ref: dd >= 0 ? -1 : want } }
+      );
+      for (let d = ahead + 1; d < len; d++) {
+        const ok = afterOk(d);
+        const lo = u[d].amount - amount;
         c.check(
           ok,
           {
             moment: { day: t[d].day, minute: 0 },
             field: `after:day+${d}`,
-            expected: within ? lo : `${lo} .. ${hi}`,
-            actual: v,
-            message: within
-              ? `${where}: day +${d} shows ${show(t[d])}; with the spend within day d's amount it carries ${amount} less: ${lo}`
-              : `${where}: day +${d} shows ${show(t[d])}; with the overspend shared it must lie in ${lo} .. ${hi}`,
+            expected: within && !noPayday ? lo : `${lo} .. ${u[d].amount}`,
+            actual: t[d].amount,
+            message: `${where}: day +${d} shows ${show(t[d])}; ${within && !noPayday ? `within day d's amount it carries ${amount} less: ${lo}` : `it may lose between nothing and ${amount}: ${lo} .. ${u[d].amount}`}`,
           },
-          within ? {} : { measure: { diff: v > hi ? v - hi : v - lo, dir: v > hi ? "over" : "under", ref: v > hi ? hi : lo } }
+          within && !noPayday ? {} : { measure: { diff: t[d].amount > u[d].amount ? t[d].amount - u[d].amount : t[d].amount - lo, dir: t[d].amount > u[d].amount ? "over" : "under", ref: t[d].amount > u[d].amount ? u[d].amount : lo } }
         );
         if (!ok) break;
       }

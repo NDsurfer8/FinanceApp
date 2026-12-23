@@ -580,7 +580,10 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     const settle = c !== undefined ? stamp(ev[c].enteredAt) : Number.POSITIVE_INFINITY;
     const here = list.filter((k) => k.entered >= created && k.entered < settle);
     if (!here.length) continue;
-    const ans = answerOf(here, (a) => "eventIndex" in a && a.eventIndex === i, false);
+    // §10.2 M3 (b) with MR-88 and the legacy-balance decision (round 3 D3c,
+    // r3-33): a version-1 balance's reading is "not in" for spending, "in"
+    // for money in (the released app counted it on its date, before it).
+    const ans = answerOf(here, (a) => "eventIndex" in a && a.eventIndex === i, b.type === "income");
     d19Entry.set(i, { bals: new Set(here.map((k) => k.idx)), ans, lastAt: Math.max(...here.map((k) => k.at)) });
   }
 
@@ -1102,10 +1105,11 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
         // counted income entered ahead on its date with no tick (MR-67); D1
         // never applies to legacy months (§10.5 point 4).
         // Round 3 D3c (MR-90, the user's decision of 2026-12-22): saved ahead
-        // by the released app (before the update) and dated on or before the
-        // update, it counts on its date as that app counted it, also in the
-        // update's month (r3-31).
-        const v1Counted = RF !== undefined && stamp(e.enteredAt) < migStamp && stamp({ day: e.at.day, minute: 0 }) <= migStamp;
+        // by the released app (before the update) and dated on a day before
+        // the update's day, it counts on its date as that app counted it,
+        // also in the update's month (r3-31).
+        const migDay = s.migratedAt?.day ?? (RF !== undefined ? `${RF}-01` : "");
+        const v1Counted = RF !== undefined && stamp(e.enteredAt) < migStamp && e.at.day < migDay;
         const legacyAhead = ahead && !confirmed && RF !== undefined && (monthOf(e.at.day) < RF || v1Counted) && e.at.day <= today;
         const confirmPosting = () => ({
           kind: "income" as const,

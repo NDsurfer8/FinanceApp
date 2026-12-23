@@ -1000,7 +1000,11 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const governEntry = (x: Live): Gov | null => {
     if (x.event.enteredAt.day >= x.event.at.day) return null;
     const confirms = confirmsOf.get(String(x.index)) ?? [];
-    return govern(`e:${x.index}`, x.event.at.day, (K) => confirms.some((c) => madeBefore(c, K)), false);
+    // §10.2 M3 (b) with MR-88 and the legacy-balance decision (round 3 D3c,
+    // r3-32): a version-1 balance reads spending entered ahead for its day
+    // "not in" (it lowers B), money in "in" (unanswered money in is inside;
+    // the released app counted it on its date, before the balance).
+    return govern(`e:${x.index}`, x.event.at.day, (K) => confirms.some((c) => madeBefore(c, K)), x.event.body.type === "income");
   };
   const laterOf = (a: Moment, b: Moment): Moment => (cmpMoment(a, b) >= 0 ? a : b);
   const dayStart = (d: Day): Moment => ({ day: d, minute: 0 });
@@ -1372,11 +1376,11 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
           }
         } else if (gov && gov.ans === undefined) {
           questionIncome.push({ day: d, amount: b.amount, eventIndex: x.index });
-        } else if ((monthOf(d) < rolloverFrom || (migratedAt !== null && isV1(x.event.enteredAt) && cmpMoment({ day: d, minute: 0 }, migratedAt) <= 0)) && !later) {
+        } else if ((monthOf(d) < rolloverFrom || (migratedAt !== null && isV1(x.event.enteredAt) && d < migratedAt.day)) && !later) {
           // Round 3 D3c (MR-90, the user's decision of 2026-12-22): one-off
-          // income the released app saved ahead of its day and dated on or
-          // before the update counts as received on its date, as that app
-          // counted it, also in the update's month (r3-30).
+          // income the released app saved ahead of its day and dated on a day
+          // before the update's day counts as received on its date, as that
+          // app counted it, also in the update's month (r3-30).
           // §10.3 (D20): a legacy month keeps the released app's rule exactly;
           // its money in counts "one-off income dated in m", and the released
           // app counted income entered ahead on its date without a tick

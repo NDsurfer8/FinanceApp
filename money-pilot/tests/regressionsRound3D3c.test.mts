@@ -108,6 +108,21 @@ test("D3c: before the update moment is stamped, an entry this version saved (rv)
   assert.equal(madeByReleasedApp({ createdAt: 1_000 }), false);
 });
 
+// r3-32/r3-33 (both calculators, §10.2 M3 (b) since MR-88): #720 (USD, seed
+// 20261216; legacy April and May 2027, the update Jun 1 00:00). A Side gig of
+// 1,290.04 the released app saved May 26 for May 28 (08:11), its May 30
+// "confirmation" not stored (1.1.1 had none); the released app's balance
+// typed May 28 18:10: 16,815.38. That app counted the Side gig on its date,
+// before its balance, so the balance holds it: B = 16,815.38 (not
+// 18,105.42, on top). The update-day figures agree in all three.
+test("D3c (r3-32/r3-33, #720): money in the released app saved ahead for its balance's own day is inside that balance (B the typed 16,815.38), in the app and both calculators", async () => {
+  const { generate } = await import("./money/gen.ts");
+  process.env.TZ = "America/New_York";
+  const s = generate(20261216, 720);
+  allThree(s, mo("2027-05-28", 1100), { B: 1681538, L: -148112, S: 1546296 });
+  allThree(s, mo("2027-06-19", 540), { B: 2113933, L: 41719, A: 41719, S: 1788860 });
+});
+
 // ------------------------------------------- open finding of D3c (todo; REGRESSION_STRICT=1 fails it)
 // MR-91 (found in D3c, an app gap, not fixed): #1995 (USD, seed 20261216;
 // March 2027 is a legacy month, the update Apr 7 2027). At March's end the
@@ -121,7 +136,13 @@ test("D3c: before the update moment is stamped, an entry this version saved (rv)
 // inside those balances (the legacy-balance decision: the reconciled
 // balance stands). From Apr 1 2027 the app's B is 69.73 lower than both
 // calculators' (Mar 31 2028: −4,282.71 vs −4,212.98), and S 69.73 lower.
-test("D3c open (MR-91, #1995): bills of a legacy month a later released-app balance holds are not taken out of B again at the month's end", { todo: process.env.REGRESSION_STRICT ? undefined : "MR-91: the app deducts a legacy month's unpaid bills and part-paid rests at its end although a later released-app balance holds them (fixlog-round3D3c.md)" }, async () => {
+// Fixed in D3d (savings.carryOf, legacy branch). By hand, Apr 1 2027: the
+// Mar 31 balance 1,344.59, less the card payment 154.71 made after it =
+// 1,189.88; less what is due on that balance's day and not inside it (M3 (b),
+// unanswered): Rent 2,753.58 + Internet 40.12 = 2,793.70 → B = −1,603.82.
+// The Internet of Mar 17 and the Insurance rests (69.73) are due before the
+// newest balance's day: inside it, never taken out again.
+test("D3d (MR-91, #1995): bills of a legacy month a later released-app balance holds are not taken out of B again at the month's end", async () => {
   const { generate } = await import("./money/gen.ts");
   process.env.TZ = "America/New_York";
   allThree(generate(20261216, 1995), mo("2027-04-01", 720), { B: -160382 });

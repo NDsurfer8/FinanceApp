@@ -184,7 +184,35 @@ export const carryOf = (
       // in the bank at the update, it is rollover, which its Due reserves.
       const rests = legacyRestsOwed(transactions, recurringTransactions).filter((item) => item.month === value);
       const paidLater = toCents(rests.reduce((sum, item) => sum + item.rest - item.owed, 0));
-      const left = toCents(totalIncome - neverCame - totalExpenses - paidLater);
+      // MR-91: a bill the released app counted as paid on its day (left
+      // unpaid, or the unpaid rest of a part payment) is inside every
+      // balance given after that day. The newest balance of the month pins B
+      // at its typed figure (M3), so such a bill due before that balance's
+      // day must not leave B again at the month's end. Bills due on or after
+      // that day still do (on its own day the M3 (b) reading decides, as
+      // before), and so do P-12's rests (kept in the month's total, the rest
+      // rollover that its Due reserves).
+      const newest = newestBalanceIn(transactions, value);
+      const newestAt = newest ? Number(newest.createdAt) || Number(newest.date) || 0 : 0;
+      const newestDay = newestAt ? new Date(newestAt).setHours(0, 0, 0, 0) : 0;
+      const isP12 = (tx: any) =>
+        rests.some(
+          (item) =>
+            item.row?.recurringTransactionId === tx.recurringTransactionId &&
+            new Date(Number(item.row?.date)).setHours(0, 0, 0, 0) === new Date(Number(tx.date)).setHours(0, 0, 0, 0)
+        );
+      const insideNewest = newestDay
+        ? sumOf(
+            expenses.filter(
+              (tx) =>
+                isOccurrence(tx) &&
+                Number(tx.date) < newestDay &&
+                !isAutoPaid(tx, newestAt) &&
+                !isP12(tx)
+            )
+          )
+        : 0;
+      const left = toCents(totalIncome - neverCame - (totalExpenses - insideNewest) - paidLater);
       total += toCents(rests.reduce((sum, item) => sum + item.rest, 0));
       // A "Set savings to an amount" (D18) is no move of the month: it moves
       // the difference between S and R, B unchanged. Netted into V with the

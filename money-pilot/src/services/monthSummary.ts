@@ -2690,6 +2690,27 @@ export const monthFigures = (
 };
 
 /**
+ * monthOnDays for the entries as monthFigures reads them (the same
+ * preparation: entries on their own days, held duplicates counting nothing,
+ * the carry split, this month's goal): for the chart where monthFigures'
+ * figures are used (the money validation's adapter). useBudgetMonth builds
+ * its own from the same pieces it gives the chart.
+ */
+export const monthOnDaysFor = (
+  entries: any[],
+  recurringTransactions: any[],
+  goal: GoalSource,
+  now: Date,
+  carried: Carried = 0
+): MonthOnDay => {
+  const transactions = countedEntries(onTheirDays(entries));
+  const carry = isCarry(carried)
+    ? carried
+    : carryFromHistory(transactions, recurringTransactions, goal, now, Number(carried) || 0);
+  return monthOnDays(transactions, recurringTransactions, goalIn(goal, now), carry, now);
+};
+
+/**
  * A day that has gone by, as it stood at the end of that day: the amount
  * there was to spend on it (with what had rolled over by then) and what was
  * spent. Worked out by the same function as today's, from the same entries,
@@ -2861,13 +2882,20 @@ export const dayShownOf = (
     return { amount: over ? -over.amount : 0, short: false, over: !!over, share: 0, fromEarlier: 0, spent: 0 };
   }
   const spent = toCents(reading.spentToday);
-  if (reading.waiting && reading.waiting.inHand <= 0) {
-    const short = toCents(reading.waiting.short);
+  // Short until payday, read as Today reads it (useBudgetMonth `tight`):
+  // with pay to come from `waiting`, and with no repeating pay from `held`
+  // (A below zero over the planning period, README §4.2, P-5). Without the
+  // second, a day short with no payday showed the day's share less what was
+  // spent instead of the shortfall Today shows on it (graph verification,
+  // round 3 D4: #1065, #1540, #1903).
+  const held = reading.waiting ?? reading.held ?? null;
+  if (held && held.inHand <= 0) {
+    const short = toCents(held.short);
     return {
       amount: short > 0 ? -short : 0,
       short: true,
       over: false,
-      until: reading.waiting.until,
+      until: held.until,
       share: 0,
       fromEarlier: 0,
       spent,
@@ -2951,6 +2979,61 @@ const shownDay = (date: Date, shown: DayShown, extra: Partial<AheadDay> = {}): A
 });
 
 /**
+ * The month as Today will read it on a later day of this month (README §5.5:
+ * every day on the chart is what Today shows or will show on it). Today's
+ * figures leave out what is dated ahead and counts only from its own day: a
+ * refund or money taken out of savings (README §2.3), a move to savings, a
+ * card payment dated ahead. On the first day such an entry has reached, the
+ * month is worked out again as of that day, by the same sums as today's
+ * (summarizeMonth, the monthly saving kept back, rollover R: monthFigures and
+ * useBudgetMonth); the days before it, and when nothing is dated ahead, read
+ * the month as it stands now (null). Pay to come and a spend tried on the
+ * chart are applied on top by daysAhead, as for every day.
+ */
+export type MonthOnDay = (day: Date) => { income: any[]; expenses: any[]; left: number; saving: number } | null;
+
+export const monthOnDays = (
+  /** The entries as summarizeMonth is given them by the caller. */
+  transactions: any[],
+  recurringTransactions: any[],
+  /** The month's saving goal (goalIn for this month). */
+  goal: number,
+  /** Money from earlier months, split (as carryParts is given it). */
+  carry: Carried,
+  now: Date
+): MonthOnDay => {
+  const tomorrow = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  const ahead = transactions
+    .map((tx) => Number(new Date(tx?.date)))
+    .filter((date) => date >= tomorrow && date < monthEnd)
+    .sort((a, b) => a - b);
+  if (!ahead.length) return () => null;
+  const read = new Map<number, ReturnType<MonthOnDay>>();
+  return (day: Date) => {
+    const dayEnd = startOfDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+    let reached = 0;
+    while (reached < ahead.length && ahead[reached] < dayEnd) reached++;
+    if (reached === 0) return null;
+    const hit = read.get(reached);
+    if (hit !== undefined) return hit;
+    // The day as it begins: what Today will read on it before anything more is entered.
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+    const month = summarizeMonth(transactions, recurringTransactions, at.getFullYear(), at.getMonth(), { now: at });
+    const saving = keptBack(goal, month.savingBase);
+    const parts = carryParts(month.income, month.expenses, carry, at);
+    const figures = {
+      income: month.income,
+      expenses: month.expenses,
+      left: toCents(month.totalIncome - month.totalExpenses - saving + parts.rollover),
+      saving,
+    };
+    read.set(reached, figures);
+    return figures;
+  };
+};
+
+/**
  * The coming days of this month as today's figures make them: what Today
  * will show on each (README §5.5), if nothing more is spent than is
  * entered for it, worked out by the same sum as today's amount (as the
@@ -2990,12 +3073,14 @@ export const daysAhead = (
   /** What is owed on the card (see spendableToday): now, or on a given day
    * (creditCard.cardOwed on that day), so a card payment or credit entered
    * for a coming day shows from that day, as Today will have it. */
-  card: CardOn = 0
+  card: CardOn = 0,
+  /** The month as Today will read it on a later day, when something dated
+   * ahead has reached it by then (see monthOnDays); without it, every day is
+   * read from the month as it stands now. */
+  onDay?: MonthOnDay
 ): AheadDay[] => {
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const days: AheadDay[] = [];
-  const untried = { expenses, left };
-  const withSpend = tried ? withTriedSpend(expenses, left, now, tried.ahead, tried.amount) : null;
   // Pay to come, as of today: dated tomorrow or later.
   const tomorrow = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   const toCome = (tx: any) => isExpectedIncome(tx, now) && Number(tx.date) >= tomorrow;
@@ -3003,13 +3088,18 @@ export const daysAhead = (
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead);
     const dayStart = startOfDay(day);
     const dayEnd = startOfDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+    // The month as Today will read it on this day: a refund, money taken
+    // out of or moved to savings, or a card payment dated ahead counts from
+    // its own day (README §2.3), so the days from then on show it, as Today
+    // will (README §5.5: every day is what Today shows or will show on it).
+    const base = onDay?.(day) ?? { income, expenses, left, saving };
     // Pay due by this day counts as arrived on its day.
-    const arrived = income.map((tx) =>
+    const arrived = base.income.map((tx) =>
       toCome(tx) && Number(tx.date) < dayEnd ? { ...tx, awaitsConfirming: false } : tx
     );
     const pay = toCents(
       sumOf(
-        income.filter(
+        base.income.filter(
           (tx) =>
             toCome(tx) &&
             (!!tx.recurringTransactionId || isOccurrence(tx)) &&
@@ -3022,9 +3112,12 @@ export const daysAhead = (
     );
     // A tried spend is on its own day (D24): the days before it are read
     // without it, exactly as the graph showed them before the drag.
-    const use = withSpend && ahead >= tried!.ahead ? withSpend : untried;
-    const reading = spendableToday(arrived, use.expenses, use.left, day, usedBefore, saving, carried, later, cardOn(card, day));
-    days.push(shownDay(day, dayShownOf(reading, use.left, saving), pay > 0 ? { pay } : {}));
+    const use =
+      tried && ahead >= tried.ahead
+        ? withTriedSpend(base.expenses, base.left, now, tried.ahead, tried.amount)
+        : { expenses: base.expenses, left: base.left };
+    const reading = spendableToday(arrived, use.expenses, use.left, day, usedBefore, base.saving, carried, later, cardOn(card, day));
+    days.push(shownDay(day, dayShownOf(reading, use.left, base.saving), pay > 0 ? { pay } : {}));
   }
   return days;
 };
@@ -3050,13 +3143,15 @@ export const graphDays = (
   /** The months after this one (see laterMonthsOf). */
   later?: LaterMonth[],
   /** What is owed on the card, now or on a given day (see daysAhead). */
-  card: CardOn = 0
+  card: CardOn = 0,
+  /** The month as Today will read it on a later day (see monthOnDays). */
+  onDay?: MonthOnDay
 ): AheadDay[] => {
   // Today moves only when today itself is dragged (D24).
   const use = tried && tried.ahead === 0 ? withTriedSpend(expenses, left, now, 0, tried.amount) : { expenses, left };
   const reading = spendableToday(income, use.expenses, use.left, now, usedBefore, saving, carried, later, cardOn(card, now));
   return [
     shownDay(now, dayShownOf(reading, use.left, saving), { isToday: true }),
-    ...daysAhead(income, expenses, left, now, usedBefore, saving, carried, count, tried, later, card),
+    ...daysAhead(income, expenses, left, now, usedBefore, saving, carried, count, tried, later, card, onDay),
   ];
 };

@@ -137,11 +137,14 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         // The months after this one: protection runs past month end (D2).
         b.later,
         // What is owed on the card on each day, as Today will hold it (MR-69).
-        (day: Date) => cardOwed(transactions, recurringTransactions, day).owed
+        (day: Date) => cardOwed(transactions, recurringTransactions, day).owed,
+        // The month as Today will read it on each later day: what is dated
+        // ahead (a refund, a savings move) counts from its own day.
+        b.monthOnDay
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [nothingYet, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey, b.later, transactions, recurringTransactions]
+    [nothingYet, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey, b.later, transactions, recurringTransactions, b.monthOnDay]
   );
   const path = useMemo(() => pathWith(), [pathWith]);
   // The page holds still while a day on the chart is being dragged.

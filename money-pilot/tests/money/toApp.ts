@@ -193,6 +193,7 @@ import {
   cashInHand,
   cashWithoutPay,
   graphDays,
+  monthOnDaysFor,
   isCorrection,
   isFromSavings,
   isRefund,
@@ -1645,8 +1646,20 @@ export const appTriedSpend = (st: AppSnapshot, at: Moment, tried?: { ahead: numb
     31,
     pretend,
     figures.later,
-    (day: Date) => cardOwed(entries, st.recurringTransactions, day).owed
+    (day: Date) => cardOwed(entries, st.recurringTransactions, day).owed,
+    // TodayScreen passes useBudgetMonth's monthOnDay: the same sums.
+    monthOnDaysFor(entries, st.recurringTransactions, st.plan.saving, now, carried)
   ).map((d) => ({ day: localDayOf(d.date), amount: minorOf(d.amount, digits), short: d.short }));
+};
+
+/**
+ * P-5 (round 3): whether the no-payday planning period applies at `at`
+ * (monthFigures `planning`: no repeating pay waiting at all). The daily
+ * spread changed there (month plus bill deadlines, decision of 2026-12-21).
+ */
+export const appNoPayday = (st: AppSnapshot, at: Moment): boolean => {
+  setExpectedIncomeOn(expectedIncomeOnOf(st.plan));
+  return read(st, at).figures.planning !== null;
 };
 
 /** One day of the calendar and the week strip, in minor units (monthDays.DayFigures). */

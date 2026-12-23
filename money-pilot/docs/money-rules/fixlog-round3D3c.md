@@ -1,0 +1,28 @@
+# Round 3, Part D3c (2026-12-22): MR-89 and MR-90
+
+The user's decisions (decisions-needed.md, 2026-12-22): MR-89, a late tick the released app made counts in the month the money moved (P-2), as every other late tick; MR-90, one-off income the released app saved ahead counts as received on its date, as that app counted it. Nothing committed or deployed. No database rule change; no new strings.
+
+## What changed
+1. **The released app's entries** (new `src/services/releasedAppEntries.ts`). An entry the released app saved is one made before the update moment (`rolloverFrom`); before the server's stamp (Infinity), any entry not saved by this version (`rv`). `migrations.M3`, when run on its own (nothing has set the figures' moment, as in a test), knows them by the plan's moment (`withUpdateMoment`); the figures' rule moment is left alone (MR-84).
+2. **MR-89.** `releasedAppTickOnConfirmation`, applied in `dateUtils.onTheirDays`: a tick the released app dated on its occurrence's due day in an earlier month (`paidByCheck`, `date` = `scheduledFor`, created in a later month, no `actualDay`) is read as version 2 dates a circle tick, on the day it was confirmed; `balanceMoment.lateTicksOnDueDays` (P-2 (2)) still moves it back to its due day when a balance given between its due day and the tick holds it. The stored entry is not changed. #1593 (USD): the Feb 28 rent 734.13 ticked Mar 2 counts in March; Mar 31 2028: S 449,798, L −289,524 in the app and both models (the app had 376,385 and −216,111). #691: the Jan 31 bill ticked Feb 11 counts in February, before and after the update. No model change: both already read late circle ticks so (r3-3, r3-4).
+3. **MR-90.** `releasedAppIncomeOnItsDate`, read by `recurring.enteredAhead`: one-off income the released app saved ahead of its day and dated on a day before the update's day is not "entered ahead" (it is received on its date). Dated on the update's day or later it follows version 2's rule (waits to be confirmed): version 2 handles that day and its balances' D19 questions (sample #720 showed the boundary). The anchor of the released app's next balance is then its typed figure (Bonus 300.00 for Dec 3, balance typed 450.00 Dec 5: anchor 450.00, not 150.00). Models: r3-30, r3-31.
+4. **Faithful released-app emulation.** The adapter (`toApp.ts`) no longer stores a `confirmIncome` made before a legacy budget's update (App Store 1.1.1 had no confirmation for one-off income), and both models leave such a confirmation out (r3-30, r3-31). This resolves D3b's #1974 harness item and the D2 pre-update todos for #225 and #691.
+5. **r3-32, r3-33 (both models).** A version-1 balance's reading of an entry saved ahead for its day was "not in" for money in too; it is now "in" for money in (spending stays "not in", MR-88), as the app's M3 (b) writes it and the legacy-balance decision reads unanswered money in. It showed once the pre-update confirmations were no longer replayed: #720 (Side gig 129,004 for May 28, released-app balance May 28 18:10): B the typed 1,681,538 in all three, not 1,810,542 (on top).
+
+## Found, not fixed
+- **MR-91 (#1995, an app gap):** at a legacy month's end the app takes out of B, again, that month's unpaid bills and part-paid rests that a later released-app balance already holds (69.73 USD: Internet 40.12 due Mar 17, Insurance rests 19.57 and 10.04). Both models read them inside those balances. Todo test "D3c open (MR-91, #1995)". It predates D3c.
+
+## Tests
+- `tests/regressionsRound3D3b.test.mts`: MR-89 and MR-90 active (fail before D3c); the #1974 faithful pins move by the decision (L 144,576 → 134,055 and 109,591 → 99,070; test-changes D3c-1).
+- `tests/regressionsRound3D2.test.mts`: #1974 after the update, #225 and #691 before it, active (all three fail before D3c).
+- `tests/regressionsStartup.test.mts`, `tests/regressionsRound3D3.test.mts`: #50's L pins move by the decision (−758.96 → −904.18; No 332.93 → 187.71; the Bonus 145.22 the released app saved Dec 1 for Dec 5; test-changes D3c-2).
+- New `tests/regressionsRound3D3c.test.mts`: the MR-90 hand scenario in the app and both models in 4 zones (L 250.00, not 550.00), its bound, the `madeByReleasedApp` guard, r3-32/r3-33 on #720 (all three), and the MR-91 todo. The MR-90 scenario and #720 fail before D3c.
+- Saved examples: `P5_noShortfall_applePayReimport.json` now passes and is locked (334 → 335 listed, none removed).
+
+## Checks (final tree; sample, replay and strict runs from the frozen copy scratchpad/d3c/after)
+- tsc clean; npm test 1,232 tests, 1,196 pass, 0 fail, 0 skipped, 36 todo (before D3c: 1,227 / 1,185 / 0 / 0 / 42); i18n in sync; functions 50/50; rules emulator 28/28 (no rule change).
+- Strict: regression files 6 failing, all todos (before D3c 10: −2 MR-89/MR-90, −3 D2 pre-update/harness, +1 MR-91); saved examples 22 of 357 still failing (before 23), 335 listed in fixed.json, none locked fails.
+- Calculators: 0 field disagreements in 500 scenarios (6,992 check moments).
+- Replay (MR-84 harness, 282 opens, old rules then new): the app's view 0 changes across opens, 0 within an open; the raw stored view (never shown) 6, as in D3b.
+- Sample (seed 20261216, 2,000 New York + 200 Auckland), pre-D3c → D3c, failing scenarios / failed checks: P1 0/0 → 0/0; P2 261/6,994 → 234/6,067; P3 306/772 → 306/772; P4 0 → 0; P5 7/10 → 2/2; P6 0 → 0; P7 52/57 → 52/57; P8 46/50 → 40/44; P9 49/84 → 36/63; P10 28/84 → 28/84; P11 0 → 0.
+- A first sample (MR-90's bound "on or before the update", and before r3-32/33) showed P11 #720 and P5 #720 failing; the bound was made day-strict and r3-32/33 added, and the table above is the rerun.

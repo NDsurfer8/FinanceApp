@@ -16,6 +16,7 @@ import {
   jarHeldNow,
   keptBack,
   laterMonthsOf,
+  monthOnDays,
   spendableToday,
   planningOf,
   summarizeMonth,
@@ -200,6 +201,17 @@ export const useBudgetMonth = () => {
     [isThisMonth, transactions, recurringTransactions, goalIn, todayKey]
   );
 
+  // The month as Today will read it on a later day of this month, once
+  // something dated ahead has reached it (a refund, money taken out of or
+  // moved to savings): the chart's days from then on show it (README §5.5,
+  // monthSummary.monthOnDays). Worked out by the same sums as `month`,
+  // `setAside` and `left` above.
+  const monthOnDay = useMemo(
+    () => (isThisMonth ? monthOnDays(transactions, recurringTransactions, goal, carryNow, new Date()) : () => null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isThisMonth, transactions, recurringTransactions, goal, carryNow, todayKey]
+  );
+
   // The one number for the current month: what can still be spent today.
   // Repeating bills are already set aside in `left`; what remains is spread
   // evenly over the days that are left, today included. Worked out as
@@ -322,6 +334,8 @@ export const useBudgetMonth = () => {
     bridge: parts.bridge,
     /** The months after this one (see laterMonthsOf), for daysAhead and readingOn. */
     later,
+    /** The month as Today will read it on a later day of this month (see monthOnDays), for daysAhead. */
+    monthOnDay,
     isThisMonth,
     isPastMonth,
     beenAway,

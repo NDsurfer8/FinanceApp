@@ -92,14 +92,16 @@ export const FirstNumber: React.FC<{
       // The months after this one: protection runs past month end (D2).
       b.later,
       // The card owed, held as Today holds it (MR-69).
-      b.card.owed
+      b.card.owed,
+      // The month as Today will read it on each later day (the chart's own).
+      b.monthOnDay
     );
     const payday = ahead.find((day) => (day.pay ?? 0) > 0 && !day.short);
     // Its own share: what each day from then gets, not counting what the
     // days before it might leave unspent.
     return payday ? { date: payday.date, amount: Math.max(payday.share, 0) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow, b.later, b.card.owed]);
+  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow, b.later, b.card.owed, b.monthOnDay]);
   const runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
     b.today?.waiting?.runsOut ?? null;
   const shortDate = (time: number) =>

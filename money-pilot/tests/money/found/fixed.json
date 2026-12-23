@@ -335,7 +335,11 @@
   "P8_verdict@most_cardCreditD21.json",
   "P8_verdict@most_delete.json",
   "P8_verdict@most_d19No.json",
-  "P5_noShortfall_applePayReimport.json"
+  "P5_noShortfall_applePayReimport.json",
+  "P2_S_legacyUnpaidBeforeV1Balance-t2.json",
+  "P5_noShortfall_d19WrongAnswer.json",
+  "P7_after_planningPeriodSlide-r3b.json",
+  "P7_dayD_graphDraggedDayG7-f3.json"
  ],
  "reopened": [
   {
