@@ -198,6 +198,8 @@ interface Posting {
   day: Day;
   at: number; // stamp of the money moment
   entered: number; // stamp of when the app learned it
+  /** Round 3 Q-B (r3-37): income entered ahead, read inside a later balance: it stands at `at`, before that balance. */
+  qbMade?: boolean;
   idx: number; // event index, -1 for automatic and the opening balance
   amount: number;
   user: boolean; // an entry the user made or confirmed (D14)
@@ -299,7 +301,78 @@ interface Inner {
 /** Take-outs refused because they were larger than the savings total when made (§3 rulings). */
 const refusedCache = new WeakMap<Scenario, Map<string, boolean>>();
 
-const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, takeoutCut = Number.POSITIVE_INFINITY, noV1Shift = false): Inner => {
+/**
+ * README D10 "owed first" (r3-38 / r3-39; the app's billLinkOf with
+ * settledMatchOf and findBillMatches): a payment typed with an item's name
+ * (Quick add, a receipt, Apple Pay, or by hand when Plan's circle could not
+ * take it) for an occurrence already settled when it is entered, while one
+ * open occurrence of that item fits its amount and is due by the payment's
+ * day, pays that open occurrence ("a late one settles the oldest open
+ * occurrence"): money owed, never a possible duplicate. With several that
+ * fit the app asks, and none is the one named; those are left as they are.
+ * The scenario's event is read as the app saved it: its occurrence renamed.
+ */
+const owedFirstMemo2 = new WeakMap<Scenario, Scenario>();
+const owedFirst2 = (s: Scenario): Scenario => {
+  const hit = owedFirstMemo2.get(s);
+  if (hit) return hit;
+  const ev = s.events;
+  const rank = ev.map((_, i) => i).sort((a, b) => stamp(ev[a].enteredAt) - stamp(ev[b].enteredAt) || a - b);
+  const at = new Map(rank.map((i, k) => [i, k] as const));
+  const earlier = (j: number, i: number) => at.get(j)! < at.get(i)!;
+  const gone = (j: number, i: number) => ev.some((x, k) => x.body.type === "delete" && x.body.eventIndex === j && earlier(k, i));
+  const edited = new Set(ev.flatMap((x) => (x.body.type === "editTemplate" ? [x.body.templateId] : [])));
+  const renamed = new Map<number, Day>();
+  const occOf = (j: number): Day | undefined => renamed.get(j) ?? (ev[j].body as any).occurrence;
+  for (const i of rank) {
+    const b = ev[i].body;
+    if (b.type !== "tickBill" && b.type !== "tickPay") continue;
+    const pay = b.type === "tickPay";
+    const t: any = (pay ? s.pay : s.bills).find((x) => x.id === b.templateId);
+    if (!t || edited.has(t.id) || (pay ? t.directDeposit : t.autoPay)) continue;
+    const varies = !pay && !!t.amountVaries;
+    const others = (d: Day) =>
+      rank.filter((j) => j !== i && earlier(j, i) && !gone(j, i) && (ev[j].body as any).templateId === t.id && occOf(j) === d && ["tickBill", "tickPay", "payRest", "skip"].includes(ev[j].body.type));
+    const isSettled = (d: Day) => {
+      const o = others(d);
+      if (o.some((j) => ev[j].body.type === "skip")) return true;
+      if (pay) return o.length > 0;
+      const sum = o.reduce((a, j) => a + ((ev[j].body as any).amount ?? 0), 0);
+      return sum >= t.amount || (varies && sum > 0);
+    };
+    // Typed with the item's name (as duplicateOfRaw reads it); the other person's
+    // circle on a ticked item enters nothing, and Plan's circle names its own row.
+    const who = (j: number) => ((ev[j].body as any).method === "partner" ? "partner" : "me");
+    const partnerCircle = b.method === "partner" && b.amount === t.amount && ev[i].at.day <= ev[i].enteredAt.day;
+    const typed = b.method === "quickAdd" || b.method === "receipt" || b.method === "applePay" ||
+      ((b.method === "manual" || (b.method === "partner" && !partnerCircle)) && others(b.occurrence).some((j) => ev[j].body.type !== "skip" && who(j) === who(i)));
+    if (!typed || !isSettled(b.occurrence)) continue;
+    const day = ev[i].at.day;
+    // The user's decision of 2026-12-23 (r3-42): pay typed again the day it was ticked is a possible duplicate.
+    const madeDay = (j: number) => {
+      const x = ev[j];
+      const mm = (x.body as any).method;
+      return (mm === "applePay" ? x.at : mm === "partner" ? (stamp(x.at) <= stamp(x.enteredAt) ? x.at : x.enteredAt) : x.enteredAt).day;
+    };
+    if (pay && others(b.occurrence).some((j) => ev[j].body.type !== "skip" && madeDay(j) === day)) continue;
+    const m = monthOf(day);
+    const [y, mo] = m.split("-").map(Number);
+    const firstM = mo === 1 ? `${y - 1}-12-01` : `${y}-${String(mo - 1).padStart(2, "0")}-01`;
+    const nm = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`;
+    const lastM = fromNo(dayNo(`${mo >= 11 ? (mo === 11 ? `${y + 1}-01` : `${y + 1}-02`) : `${y}-${String(mo + 2).padStart(2, "0")}`}-01`) - 1);
+    const fitsAmt = varies ? Math.abs(b.amount - t.amount) <= t.amount * 0.25 : b.amount === t.amount;
+    const open = occurrencesOf(t, [], firstM, lastM)
+      .map((o) => o.day)
+      .filter((d) => d !== b.occurrence && d >= s.start.day && !isSettled(d) && !((monthOf(d) >= nm || pay) && dayNo(day) < dayNo(d) - 7));
+    if (fitsAmt && open.length === 1 && open[0] <= day) renamed.set(i, open[0]);
+  }
+  const res = renamed.size ? { ...s, events: ev.map((x, i) => (renamed.has(i) ? ({ ...x, body: { ...(x.body as any), occurrence: renamed.get(i)! } } as Event) : x)) } : s;
+  owedFirstMemo2.set(s, res);
+  return res;
+};
+
+const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, takeoutCut = Number.POSITIVE_INFINITY, noV1Shift = false): Inner => {
+  const s = owedFirst2(s0);
   const today = evalAt.day;
   const M = monthOf(today);
   const know = stamp(knowAt);
@@ -631,14 +704,16 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
    * or at all when its amount varies). "held" (pay), "extra" (a bill, or an
    * answer "Different"), or null.
    */
-  const dupMemo = new Map<number, "held" | "extra" | null>();
-  const duplicateOf = (i: number): "held" | "extra" | null => {
+  const dupMemo = new Map<number, "held" | "extra" | "swap" | null>();
+  /** r3-43: a pay typed again, answered "Same one", whose amount was chosen: the first record it replaces. */
+  const swapOf = new Map<number, number>();
+  const duplicateOf = (i: number): "held" | "extra" | "swap" | null => {
     if (dupMemo.has(i)) return dupMemo.get(i)!;
     const r = duplicateOfRaw(i);
     dupMemo.set(i, r);
     return r;
   };
-  const duplicateOfRaw = (i: number): "held" | "extra" | null => {
+  const duplicateOfRaw = (i: number): "held" | "extra" | "swap" | null => {
     const e = ev[i];
     const b = e.body;
     if (b.type !== "tickPay" && b.type !== "tickBill") return null;
@@ -669,20 +744,43 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     if (!settled) return null;
     const near = (x: number, base: number | undefined) => base !== undefined && (varies ? Math.abs(x - base) <= base * 0.25 : x === base);
     const mine = amt(i, b.amount, "tick amount");
-    if (!near(mine, sched) && !near(mine, firstAmt)) return null;
+    // The user's decision of 2026-12-23 (r3-42): pay typed again the day it was
+    // ticked (by either person, that day) is a possible duplicate whatever its amount.
+    const madeDay = (j: number) => {
+      const x = ev[j];
+      const m = (x.body as any).method;
+      return (m === "applePay" ? x.at : m === "partner" ? (stamp(x.at) <= stamp(x.enteredAt) ? x.at : x.enteredAt) : x.enteredAt).day;
+    };
+    const sameDayPay = b.type === "tickPay" && earlier.some((j) => madeDay(j) === e.at.day);
+    if (!near(mine, sched) && !near(mine, firstAmt) && !sameDayPay) return null;
     let answer: "same" | "different" | undefined;
+    let named: "this" | "other" | undefined;
     for (const j of liveIdx) {
       const c = ev[j].body;
       if (c.type === "answerDuplicate" && c.eventIndex === i) answer = c.answer;
       // D11's "Which amount is right?" naming a tick of this occurrence, given after it: the same payment.
-      if (c.type === "tickConflictIs" && !before(j) && (c.eventIndex === i || earlier.includes(c.eventIndex))) answer = answer ?? "same";
+      if (c.type === "tickConflictIs" && !before(j) && (c.eventIndex === i || earlier.includes(c.eventIndex))) {
+        answer = answer ?? "same";
+        named = c.eventIndex === i ? "this" : c.eventIndex === earlier[0] ? "other" : named;
+      }
     }
     // "Same one" by the person who made the first record: the same money as
     // it (that one stands); by the other person: one payment under D11.
+    // r3-43: for pay with another amount, the amount chosen ("Which amount is
+    // right?") decides which of the two counts; until then the smaller.
+    if (answer === "same" && who(i) === who(earlier[0]) && b.type === "tickPay" && mine !== firstAmt) {
+      if ((named ?? (mine < firstAmt ? "this" : "other")) === "this") {
+        swapOf.set(i, earlier[0]);
+        return "swap";
+      }
+      return "held";
+    }
     if (answer === "same") return who(i) === who(earlier[0]) ? "held" : null;
     if (answer === "different") return "extra";
     return b.type === "tickPay" ? "held" : "extra";
   };
+  for (const i of liveIdx) duplicateOf(i);
+  const swappedOut = new Set(swapOf.values());
   for (const i of liveIdx) {
     const b = ev[i].body;
     if (b.type !== "tickPay" && b.type !== "tickBill" && b.type !== "payRest") continue;
@@ -697,7 +795,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
     // settled, a possible duplicate until "Same one" (or D11's question naming
     // it): a bill payment counts on top, pay is held. "Different": its own payment.
     const dup = duplicateOf(i);
-    if (dup === "held") continue;
+    if (dup === "held" || swappedOut.has(i)) continue;
     if (dup === "extra") person = `rest#dup${i}`;
     if (!ticks.has(key)) ticks.set(key, new Map());
     const per = ticks.get(key)!;
@@ -1111,6 +1209,24 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
         const migDay = s.migratedAt?.day ?? (RF !== undefined ? `${RF}-01` : "");
         const v1Counted = RF !== undefined && stamp(e.enteredAt) < migStamp && e.at.day < migDay;
         const legacyAhead = ahead && !confirmed && RF !== undefined && (monthOf(e.at.day) < RF || v1Counted) && e.at.day <= today;
+        // README §8.5 round 3 Q-B (round3-design §2, r3-37): the entry was made
+        // when it was entered ahead. Confirmed "Received" for a day by a balance
+        // made after the entry (same month), it is inside that balance until D7
+        // is answered: No puts it after; otherwise its money is by that balance
+        // (cautious). The earliest such balance (inside it, inside every later one).
+        const qbBal = (() => {
+          if (ce === undefined || (inBalance.get(c!) ?? inBalance.get(i)) === false) return undefined;
+          let best: (typeof ev)[number] | undefined;
+          for (const j of liveIdx) {
+            const x = ev[j];
+            if (x.body.type !== "updateBalance" || stamp(x.enteredAt) < migStamp) continue;
+            if (stamp(x.enteredAt) <= stamp(e.enteredAt) || monthOf(x.at.day) !== monthOf(ce.at.day) || x.at.day < ce.at.day) continue;
+            if (!best || stamp(x.enteredAt) < stamp(best.enteredAt)) best = x;
+          }
+          return best;
+        })();
+        const qb = <P extends { at: number; entered: number }>(p: P): P =>
+          qbBal ? { ...p, at: Math.min(p.at, stamp(qbBal.at) - 0.25), entered: stamp(e.enteredAt), qbMade: true } : p;
         const confirmPosting = () => ({
           kind: "income" as const,
           at: stamp(ce!.at),
@@ -1126,7 +1242,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
           else if (item.ans === false) {
             if (confirmed) {
               const m = afterNo(ce!.at, item);
-              addD19({ ...confirmPosting(), at: m.at }, m.day, item, false);
+              addD19(qb({ ...confirmPosting(), at: m.at }), m.day, item, false);
             } else if (legacyAhead) {
               // §10.3: counted on its date, on top of the (version-1) balance (M3 (b)).
               const m = afterNo(e.at, item);
@@ -1144,7 +1260,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
             else questionIncome.push({ day: e.at.day, amount });
           }
         } else if (!ahead) add({ ...base, kind: "income", amount }, e.at.day);
-        else if (confirmed) add(confirmPosting(), ce!.at.day);
+        else if (confirmed) add(qb(confirmPosting()), ce!.at.day);
         else if (legacyAhead) add({ ...base, kind: "income", amount }, e.at.day);
         else expectedIncome.push({ day: e.at.day, amount });
         break;
@@ -1218,6 +1334,7 @@ const compute = (s: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, ta
   const orderAt = (p: Posting) => {
     // A balance stands where it was typed (the app orders by when each was made).
     if (p.kind === "balance") return p.entered;
+    if (p.qbMade) return p.at;
     if (!(p.idx >= 0 && !p.d19 && BANK2.has(p.kind) && p.at === stamp(ev[p.idx].at))) return p.at;
     const e = ev[p.idx];
     const method = (e.body as { method?: string }).method;

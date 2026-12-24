@@ -925,15 +925,64 @@ const c4 = (s: Scenario, b: Base, T: Tally) => {
         const c = cmpMoment(appMomentOf(x), K.at);
         return c < 0 || (c === 0 && j < K.i);
       });
+    // Replay positions (the app's order of the events).
+    const posOf = new Map(K.fork.order.map((j, p) => [j, p] as const));
+    const beforeK = (j: number) => (posOf.get(j) ?? Infinity) < K.fork.next;
+    // README D19 point 3 (an answer Yes settles the item) with §8.5 P-4 and
+    // P-13: an item that an earlier balance's answer (as changed by "Change"
+    // or reversed by "Skip it anyway?" before K) holds as Yes is settled and
+    // not asked again: K stores no answer for it.
+    const yesBefore = (a: SameDayAnswer) => {
+      if (!("templateId" in a)) return false;
+      const key = `tick-${a.templateId}-${a.occurrence}`;
+      const deleted = new Set(s.events.flatMap((x, j) => (x.body.type === "delete" && beforeK(j) ? [x.body.eventIndex] : [])));
+      const state = new Map<number, boolean>();
+      for (const j of K.fork.order.slice(0, K.fork.next)) {
+        const x = s.events[j];
+        const bx = x.body as any;
+        if (bx.type === "updateBalance" && j !== K.i && !deleted.has(j)) {
+          const found = (bx.sameDay ?? []).find((y: any) => y.templateId === a.templateId && y.occurrence === a.occurrence);
+          if (found && b.balances.find((B) => B.i === j)?.after.transactions.some((tx: any) => tx?.isAdjustment && (b.balances.find((B) => B.i === j)?.ids ?? []).includes(String(tx.id)) && tx.sameDayIn?.[key] === found.inBalance)) state.set(j, found.inBalance);
+        } else if (bx.type === "changeSameDay" && bx.templateId === a.templateId && bx.occurrence === a.occurrence && state.has(bx.eventIndex)) state.set(bx.eventIndex, bx.answer);
+        else if (bx.type === "skip" && bx.reversal && bx.templateId === a.templateId && bx.occurrence === a.occurrence) for (const [k, v] of state) if (v) state.set(k, false);
+      }
+      return [...state.values()].some((v) => v === true);
+    };
     for (const a of ans) {
       if (settledBefore(a)) continue;
+      if (yesBefore(a)) {
+        const key = `tick-${(a as any).templateId}-${(a as any).occurrence}`;
+        T.check("C4.stored", !!entry && entry.sameDayIn?.[key] === undefined, () => ({ moment: K.at, what: `balance event ${K.i}: ${key}, settled by an earlier answer Yes, asked again`, expected: undefined, actual: entry?.sameDayIn?.[key] }));
+        continue;
+      }
       const keys = "templateId" in a ? [`tick-${a.templateId}-${a.occurrence}`] : (K.made.get(a.eventIndex) ?? []).map((id) => `entry-${id}`);
       for (const key of keys)
         T.check("C4.stored", !!entry && entry.sameDayIn?.[key] === a.inBalance, () => ({ moment: K.at, what: `balance event ${K.i}: answer ${key} not stored as given`, expected: a.inBalance, actual: entry ? entry.sameDayIn?.[key] : "(no balance entry)" }));
     }
     if (entry && !s.events.some((x) => x.body.type === "delete" && x.body.eventIndex === K.i)) {
       const end = b.final.transactions.find((tx: any) => String(tx.id) === String(entry.id));
-      T.check("C4.persist", !!end && canonJson(end.sameDayIn ?? {}) === canonJson(entry.sameDayIn ?? {}), () => ({ moment: b.end, what: `balance event ${K.i}: stored answers changed by the end`, expected: canonJson(entry.sameDayIn ?? {}), actual: end ? canonJson(end.sameDayIn ?? {}) : "(entry gone)" }));
+      // README §8.5 P-13 (2026-12-21): a stored answer changes only by the
+      // person's explicit reversal: "Change" on this balance (changeSameDay)
+      // or "Skip it" at "Skip it anyway?" (skip with reversal: a Yes becomes
+      // No). Each lands exactly, in the app's order, and is recorded in
+      // sameDayChanged; nothing else ever changes an answer.
+      const want: Record<string, boolean> = { ...(entry.sameDayIn ?? {}) };
+      const changedKeys = new Set(Object.keys(entry.sameDayChanged ?? {}));
+      for (const j of K.fork.order.slice(K.fork.next + 1)) {
+        const bx = s.events[j]?.body as any;
+        if (!bx) continue;
+        const key = `tick-${bx.templateId}-${bx.occurrence}`;
+        if (bx.type === "changeSameDay" && bx.eventIndex === K.i) {
+          want[key] = bx.answer;
+          changedKeys.add(key);
+        } else if (bx.type === "skip" && bx.reversal && want[key] === true && entry.sameDayBy?.[key] !== "v1") {
+          want[key] = false;
+          changedKeys.add(key);
+        }
+      }
+      T.check("C4.persist", !!end && canonJson(end.sameDayIn ?? {}) === canonJson(want), () => ({ moment: b.end, what: `balance event ${K.i}: stored answers at the end are not the answers given with their explicit reversals (P-13)`, expected: canonJson(want), actual: end ? canonJson(end.sameDayIn ?? {}) : "(entry gone)" }));
+      const endChanged = [...Object.keys(end?.sameDayChanged ?? {})].sort().join(",");
+      T.check("C4.persist", !!end && endChanged === [...changedKeys].sort().join(","), () => ({ moment: b.end, what: `balance event ${K.i}: the answers recorded as changed (sameDayChanged) are not exactly those reversed on purpose`, expected: [...changedKeys].sort().join(","), actual: endChanged }));
     }
   }
   // Saved and read back: values only; as the app reads after a restart (with the steps); as a partner reads it.
@@ -1087,6 +1136,12 @@ const flipItem = (s: Scenario, b: Base, K: BalInfo, it: Item, T: Tally) => {
 // ---------------------------------------------------------------------------
 // C-5: entries dated before a reconciled balance.
 
+/** "YYYY-MM-DD" of a moment (ms) on this phone's clock (process TZ). */
+const localDayOfMs = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 const ENTRY_KINDS = new Set(["spend", "cardSpend", "income", "refund", "tickPay", "tickBill", "payRest", "moveToSavings", "takeFromSavings", "cardPayment"]);
 const EDITABLE = new Set(["spend", "cardSpend", "income", "refund", "tickBill"]);
 const CARD_START = "2026-12-01";
@@ -1105,6 +1160,9 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
   // Replays to the end (B at every later check moment) for at most 3 changes.
   let laterBudget = 3;
   const hasOlder = s.events.some((e) => e.body.type === "cardExcessIs" && e.body.answer === "olderBalance");
+  // README D21 with §8.5 P-6 (2026-12-21): "Part of it" (split): the older-debt portion is fixed as answered and
+  // the rest is a credit on the card, so a card entry moves C as the reference model (model.ts) moves it.
+  const hasSplit = s.events.some((e) => e.body.type === "cardExcessIs" && e.body.answer === "split");
   const hasSetSavings = s.events.some((e) => e.body.type === "setSavings");
   const autoIds = new Set([...s.pay.filter((p) => p.directDeposit).map((p) => p.id), ...s.bills.filter((x) => x.autoPay).map((x) => x.id)]);
   const tpl = (id: string): any => [...s.pay, ...s.bills].find((t) => t.id === id);
@@ -1133,8 +1191,20 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
       byKind.set(k, [...(byKind.get(k) ?? []), x]);
     }
     const targets = spread([...byKind.values()].map((l) => l[l.length - 1]), K === picks[0] ? 3 : 1);
-    const runChange = (label: string, extra: Event[], expect: (before: Numbers, after: Numbers) => void, laterSame: boolean, withModel = true) => {
+    const runChange = (label: string, extra: Event[], expect: (before: Numbers, after: Numbers, modelDelta: (fld: keyof Numbers) => number | null) => void, laterSame: boolean, withModel = true) => {
       const sv: Scenario = { ...s, events: [...s.events, ...extra] };
+      let mPair: [Numbers, Numbers] | null | undefined;
+      const modelDelta = (fld: keyof Numbers): number | null => {
+        if (!model) return null;
+        if (mPair === undefined) {
+          try {
+            mPair = [model.numbersAt(s, c), model.numbersAt(sv, c)];
+          } catch {
+            mPair = null;
+          }
+        }
+        return mPair ? (mPair[1][fld] as number) - (mPair[0][fld] as number) : null;
+      };
       const f = forkReplay(K.fork, sv);
       f.step();
       const n0 = s.events.length;
@@ -1143,7 +1213,7 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
       T.check("C5.synthBeforeTyped", before.B === K.typed, () => ({ moment: c, what: `B just after balance event ${K.i}`, expected: K.typed, actual: before.B }));
       for (let k = 0; k < extra.length; k++) f.step();
       const after = numbers(f.snapshot(c), c);
-      expect(before, after);
+      expect(before, after, modelDelta);
       if (laterSame && laterBudget-- > 0) {
         const r = replayScenario(sv, {}, f, c);
         for (let k = 0; k < s.checkDays.length; k++) {
@@ -1171,13 +1241,13 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
       const t = e.body.type;
       const amt = minorOf(Number(tx.amount), s.currency.digits);
       const isCard = t === "cardSpend" || (t === "refund" && (e.body as any).to === "card");
-      const cardOk = isCard && !hasOlder && cmpDay(e.at.day, CARD_START) >= 0 && !s.events.some((x) => x.body.type === "cardSet" && cmpMoment(x.enteredAt, s.start) > 0);
+      const cardOk = isCard && !hasOlder && !hasSplit && cmpDay(e.at.day, CARD_START) >= 0 && !s.events.some((x) => x.body.type === "cardSet" && cmpMoment(x.enteredAt, s.start) > 0);
       const tid = (e.body as any).templateId as string | undefined;
       const autoTick = !!tid && autoIds.has(tid);
       // Entered ahead for K's own day: a D19 item at K, inside or not as answered (README D19 points 1-4).
       const d19Item = e.at.day === K.at.day && cmpDay(e.enteredAt.day, K.at.day) < 0;
       const label = (what: string) => `${what} of event ${j} (${t}${(e.body as any).method ? ":" + (e.body as any).method : ""}, ${amt}) after balance event ${K.i}`;
-      const legit = (before: Numbers, after: Numbers, newAmt: number | null, lbl: string) => {
+      const legit = (before: Numbers, after: Numbers, newAmt: number | null, lbl: string, modelDelta: (fld: keyof Numbers) => number | null) => {
         if (d19Item) return;
         const d = (newAmt ?? 0) - amt;
         const ex = (name: string, got: number, want: number) => T.check("C5.synthLegit", got === want, () => ({ moment: c, what: `${lbl}: ${name}`, expected: want, actual: got }));
@@ -1188,6 +1258,11 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
           const sign = t === "cardSpend" ? 1 : -1;
           ex("C moved by the card change", after.C - before.C, sign * d);
         }
+        if (isCard && hasSplit && !hasOlder && cmpDay(e.at.day, CARD_START) >= 0) {
+          const want = modelDelta("C");
+          if (want === null) T.error("C5.synthLegit", new Error(`${lbl}: P-6 split: no reference model to give C's movement`));
+          else ex("C moved as P-6 'Part of it' gives (older-debt portion fixed, the rest a card credit; reference model)", after.C - before.C, want);
+        }
         // S is linear in the moves (README §3 S) while no take-out after this one would go past the savings (D9).
         const takeOutAfter = s.events.some((x, k) => k !== j && x.body.type === "takeFromSavings" && cmpMoment(appMomentOf(x), appMomentOf(e)) > 0);
         // A move of a legacy month (before rolloverFrom) is part of the legacy figure fixed at the update (D20 point 3): left out.
@@ -1197,6 +1272,16 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
         // An occurrence due on a balance's own day is a D19 item once its tick goes (README D19 point 4): left out here.
         const occDay = (e.body as any).occurrence as string | undefined;
         const d19Day = !!occDay && (occDay === s.start.day || s.events.some((x) => x.body.type === "updateBalance" && x.enteredAt.day === occDay));
+        // README D19 point 3 with §8.5 P-4 and P-13: the answers the balances hold for this occurrence (as stored, Change included).
+        const occKey = `tick-${tid}-${(e.body as any).occurrence}`;
+        const answersHeld = K.after.transactions.filter((x: any) => x?.isAdjustment && typeof x.sameDayIn?.[occKey] === "boolean").map((x: any) => x.sameDayIn[occKey] as boolean);
+        const settledYes = answersHeld.includes(true);
+        if ((t === "tickBill" || t === "tickPay") && !autoTick && !d19Day && settledYes && sameMonth && monthKeyOfDay((e.body as any).occurrence) === monthKeyOfDay(K.at.day)) {
+          // Answered "Yes, already in this balance": settled by that answer; the tick only records it,
+          // so removing it moves nothing (D19 point 5, P-13: a confirmed fact is never erased silently).
+          for (const fld of (t === "tickBill" ? ["Due", "L"] : ["Rcv", "Exp"]) as (keyof Numbers)[]) ex(`${fld} unchanged: the occurrence stays settled by an answer Yes (D19 point 3, P-13)`, (after[fld] as number) - (before[fld] as number), 0);
+          return;
+        }
         if (t === "tickBill" && !autoTick && !d19Day && sameMonth && monthKeyOfDay((e.body as any).occurrence) === monthKeyOfDay(K.at.day)) {
           const tp = tpl(tid!);
           const others = s.events.some((x, k) => k !== j && "templateId" in x.body && (x.body as any).templateId === tid && (x.body as any).occurrence === (e.body as any).occurrence);
@@ -1212,7 +1297,39 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
             ex("Rcv moved by minus the tick's amount (D22 point 3)", after.Rcv - before.Rcv, -amt);
             // Expected again with its scheduled amount (README D19 notation: a tick's amount only while it exists),
             // when the tick paid that amount (pay ticked with another amount may set what is expected next).
-            if (amt === tp.amount) ex("Exp moved by the scheduled pay, expected again (D22 point 3)", after.Exp - before.Exp, tp.amount);
+            // README §8.5 P-4 (2026-12-21): pay late at K (due before K's day) with no answer is in question at K:
+            // not received and not still to come, so not expected again. When a balance holds an answer No for it, the
+            // newest asking balance decides (No, or in question when a newer one left it unanswered): Rcv only is checked.
+            const lateAtK = cmpDay((e.body as any).occurrence, K.at.day) < 0;
+            // With answers held (none Yes): the newest answer of the balances that ask about it decides
+            // (README D19 point 3, P-4, P-13: an answer changed on purpose counts from when it was changed):
+            // No, still to come (expected again); not answered by the newest, in question (not expected).
+            const occDay = (e.body as any).occurrence as string;
+            const occMonth = monthKeyOfDay(occDay);
+            const askers = K.after.transactions
+              .filter((x: any) => x?.isAdjustment && x.sameDayBy?.[occKey] !== "v1" && Number(x.createdAt) > 0)
+              .filter((x: any) => {
+                const d = localDayOfMs(Number(x.createdAt));
+                return d > occDay && monthKeyOfDay(d) === occMonth;
+              })
+              .map((x: any) => {
+                const v = x.sameDayIn?.[occKey];
+                const changed = Number(x.sameDayChanged?.[occKey]) || 0;
+                return { v: typeof v === "boolean" ? v : undefined, at: typeof v === "boolean" ? Math.max(Number(x.createdAt), changed) : Number(x.createdAt) };
+              })
+              .sort((a: any, b: any) => a.at - b.at);
+            const newest = askers.length ? askers[askers.length - 1].v : undefined;
+            const wantExp = !lateAtK && !answersHeld.length ? tp.amount : newest === false ? tp.amount : 0;
+            if (amt === tp.amount)
+              ex(
+                !answersHeld.length && !lateAtK
+                  ? "Exp moved by the scheduled pay, expected again (D22 point 3)"
+                  : newest === false
+                  ? "Exp moved by the scheduled pay: the newest answer is No, still to come (D19 point 3, P-4)"
+                  : "Exp unchanged: late pay in question at the balance (P-4)",
+                after.Exp - before.Exp,
+                wantExp
+              );
           }
         }
       };
@@ -1221,9 +1338,9 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
         runChange(
           label("delete"),
           [{ at: c, enteredAt: c, body: { type: "delete", eventIndex: j } }],
-          (before, after) => {
+          (before, after, md) => {
             T.check("C5.synthB", after.B === before.B, () => ({ moment: c, what: `${label("delete")}: B`, expected: before.B, actual: after.B }));
-            legit(before, after, null, label("delete"));
+            legit(before, after, null, label("delete"), md);
           },
           !autoTick && !d19Item
         );
@@ -1237,9 +1354,9 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
           runChange(
             label(`edit to ${newAmt}`),
             [{ at: c, enteredAt: c, body: { type: "edit", eventIndex: j, amount: newAmt } }],
-            (before, after) => {
+            (before, after, md) => {
               T.check("C5.synthB", after.B === before.B, () => ({ moment: c, what: `${label("edit")}: B`, expected: before.B, actual: after.B }));
-              legit(before, after, newAmt, label(`edit to ${newAmt}`));
+              legit(before, after, newAmt, label(`edit to ${newAmt}`), md);
             },
             !autoTick && !d19Item
           );
@@ -1279,10 +1396,15 @@ const c5 = (s: Scenario, b: Base, T: Tally, model: ModelApi | null) => {
           runChange(
             lbl,
             evs,
-            (before, after) => {
+            (before, after, md) => {
               const want = ans === true ? 0 : ad.out ? -ad.out : ad.inn && ans === false ? ad.inn : 0;
               T.check("C5.synthAddB", after.B - before.B === want, () => ({ moment: c, what: `${lbl}: B moved`, expected: want, actual: after.B - before.B }));
-              if (ad.card && !hasOlder && !s.events.some((x) => x.body.type === "cardSet")) T.check("C5.synthLegit", after.C - before.C === ad.card, () => ({ moment: c, what: `${lbl}: C moved`, expected: ad.card, actual: after.C - before.C }));
+              if (ad.card && !hasOlder && !hasSplit && !s.events.some((x) => x.body.type === "cardSet")) T.check("C5.synthLegit", after.C - before.C === ad.card, () => ({ moment: c, what: `${lbl}: C moved`, expected: ad.card, actual: after.C - before.C }));
+              if (ad.card && !hasOlder && hasSplit && !s.events.some((x) => x.body.type === "cardSet")) {
+                const wantC = md("C");
+                if (wantC === null) T.error("C5.synthLegit", new Error(`${lbl}: P-6 split: no reference model to give C's movement`));
+                else T.check("C5.synthLegit", after.C - before.C === wantC, () => ({ moment: c, what: `${lbl}: C moved as P-6 'Part of it' gives (reference model)`, expected: wantC, actual: after.C - before.C }));
+              }
               if (ad.out && monthKeyOfDay(day) === monthKeyOfDay(K.at.day))
                 T.check("C5.synthLegit", after.L - before.L === (ans === true ? 0 : -ad.out), () => ({ moment: c, what: `${lbl}: L moved (E74)`, expected: ans === true ? 0 : -ad.out, actual: after.L - before.L }));
             },

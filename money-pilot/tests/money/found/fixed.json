@@ -339,7 +339,8 @@
   "P2_S_legacyUnpaidBeforeV1Balance-t2.json",
   "P5_noShortfall_d19WrongAnswer.json",
   "P7_after_planningPeriodSlide-r3b.json",
-  "P7_dayD_graphDraggedDayG7-f3.json"
+  "P7_dayD_graphDraggedDayG7-f3.json",
+  "P11_B_d11-typedForSettledNextOccurrence.json"
  ],
  "reopened": [
   {

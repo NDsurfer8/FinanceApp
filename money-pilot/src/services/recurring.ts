@@ -1037,6 +1037,16 @@ interface MatchInput {
  *   own day: rent paid on Dec 28 for Jan 1 is January's rent, even with
  *   December's paid; a weekly bill paid on the 23rd is the 28th's.
  */
+/**
+ * The user's decision of 2026-12-23 (#5844, "Ask once, hold it"): a tick of
+ * a pay occurrence made on day `day` (its createdAt), so a pay typed again
+ * that day, by hand or in Quick add, is a possible duplicate whatever its
+ * amount. Used by settledMatchOf, which duplicates.ts's duplicateFieldsOf
+ * reads as the one definition of a possible duplicate.
+ */
+export const payTickedThatDay = (ticks: any[], day: number) =>
+  ticks.some((tx) => tx?.type === "income" && dayNumber(new Date(Number(tx.createdAt) || 0)) === day);
+
 export const settledMatchOf = (
   templates: any[],
   entries: any[],
@@ -1063,8 +1073,8 @@ export const settledMatchOf = (
   const openKeys = new Set(open.map((match) => `${match.template.id}|${match.paidFor}`));
   // An open occurrence due by the entry's day fits: that is money owed (late
   // pay, an unpaid bill), never a duplicate.
-  if (open.some((match) => dayNumber(dateOfKey(match.paidFor)) <= day)) return undefined;
-  let found: { template: any; key: string; dueDay: number; tick: any; byDays: boolean } | undefined;
+  const owed = open.some((match) => dayNumber(dateOfKey(match.paidFor)) <= day);
+  let found: { template: any; key: string; dueDay: number; tick: any; byDays: boolean; sameDay: boolean } | undefined;
   for (const offset of [-1, 0, 1]) {
     const month = thisMonth + offset;
     for (const occurrence of occurrencesForMonth(kind, [], Math.floor(month / 12), month % 12)) {
@@ -1086,15 +1096,28 @@ export const settledMatchOf = (
         .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
       if (ticks.length === 0) continue;
       if (entry.notDupOf && ticks.some((tx) => String(tx.id) === String(entry.notDupOf))) continue;
-      if (!fits(template, Number(occurrence.amount) || 0, Number(ticks[0].amount) || 0)) continue;
+      // The user's decision of 2026-12-23 (duplicates.ts, payTickedThatDay):
+      // pay typed again the day it was ticked is a possible duplicate
+      // whatever its amount.
+      if (!fits(template, Number(occurrence.amount) || 0, Number(ticks[0].amount) || 0) && !(type === "income" && payTickedThatDay(ticks, day))) continue;
       const away = Math.abs(dueDay - day);
-      if (!found || away < Math.abs(found.dueDay - day)) found = { template, key, dueDay, tick: ticks[0], byDays: isByDays(template) };
+      if (!found || away < Math.abs(found.dueDay - day)) found = { template, key, dueDay, tick: ticks[0], byDays: isByDays(template), sameDay: payTickedThatDay(ticks, day) };
     }
   }
   // A later open occurrence fits too (a payment made ahead, D10): only the
   // occurrence due on the entry's own day, already settled, makes it a
   // possible duplicate (today's pay typed again after it was marked today).
-  if (!found || (open.length > 0 && found.dueDay !== day)) return undefined;
+  // README §8.5 round 3 (Q-A, P-3): a tick made on the entry's own day (by
+  // either person) is "already ticked that day": the entry typed again is a
+  // possible duplicate even when a later open occurrence would fit, never
+  // that occurrence's pay received early (Q-A: "Today the app links your
+  // entry to the next Salary").
+  const tickedThatDay = !!found && (dayNumber(new Date(Number(found.tick?.createdAt) || 0)) === day || (type === "income" && found.sameDay));
+  // Money owed (an open occurrence due by the entry's day) is never a
+  // duplicate, except pay typed again the day it was ticked (the user's
+  // decision of 2026-12-23: it asks once and is held until answered).
+  if (owed && !(type === "income" && found?.sameDay)) return undefined;
+  if (!found || (open.length > 0 && found.dueDay !== day && !tickedThatDay)) return undefined;
   return { template: found.template, paidFor: found.key, ...(found.byDays ? { occurrenceKey: found.key } : {}), tick: found.tick };
 };
 

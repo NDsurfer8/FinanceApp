@@ -163,7 +163,7 @@
 //   (A and Short when cashInHand is null: monthFigures' A, which is
 //   cashWithoutPay's lowest cash(t) over the D23 window, and its Short.)
 // ---------------------------------------------------------------------------
-import { duplicateFieldsOf, withDuplicateAnswer } from "../../src/services/duplicates.ts";
+import { duplicateFieldsOf, withDuplicateAnswer, withDupKeep } from "../../src/services/duplicates.ts";
 import type { Day, Event, EventBody, Moment, Numbers, SameDayAnswer, Scenario } from "./types.ts";
 import { cmpDay, cmpMoment, dayNum, localDate, localDayOf, localNoon, monthIndexOfDay, rhythmDays, addDays, ymd } from "./days.ts";
 import { parseNoise, parsedText, templateDays } from "./gen.ts";
@@ -1237,15 +1237,48 @@ export class AppReplay {
           const other = this.transactions.find((o) => String(o.id) === String(tx.dupOf));
           return { ...withDuplicateAnswer(tx, "same", other, nowMs), updatedAt: nowMs };
         });
+        // The user's decision of 2026-12-23 (duplicates.samePairKeepOf): the same
+        // person's pay typed again and answered "Same one": "Which amount is
+        // right?" chooses which of the two records counts (dupKeep).
+        {
+          const pair = this.transactions.find(
+            (tx) =>
+              tx.dupKind === "tick" && tx.dupAnswer === "same" && tx.dupSamePerson === true && tx.type === "income" &&
+              (rightIds.includes(String(tx.id)) || otherIds.has(String(tx.id)) || rightIds.includes(String(tx.dupOf))) &&
+              (ofOccurrence.has(String(tx.dupOf)) || rightIds.includes(String(tx.dupOf)) || otherIds.has(String(tx.dupOf)))
+          );
+          if (pair) {
+            const keep = rightIds.includes(String(pair.id)) ? "this" : "other";
+            this.transactions = this.transactions.map((tx) => (tx === pair ? { ...withDupKeep(tx, keep, nowMs), updatedAt: nowMs } : tx));
+            return;
+          }
+        }
         // The right one may have been typed while the occurrence showed
         // ticked, so D10 left it unlinked: resolving it, the person links it
         // to the occurrence (it is that payment, D11).
         if (rightSaved && template)
           this.transactions = this.transactions.map((tx) =>
-            rightIds.includes(String(tx.id)) && !tx.recurringTransactionId
+            rightIds.includes(String(tx.id)) && !tx.recurringTransactionId && tx.dupAnswer !== "different"
               ? { ...tx, recurringTransactionId: template.id, paidFor: rb.occurrence, ...(isByDays(template) ? { occurrenceKey: rb.occurrence } : {}) }
               : tx
           );
+        // Round 3 (round3-design §1.5): an entry answered "Different" is an
+        // ordinary entry, never asked about that record again: no D11
+        // question names it (TickConflictAsker lists linked entries only).
+        // The scenario's own answer counts too: "Different" given (answerDuplicate) for the named tick
+        // before this answer, also when the app never marked it (nothing is then deleted by hand either).
+        const saidDifferent = (() => {
+          let a: string | undefined;
+          for (let k = 0; k < this.next; k++) {
+            const x = this.s.events[this.order[k]]?.body as any;
+            if (x?.type === "answerDuplicate" && x.eventIndex === body.eventIndex) a = x.answer;
+          }
+          return a === "different";
+        })();
+        if (saidDifferent || this.transactions.some((tx) => rightIds.includes(String(tx.id)) && tx.dupAnswer === "different")) {
+          this.notes.push(`event ${i}: no-feature:tickConflictIs names an entry answered "Different" (round3-design §1.5)`);
+          return;
+        }
         // README D11 (TickConflictAsker): two people's amounts for one
         // occurrence: "Two amounts were entered for Rent. Which is right?".
         // The chosen person's newest entry carries the answer.

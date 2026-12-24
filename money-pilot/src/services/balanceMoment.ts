@@ -410,8 +410,29 @@ export const sameDayAnswerOf = (byDay: SameDayBalances, id: string, day: number)
     return typeof value === "boolean" ? value : undefined;
   };
   const yes = list.find((balance) => answerIn(balance) === true);
-  const balance = yes ?? list[list.length - 1];
+  const balance = yes ?? newestAnswerOf(list, id);
   return { answer: answerIn(balance), balance, byV1: balance?.sameDayBy?.[id] === "v1" };
+};
+
+/**
+ * README D19 point 3 with §8.5 P-13 ("Change"): when the answer was given.
+ * An answer changed on purpose was given when it was changed
+ * (`sameDayChanged[id]`), so a balance typed between the first answer and
+ * the change (which could not ask about an item then settled, or asked and
+ * left it) never outranks the person's newest answer. Otherwise the
+ * balance's own moment.
+ */
+const answerTimeOf = (balance: any, id: string) => {
+  const changed = balance?.sameDayChanged && typeof balance.sameDayChanged === "object" ? Number(balance.sameDayChanged[id]) || 0 : 0;
+  const value = balance?.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn[id] : undefined;
+  return typeof value === "boolean" ? Math.max(madeAt(balance), changed) : madeAt(balance);
+};
+
+/** The balance of `list` (oldest first) whose answer about `id` is the newest (the last on a tie). */
+const newestAnswerOf = (list: any[], id: string) => {
+  let best = list[list.length - 1];
+  for (const balance of list) if (answerTimeOf(balance, id) > answerTimeOf(best, id)) best = balance;
+  return best;
 };
 
 /**
@@ -429,9 +450,15 @@ export const lateAnswerOf = (byDay: SameDayBalances, id: string, day: number) =>
     return date.getFullYear() * 12 + date.getMonth();
   };
   let found: { answer: boolean | undefined; balance: any; byV1: false } | null = null;
+  // Oldest answer first (answerTimeOf: an answer changed on purpose counts from when it was changed, P-13).
+  const asking: any[] = [];
   for (const balanceDay of [...byDay.keys()].sort((a, b) => a - b)) {
     if (balanceDay <= day || month(balanceDay) !== month(day)) continue;
-    for (const balance of byDay.get(balanceDay) ?? []) {
+    asking.push(...(byDay.get(balanceDay) ?? []));
+  }
+  asking.sort((a, b) => answerTimeOf(a, id) - answerTimeOf(b, id));
+  {
+    for (const balance of asking) {
       const value = balance?.sameDayIn && typeof balance.sameDayIn === "object" ? balance.sameDayIn[id] : undefined;
       const answer = typeof value === "boolean" ? value : undefined;
       // Every balance of a later day of the month asks about an item still
@@ -589,6 +616,12 @@ const insideOf = (tx: any, balance: any, byDay: SameDayBalances) => {
         return typeof tx.inBalance === "boolean" ? tx.inBalance : tx.type === "income";
       }
     }
+    // README D19 point 3, §8.5 P-4 and P-13: the newest answer counts. "No,
+    // not in the balance", given with this balance or after it was made
+    // (a newer balance asking again, or an answer changed later), says the
+    // money had not come by this balance either: a tick made after it is
+    // not inside it (the same balance typed again changes nothing, C-1).
+    if (found && !found.byV1 && found.answer === false && cameAfter(tx, balance) && answerTimeOf(found.balance, id) >= madeAt(balance)) return false;
   }
   if (!after) {
     // README §8.5 round 3 (Q-B): income entered ahead, made before this

@@ -1,0 +1,401 @@
+// Regression tests for the six-checks failures of the round-3 freeze
+// (it3, ecdedacd…, 2026-12-22; docs/money-rules/fixlog-R3-six-checks.md).
+// Two are app fixes (C-1: the same balance typed again changed later
+// figures); the others are the checks brought in line with the approved
+// round-3 decisions (P-4, P-6, P-13), stricter, never weaker: each now
+// asserts the exact value the decision gives.
+//   node --no-warnings --import ./tests/ts-loader.mjs --test tests/regressionsSixChecksR3.test.mts
+process.env.TZ = "America/New_York";
+
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { appNumbersAt, buildAppState } from "./money/toApp.ts";
+import type { Event, EventBody, Moment, Numbers, Scenario } from "./money/types.ts";
+import { setIncomeConfirmedFrom } from "../src/services/recurring.ts";
+import { setRolloverFrom } from "../src/services/savingsPlan.ts";
+import { sixChecksOf } from "./money/finalChecks.ts";
+import { generate } from "./money/gen.ts";
+import { loadModel } from "./money/properties.ts";
+
+const MODEL = await loadModel();
+
+afterEach(() => {
+  setIncomeConfirmedFrom(null);
+  setRolloverFrom(null);
+});
+
+const ZONES = ["America/New_York", "Pacific/Auckland", "Pacific/Honolulu", "UTC"];
+const inZones = (run: () => void) => {
+  const was = process.env.TZ;
+  try {
+    for (const tz of ZONES) {
+      process.env.TZ = tz;
+      run();
+    }
+  } finally {
+    process.env.TZ = was;
+  }
+};
+
+const mo = (day: string, minute: number): Moment => ({ day, minute });
+const ev = (day: string, minute: number, body: EventBody): Event => ({ at: mo(day, minute), enteredAt: mo(day, minute), body });
+const late = (at: Moment, enteredAt: Moment, body: EventBody): Event => ({ at, enteredAt, body });
+const scenario = (s: Partial<Scenario> & Pick<Scenario, "start" | "openingBalance">): Scenario => ({
+  seed: 0,
+  index: 0,
+  currency: { code: "USD", digits: 2 },
+  goal: 0,
+  pay: [],
+  bills: [],
+  events: [],
+  checkDays: [],
+  note: "regressionsSixChecksR3",
+  ...s,
+});
+const FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "S", "R", "L", "A", "Short"];
+const numbersAt = (s: Scenario, at: Moment) => {
+  const n = appNumbersAt(buildAppState({ ...s, checkDays: [at] }, at), at, { most: false });
+  return Object.fromEntries(FIELDS.map((k) => [k, n[k]]));
+};
+
+test("R3-SC-1: a balance answered 'No' for late pay, typed again, keeps the pay ticked later in the month it was ticked (README D19 point 3, §8.5 P-4; C-1, seed 762764649 #694)", () => {
+  // Seed 762764649 #694 (New York), shrunk by hand. USD. Wages $500.00 on
+  // the 28th of each month, not a direct deposit; no bills.
+  // Wed Mar 29 2028 22:24: Update balance $1,200.00. "Wages (Mar 28):
+  //   already in this balance?" No (late pay, P-4: still to come).
+  // C-1: the same balance typed again at the same moment, same answer.
+  // Sat Apr 1 14:13: Wages for Mar 28 ticked, $500.00.
+  // README D19 point 3 / P-4: "No" says the pay had not come by that
+  //   balance, so its tick, made after it, is money of Apr 1 (not moved
+  //   back to its due day inside the balance): April's Received on Apr 11
+  //   is $500.00, and B = 1,200.00 + 500.00 = $1,700.00.
+  // Before the fix, with the balance typed twice, the older one fell back
+  //   to D7's cautious reading of unanswered income (inside), the tick was
+  //   moved to Mar 28 and April's Received was $0.00.
+  const pay = [{ id: "pay1", name: "Wages", amount: 50000, rhythm: { kind: "monthly", day: 28 }, directDeposit: false, from: "2028-03-01" }] as any;
+  const bal = (): Event => ev("2028-03-29", 1344, { type: "updateBalance", typed: 120000, sameDay: [{ templateId: "pay1", occurrence: "2028-03-28", inBalance: false }] });
+  const tick = late(mo("2028-04-01", 856), mo("2028-04-01", 853), { type: "tickPay", templateId: "pay1", occurrence: "2028-03-28", amount: 50000, method: "manual" });
+  const once = scenario({ start: mo("2028-03-01", 540), openingBalance: 100000, pay, events: [bal(), tick] });
+  const twice = scenario({ start: mo("2028-03-01", 540), openingBalance: 100000, pay, events: [bal(), bal(), tick] });
+  inZones(() => {
+    const at = mo("2028-04-11", 1439);
+    const a = numbersAt(once, at);
+    const b = numbersAt(twice, at);
+    assert.equal(a.Rcv, 50000, `${process.env.TZ}: Received in April`);
+    assert.equal(a.B, 170000, `${process.env.TZ}: B`);
+    assert.deepEqual(b, a, `${process.env.TZ}: the balance typed again changes nothing`);
+  });
+});
+
+test("R3-SC-2: 'Change' to No after the same balance was typed again is the newest answer (README D19 point 3, §8.5 P-13; C-1, seed 762764649 #25601 and #50314)", () => {
+  // Seed 762764649 #50314 (Honolulu, JPY in the original), shrunk by hand.
+  // USD. Salary $500.00 weekly from Mon Mar 6 2028, not a direct deposit.
+  // Wed Mar 8 18:16: Update balance $1,500.00; "Salary (Mar 6): already in
+  //   this balance?" Yes (late pay, P-4).
+  // C-1: the same balance typed again at the same moment (the screen does
+  //   not ask about the Salary again: settled by the Yes).
+  // Wed Mar 8 18:46: "Already in this balance: Yes · Change" -> No (P-13,
+  //   the explicit reversal, recorded in sameDayChanged).
+  // Thu Mar 9 20:44: Salary for Mar 6 ticked, $500.00 (Mar 9 16:13).
+  // The newest answer is the change, No: the pay came after the balance,
+  //   so on Mar 18 B = 1,500.00 + 500.00 = $2,000.00 (plus Mar 13's pay,
+  //   expected, not received). Before the fix the copy (a newer balance
+  //   that never answered) outranked the change: the pay read "in
+  //   question" and B stayed $1,500.00.
+  const pay = [{ id: "pay1", name: "Salary", amount: 50000, rhythm: { kind: "weekly", start: "2028-03-06" }, directDeposit: false, from: "2028-03-01" }] as any;
+  const bal = (answer: boolean): Event => ev("2028-03-08", 1096, { type: "updateBalance", typed: 150000, sameDay: answer ? [{ templateId: "pay1", occurrence: "2028-03-06", inBalance: true }] : undefined });
+  const change: Event = ev("2028-03-08", 1126, { type: "changeSameDay", eventIndex: 0, templateId: "pay1", occurrence: "2028-03-06", answer: false });
+  const tick = late(mo("2028-03-09", 973), mo("2028-03-09", 1244), { type: "tickPay", templateId: "pay1", occurrence: "2028-03-06", amount: 50000, method: "manual" });
+  const tickMar13 = late(mo("2028-03-13", 600), mo("2028-03-13", 610), { type: "tickPay", templateId: "pay1", occurrence: "2028-03-13", amount: 50000, method: "manual" });
+  const once = scenario({ start: mo("2028-03-01", 540), openingBalance: 100000, pay, events: [bal(true), change, tick, tickMar13] });
+  const twice = scenario({ start: mo("2028-03-01", 540), openingBalance: 100000, pay, events: [bal(true), bal(false), change, tick, tickMar13] });
+  inZones(() => {
+    const at = mo("2028-03-18", 5);
+    const a = numbersAt(once, at);
+    const b = numbersAt(twice, at);
+    assert.equal(a.B, 250000, `${process.env.TZ}: B (Mar 6 and Mar 13 pay after the balance)`);
+    assert.deepEqual(b, a, `${process.env.TZ}: the balance typed again changes nothing`);
+  });
+});
+
+// The checks themselves, on the generated scenarios where they failed. Each
+// must evaluate (a positive count) and pass.
+const sub = (seed: number, index: number, tz: string, keys: string[]) => {
+  const was = process.env.TZ;
+  process.env.TZ = tz;
+  try {
+    const r = sixChecksOf(generate(seed, index), tz, MODEL, { properties: false, only: ["C1", "C4", "C5"] });
+    for (const k of keys) {
+      const [n, f] = r.subs[k] ?? [0, 0];
+      assert.ok(n > 0, `${seed} #${index} ${tz}: ${k} evaluated`);
+      assert.equal(f, 0, `${seed} #${index} ${tz}: ${k} failed: ${JSON.stringify(r.ex.filter((e) => e.key === k).slice(0, 2))}`);
+    }
+  } finally {
+    process.env.TZ = was;
+  }
+};
+
+test("R3-SC-3: C4.persist allows an answer to change only by the person's explicit reversal, and asserts where it lands (README §8.5 P-13; seed 20261216 #20, 762764649 #795)", () => {
+  // #20: "Change" on the balance's answer (changeSameDay) flips Bill2 Jan 1
+  //   No -> Yes: the end value must be Yes and sameDayChanged must list it.
+  // #795: "Skip it" at "Skip it anyway?" (skip with reversal) turns the
+  //   stored Yes for Rent May 5 into No.
+  sub(20261216, 20, "America/New_York", ["C4.persist"]);
+  sub(762764649, 795, "America/New_York", ["C4.persist"]);
+});
+
+test("R3-SC-4: C4.stored: an item settled by an earlier answer Yes (as changed) is not asked again and K stores no answer for it (README D19 point 3, §8.5 P-4, P-13; seed 20261216 #522)", () => {
+  sub(20261216, 522, "America/New_York", ["C4.stored"]);
+  sub(762764649, 279, "America/New_York", ["C4.stored"]);
+});
+
+test("R3-SC-5: C5.synthLegit: deleting a late pay tick leaves Exp unchanged (in question, P-4); one answered Yes moves nothing (D19 point 3); P-6 'Part of it' counts as an older debt (seed 20261216 #8, 762764649 #18, #50371)", () => {
+  sub(20261216, 8, "America/New_York", ["C5.synthLegit"]);
+  sub(762764649, 18, "America/New_York", ["C5.synthLegit"]);
+  sub(762764649, 50371, "Pacific/Honolulu", ["C5.synthLegit"]);
+});
+
+test("R3-SC-6: C1 on the generated scenarios that found the app fixes (seed 762764649 #694, #25601, #50314)", () => {
+  sub(762764649, 694, "America/New_York", ["C1.retype", "C1.retypeTwice"]);
+  sub(762764649, 25601, "Pacific/Auckland", ["C1.retype", "C1.retypeTwice"]);
+  sub(762764649, 50314, "Pacific/Honolulu", ["C1.retype", "C1.retypeTwice"]);
+});
+
+// ---------------------------------------------------------------------------
+// Possible duplicate ticks (README §8.5 round 3: Q-A, P-3, P-7 and additional
+// requirement 4; round3-design §1.2-§1.5; recurring.settledMatchOf is the one
+// definition). Typed again for an occurrence already ticked, an entry is a
+// possible duplicate when its amount is the scheduled one or the first
+// payment's. Until answered a bill counts as spending (cautious) and pay is
+// held (never raises the bank figure or spending). "Same one": the same
+// money, counted once. "Different": a separate payment. Never linked to the
+// next occurrence as pay received early. The app and both reference
+// calculators must give the hand-worked figures.
+import { numbersAt as numbersModel } from "./money/model.ts";
+import { numbersAt2 } from "./money/model2.ts";
+const DUP_FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due"];
+const threeWays = (s: Scenario, at: Moment, want: Partial<Record<keyof Numbers, number>>, label: string) => {
+  const pick = (n: Numbers) => Object.fromEntries(DUP_FIELDS.filter((k) => k in want).map((k) => [k, n[k]]));
+  const app = appNumbersAt(buildAppState({ ...s, checkDays: [at] }, at), at, { most: false });
+  assert.deepEqual(pick(app), want, `${label}: app, ${process.env.TZ}`);
+  assert.deepEqual(pick(numbersModel({ ...s, checkDays: [at] }, at)), want, `${label}: model.ts, ${process.env.TZ}`);
+  assert.deepEqual(pick(numbersAt2({ ...s, checkDays: [at] }, at)), want, `${label}: model2.ts, ${process.env.TZ}`);
+};
+const SALARY = [{ id: "pay1", name: "Salary", amount: 200000, rhythm: { kind: "weekly", start: "2026-12-14" }, directDeposit: false, from: "2026-12-13" }] as any;
+const RENT = [{ id: "bill1", name: "Rent", amount: 150000, rhythm: { kind: "monthly", day: 1 }, autoPay: false, amountVaries: false, from: "2026-11-25" }] as any;
+
+test("R3-DUP-1: pay typed again the day it was ticked, for an earlier day: a possible duplicate, never the next pay received early (Q-A; seed 762764649 #25012)", () => {
+  // USD. Salary $2,000.00 every Monday from Dec 14 2026, not a direct
+  // deposit. Set up Sun Dec 13 09:00 with $1,000.00.
+  // Wed Dec 16 10:00: the partner ticks Monday's Salary, $2,000.00.
+  // Wed Dec 16 12:00: I add "Salary $2,000.00" in Quick add.
+  // Thu Dec 17 12:00, by hand:
+  //   unanswered (held, requirement 4) and "Same one": B = 1,000 + 2,000 =
+  //     $3,000.00; Received $2,000.00; still expected Dec 21 and Dec 28,
+  //     $4,000.00.
+  //   "Different" (a separate payment): B = $5,000.00, Received $4,000.00,
+  //     expected $4,000.00 (Dec 21 still to come).
+  // Before the fix the app linked my entry to Dec 21's Salary as received
+  //   early: B $5,000.00 and expected $2,000.00, unasked.
+  const base = (extra: Event[]) =>
+    scenario({
+      start: mo("2026-12-13", 540),
+      openingBalance: 100000,
+      pay: SALARY,
+      events: [
+        ev("2026-12-16", 600, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "partner" }),
+        ev("2026-12-16", 720, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "quickAdd" }),
+        ...extra,
+      ],
+    });
+  inZones(() => {
+    const at = mo("2026-12-17", 720);
+    threeWays(base([]), at, { B: 300000, Rcv: 200000, Exp: 400000 }, "unanswered");
+    threeWays(base([ev("2026-12-16", 725, { type: "answerDuplicate", eventIndex: 1, answer: "same" })]), at, { B: 300000, Rcv: 200000, Exp: 400000 }, "Same one");
+    threeWays(base([ev("2026-12-16", 725, { type: "answerDuplicate", eventIndex: 1, answer: "different" })]), at, { B: 500000, Rcv: 400000, Exp: 400000 }, "Different");
+  });
+});
+
+test("R3-DUP-2: a bill typed again after it was ticked counts in full until answered; 'Same one' counts it once; 'Different' is a second payment (P-3)", () => {
+  // USD. Rent $1,500.00 on the 1st. Set up Wed Nov 25 2026 09:00 with
+  // $5,000.00. Tue Dec 1 10:00: Rent ticked with the circle, $1,500.00.
+  // Tue Dec 1 15:00: "Rent $1,500.00" typed by hand (Quick add).
+  // Wed Dec 2 12:00, by hand:
+  //   unanswered (spending counts, cautious) and "Different":
+  //     B = 5,000 - 1,500 - 1,500 = $2,000.00; nothing due in December.
+  //   "Same one" (the same person: the same money as the tick):
+  //     B = $3,500.00.
+  const base = (extra: Event[]) =>
+    scenario({
+      start: mo("2026-11-25", 540),
+      openingBalance: 500000,
+      bills: RENT,
+      events: [
+        ev("2026-12-01", 600, { type: "tickBill", templateId: "bill1", occurrence: "2026-12-01", amount: 150000, method: "manual" }),
+        ev("2026-12-01", 900, { type: "tickBill", templateId: "bill1", occurrence: "2026-12-01", amount: 150000, method: "quickAdd" }),
+        ...extra,
+      ],
+    });
+  inZones(() => {
+    const at = mo("2026-12-02", 720);
+    threeWays(base([]), at, { B: 200000, Due: 0 }, "unanswered");
+    threeWays(base([ev("2026-12-01", 905, { type: "answerDuplicate", eventIndex: 1, answer: "same" })]), at, { B: 350000, Due: 0 }, "Same one");
+    threeWays(base([ev("2026-12-01", 905, { type: "answerDuplicate", eventIndex: 1, answer: "different" })]), at, { B: 200000, Due: 0 }, "Different");
+  });
+});
+
+test("R3-DUP-4: an entry answered 'Different' is never named by 'Which amount is right?' (round3-design §1.5; seed 20261216 #1876, #1030)", () => {
+  // USD, Salary as above. Mon Dec 14 12:00: the partner ticks Salary,
+  // $2,000.00. 15:00: I add "Salary $2,000.00" in Quick add; asked "Is this
+  // the same one?", I answer Different. 15:30: a D11 answer naming my
+  // entry (the app cannot ask it: my entry is an ordinary one now) changes
+  // nothing. Tue Dec 15 12:00: B = 1,000 + 2,000 + 2,000 = $5,000.00;
+  // Received $4,000.00.
+  const s = scenario({
+    start: mo("2026-12-13", 540),
+    openingBalance: 100000,
+    pay: SALARY,
+    events: [
+      ev("2026-12-14", 720, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "partner" }),
+      ev("2026-12-14", 900, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "quickAdd" }),
+      ev("2026-12-14", 905, { type: "answerDuplicate", eventIndex: 1, answer: "different" }),
+      ev("2026-12-14", 930, { type: "tickConflictIs", eventIndex: 1 }),
+    ],
+  });
+  inZones(() => threeWays(s, mo("2026-12-15", 720), { B: 500000, Rcv: 400000 }, "Different, then a D11 answer"));
+});
+
+// ---------------------------------------------------------------------------
+// Q-B (README §8.5 round 3, round3-design §2; r3-36, r3-37): income entered
+// ahead, answered "not yet" at its day's balance, confirmed "Received" after
+// a later balance of its month.
+test("R3-QB-1: income entered ahead and confirmed after a later balance is inside it until D7 is answered (round3-design §2; seed 20261216 #1647, 762764649 #2379)", () => {
+  // USD. Set up Wed Mar 1 2028 09:00 with $1,000.00. No pay, no bills.
+  // Tue Mar 28 15:00: "Tax return $200.00" entered ahead for Sat Apr 1.
+  // Sat Apr 1 21:00: Update balance $900.00; "Tax return: already in this
+  //   balance?" No (not yet).
+  // Thu Apr 6 09:00: Update balance $1,150.00.
+  // Fri Apr 7 08:00: Tax return confirmed "Received", $220.00, on Apr 6.
+  // §2: the entry was made before the Apr 6 balance and its money is by
+  //   that balance's day, so it is inside it until "Was it already in the
+  //   balance you gave on Apr 6?" is answered (cautious: the bank does not
+  //   rise): on Apr 16 B = $1,150.00, Received $220.00.
+  // Answered No: on top, B = 1,150 + 220 = $1,370.00.
+  // Before the fix model2.ts gave $1,370.00 unanswered (and model.ts the
+  // same when the confirmation was dated before the balance but made after).
+  const base = (extra: Event[], confirmAt = mo("2028-04-06", 630)) =>
+    scenario({
+      start: mo("2028-03-01", 540),
+      openingBalance: 100000,
+      events: [
+        late(mo("2028-04-01", 540), mo("2028-03-28", 900), { type: "income", amount: 20000, name: "Tax return", method: "manual" }),
+        ev("2028-04-01", 1260, { type: "updateBalance", typed: 90000, sameDay: [{ eventIndex: 0, inBalance: false }] }),
+        ev("2028-04-06", 540, { type: "updateBalance", typed: 115000 }),
+        late(confirmAt, mo("2028-04-07", 480), { type: "confirmIncome", eventIndex: 0, amount: 22000 }),
+        ...extra,
+      ],
+    });
+  inZones(() => {
+    const at = mo("2028-04-16", 720);
+    threeWays(base([]), at, { B: 115000, Rcv: 22000 }, "unanswered");
+    threeWays(base([], mo("2028-04-06", 500)), at, { B: 115000, Rcv: 22000 }, "unanswered, dated before the balance");
+    threeWays(base([ev("2028-04-07", 481, { type: "wasInBalance", eventIndex: 3, answer: false })]), at, { B: 137000, Rcv: 22000 }, "answered No");
+  });
+});
+
+// D10 "owed first" (r3-38, r3-39): a payment typed for an occurrence already
+// settled pays the one open occurrence that fits and is due by its day.
+test("R3-D10-1: Rent typed again for a month already paid pays last month's unpaid Rent (D10 owed first; seed 20261216 #1030)", () => {
+  // USD. Rent $1,500.00 on the 12th. Set up Thu Oct 26 2028 09:00 with
+  // $5,000.00. November's rent is never paid.
+  // Mon Dec 11 14:41: the partner pays December's rent ahead, $1,500.00
+  //   (the circle cannot take a payment ahead: typed, linked to Dec 12).
+  // Mon Dec 11 16:30: I add "Rent $1,500.00" in Quick add for Dec 12.
+  //   December's is settled, November's is open, fits and is due by Dec
+  //   11: the app links mine to November ("money owed", never a duplicate).
+  // Mon Dec 18 09:00, by hand: B = 5,000 - 1,500 - 1,500 = $2,000.00; both
+  //   rents paid, nothing due ($0.00). Before the fix both calculators read
+  //   mine as a second December payment and left November due ($1,500.00).
+  const s = scenario({
+    start: mo("2028-10-26", 540),
+    openingBalance: 500000,
+    bills: [{ id: "bill1", name: "Rent", amount: 150000, rhythm: { kind: "monthly", day: 12 }, autoPay: false, amountVaries: false, from: "2028-10-26" }] as any,
+    events: [
+      late(mo("2028-12-12", 604), mo("2028-12-11", 881), { type: "tickBill", templateId: "bill1", occurrence: "2028-12-12", amount: 150000, method: "partner" }),
+      late(mo("2028-12-12", 604), mo("2028-12-11", 990), { type: "tickBill", templateId: "bill1", occurrence: "2028-12-12", amount: 150000, method: "quickAdd" }),
+    ],
+  });
+  inZones(() => threeWays(s, mo("2028-12-18", 540), { B: 200000, Due: 0 }, "owed first"));
+});
+
+// ---------------------------------------------------------------------------
+// The user's decision of 2026-12-23 (#5844, "Ask once, hold it"; r3-40 to
+// r3-43): a pay typed by hand or in Quick add the day the same pay was
+// ticked is a possible duplicate whatever its amount. Asked once ("Is this
+// the Salary you already ticked?"); held until answered (never raises the
+// bank figure or spending); Yes: one pay, the amount chosen ("Which amount
+// is right?"; not chosen: the smaller, D11's cautious amount for pay); No: a
+// second pay at its own moment; never linked ahead to a later occurrence.
+test("R3-PAY-1: pay typed again the day it was ticked, with another amount: held, then Yes (each amount), No, and Yes then Change (decision of 2026-12-23; seed 20261216 #5844)", () => {
+  // USD. Salary $2,000.00 every Monday from Dec 14 2026, not a direct
+  // deposit. Set up Sun Dec 13 09:00 with $1,000.00.
+  // Mon Dec 14 12:00: Salary ticked with the circle, $2,000.00.
+  // Mon Dec 14 15:00: "Salary $2,010.00" added in Quick add (another
+  //   amount; Dec 21's Salary is 7 days away and never takes it early).
+  // Tue Dec 15 12:00, by hand (still expected: Dec 21 and Dec 28, $4,000.00):
+  //   unanswered (held):                  B $3,000.00, Received $2,000.00
+  //   Yes, amount not chosen (smaller):   B $3,000.00, Received $2,000.00
+  //   Yes, $2,010.00 is right:            B $3,010.00, Received $2,010.00
+  //   Yes, $2,000.00 is right:            B $3,000.00, Received $2,000.00
+  //   No (a second pay, its own moment):  B $5,010.00, Received $4,010.00
+  //   Yes, then Change to No:             B $5,010.00, Received $4,010.00
+  // Typed $1,990.00 instead, Yes, not chosen: the smaller counts,
+  //   B $2,990.00, Received $1,990.00.
+  // Before the decision the $2,010.00 entry was an ordinary income entry,
+  // never asked: B $5,010.00 at once.
+  const base = (amount: number, extra: Event[]) =>
+    scenario({
+      start: mo("2026-12-13", 540),
+      openingBalance: 100000,
+      pay: SALARY,
+      events: [
+        ev("2026-12-14", 720, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "manual" }),
+        ev("2026-12-14", 900, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount, method: "quickAdd" }),
+        ...extra,
+      ],
+    });
+  const yes = ev("2026-12-14", 905, { type: "answerDuplicate", eventIndex: 1, answer: "same" });
+  inZones(() => {
+    const at = mo("2026-12-15", 720);
+    threeWays(base(201000, []), at, { B: 300000, Rcv: 200000, Exp: 400000 }, "unanswered");
+    threeWays(base(201000, [yes]), at, { B: 300000, Rcv: 200000, Exp: 400000 }, "Yes, amount not chosen");
+    threeWays(base(201000, [yes, ev("2026-12-14", 906, { type: "tickConflictIs", eventIndex: 1 })]), at, { B: 301000, Rcv: 201000, Exp: 400000 }, "Yes, $2,010.00 chosen");
+    threeWays(base(201000, [yes, ev("2026-12-14", 906, { type: "tickConflictIs", eventIndex: 0 })]), at, { B: 300000, Rcv: 200000, Exp: 400000 }, "Yes, $2,000.00 chosen");
+    threeWays(base(201000, [ev("2026-12-14", 905, { type: "answerDuplicate", eventIndex: 1, answer: "different" })]), at, { B: 501000, Rcv: 401000, Exp: 400000 }, "No");
+    threeWays(base(201000, [yes, ev("2026-12-14", 960, { type: "answerDuplicate", eventIndex: 1, answer: "different" })]), at, { B: 501000, Rcv: 401000, Exp: 400000 }, "Yes, then Change to No");
+    threeWays(base(199000, [yes]), at, { B: 299000, Rcv: 199000, Exp: 400000 }, "typed $1,990.00, Yes, not chosen");
+  });
+});
+
+test("R3-PAY-2: an ordinary income entry, or pay typed again on a later day with another amount, is never asked (decision of 2026-12-23; bills unchanged)", () => {
+  // USD, Salary as above. Mon Dec 14 12:00: Salary ticked, $2,000.00.
+  // Tue Dec 15 10:00: "Salary $2,010.00" in Quick add, the day after: not
+  //   ticked that day and not the same amount: an ordinary entry, counted.
+  // Tue Dec 15 11:00: "Gift $50.00": ordinary income, counted.
+  // Tue Dec 15 12:00: B = 1,000 + 2,000 + 2,010 + 50 = $5,060.00.
+  const s = scenario({
+    start: mo("2026-12-13", 540),
+    openingBalance: 100000,
+    pay: SALARY,
+    events: [
+      ev("2026-12-14", 720, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "manual" }),
+      ev("2026-12-15", 600, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 201000, method: "quickAdd" }),
+      ev("2026-12-15", 660, { type: "income", amount: 5000, name: "Gift", method: "manual" }),
+    ],
+  });
+  inZones(() => {
+    const at = mo("2026-12-15", 720);
+    const n = appNumbersAt(buildAppState({ ...s, checkDays: [at] }, at), at, { most: false });
+    assert.equal(n.B, 506000, `app ${process.env.TZ}`);
+  });
+});

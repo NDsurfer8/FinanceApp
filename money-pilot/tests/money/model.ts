@@ -278,6 +278,8 @@ export type MoveKind =
 
 /** One effective movement of money (dated today or earlier). */
 export interface Movement {
+  /** Round 3 Q-B (r3-36): when the app made the entry this money belongs to (the income entered ahead), for D7's order. */
+  made?: Moment;
   id: string;
   kind: MoveKind;
   amount: number; // > 0
@@ -466,8 +468,85 @@ const META = new Set<EventBody["type"]>([
  * entered later does not exist yet; an event entered in time but dated after
  * `until`'s day is a later-dated entry.
  */
-export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): LedgerState {
-  validateScenario(s);
+/**
+ * README D10 "owed first" (r3-38 / r3-39; the app's billLinkOf with
+ * settledMatchOf and findBillMatches): a payment typed with an item's name
+ * (Quick add, a receipt, Apple Pay, or by hand when Plan's circle could not
+ * take it) for an occurrence already settled when it is entered, while one
+ * open occurrence of that item fits its amount and is due by the payment's
+ * day, pays that open occurrence ("a late one settles the oldest open
+ * occurrence"): money owed, never a possible duplicate. With several that
+ * fit the app asks, and none is the one named; those are left as they are.
+ * The scenario's event is read as the app saved it: its occurrence renamed.
+ */
+const owedFirstMemo = new WeakMap<Scenario, Scenario>();
+function owedFirst(s: Scenario): Scenario {
+  const hit = owedFirstMemo.get(s);
+  if (hit) return hit;
+  const ev = s.events;
+  const order = ev.map((_, i) => i).sort((a, b) => cmpMoment(ev[a].enteredAt, ev[b].enteredAt) || a - b);
+  const pos = new Map(order.map((i, k) => [i, k] as const));
+  const before = (j: number, i: number) => (pos.get(j) ?? 0) < (pos.get(i) ?? 0);
+  const deletedBefore = (j: number, i: number) => ev.some((x, k) => x.body.type === "delete" && x.body.eventIndex === j && before(k, i));
+  const edited = new Set(ev.flatMap((x) => (x.body.type === "editTemplate" ? [x.body.templateId] : [])));
+  const occOf = new Map<number, string>(); // renamed occurrences, by event index
+  const occ = (j: number) => occOf.get(j) ?? (ev[j].body as { occurrence?: Day }).occurrence;
+  let out: Scenario | null = null;
+  for (const i of order) {
+    const b = ev[i].body;
+    if (b.type !== "tickBill" && b.type !== "tickPay") continue;
+    const isPay = b.type === "tickPay";
+    const tpl = (isPay ? s.pay : s.bills).find((t) => t.id === b.templateId);
+    if (!tpl || edited.has(tpl.id) || (isPay ? (tpl as { directDeposit?: boolean }).directDeposit : (tpl as { autoPay?: boolean }).autoPay)) continue;
+    const varies = !isPay && !!(tpl as { amountVaries?: boolean }).amountVaries;
+    const acts = (o: Day) =>
+      order.filter((j) => {
+        const x = ev[j].body as { type: string; templateId?: string };
+        return j !== i && before(j, i) && !deletedBefore(j, i) && x.templateId === tpl.id && occ(j) === o && ["tickBill", "tickPay", "payRest", "skip"].includes(x.type);
+      });
+    const settled = (o: Day) => {
+      const a = acts(o);
+      if (a.some((j) => ev[j].body.type === "skip")) return true;
+      if (isPay) return a.length > 0;
+      const paid = a.reduce((t, j) => t + ((ev[j].body as { amount?: number }).amount ?? 0), 0);
+      return paid >= tpl.amount || (varies && paid > 0);
+    };
+    // Typed with the item's name, as duplicateTicks reads it: Quick add, a
+    // receipt, Apple Pay, or by hand by the person who already paid it (the
+    // other person's circle on a ticked item enters nothing; Plan's circle
+    // names its own row). Only those go through D10.
+    const person = (j: number) => ((ev[j].body as { method?: EntryMethod }).method === "partner" ? "partner" : "self");
+    const partnerCircle = b.method === "partner" && b.amount === tpl.amount && ev[i].at.day <= ev[i].enteredAt.day;
+    const typed = b.method === "quickAdd" || b.method === "receipt" || b.method === "applePay" ||
+      ((b.method === "manual" || (b.method === "partner" && !partnerCircle)) && acts(b.occurrence).some((j) => ev[j].body.type !== "skip" && person(j) === person(i)));
+    if (!typed || !settled(b.occurrence)) continue;
+    const day = ev[i].at.day;
+    // The user's decision of 2026-12-23 (r3-40): pay typed again the day it was
+    // ticked is a possible duplicate, never money owed for another occurrence.
+    const madeDayOf = (j: number) => {
+      const m = (ev[j].body as { method?: EntryMethod }).method;
+      return (m === "applePay" ? ev[j].at : m === "partner" ? (cmpMoment(ev[j].at, ev[j].enteredAt) <= 0 ? ev[j].at : ev[j].enteredAt) : ev[j].enteredAt).day;
+    };
+    if (isPay && acts(b.occurrence).some((j) => ev[j].body.type !== "skip" && madeDayOf(j) === day)) continue;
+    const fits = (amount: number) => (varies ? Math.abs(amount - tpl.amount) <= tpl.amount * 0.25 : amount === tpl.amount);
+    const m0 = monthOf(day);
+    const open = occurrences(tpl, firstDay(prevMonth(m0)), lastDay(nextMonth(m0))).filter((d) => {
+      if (d === b.occurrence || d < s.start.day || settled(d)) return false;
+      if ((monthOf(d) > m0 || isPay) && day < addDays(d, -7)) return false;
+      return true;
+    });
+    const full = open.filter(() => fits(b.amount));
+    if (full.length === 1 && full[0] <= day) occOf.set(i, full[0]);
+  }
+  if (occOf.size > 0) out = { ...s, events: ev.map((x, i) => (occOf.has(i) ? { ...x, body: { ...x.body, occurrence: occOf.get(i)! } as typeof x.body } : x)) };
+  const res = out ?? s;
+  owedFirstMemo.set(s, res);
+  return res;
+}
+
+export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): LedgerState {
+  validateScenario(s0);
+  const s = owedFirst(s0);
   const today = until.day;
   const M = monthOf(today);
   const startDay = s.start.day;
@@ -620,7 +699,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   /** Who ticked: the partner's entries are the other person (D11). */
   const personOf = (x: Live): "self" | "partner" =>
     (x.event.body as { method?: EntryMethod }).method === "partner" ? "partner" : "self";
-  type Ticked = { amount: number; counted: Live[]; ticks: Live[] };
+  type Ticked = { amount: number; counted: Live[]; ticks: Live[]; added?: Live[] };
   /**
    * The ticks of one occurrence (entered before `before`, when given).
    * Second round of rulings (D11):
@@ -674,7 +753,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         people.reduce((best, p) => ((isPay ? p.amount < best.amount : p.amount > best.amount) ? p : best));
     }
     const added = isPay ? extra.filter((t) => duplicateAnswer(t, inTime) === "different") : extra;
-    return { amount: chosen.amount + sum(added.map(tickAmount)), counted: [...chosen.counted, ...added], ticks: considered };
+    return { amount: chosen.amount + sum(added.map(tickAmount)), counted: [...chosen.counted, ...added], ticks: considered, added };
   };
   /** The latest "Same one" / "Different" answer to a possible duplicate (answerDuplicate), in time. */
   const duplicateAnswer = (t: Live, inTime: (x: Live) => boolean): "same" | "different" | undefined => {
@@ -699,9 +778,13 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
     const varies = !!tpl?.amountVaries;
     const near = (a: number, base: number | undefined) =>
       base !== undefined && (varies ? Math.abs(a - base) <= base * 0.25 : a === base);
+    // Round 3 (round3-design §1.5, r3-34): "Different" makes it an ordinary
+    // entry, never asked about that record again, so no later "Which amount
+    // is right?" names it the same payment.
     const sameAnswered = (t: Live) =>
       duplicateAnswer(t, inTime) === "same" ||
-      conflictAnswers.some((c) => inTime(c) && all.some((y) => y.index === (c.event.body as Body<"tickConflictIs">).eventIndex) && laterFirst(c, t) > 0);
+      (duplicateAnswer(t, inTime) !== "different" &&
+        conflictAnswers.some((c) => inTime(c) && all.some((y) => y.index === (c.event.body as Body<"tickConflictIs">).eventIndex) && laterFirst(c, t) > 0));
     const out: Live[] = [];
     // Answered "Same one" by the person who made the first record: the same
     // money as that record (it stands); this one counts nothing.
@@ -719,9 +802,30 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
       const paid = sum(earlier.map(tickAmount));
       const settled = isPay || (expected !== undefined && (paid >= expected || (varies && paid > 0)));
       if (!settled) continue;
-      if (!near(b.amount, expected) && !near(b.amount, tickAmount(earlier[0]))) continue;
+      // The user's decision of 2026-12-23 (r3-40; duplicates.ts / recurring.payTickedThatDay):
+      // pay typed again the day it was ticked is a possible duplicate whatever its amount.
+      const madeDay = (y: Live) => {
+        const m = (y.event.body as { method?: EntryMethod }).method;
+        return (m === "applePay" ? y.event.at : m === "partner" ? (cmpMoment(y.event.at, y.event.enteredAt) <= 0 ? y.event.at : y.event.enteredAt) : y.event.enteredAt).day;
+      };
+      const sameDayPay = isPay && earlier.some((y) => madeDay(y) === t.event.at.day);
+      if (!near(b.amount, expected) && !near(b.amount, tickAmount(earlier[0])) && !sameDayPay) continue;
       if (sameAnswered(t)) {
-        if (personOf(t) === personOf(earlier[0])) dropped.push(t);
+        if (personOf(t) === personOf(earlier[0])) {
+          // r3-41: one pay; "Which amount is right?" (a D11 answer naming one of
+          // the two, after it) chooses which counts; until then the smaller.
+          if (isPay && tickAmount(t) !== tickAmount(earlier[0])) {
+            let keep: "this" | "other" | undefined;
+            for (const c of conflictAnswers) {
+              if (!inTime(c) || laterFirst(c, t) < 0) continue;
+              const i = (c.event.body as Body<"tickConflictIs">).eventIndex;
+              if (i === t.index) keep = "this";
+              else if (i === earlier[0].index) keep = "other";
+            }
+            if ((keep ?? (tickAmount(t) < tickAmount(earlier[0]) ? "this" : "other")) === "this") dropped.push(earlier[0]);
+            else dropped.push(t);
+          } else dropped.push(t);
+        }
         continue;
       }
       out.push(t);
@@ -1072,8 +1176,13 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         auto: false, month: acctMonth(monthDay), templateId, occurrence, ...(d19 ? { d19 } : {}),
       });
     };
-    if (isPay) one(r.counted[0], r.amount, r.ticks.map((t) => t.index));
-    else
+    if (isPay) {
+      // Round 3 (r3-35): a separate payment (answered "Different") is its own
+      // money, at its own moment, with its own D7 answer.
+      const added = r.added ?? [];
+      one(r.counted[0], r.amount - sum(added.map(tickAmount)), r.ticks.map((t) => t.index));
+      for (const a of added) one(a, tickAmount(a), [a.index]);
+    } else
       for (const tk of r.counted)
         one(tk, tickAmount(tk), [tk.index, ...r.ticks.filter((x) => personOf(x) !== personOf(tk)).map((x) => x.index)]);
     return out;
@@ -1350,6 +1459,21 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         }
         const c = confirmOf.get(x.index);
         const d = x.event.at.day;
+        // README §8.5 round 3 Q-B (round3-design §2, r3-36): income entered ahead
+        // is an entry made when it was entered. Confirmed "Received" for a day by
+        // a balance made after the entry (same month), it is inside that balance
+        // until D7 is answered ("Was it already in the balance?"): No puts it
+        // after; otherwise its money is by that balance (cautious: the bank does
+        // not rise). The earliest such balance: inside it, inside every later one.
+        const qb = (m: Movement): Movement => {
+          if (!c || answerFor([c.index, x.index]) === false) return m;
+          const md = c.event.at.day;
+          let K: Balance | null = null;
+          for (const k of balances)
+            if (!k.v1 && k.eventIndex >= 0 && cmpMoment(k.entered, x.event.enteredAt) > 0 && monthOf(k.at.day) === monthOf(md) && k.at.day >= md && (!K || cmpMoment(k.entered, K.entered) < 0)) K = k;
+          if (!K) return m;
+          return { ...m, money: cmpMoment(m.money, K.at) <= 0 ? m.money : K.at, created: x.event.enteredAt, made: x.event.enteredAt };
+        };
         // D19: income entered ahead for a balance's own day. Yes: received,
         // inside the balance. No: waits for its confirmation (new money then).
         // Unanswered: in question, like pay; a later confirmation is
@@ -1364,15 +1488,17 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
         } else if (c && c.event.at.day <= today) {
           const amount = (c.event.body as Body<"confirmIncome">).amount;
           if (!gov) {
-            movements.push({ ...mv(c, "income", amount, amount), answerIdx: [c.index, x.index] });
+            movements.push(qb({ ...mv(c, "income", amount, amount), answerIdx: [c.index, x.index] }));
           } else {
             const inside = gov.ans ?? answerFor([c.index, x.index]) ?? true;
             const money = inside ? dayStart(d) : laterOf(c.event.at, gov.K.at);
-            if (money.day <= today)
-              movements.push({
+            if (money.day <= today) {
+              const m: Movement = {
                 ...mv(c, "income", amount, amount), money, month: acctMonth(money.day),
                 answerIdx: [c.index, x.index], d19: { g: gov.K, inside },
-              });
+              };
+              movements.push(inside ? m : qb(m));
+            }
           }
         } else if (gov && gov.ans === undefined) {
           questionIncome.push({ day: d, amount: b.amount, eventIndex: x.index });
@@ -1464,6 +1590,7 @@ export function replay(s: Scenario, until: Moment, opts: ReplayOptions = {}): Le
   const BANK_KINDS = new Set<string>(["spend", "income", "refundBank", "cardPayment"]);
   const toldAfter = (x: Movement, K: Balance): boolean => {
     const e = x.eventIndex === null || x.auto || !BANK_KINDS.has(x.kind) ? null : s.events[x.eventIndex];
+    if (x.made) return cmpMoment(x.money, K.at) > 0 || cmpMoment(x.made, K.entered) > 0;
     if (!e || cmpMoment(x.money, e.at) !== 0) return cmpMoment(x.money, K.at) > 0;
     const method = (e.body as { method?: EntryMethod }).method;
     const made: Moment = method === "applePay" ? e.at : method === "partner" ? (cmpMoment(e.at, e.enteredAt) <= 0 ? e.at : e.enteredAt) : e.enteredAt;

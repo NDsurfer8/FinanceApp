@@ -1,5 +1,5 @@
 import { learnMerchantCategory } from "../services/applePay";
-import { duplicateFieldsOf, duplicateQuestionOf, isPendingDuplicate, withDuplicateAnswer } from "../services/duplicates";
+import { duplicateFieldsOf, duplicateQuestionOf, isPendingDuplicate, needsAmountChoice, withDuplicateAnswer, withDupKeep } from "../services/duplicates";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -72,7 +72,7 @@ import {
   withBalanceAnswer,
   withCardExcessAnswer,
 } from "../services/entryQuestions";
-import { askCardExcess, askDuplicate, askInBalance, askIsThisBill } from "../utils/entryAlerts";
+import { askCardExcess, askDuplicate, askInBalance, askIsThisBill, askWhichAmount } from "../utils/entryAlerts";
 import { localDayKey } from "../utils/dateUtils";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
@@ -1241,12 +1241,22 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     // nothing stored, the marker stays.
     const other = isPendingDuplicate(opened) ? getTransactions().find((item: any) => String(item.id) === String(opened.dupOf)) : null;
     const dupAsked: Promise<any> = other
-      ? askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency)).then((answer) =>
-          answer ? withDuplicateAnswer(opened, answer, other, Date.now()) : opened
-        )
+      ? askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency)).then(async (answer) => {
+          if (!answer) return opened;
+          const next = withDuplicateAnswer(opened, answer, other, Date.now());
+          // The user's decision of 2026-12-23: the same pay, another amount:
+          // "Which amount is right?" (D11's question). Dismissed: the cautious
+          // (smaller) amount counts and the choice can be made later.
+          if (!needsAmountChoice(next, other)) return next;
+          const index = await askWhichAmount(t, opened.description || "", [formatCurrency(Number(other.amount) || 0), formatCurrency(Number(opened.amount) || 0)]);
+          return index === null ? next : withDupKeep(next, index === 1 ? "this" : "other", Date.now());
+        })
       : Promise.resolve(opened);
     const linked = dupAsked.then((start: any) => {
       if (start?.dupAnswer === "same") return start;
+      // The user's decision of 2026-12-23: pay answered "No, a separate pay"
+      // counts at its own moment, never linked ahead to a later occurrence.
+      if (start !== opened && start?.dupAnswer === "different" && start?.dupKind === "tick" && start?.type === "income") return start;
       return isUnlinkedImport(start) || (start !== opened && start?.dupAnswer === "different" && !start.recurringTransactionId)
       ? billLinkFor(
           recurringTransactions,

@@ -36,8 +36,34 @@ export const isHeldDuplicate = (tx: any) =>
   (isPendingDuplicate(tx) && tx?.type === "income") ||
   (tx?.dupKind === "applePay" && tx?.dupAnswer === "same") ||
   // The same person's payment typed again and answered "Same one": the
-  // same money as the one they recorded first, which stands.
-  (tx?.dupKind === "tick" && tx?.dupAnswer === "same" && tx?.dupSamePerson === true);
+  // same money as the one they recorded first, which stands (for pay, the
+  // amount chosen decides which of the two counts: samePairKeepOf).
+  (isSamePersonPair(tx) && tx?.type !== "income");
+
+/** The same person's payment typed again and answered "Same one" (kind tick). */
+const isSamePersonPair = (tx: any) => tx?.dupKind === "tick" && tx?.dupAnswer === "same" && tx?.dupSamePerson === true;
+
+/**
+ * The user's decision of 2026-12-23 ("Ask once, hold it"): pay typed again
+ * and answered "Yes, the one I already ticked" is one pay; which amount is
+ * right is the person's choice ("Which amount is right?", stored on the
+ * entry typed again as `dupKeep`: "this" or "other"). Not chosen yet: the
+ * cautious amount, the smaller (D11 for pay), the first record on a tie.
+ * "this": the entry typed again counts and the first record counts
+ * nothing; "other": the reverse. Bills keep the first record (unchanged).
+ */
+export const samePairKeepOf = (entry: any, other: any): "this" | "other" => {
+  if (entry?.type !== "income") return "other";
+  if (entry?.dupKeep === "this" || entry?.dupKeep === "other") return entry.dupKeep;
+  return other && cents(entry.amount) < cents(other.amount) ? "this" : "other";
+};
+
+/** The same person's pay answered "Same one" with another amount: "Which amount is right?" is asked. */
+export const needsAmountChoice = (entry: any, other: any) =>
+  isSamePersonPair(entry) && entry?.type === "income" && !!other && cents(entry.amount) !== cents(other.amount) && entry?.dupKeep === undefined;
+
+/** The amount chosen for the same person's pay answered "Same one" (`dupKeep`, when it was chosen). */
+export const withDupKeep = (entry: any, keep: "this" | "other", now: number) => ({ ...entry, dupKeep: keep, dupKeptAt: now });
 
 /**
  * The entries as every figure reads them: a held duplicate counts nothing
@@ -45,8 +71,15 @@ export const isHeldDuplicate = (tx: any) =>
  * when there is none.
  */
 export const countedEntries = <T,>(list: T[]): T[] => {
-  if (!Array.isArray(list) || !list.some(isHeldDuplicate)) return list;
-  return list.map((tx: any) => (isHeldDuplicate(tx) ? { ...tx, amount: 0, heldDuplicate: true } : tx));
+  if (!Array.isArray(list)) return list;
+  const pairs = (list as any[]).filter((tx) => isSamePersonPair(tx) && tx?.type === "income");
+  if (pairs.length === 0 && !list.some(isHeldDuplicate)) return list;
+  const zero = new Set<string>();
+  for (const tx of pairs) {
+    const other = (list as any[]).find((o) => String(o?.id) === String(tx.dupOf));
+    zero.add(String(samePairKeepOf(tx, other) === "this" ? other?.id ?? "" : tx.id));
+  }
+  return list.map((tx: any) => (isHeldDuplicate(tx) || zero.has(String(tx?.id)) ? { ...tx, amount: 0, heldDuplicate: true } : tx));
 };
 
 const sameDay = (a: number, b: number) => {
@@ -128,7 +161,7 @@ export const duplicateFieldsOf = (templates: any[], entries: any[], entry: any):
 export const withDuplicateAnswer = (entry: any, answer: DupAnswer, other: any, now: number) => {
   const changed = entry?.dupAnswer && entry.dupAnswer !== answer ? { dupChangedAt: now } : {};
   if (answer === "different") {
-    const { recurringTransactionId, paidFor, occurrenceKey, dupSamePerson, ...rest } = entry;
+    const { recurringTransactionId, paidFor, occurrenceKey, dupSamePerson, dupKeep, dupKeptAt, ...rest } = entry;
     const keep = entry.dupKind === "tick" && entry.dupAnswer === "same" ? rest : { ...entry, dupSamePerson: undefined };
     return { ...keep, dupAnswer: "different", dupAnsweredAt: Number(entry.dupAnsweredAt) || now, notDupOf: String(entry.dupOf), ...changed };
   }

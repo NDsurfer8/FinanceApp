@@ -886,10 +886,16 @@ test("56. ticks by the same person add up; a partner's tick of the same payment 
   assert.deepEqual(pick(c6, "B", "Due", "L", "A"), { B: 110000, Due: 10000, L: 100000, A: 0 });
   assert.equal(c6.cash[0].amount, 100000);
 
-  // (d) AMBIGUITY (pay): the same person's two ticks of one paycheck do not add up; the smaller counts
+  // (d) pay: the same person's two ticks of one paycheck never add up. The user's decision of
+  // 2026-12-23 ("Ask once, hold it"; test-changes.md): the second, typed the day the first was
+  // made, is a possible duplicate whatever its amount: held until answered, so the first stands.
   const d = payRent(); // opening 100000, pay 300000 on Dec 15, rent 150000 on Dec 20
   d.events.push(tickPayEv("job", "2026-12-15", 300000, "2026-12-15", at("2026-12-15", 600)), tickPayEv("job", "2026-12-15", 290000, "2026-12-15", at("2026-12-15", 660)));
-  // Rcv 290000 (not 590000): B = 390000; L = 290000 + 100000 − Due 150000 = 240000
+  // unanswered: Rcv 300000 (not 590000): B = 400000; L = 300000 + 100000 − Due 150000 = 250000
+  assert.deepEqual(pick(nums(d, at("2026-12-16")), "B", "Rcv", "L"), { B: 400000, Rcv: 300000, L: 250000 });
+  // answered "Yes, the one I already ticked", no amount chosen: one pay, the smaller (D11, cautious):
+  // Rcv 290000: B = 390000; L = 290000 + 100000 − 150000 = 240000 (this test's earlier figure)
+  d.events.push(ev("2026-12-15", { type: "answerDuplicate", eventIndex: d.events.length - 1, answer: "same" }, at("2026-12-15", 670)));
   assert.deepEqual(pick(nums(d, at("2026-12-16")), "B", "Rcv", "L"), { B: 390000, Rcv: 290000, L: 240000 });
 });
 
