@@ -920,6 +920,7 @@ const QuickAddForm: React.FC<
               amount: item.amount,
               type: item.type,
               date,
+              madeAt: Date.now(),
             },
             (candidate) =>
               askIsThisBill(

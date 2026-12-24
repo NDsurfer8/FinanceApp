@@ -1013,6 +1013,12 @@ interface MatchInput {
   id?: string;
   /** Records the person said this entry is not a duplicate of (README §8.5 round 3, `notDupOf`). */
   notDupOf?: string;
+  /**
+   * When the entry was typed (ms; its createdAt). The day of the same-day
+   * rule for pay (the user's decision of 2026-12-23: "ticked that day" is
+   * the day it is typed, not the day it is dated). Absent: its date.
+   */
+  madeAt?: number;
 }
 
 /**
@@ -1059,6 +1065,8 @@ export const settledMatchOf = (
   const date = new Date(entry.date);
   const day = dayNumber(date);
   const thisMonth = monthNumber(date);
+  // The day it was typed (MatchInput.madeAt), for the same-day rule for pay.
+  const madeDay = Number(entry.madeAt) > 0 ? dayNumber(new Date(Number(entry.madeAt))) : day;
   const units = unitsOf(entry.amount);
   const fits = (template: any, scheduled: number, paid: number) => {
     const near = (base: number) =>
@@ -1099,9 +1107,9 @@ export const settledMatchOf = (
       // The user's decision of 2026-12-23 (duplicates.ts, payTickedThatDay):
       // pay typed again the day it was ticked is a possible duplicate
       // whatever its amount.
-      if (!fits(template, Number(occurrence.amount) || 0, Number(ticks[0].amount) || 0) && !(type === "income" && payTickedThatDay(ticks, day))) continue;
+      if (!fits(template, Number(occurrence.amount) || 0, Number(ticks[0].amount) || 0) && !(type === "income" && payTickedThatDay(ticks, madeDay))) continue;
       const away = Math.abs(dueDay - day);
-      if (!found || away < Math.abs(found.dueDay - day)) found = { template, key, dueDay, tick: ticks[0], byDays: isByDays(template), sameDay: payTickedThatDay(ticks, day) };
+      if (!found || away < Math.abs(found.dueDay - day)) found = { template, key, dueDay, tick: ticks[0], byDays: isByDays(template), sameDay: payTickedThatDay(ticks, madeDay) };
     }
   }
   // A later open occurrence fits too (a payment made ahead, D10): only the
@@ -1114,9 +1122,11 @@ export const settledMatchOf = (
   // entry to the next Salary").
   const tickedThatDay = !!found && (dayNumber(new Date(Number(found.tick?.createdAt) || 0)) === day || (type === "income" && found.sameDay));
   // Money owed (an open occurrence due by the entry's day) is never a
-  // duplicate, except pay typed again the day it was ticked (the user's
-  // decision of 2026-12-23: it asks once and is held until answered).
-  if (owed && !(type === "income" && found?.sameDay)) return undefined;
+  // duplicate: D10 asks which it pays ("Is this Salary for Aug 31?"). The
+  // same-day rule for pay (the user's decision of 2026-12-23) applies when
+  // nothing of that pay is still owed (customer #508: the Aug 31 pay typed
+  // on Sep 2, the day Aug 30's was ticked, is Aug 31's, asked, never held).
+  if (owed) return undefined;
   if (!found || (open.length > 0 && found.dueDay !== day && !tickedThatDay)) return undefined;
   return { template: found.template, paidFor: found.key, ...(found.byDays ? { occurrenceKey: found.key } : {}), tick: found.tick };
 };

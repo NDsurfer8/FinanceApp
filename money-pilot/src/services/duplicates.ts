@@ -144,6 +144,7 @@ export const duplicateFieldsOf = (templates: any[], entries: any[], entry: any):
     type: entry.type === "income" ? "income" : "expense",
     id: entry.id,
     notDupOf: entry.notDupOf,
+    madeAt: Number(entry.createdAt) || undefined,
   });
   if (settled?.tick?.id !== undefined) return { dupOf: String(settled.tick.id), dupKind: "tick" };
   const bought = applePayMatchOf(entries, entry);

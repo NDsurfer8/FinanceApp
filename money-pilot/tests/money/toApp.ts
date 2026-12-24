@@ -603,7 +603,7 @@ export class AppReplay {
     // Refunds are never matched (AddTransactionScreen / QuickAddScreen).
     const found = f.refund
       ? { ask: [] as any[] }
-      : billLinkOf(this.recurring, this.transactions, { description: f.description, amount, type: f.type, date: entryDate });
+      : billLinkOf(this.recurring, this.transactions, { description: f.description, amount, type: f.type, date: entryDate, madeAt: createdAt });
     const match =
       found.link ??
       found.ask.find((c: any) => !!forOcc && c.template.id === forOcc.templateId && c.paidFor === forOcc.occurrence) ??

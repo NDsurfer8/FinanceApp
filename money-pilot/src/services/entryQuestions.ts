@@ -51,7 +51,7 @@ export const withBalanceAnswer = async (
 export const billLinkFor = async (
   templates: any[],
   entries: any[],
-  entry: { description?: string; amount: number; date: number; type?: "income" | "expense"; notDupOf?: string },
+  entry: { description?: string; amount: number; date: number; type?: "income" | "expense"; notDupOf?: string; madeAt?: number },
   ask: (match: BillMatch) => Promise<Answer>
 ): Promise<BillMatch | null> => {
   const { link, ask: candidates } = billLinkOf(templates, entries, entry);

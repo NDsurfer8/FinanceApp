@@ -527,7 +527,7 @@ function owedFirst(s: Scenario): Scenario {
       const m = (ev[j].body as { method?: EntryMethod }).method;
       return (m === "applePay" ? ev[j].at : m === "partner" ? (cmpMoment(ev[j].at, ev[j].enteredAt) <= 0 ? ev[j].at : ev[j].enteredAt) : ev[j].enteredAt).day;
     };
-    if (isPay && acts(b.occurrence).some((j) => ev[j].body.type !== "skip" && madeDayOf(j) === day)) continue;
+    if (isPay && acts(b.occurrence).some((j) => ev[j].body.type !== "skip" && madeDayOf(j) === madeDayOf(i))) continue;
     const fits = (amount: number) => (varies ? Math.abs(amount - tpl.amount) <= tpl.amount * 0.25 : amount === tpl.amount);
     const m0 = monthOf(day);
     const open = occurrences(tpl, firstDay(prevMonth(m0)), lastDay(nextMonth(m0))).filter((d) => {
@@ -808,7 +808,21 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
         const m = (y.event.body as { method?: EntryMethod }).method;
         return (m === "applePay" ? y.event.at : m === "partner" ? (cmpMoment(y.event.at, y.event.enteredAt) <= 0 ? y.event.at : y.event.enteredAt) : y.event.enteredAt).day;
       };
-      const sameDayPay = isPay && earlier.some((y) => madeDay(y) === t.event.at.day);
+      // r3-44 (customer #508): "that day" is the day it was typed; and money owed comes first
+      // (D10, as recurring.settledMatchOf): with another occurrence of this pay still open and due
+      // by its day, it is not a same-day duplicate.
+      const owedPay = () => {
+        const id = k.slice(0, k.indexOf("|"));
+        const tpl = s.pay.find((x) => x.id === id);
+        if (!tpl || tpl.directDeposit) return false;
+        const d0 = t.event.at.day;
+        return occurrences(tpl, firstDay(prevMonth(monthOf(d0))), d0).some((d) => {
+          if (`${id}|${d}` === k || d < s.start.day) return false;
+          const acts = [...(ticksOf.get(`${id}|${d}`) ?? []), ...(skipsOf.get(`${id}|${d}`) ?? [])];
+          return !acts.some((y) => laterFirst(y, t) < 0);
+        });
+      };
+      const sameDayPay = isPay && earlier.some((y) => madeDay(y) === madeDay(t)) && !owedPay();
       if (!near(b.amount, expected) && !near(b.amount, tickAmount(earlier[0])) && !sameDayPay) continue;
       if (sameAnswered(t)) {
         if (personOf(t) === personOf(earlier[0])) {

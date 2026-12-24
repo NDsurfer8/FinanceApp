@@ -354,7 +354,7 @@ const owedFirst2 = (s: Scenario): Scenario => {
       const mm = (x.body as any).method;
       return (mm === "applePay" ? x.at : mm === "partner" ? (stamp(x.at) <= stamp(x.enteredAt) ? x.at : x.enteredAt) : x.enteredAt).day;
     };
-    if (pay && others(b.occurrence).some((j) => ev[j].body.type !== "skip" && madeDay(j) === day)) continue;
+    if (pay && others(b.occurrence).some((j) => ev[j].body.type !== "skip" && madeDay(j) === madeDay(i))) continue;
     const m = monthOf(day);
     const [y, mo] = m.split("-").map(Number);
     const firstM = mo === 1 ? `${y - 1}-12-01` : `${y}-${String(mo - 1).padStart(2, "0")}-01`;
@@ -751,7 +751,23 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
       const m = (x.body as any).method;
       return (m === "applePay" ? x.at : m === "partner" ? (stamp(x.at) <= stamp(x.enteredAt) ? x.at : x.enteredAt) : x.enteredAt).day;
     };
-    const sameDayPay = b.type === "tickPay" && earlier.some((j) => madeDay(j) === e.at.day);
+    // r3-45 (customer #508): "that day" is the day it was typed; money owed comes first (D10):
+    // with another occurrence of this pay still open and due by its day, no same-day duplicate.
+    const owedPay = (): boolean => {
+      const t: any = s.pay.find((x) => x.id === b.templateId);
+      if (!t || t.directDeposit) return false;
+      const d0 = e.at.day;
+      const [y, mo] = d0.split("-").map(Number);
+      const first = mo === 1 ? `${y - 1}-12-01` : `${y}-${String(mo - 1).padStart(2, "0")}-01`;
+      return occurrencesOf(t, [], first, d0).some((o) => {
+        if (o.key === key || o.day < s.start.day) return false;
+        return !liveIdx.some((j) => {
+          const c = ev[j].body as any;
+          return j !== i && before(j) && c.templateId === b.templateId && c.occurrence === o.day && (c.type === "tickPay" || c.type === "skip");
+        });
+      });
+    };
+    const sameDayPay = b.type === "tickPay" && earlier.some((j) => madeDay(j) === madeDay(i)) && !owedPay();
     if (!near(mine, sched) && !near(mine, firstAmt) && !sameDayPay) return null;
     let answer: "same" | "different" | undefined;
     let named: "this" | "other" | undefined;

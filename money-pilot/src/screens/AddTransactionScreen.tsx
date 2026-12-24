@@ -969,6 +969,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             amount: parseFloat(removeCommas(formData.amount)),
             type: formData.type as "income" | "expense",
             date: entryDate,
+            madeAt: Date.now(),
           },
           (candidate) =>
             askIsThisBill(
@@ -1014,6 +1015,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                 amount: parseFloat(removeCommas(formData.amount)),
                 type: formData.type,
                 date: entryDate,
+                createdAt: Date.now(),
               })),
         };
 
@@ -1267,6 +1269,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             type: start.type === "income" ? "income" : "expense",
             date: Number(start.date) || 0,
             notDupOf: start.notDupOf,
+            madeAt: Number(start.createdAt) || undefined,
           },
           (candidate) =>
             askIsThisBill(t, i18n.language, candidate.template.name || opened.description, occurrenceDateOf(candidate), about)

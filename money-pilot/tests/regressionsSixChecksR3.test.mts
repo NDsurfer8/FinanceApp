@@ -399,3 +399,45 @@ test("R3-PAY-2: an ordinary income entry, or pay typed again on a later day with
     assert.equal(n.B, 506000, `app ${process.env.TZ}`);
   });
 });
+
+test("R3-PAY-3: the next pay typed the day the last one was ticked late is that pay (money owed, asked), never held as a duplicate; 'that day' is the day it is typed (customer 20261217 #508)", () => {
+  // USD. Salary $2,000.00 twice a month on the 30th and 31st, not a direct
+  // deposit. Set up Tue Aug 1 2028 09:00 with $1,000.00.
+  // Sat Sep 2 07:20: Aug 30's Salary ticked with the circle, late, $2,000.00.
+  // Sat Sep 2 07:21: "Salary $2,100.00" in Quick add, dated Aug 31. Aug 31's
+  //   Salary is still open and due by that day: money owed, so D10 asks
+  //   "Is this Salary for Aug 31?" (yes) and it is that pay. It is not the
+  //   pay ticked that day typed again (decision of 2026-12-23).
+  // Sun Sep 3 12:00, by hand: B = 1,000 + 2,000 + 2,100 = $5,100.00; still
+  //   expected in September: Sep 29 and Sep 30, $4,000.00.
+  // Before the fix the app held the $2,100.00 as a possible duplicate of
+  //   Aug 30's (B $3,000.00); the same tick typed on a later day was held
+  //   too, because the rule read the day it was dated, not typed.
+  const pay = [{ id: "pay1", name: "Salary", amount: 200000, rhythm: { kind: "twiceMonthly", days: [30, 31] }, directDeposit: false, from: "2028-08-01" }] as any;
+  const s = scenario({
+    start: mo("2028-08-01", 540),
+    openingBalance: 100000,
+    pay,
+    events: [
+      late(mo("2028-08-30", 360), mo("2028-09-02", 440), { type: "tickPay", templateId: "pay1", occurrence: "2028-08-30", amount: 200000, method: "manual" }),
+      late(mo("2028-08-31", 360), mo("2028-09-02", 441), { type: "tickPay", templateId: "pay1", occurrence: "2028-08-31", amount: 210000, method: "quickAdd" }),
+    ],
+  });
+  // #508's own shape: Aug 30's Salary ticked late on Thu Aug 31 07:20 ($2,000.00);
+  // Aug 31's typed on Sat Sep 2 07:20, dated Aug 31 ($2,100.00). The tick was
+  // made on the day the new entry is dated, not the day it was typed: not "that
+  // day"; Aug 31 is owed: asked, that pay. Sun Sep 3 12:00: B $5,100.00 again.
+  const s508 = scenario({
+    start: mo("2028-08-01", 540),
+    openingBalance: 100000,
+    pay,
+    events: [
+      late(mo("2028-08-30", 360), mo("2028-08-31", 440), { type: "tickPay", templateId: "pay1", occurrence: "2028-08-30", amount: 200000, method: "manual" }),
+      late(mo("2028-08-31", 360), mo("2028-09-02", 440), { type: "tickPay", templateId: "pay1", occurrence: "2028-08-31", amount: 210000, method: "manual" }),
+    ],
+  });
+  inZones(() => {
+    threeWays(s, mo("2028-09-03", 720), { B: 510000, Exp: 400000 }, "typed the day the last was ticked, the next still owed");
+    threeWays(s508, mo("2028-09-03", 720), { B: 510000, Exp: 400000 }, "#508: ticked on the day the next is dated");
+  });
+});
