@@ -1,37 +1,54 @@
 # Before release: what you must configure, deploy or verify yourself
 
-Draft of 2026-12-21. It will be finalized after the frozen-version validation and the independent audit; items marked *(after validation)* wait for that. Nothing here has been done by Claude: Claude does not commit, deploy or change consoles.
+Final version of 2026-12-24, written after the frozen-version validation. Claude has done none of these steps: it does not commit, deploy or change consoles.
+
+## 0. What was validated
+- **App code fingerprint:** `c15c3d7770ca2527a50217dadf24c617d0d4b2a4b11ce62d1ea866829d91e9db`. This is the it5 freeze, git 37643dc and 0a110c5. The full run used this version: npm test, the six checks, both calculators, 1,300 customers, and 210,000 budgets in 4 time zones.
+- **Final folder fingerprint:** `323e12fe0ebe33c8cae07ee2d25ed7d52a78e04ed5b905b16cbbc2f9be681d13`. After the full run, the independent audit found two bugs, both about a pay typed in again. Fixing them changed three app files: `duplicates.ts`, `recurring.ts` and `AddTransactionScreen.tsx`. The calculators, tests and docs also changed (r3-46 to r3-51, R3-PAY-4 to R3-PAY-6). This folder passed the fast set: tsc, npm test (1,231 pass, 0 fail), the six checks on 8,000 scenarios, both calculators on 20,000 scenarios, and 200 customers. Every count matches the run before the fixes, apart from the fixed cases.
+- The 210,000-budget runs used it5, so they do not cover the three files changed after them. Under the agreed routine those runs are optional; run them only if you want that extra cover.
+- **Routine for later releases:** run the fast set, which takes about 45 minutes, plus a customer sample. Run the big runs only after major changes to the money logic.
 
 ## 1. Code and build
-- [ ] *(after validation)* Commit the validated tree in one commit, and record the freeze fingerprint in the message. Today's commits (b7a777c, b6aec74, d9a37f8) captured work in progress, and 3 files are currently staged.
-- [ ] Make a fresh native build (EAS) for TestFlight. The simulator build is older than the rename: its widget is still labelled "Hang Loose", and the current code no longer contains that name.
-- [ ] eas.json: the development profile's `ios.simulator` is `false` at HEAD. Set it to `true` only for simulator dev builds. Production builds are unaffected either way.
-- [ ] Do not touch the version currently under App Store review until you decide to replace it.
+- [ ] Commit the working tree in one commit, which holds the 6 calculator, test and doc files and `check-by-hand.md`. Put both fingerprints above in the commit message.
+- [ ] Make a fresh native build (EAS) for TestFlight. The simulator build predates the rename, so its widget still says "Hang Loose".
+- [ ] eas.json: the development profile's `ios.simulator` is `false`. Set it to `true` only for simulator dev builds. Production builds are not affected.
+- [ ] Leave the version under App Store review alone until you decide to replace it.
 
 ## 2. Firebase
-- [ ] **Deploy the database rules** (`firebase deploy --only database`) after Part D (Part C needed no rule change; the partner notice uses a field the deployed rules already accept). This deploy adds the reversed-answer record (`sameDayChanged`, P-13), the expected next-income date (`expectedIncomeOn`, P-5), and any field Part C adds. Until then those saves are refused, and the app falls back safely.
-- [ ] Before deploying, run the rules emulator tests: `FIREBASE_EMULATORS_PATH=<a writable folder> PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npm run test:rules` (28 of 28 passed after Part B).
+- [ ] Run the rules emulator tests first: `FIREBASE_EMULATORS_PATH=<a writable folder> PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npm run test:rules`.
+- [ ] **Deploy the database rules** (`firebase deploy --only database`). This adds the changed-answer record (`sameDayChanged`, P-13), the expected next-income date (`expectedIncomeOn`, P-5) and the `lateAsked` check. Until you deploy, the app's attempts to save these are refused, and it falls back to a safe result.
 - [ ] Deploy the Apple Pay Cloud Functions (`functions/`).
-- [ ] Finish the rename steps: the OAuth consent screen app name, the Firebase public-facing project name, and the email sender name.
+- [ ] Finish the rename: the name on the OAuth consent screen, the Firebase public-facing project name, and the email sender name.
 
 ## 3. App Store and RevenueCat
 - [ ] App Privacy label: add **Purchase History**.
-- [ ] Paywall (RevenueCat): the "Save 19%" badge is wrong. $69.99 a year vs $9.99 × 12 = $119.88 is a **42%** saving. Optionally switch to the current icon and the Budget Geek colors. Prices and offerings are unchanged unless you decide otherwise.
-- [ ] Release notes: ask people who share a budget to update both phones. After a budget updates, the old app (1.1.1) can no longer save plan changes to it (P-8). The new app also shows the partner a notice.
+- [ ] Paywall badge: "Save 19%" is wrong. $69.99 a year against $9.99 × 12 = $119.88 is a **42%** saving. Prices and offerings stay as they are unless you decide otherwise.
+- [ ] Release notes: ask people who share a budget to update both phones. Once a budget has been updated, the old app (1.1.1) can no longer save plan changes to it (P-8). The new app shows the partner a notice.
 
-## 4. Translations
-- [ ] Review the machine-drafted translations in the 9 non-English languages. So far: `skip.answered_confirm`, `skip.keep`, `skip.skip`, `tick.paid_on`, `tick.received_on` (Part A); `plan.next_income`, `plan.next_income_note`, `plan.gap`, `how.planning_period`, `home.short_by` (Part B); `common.change`, `dup.*`, `card.part_of_it`, `card.older_part_question`, `partner.old_version`, `partner.your_partner`, `balance.answer_line` (Part C). Part D's keys will be added here.
+## 4. Translations (machine-drafted, unreviewed, in all 9 non-English languages)
+- [ ] `skip.answered_confirm`, `skip.keep`, `skip.skip`, `tick.paid_on`, `tick.received_on`
+- [ ] `plan.next_income`, `plan.next_income_note`, `plan.gap`, `how.planning_period`, `home.short_by`
+- [ ] `common.change`, `dup.marker`, `dup.question_tick`, `dup.question_apple_pay`, `dup.state_paid`, `dup.state_received`, `dup.by_partner`, `dup.same`, `dup.different`, `dup.counted_with`, `dup.held`
+- [ ] `card.part_of_it`, `card.answer_older`, `card.answer_credit`, `partner.old_version`, `partner.your_partner`, `balance.answer_line`, `update.in_balance_question`, `update.check_line`
 
 ## 5. Verify on a real iPhone (TestFlight)
-- [ ] **Update path:** install the App Store version (1.1.1) with a test budget that has a few months of history, then install the new build over it. The number may change once at the update (D20), and must then stay the same on every later open.
-- [ ] **The "jump a second after opening":** open the app cold several times, and also after a day in the background; if a figure still changes within an open, make a screen recording. This item stays open until checked on a device.
-- [ ] **Offline:** open in airplane mode. No wrong number may appear.
-- [ ] **Shared budget:** two phones, one on 1.1.1 and one updated. The updated phone shows the update notice, and the numbers match once both are updated.
-- [ ] **Widget and notifications:** the widget and the daily reminder show the same figure as Today after the app has been opened.
-- [ ] **Apple Pay shortcut:** ten purchases produce no questions and are each counted once.
-- [ ] **Questions:** a typed duplicate of a ticked bill shows the "Possible duplicate" marker, and answering it is reversible. Skipping an answered item asks "Skip it anyway?".
+- [ ] **Update path:** install 1.1.1 with a test budget that has a few months of history, then install the new build over it. The number may change once, at the update (D20). After that it must stay the same on every open.
+- [ ] **"Jump a second after opening":** open the app cold several times, and again after a day in the background. If a figure changes while the app is open, make a screen recording. This stays open until it has been checked on a device.
+- [ ] **Offline:** open the app in airplane mode. No wrong number may appear.
+- [ ] **Shared budget:** use two phones, one on 1.1.1 and one updated. The updated phone shows the notice, and the numbers match once both phones are updated.
+- [ ] **Widget and notifications:** after the app has been opened, the widget and the daily reminder show the same figure as Today.
+- [ ] **Apple Pay shortcut:** ten purchases raise no questions, and each is counted once.
+- [ ] **Bill typed twice:** typing a bill that is already ticked shows "Possible duplicate", and the answer can be changed. Skipping an answered item asks "Skip it anyway?".
+- [ ] **Pay typed twice:** tick Salary, then type it again by hand on the same day.
+  - The app asks once, "Is this the Salary you already ticked?", and the entry doesn't count until you answer.
+  - "Yes" gives one pay; if the amounts differ, it asks "Which amount is right?".
+  - "No" counts it as a second pay.
 - [ ] **Irregular income:** with no repeating pay, Plan shows the planning period, the optional next-income date and the projected gap. Today shows no 13-month shortfall.
 
-## 6. Decisions still open (none blocks release; the app takes the cautious reading)
-- [ ] Old protected savings above the bank balance (legacy-balance case #1620): should the app invite a review? Today it shows the shortfall, unclamped.
-- [ ] Remaining items from the audit, listed after the final run.
+## 6. Your decisions still open (none blocks release; until you decide, the app takes the cautious reading)
+- [ ] `check-by-hand.md` question 1: should "Left this month" also leave out a pay that is late?
+- [ ] `check-by-hand.md` question 2: when you overspend, should the saving stay in "Left this month" but be left out of "Safe until payday", as it is now?
+- [ ] `check-by-hand.md` question 3: should a balance lower than expected be counted as forgotten spending, as it is now?
+- [ ] Pay typed in three or more times on the same day (cautious reading, in decisions-needed.md): each new copy is asked about against the amount that counts at that point. If you answer "Same" and don't pick an amount, the smaller one counts. The other option is to always compare with the first tick.
+- [ ] Old protected savings above the bank balance (#1620): should the app invite a review? Today it shows the shortfall without hiding it.
+- [ ] Known small gaps between the two test calculators (not app bugs): #6126 part-paid bill, #6328 one minor unit (a cent) in shared same-day order, #4378 R-4.

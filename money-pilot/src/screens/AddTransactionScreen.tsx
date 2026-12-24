@@ -1,5 +1,5 @@
 import { learnMerchantCategory } from "../services/applePay";
-import { duplicateFieldsOf, duplicateQuestionOf, isPendingDuplicate, needsAmountChoice, withDuplicateAnswer, withDupKeep } from "../services/duplicates";
+import { duplicateFieldsOf, duplicateQuestionOf, isPendingDuplicate, needsAmountChoice, payAsItCounts, withDuplicateAnswer, withDupKeep } from "../services/duplicates";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -1241,7 +1241,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     // of that occurrence (D11 with the other), or counted with the Apple Pay
     // purchase. Different: an ordinary entry, linked as D10 says. Dismissed:
     // nothing stored, the marker stays.
-    const other = isPendingDuplicate(opened) ? getTransactions().find((item: any) => String(item.id) === String(opened.dupOf)) : null;
+    // A pay typed again more than once is asked against the pay as it
+    // counts now (the amount kept so far), not the first amount ticked.
+    const asked = isPendingDuplicate(opened) ? getTransactions().find((item: any) => String(item.id) === String(opened.dupOf)) : null;
+    const other = asked ? payAsItCounts(getTransactions(), opened, asked) : null;
     const dupAsked: Promise<any> = other
       ? askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency)).then(async (answer) => {
           if (!answer) return opened;

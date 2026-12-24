@@ -398,6 +398,32 @@ test("R3-PAY-2: an ordinary income entry, or pay typed again on a later day with
     const n = appNumbersAt(buildAppState({ ...s, checkDays: [at] }, at), at, { most: false });
     assert.equal(n.B, 506000, `app ${process.env.TZ}`);
   });
+  // "That day" is the day it was typed (the decision of 2026-12-23; audit of
+  // 2026-12-24, recurring.settledMatchOf's tickedThatDay): Gym $50.00 every
+  // Monday from Dec 14, ticked Mon Dec 14 10:00; "Gym $50.00" typed again
+  // in Quick add at 15:00 the same day, dated Sun Dec 13. It is marked a
+  // possible duplicate of the tick (before, the date it carries decided and
+  // it was not marked). A bill payment typed again counts in full until
+  // answered (cautious): Tue Dec 15 12:00 B = 1,000 - 50 - 50 = $900.00,
+  // still due Dec 21 and Dec 28, $100.00, the same in all three.
+  const GYM = [{ id: "g1", name: "Gym", amount: 5000, rhythm: { kind: "weekly", start: "2026-12-14" }, autoPay: false, amountVaries: false, from: "2026-12-13" }] as any;
+  const gym = scenario({
+    start: mo("2026-12-13", 540),
+    openingBalance: 100000,
+    bills: GYM,
+    events: [
+      ev("2026-12-14", 600, { type: "tickBill", templateId: "g1", occurrence: "2026-12-14", amount: 5000, method: "manual" }),
+      late(mo("2026-12-13", 600), mo("2026-12-14", 900), { type: "tickBill", templateId: "g1", occurrence: "2026-12-14", amount: 5000, method: "quickAdd" }),
+    ],
+  });
+  inZones(() => {
+    const at = mo("2026-12-15", 720);
+    const st = buildAppState({ ...gym, checkDays: [at] }, at);
+    const typed = st.transactions.filter((tx: any) => tx.type === "expense" && !tx.recurringTransactionId);
+    assert.equal(typed.length, 1, `the typed entry, ${process.env.TZ}`);
+    assert.ok(typed[0].dupOf && typed[0].dupKind === "tick", `marked a possible duplicate of the tick, ${process.env.TZ}`);
+    threeWays(gym, at, { B: 90000, Due: 10000 }, "bill typed again the day it was ticked, dated the day before");
+  });
 });
 
 test("R3-PAY-3: the next pay typed the day the last one was ticked late is that pay (money owed, asked), never held as a duplicate; 'that day' is the day it is typed (customer 20261217 #508)", () => {
@@ -439,5 +465,195 @@ test("R3-PAY-3: the next pay typed the day the last one was ticked late is that 
   inZones(() => {
     threeWays(s, mo("2028-09-03", 720), { B: 510000, Exp: 400000 }, "typed the day the last was ticked, the next still owed");
     threeWays(s508, mo("2028-09-03", 720), { B: 510000, Exp: 400000 }, "#508: ticked on the day the next is dated");
+  });
+});
+
+test("R3-PAY-4: pay typed again after a balance of its own day: answered 'No, a separate pay' it counts at its own moment; answered 'Yes, already in it' at that balance it is the same money, one pay (decisions of 2026-12-23 and 2026-12-24; r3-46 to r3-49)", () => {
+  // USD. Salary $3,000.00 monthly on the 1st, not a direct deposit; Rent
+  // $1,200.00 on the 3rd, Phone $60.00 on the 10th (autopay), Internet
+  // $80.00 on the 20th. Set up Tue Dec 1 2026 09:00 with $500.00, on payday.
+  // 10:00 Salary ticked $3,000.00; 15:00 "Salary $3,010.00" in Quick add (the
+  // pay ticked that day typed again: asked); 15:05 "No, a separate pay".
+  // Dec 3 Rent ticked; Dec 5 Groceries $300.00; Dec 10 the Phone autopay.
+  // Wed Dec 16 12:00, by hand:
+  //   Salary not answered at setup (in question): the 10:00 tick is
+  //     cautiously inside the $500.00; the separate $3,010.00, made at 15:00,
+  //     is after it: B = 500 + 3,010 - 1,200 - 300 - 60 = $1,950.00.
+  //   Answered "not in it": B = 500 + 3,000 + 3,010 - 1,560 = $4,950.00.
+  // Before the fix both calculators read the separate pay as the
+  // occurrence's money inside the balance ($-1,060.00 unanswered).
+  // Same on a later payday balance: Salary on the 15th, set up Dec 1 09:00
+  // with $500.00, Update balance Dec 15 09:00 $400.00, then the same three
+  // steps; Dec 16 12:00: unanswered B $3,410.00; "not in it" B $6,410.00.
+  // Answered "Yes, already in it" (the user's decision of 2026-12-24: D19
+  // point 5 wins over the ask-once rule; r3-48, r3-49): the Salary is in the
+  // balance, the 10:00 circle enters nothing, and the $3,010.00 typed for it
+  // is that same money, replacing the tick, never asked: one pay.
+  //   Setup on payday: B = 500 - 1,560 = $-1,060.00; Received $3,010.00.
+  //   Payday balance: B $400.00; Received $3,010.00.
+  const BILLS = [
+    { id: "b1", name: "Rent", amount: 120000, rhythm: { kind: "monthly", day: 3 }, autoPay: false, amountVaries: false, from: "2026-12-01" },
+    { id: "b2", name: "Phone", amount: 6000, rhythm: { kind: "monthly", day: 10 }, autoPay: true, amountVaries: false, from: "2026-12-01" },
+    { id: "b3", name: "Internet", amount: 8000, rhythm: { kind: "monthly", day: 20 }, autoPay: false, amountVaries: false, from: "2026-12-01" },
+  ] as any;
+  const sal = (day: number) => [{ id: "p1", name: "Salary", amount: 300000, rhythm: { kind: "monthly", day }, directDeposit: false, from: "2026-12-01" }] as any;
+  const three = (d: string, from: number): Event[] => [
+    ev(d, 600, { type: "tickPay", templateId: "p1", occurrence: d, amount: 300000, method: "manual" }),
+    ev(d, 900, { type: "tickPay", templateId: "p1", occurrence: d, amount: 301000, method: "quickAdd" }),
+    ev(d, 905, { type: "answerDuplicate", eventIndex: from + 1, answer: "different" }),
+  ];
+  const setup = (inBalance?: boolean) => ({
+    ...scenario({
+      start: mo("2026-12-01", 540),
+      openingBalance: 50000,
+      pay: sal(1),
+      bills: BILLS,
+      events: [
+        ...three("2026-12-01", 0),
+        ev("2026-12-03", 600, { type: "tickBill", templateId: "b1", occurrence: "2026-12-03", amount: 120000, method: "manual" }),
+        ev("2026-12-05", 600, { type: "spend", amount: 30000, name: "Groceries", category: "Food", method: "manual" }),
+      ],
+    }),
+    ...(inBalance === undefined ? {} : { openingSameDay: [{ templateId: "p1", occurrence: "2026-12-01", inBalance }] }),
+  }) as Scenario;
+  const later = (inBalance?: boolean) =>
+    scenario({
+      start: mo("2026-12-01", 540),
+      openingBalance: 50000,
+      pay: sal(15),
+      events: [
+        ev("2026-12-15", 540, { type: "updateBalance", typed: 40000, ...(inBalance === undefined ? {} : { sameDay: [{ templateId: "p1", occurrence: "2026-12-15", inBalance }] }) }),
+        ...three("2026-12-15", 1),
+      ],
+    });
+  inZones(() => {
+    const at = mo("2026-12-16", 720);
+    threeWays(setup(), at, { B: 195000 }, "setup on payday, unanswered");
+    threeWays(setup(false), at, { B: 495000 }, "setup on payday, not in it");
+    threeWays(later(), at, { B: 341000, Rcv: 601000 }, "payday balance, unanswered");
+    threeWays(later(false), at, { B: 641000, Rcv: 601000 }, "payday balance, not in it");
+    threeWays(setup(true), at, { B: -106000, Rcv: 301000 }, "setup on payday, Yes: same money, no question");
+    threeWays(later(true), at, { B: 40000, Rcv: 301000 }, "payday balance, Yes: same money, no question");
+  });
+});
+
+test("R3-PAY-5: pay typed again and answered 'Yes, the one I ticked' across a balance: one pay at the tick's moment, so the occurrence's D19 answer applies whichever amount is kept (decision of 2026-12-23; README D19; audit of 2026-12-24)", () => {
+  // USD. Salary $3,000.00 monthly on the 1st, not a direct deposit; Rent
+  // $1,200.00 on the 3rd, Phone $60.00 on the 10th (autopay), Internet
+  // $80.00 on the 20th. Set up Tue Dec 1 2026 09:00 with $500.00, on payday.
+  // 10:00 Salary ticked $3,000.00; 15:00 "Salary" typed again in Quick add;
+  // 15:05 "Yes, the one I ticked". Dec 3 Rent ticked; Dec 5 Groceries $300.00.
+  // Wed Dec 16 12:00, by hand. One pay; the Salary's setup answer decides
+  // where it is, whichever amount counts:
+  //   not answered (cautiously inside the $500.00): B = 500 - 1,200 - 300 - 60
+  //     = $-1,060.00 for every amount kept; Received is the amount kept:
+  //     $3,010.00 chosen: $3,010.00; $2,990.00 not chosen (the smaller):
+  //     $2,990.00; $3,010.00 not chosen: $3,000.00.
+  //   answered "not in it": B = 500 + kept - 1,560: $3,010.00 chosen
+  //     $1,950.00; $2,990.00 not chosen $1,930.00.
+  //   answered "already in it" (2026-12-24, D19 point 5: never asked, the
+  //     amount typed replaces the tick): B $-1,060.00, Received $3,010.00.
+  // Before the fix, with the amount typed again kept, the app read it as new
+  // money made after the setup balance: B $1,950.00 ($3,010.00 chosen) and
+  // $1,930.00 ($2,990.00), hiding a $1,060.00 shortfall.
+  // Same with an Update balance between: Salary on the 15th, set up Dec 1
+  // 09:00 with $500.00; Dec 15 10:00 Salary ticked $3,000.00; 12:00 Update
+  // balance $3,400.00; 15:00 "Salary" typed again, 15:05 Yes. The pay was
+  // ticked before the balance: it is inside it whatever amount is kept.
+  // Dec 16 12:00: B $3,400.00; Received the amount kept ($3,010.00 chosen,
+  // $2,990.00 not chosen). Answered "No, a separate pay" instead: it counts
+  // at 15:00, after the balance: B $6,410.00, Received $6,010.00 (model2.ts
+  // read it inside the balance before r3-51: B $3,400.00).
+  const BILLS = [
+    { id: "b1", name: "Rent", amount: 120000, rhythm: { kind: "monthly", day: 3 }, autoPay: false, amountVaries: false, from: "2026-12-01" },
+    { id: "b2", name: "Phone", amount: 6000, rhythm: { kind: "monthly", day: 10 }, autoPay: true, amountVaries: false, from: "2026-12-01" },
+    { id: "b3", name: "Internet", amount: 8000, rhythm: { kind: "monthly", day: 20 }, autoPay: false, amountVaries: false, from: "2026-12-01" },
+  ] as any;
+  const sal = (day: number) => [{ id: "p1", name: "Salary", amount: 300000, rhythm: { kind: "monthly", day }, directDeposit: false, from: "2026-12-01" }] as any;
+  const chose = (i: number, d: string): Event => ev(d, 906, { type: "tickConflictIs", eventIndex: i });
+  const setup = (amount: number, extra: Event[], inBalance?: boolean) => ({
+    ...scenario({
+      start: mo("2026-12-01", 540),
+      openingBalance: 50000,
+      pay: sal(1),
+      bills: BILLS,
+      events: [
+        ev("2026-12-01", 600, { type: "tickPay", templateId: "p1", occurrence: "2026-12-01", amount: 300000, method: "manual" }),
+        ev("2026-12-01", 900, { type: "tickPay", templateId: "p1", occurrence: "2026-12-01", amount, method: "quickAdd" }),
+        ev("2026-12-01", 905, { type: "answerDuplicate", eventIndex: 1, answer: "same" }),
+        ...extra,
+        ev("2026-12-03", 600, { type: "tickBill", templateId: "b1", occurrence: "2026-12-03", amount: 120000, method: "manual" }),
+        ev("2026-12-05", 600, { type: "spend", amount: 30000, name: "Groceries", category: "Food", method: "manual" }),
+      ],
+    }),
+    ...(inBalance === undefined ? {} : { openingSameDay: [{ templateId: "p1", occurrence: "2026-12-01", inBalance }] }),
+  }) as Scenario;
+  const between = (amount: number, answer: "same" | "different", extra: Event[]) =>
+    scenario({
+      start: mo("2026-12-01", 540),
+      openingBalance: 50000,
+      pay: sal(15),
+      events: [
+        ev("2026-12-15", 600, { type: "tickPay", templateId: "p1", occurrence: "2026-12-15", amount: 300000, method: "manual" }),
+        ev("2026-12-15", 720, { type: "updateBalance", typed: 340000 }),
+        ev("2026-12-15", 900, { type: "tickPay", templateId: "p1", occurrence: "2026-12-15", amount, method: "quickAdd" }),
+        ev("2026-12-15", 905, { type: "answerDuplicate", eventIndex: 2, answer }),
+        ...extra,
+      ],
+    });
+  inZones(() => {
+    const at = mo("2026-12-16", 720);
+    threeWays(setup(301000, [chose(1, "2026-12-01")]), at, { B: -106000, Rcv: 301000 }, "setup unanswered, $3,010.00 chosen");
+    threeWays(setup(299000, []), at, { B: -106000, Rcv: 299000 }, "setup unanswered, $2,990.00 not chosen");
+    threeWays(setup(301000, []), at, { B: -106000, Rcv: 300000 }, "setup unanswered, $3,010.00 not chosen");
+    threeWays(setup(301000, [chose(0, "2026-12-01")]), at, { B: -106000, Rcv: 300000 }, "setup unanswered, $3,000.00 chosen");
+    threeWays(setup(301000, [chose(1, "2026-12-01")], false), at, { B: 195000, Rcv: 301000 }, "setup not in it, $3,010.00 chosen");
+    threeWays(setup(299000, [], false), at, { B: 193000, Rcv: 299000 }, "setup not in it, $2,990.00 not chosen");
+    threeWays(setup(301000, [chose(1, "2026-12-01")], true), at, { B: -106000, Rcv: 301000 }, "setup already in it");
+    threeWays(between(301000, "same", [chose(2, "2026-12-15")]), at, { B: 340000, Rcv: 301000 }, "balance between, $3,010.00 chosen");
+    threeWays(between(299000, "same", []), at, { B: 340000, Rcv: 299000 }, "balance between, $2,990.00 not chosen");
+    threeWays(between(301000, "different", []), at, { B: 641000, Rcv: 601000 }, "balance between, No: a separate pay after it");
+  });
+});
+
+test("R3-PAY-6: the same pay typed three times in a day counts once: each one typed again is asked against the pay as it counts then (cautious reading of 2026-12-24, decisions-needed.md; audit of 2026-12-24)", () => {
+  // USD. Salary $2,000.00 every Monday from Dec 14 2026, not a direct
+  // deposit. Set up Sun Dec 13 09:00 with $1,000.00. Mon Dec 14 12:00
+  // Salary ticked $2,000.00; 15:00 typed again (B), 15:05 "Yes"; 16:40
+  // typed again (C), 16:45 "Yes". Tue Dec 15 12:00; still expected Dec 21
+  // and Dec 28, $4,000.00. One pay; Received is the amount kept:
+  //   B $2,010.00 chosen, C $1,990.00 not chosen: the smaller of $2,010.00
+  //     and $1,990.00: $1,990.00 (B $2,990.00).
+  //   B $1,990.00 and C $1,995.00, neither chosen: $1,990.00 (asked against
+  //     the first tick, C would have counted $1,995.00).
+  //   B $2,010.00 chosen, C $2,020.00 not chosen: $2,010.00.
+  //   B $2,010.00 chosen, C $2,020.00 chosen: $2,020.00.
+  //   B $2,010.00 chosen, C $2,020.00, then "$2,010.00 is right": $2,010.00.
+  //   C answered "No, a separate pay": $2,010.00 + $1,990.00 = $4,000.00.
+  // Before the fix the app counted two pays ($4,000.00 received for the
+  // first case), and model2.ts compared each with the first tick.
+  const base = (b: number, c: number, extra: Event[], cAnswer: "same" | "different" = "same") =>
+    scenario({
+      start: mo("2026-12-13", 540),
+      openingBalance: 100000,
+      pay: SALARY,
+      events: [
+        ev("2026-12-14", 720, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: 200000, method: "manual" }),
+        ev("2026-12-14", 900, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: b, method: "quickAdd" }),
+        ev("2026-12-14", 905, { type: "answerDuplicate", eventIndex: 1, answer: "same" }),
+        ev("2026-12-14", 1000, { type: "tickPay", templateId: "pay1", occurrence: "2026-12-14", amount: c, method: "quickAdd" }),
+        ev("2026-12-14", 1005, { type: "answerDuplicate", eventIndex: 3, answer: cAnswer }),
+        ...extra,
+      ],
+    });
+  const pick = (i: number, minute: number): Event => ev("2026-12-14", minute, { type: "tickConflictIs", eventIndex: i });
+  inZones(() => {
+    const at = mo("2026-12-15", 720);
+    threeWays(base(201000, 199000, [pick(1, 906)]), at, { B: 299000, Rcv: 199000, Exp: 400000 }, "B chosen, C smaller not chosen");
+    threeWays(base(199000, 199500, []), at, { B: 299000, Rcv: 199000, Exp: 400000 }, "neither chosen");
+    threeWays(base(201000, 202000, [pick(1, 906)]), at, { B: 301000, Rcv: 201000, Exp: 400000 }, "B chosen, C larger not chosen");
+    threeWays(base(201000, 202000, [pick(1, 906), pick(3, 1006)]), at, { B: 302000, Rcv: 202000, Exp: 400000 }, "B chosen, C chosen");
+    threeWays(base(201000, 202000, [pick(1, 906), pick(1, 1006)]), at, { B: 301000, Rcv: 201000, Exp: 400000 }, "B chosen, C, then B named right");
+    threeWays(base(201000, 199000, [pick(1, 906)], "different"), at, { B: 500000, Rcv: 400000, Exp: 400000 }, "C answered No");
   });
 });

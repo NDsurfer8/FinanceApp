@@ -1166,11 +1166,19 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
    */
   const tickMovements = (r: Ticked, isPay: boolean, templateId: string, occurrence: Day, gov: Gov | null = null, expected?: number): Movement[] => {
     const out: Movement[] = [];
-    const one = (tk: Live, amount: number, answerIdx: number[]) => {
+    const one = (tk: Live, amount: number, answerIdx: number[], separate = false) => {
       let money = tickMoney(tk, occurrence, expected, answerFor(answerIdx) ?? isPay);
       let monthDay = money.day;
       let d19: Movement["d19"];
-      if (gov) {
+      // r3-46: a separate pay (answered "Different", the user's decision of
+      // 2026-12-23: "a second, separate pay, counted at its own moment") is not
+      // the occurrence's money: the D19 answer about the occurrence at its
+      // day's balance does not govern it; D7 reads it as any entry.
+      // Answered Yes at its day's balance, a payment typed for it is the same money
+      // (D19 point 5, as the app links it): governed as before.
+      const own = separate && !(gov && gov.ans === true);
+      if (own) money = toldTickMoment(tk, occurrence, expected);
+      if (gov && !own) {
         // Round 3 D3b (r3-26; the user's legacy-balance decision and P-13 of
         // 2026-12-21): the released app's reading recorded for a version-1
         // balance is an assumption; the person's own answer on the tick (D7,
@@ -1194,8 +1202,18 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
       // Round 3 (r3-35): a separate payment (answered "Different") is its own
       // money, at its own moment, with its own D7 answer.
       const added = r.added ?? [];
-      one(r.counted[0], r.amount - sum(added.map(tickAmount)), r.ticks.map((t) => t.index));
-      for (const a of added) one(a, tickAmount(a), [a.index]);
+      if (gov && gov.ans === true && added.length) {
+        // r3-48 (the user's decision of 2026-12-24: D19 point 5 wins over the ask-once
+        // rule when the pay was answered already in the balance): a pay typed for an item
+        // answered "Yes, already in this balance" is that same money and replaces the
+        // tick: one pay, at the newest amount typed.
+        const all = [r.counted[0], ...added];
+        const last = all.reduce((a, b) => (laterFirst(b, a) > 0 ? b : a));
+        one(last, tickAmount(last), [...r.ticks.map((t) => t.index), ...added.map((t) => t.index)]);
+      } else {
+        one(r.counted[0], r.amount - sum(added.map(tickAmount)), r.ticks.map((t) => t.index));
+        for (const a of added) one(a, tickAmount(a), [a.index], true);
+      }
     } else
       for (const tk of r.counted)
         one(tk, tickAmount(tk), [tk.index, ...r.ticks.filter((x) => personOf(x) !== personOf(tk)).map((x) => x.index)]);

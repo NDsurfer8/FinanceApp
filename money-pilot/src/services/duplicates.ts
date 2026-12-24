@@ -66,20 +66,90 @@ export const needsAmountChoice = (entry: any, other: any) =>
 export const withDupKeep = (entry: any, keep: "this" | "other", now: number) => ({ ...entry, dupKeep: keep, dupKeptAt: now });
 
 /**
+ * The same person's pay typed again (once or more) and answered "Same one",
+ * grouped by the record they were asked against (`dupOf`, the tick of the
+ * occurrence), each group in the order typed.
+ */
+const samePayPairsOf = (list: any[]) => {
+  const groups = new Map<string, any[]>();
+  for (const tx of list) {
+    if (!(isSamePersonPair(tx) && tx?.type === "income")) continue;
+    const key = String(tx.dupOf);
+    groups.set(key, [...(groups.get(key) ?? []), tx]);
+  }
+  for (const pairs of groups.values())
+    pairs.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) || String(a.id).localeCompare(String(b.id)));
+  return groups;
+};
+
+/**
+ * The amount the one pay counts at after these entries typed again (in the
+ * order typed): each is asked against the pay as it counts then (the
+ * cautious reading of 2026-12-24 for a pay typed three times, round3-design
+ * §1.5); "this" makes its amount the pay's, "other" keeps the pay's, not
+ * chosen the smaller (samePairKeepOf).
+ */
+const payAmountAfter = (root: any, pairs: any[]) =>
+  pairs.reduce((amount, tx) => (samePairKeepOf(asTyped(tx), { amount }) === "this" ? Number(asTyped(tx).amount) || 0 : amount), Number(asTyped(root)?.amount) || 0);
+
+/**
+ * An entry with the amount it was saved with: countedEntries keeps it
+ * (`enteredAmount`) on what it changes, so reading a list twice reads the
+ * same figures.
+ */
+const asTyped = (tx: any) => (tx && tx.enteredAmount !== undefined ? { ...tx, amount: tx.enteredAmount } : tx);
+
+/**
+ * The record a pay typed again is asked against, as it counts when the
+ * entry is opened: its amount is the pay's after the entries typed again
+ * before this one ("Which amount is right?" compares these two).
+ */
+export const payAsItCounts = (list: any[], entry: any, other: any) => {
+  if (!other || entry?.type !== "income" || !Array.isArray(list)) return other;
+  const typed = Number(entry?.createdAt) || 0;
+  const before = (samePayPairsOf(list).get(String(other.id)) ?? []).filter(
+    (tx) => String(tx.id) !== String(entry?.id) && (Number(tx.createdAt) || 0) <= typed
+  );
+  return before.length === 0 ? other : { ...other, amount: payAmountAfter(other, before) };
+};
+
+/**
  * The entries as every figure reads them: a held duplicate counts nothing
  * (its amount is read as 0; the stored entry is untouched). The same list
  * when there is none.
+ *
+ * The same person's pay answered "Same one" is one pay (the user's decision
+ * of 2026-12-23): the record first ticked stands for it, at its own moment
+ * and with its link, so the occurrence's D19 answer applies to it (README
+ * D19: a pay's answer at a balance applies to that pay), whichever amount is
+ * kept; it is read with the amount kept (payAmountAfter), and every entry
+ * typed again counts nothing (audit of 2026-12-24, R3-PAY-5, R3-PAY-6).
  */
 export const countedEntries = <T,>(list: T[]): T[] => {
   if (!Array.isArray(list)) return list;
-  const pairs = (list as any[]).filter((tx) => isSamePersonPair(tx) && tx?.type === "income");
-  if (pairs.length === 0 && !list.some(isHeldDuplicate)) return list;
+  const groups = samePayPairsOf(list as any[]);
+  if (groups.size === 0 && !list.some(isHeldDuplicate)) return list;
   const zero = new Set<string>();
-  for (const tx of pairs) {
-    const other = (list as any[]).find((o) => String(o?.id) === String(tx.dupOf));
-    zero.add(String(samePairKeepOf(tx, other) === "this" ? other?.id ?? "" : tx.id));
+  const amountOf = new Map<string, number>();
+  for (const [rootId, pairs] of groups) {
+    const root = (list as any[]).find((o) => String(o?.id) === rootId);
+    if (!root) {
+      // The record asked against is gone: as before, an entry chosen
+      // ("this") counts, otherwise it counts nothing.
+      for (const tx of pairs) if (samePairKeepOf(tx, undefined) !== "this") zero.add(String(tx.id));
+      continue;
+    }
+    for (const tx of pairs) zero.add(String(tx.id));
+    const amount = payAmountAfter(root, pairs);
+    if (cents(amount) !== cents(asTyped(root).amount)) amountOf.set(rootId, amount);
   }
-  return list.map((tx: any) => (isHeldDuplicate(tx) || zero.has(String(tx?.id)) ? { ...tx, amount: 0, heldDuplicate: true } : tx));
+  return list.map((tx: any) => {
+    const entered = tx?.enteredAmount ?? tx?.amount;
+    if (isHeldDuplicate(tx) || zero.has(String(tx?.id))) return { ...tx, amount: 0, heldDuplicate: true, enteredAmount: entered };
+    const id = String(tx?.id);
+    if (amountOf.has(id)) return { ...tx, amount: amountOf.get(id), enteredAmount: entered };
+    return tx?.enteredAmount !== undefined ? { ...tx, amount: tx.enteredAmount } : tx;
+  });
 };
 
 const sameDay = (a: number, b: number) => {

@@ -670,6 +670,8 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     entered: Moment;
     amount: number;
     rest: boolean;
+    /** r3-47: a separate payment typed again (answered "Different"), not the occurrence's money. */
+    sep?: boolean;
   }
   const ticks = new Map<string, Map<string, Tick[]>>();
   // README §8.5 P-2: the moment the app is told of a tick (see above). The circle
@@ -769,24 +771,36 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     };
     const sameDayPay = b.type === "tickPay" && earlier.some((j) => madeDay(j) === madeDay(i)) && !owedPay();
     if (!near(mine, sched) && !near(mine, firstAmt) && !sameDayPay) return null;
+    // r3-50 (the cautious reading of 2026-12-24 for a pay typed three times,
+    // decisions-needed.md): a pay typed again is asked against the pay as it
+    // counts then: the first record, or the newest earlier one typed again
+    // that replaced it (r3-43's swap), in the order typed.
+    let current = earlier[0];
+    if (b.type === "tickPay")
+      for (const j of liveIdx
+        .filter((x) => x !== i && before(x))
+        .sort((x, y) => stamp(ev[x].enteredAt) - stamp(ev[y].enteredAt) || x - y))
+        if (duplicateOf(j) === "swap" && swapOf.get(j) === current) current = j;
+    const currentAmt = amt(current, (ev[current].body as any).amount, "tick amount");
     let answer: "same" | "different" | undefined;
     let named: "this" | "other" | undefined;
     for (const j of liveIdx) {
       const c = ev[j].body;
       if (c.type === "answerDuplicate" && c.eventIndex === i) answer = c.answer;
       // D11's "Which amount is right?" naming a tick of this occurrence, given after it: the same payment.
-      if (c.type === "tickConflictIs" && !before(j) && (c.eventIndex === i || earlier.includes(c.eventIndex))) {
+      if (c.type === "tickConflictIs" && !before(j) && (c.eventIndex === i || earlier.includes(c.eventIndex) || c.eventIndex === current)) {
         answer = answer ?? "same";
-        named = c.eventIndex === i ? "this" : c.eventIndex === earlier[0] ? "other" : named;
+        named = c.eventIndex === i ? "this" : c.eventIndex === current ? "other" : named;
       }
     }
     // "Same one" by the person who made the first record: the same money as
     // it (that one stands); by the other person: one payment under D11.
     // r3-43: for pay with another amount, the amount chosen ("Which amount is
     // right?") decides which of the two counts; until then the smaller.
-    if (answer === "same" && who(i) === who(earlier[0]) && b.type === "tickPay" && mine !== firstAmt) {
-      if ((named ?? (mine < firstAmt ? "this" : "other")) === "this") {
-        swapOf.set(i, earlier[0]);
+    // r3-50: "the two" are this one and the pay as it counts (current).
+    if (answer === "same" && who(i) === who(earlier[0]) && b.type === "tickPay" && mine !== currentAmt) {
+      if ((named ?? (mine < currentAmt ? "this" : "other")) === "this") {
+        swapOf.set(i, current);
         return "swap";
       }
       return "held";
@@ -869,6 +883,7 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
         idx: i, at: tickAt, own: actual ? tickAt : told,
         book: tickAt.day,
         entered: ev[i].enteredAt, amount: amt(i, b.amount, "tick amount"), rest: b.type === "payRest",
+        sep: person.startsWith("rest#dup"),
       });
   }
   const occAmount = new Map([...payOcc, ...billOcc].map((o) => [o.key, o.amount]));
@@ -982,7 +997,10 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     };
     if (item) {
       // README D19 points 2, 4 and 5.
-      const plain = list.filter((t) => !t.rest);
+      // r3-47: a separate pay is governed by the occurrence's answer only when that
+      // answer is Yes (D19 point 5: a payment typed for an item already in the balance
+      // is the same money, as the app links it).
+      const plain = list.filter((t) => !t.rest && (!t.sep || item.ans === true));
       const tickBase = (t: Tick) => ({ kind: "pay" as const, entered: stamp(t.entered), idx: t.idx, amount: t.amount, user: true, occ: o.key });
       const inBal = (t: Tick) => addD19({ ...tickBase(t), at: atStamp(o.day) }, o.day, item, true);
       const ownMoment = (t: Tick) => {
@@ -992,7 +1010,13 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
       };
       if (item.ans === true) {
         // Yes: received, inside the balance; a later tick is the same money and its amount replaces the scheduled one.
-        if (plain.length)
+        // r3-49 (the user's decision of 2026-12-24, D19 point 5 over the ask-once rule): a pay typed
+        // for it is that same money and replaces the tick: one pay, at the newest amount typed.
+        if (plain.some((t) => t.sep)) {
+          const last = plain.reduce((a, b) => (stamp(b.entered) > stamp(a.entered) || (stamp(b.entered) === stamp(a.entered) && b.idx > a.idx) ? b : a));
+          inBal(last);
+          got(o.day, last.amount);
+        } else if (plain.length)
           for (const t of plain) {
             inBal(t);
             got(o.day, t.amount);
@@ -1014,8 +1038,25 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
             got(o.day, t.amount);
           }
       } else question = true;
+      // r3-47: a separate pay (rest#dup: answered "Different", the user's decision of
+      // 2026-12-23) is not the occurrence's money: posted at its own moment, read by D7
+      // as any entry; the D19 answer about the occurrence does not govern it.
+      for (const t of list.filter((x) => x.sep && item.ans !== true)) {
+        add({ kind: "pay", at: stamp(t.own), entered: stamp(t.entered), idx: t.idx, amount: t.amount, user: true, occ: o.key }, t.own.day);
+        got(t.own.day, t.amount);
+      }
     } else if (list.length) {
       for (const t of list) {
+        // r3-51 (the user's decision of 2026-12-23: "No" = a separate pay, counted at
+        // its own moment; r3-47 for an occurrence with a D19 question): with no D19
+        // question either, a separate pay is not the occurrence's money, so D7's
+        // reading of a tick made after a balance (on the due day, inside it) does not
+        // apply to it.
+        if (t.sep) {
+          add({ kind: "pay", at: stamp(t.own), entered: stamp(t.entered), idx: t.idx, amount: t.amount, user: true, occ: o.key }, t.own.day);
+          got(t.own.day, t.amount);
+          continue;
+        }
         add({ kind: "pay", at: stamp(t.at), entered: stamp(t.entered), idx: t.idx, amount: t.amount, user: true, occ: o.key, ...(t.book !== t.at.day ? { bookMonth: monthOf(t.book) } : {}) }, t.at.day);
         got(t.at.day, t.amount);
       }

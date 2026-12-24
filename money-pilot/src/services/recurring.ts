@@ -1120,7 +1120,12 @@ export const settledMatchOf = (
   // possible duplicate even when a later open occurrence would fit, never
   // that occurrence's pay received early (Q-A: "Today the app links your
   // entry to the next Salary").
-  const tickedThatDay = !!found && (dayNumber(new Date(Number(found.tick?.createdAt) || 0)) === day || (type === "income" && found.sameDay));
+  // "That day": the entry's own day (Q-A) or the day it was typed (madeDay,
+  // the user's decision of 2026-12-23; audit of 2026-12-24). Either makes it
+  // a possible duplicate, never a payment linked ahead (found case
+  // P11_B_d11-typedForSettledNextOccurrence, seed 20261216 #5391).
+  const tickDay = dayNumber(new Date(Number(found?.tick?.createdAt) || 0));
+  const tickedThatDay = !!found && (tickDay === day || tickDay === madeDay || (type === "income" && found.sameDay));
   // Money owed (an open occurrence due by the entry's day) is never a
   // duplicate: D10 asks which it pays ("Is this Salary for Aug 31?"). The
   // same-day rule for pay (the user's decision of 2026-12-23) applies when

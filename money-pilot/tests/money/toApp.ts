@@ -163,7 +163,7 @@
 //   (A and Short when cashInHand is null: monthFigures' A, which is
 //   cashWithoutPay's lowest cash(t) over the D23 window, and its Short.)
 // ---------------------------------------------------------------------------
-import { duplicateFieldsOf, withDuplicateAnswer, withDupKeep } from "../../src/services/duplicates.ts";
+import { duplicateFieldsOf, payAsItCounts, samePairKeepOf, withDuplicateAnswer, withDupKeep } from "../../src/services/duplicates.ts";
 import type { Day, Event, EventBody, Moment, Numbers, SameDayAnswer, Scenario } from "./types.ts";
 import { cmpDay, cmpMoment, dayNum, localDate, localDayOf, localNoon, monthIndexOfDay, rhythmDays, addDays, ymd } from "./days.ts";
 import { parseNoise, parsedText, templateDays } from "./gen.ts";
@@ -1240,17 +1240,36 @@ export class AppReplay {
         // The user's decision of 2026-12-23 (duplicates.samePairKeepOf): the same
         // person's pay typed again and answered "Same one": "Which amount is
         // right?" chooses which of the two records counts (dupKeep).
+        // A pay typed again more than once (the cautious reading of
+        // 2026-12-24): each is asked against the pay as it counts then (the
+        // first record, or the newest one typed again that replaced it), so
+        // the named entry is "this" for itself and "other" for an entry typed
+        // again after it while it counted.
         {
-          const pair = this.transactions.find(
-            (tx) =>
-              tx.dupKind === "tick" && tx.dupAnswer === "same" && tx.dupSamePerson === true && tx.type === "income" &&
-              (rightIds.includes(String(tx.id)) || otherIds.has(String(tx.id)) || rightIds.includes(String(tx.dupOf))) &&
-              (ofOccurrence.has(String(tx.dupOf)) || rightIds.includes(String(tx.dupOf)) || otherIds.has(String(tx.dupOf)))
-          );
-          if (pair) {
-            const keep = rightIds.includes(String(pair.id)) ? "this" : "other";
-            this.transactions = this.transactions.map((tx) => (tx === pair ? { ...withDupKeep(tx, keep, nowMs), updatedAt: nowMs } : tx));
-            return;
+          const pairs = this.transactions
+            .filter(
+              (tx) =>
+                tx.dupKind === "tick" && tx.dupAnswer === "same" && tx.dupSamePerson === true && tx.type === "income" &&
+                (rightIds.includes(String(tx.id)) || otherIds.has(String(tx.id)) || rightIds.includes(String(tx.dupOf))) &&
+                (ofOccurrence.has(String(tx.dupOf)) || rightIds.includes(String(tx.dupOf)) || otherIds.has(String(tx.dupOf)))
+            )
+            .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) || String(a.id).localeCompare(String(b.id)));
+          if (pairs.length > 0) {
+            const keepOf = new Map<string, "this" | "other">();
+            let current = String(pairs[0].dupOf);
+            for (const pair of pairs) {
+              const id = String(pair.id);
+              const keep = rightIds.includes(id) ? "this" : rightIds.includes(current) ? "other" : undefined;
+              if (keep) keepOf.set(id, keep);
+              const stands = keep ?? pair.dupKeep ?? samePairKeepOf(pair, payAsItCounts(this.transactions, pair, this.transactions.find((o) => String(o.id) === String(pair.dupOf))));
+              if (stands === "this") current = id;
+            }
+            if (keepOf.size > 0) {
+              this.transactions = this.transactions.map((tx) =>
+                keepOf.has(String(tx.id)) ? { ...withDupKeep(tx, keepOf.get(String(tx.id))!, nowMs), updatedAt: nowMs } : tx
+              );
+              return;
+            }
           }
         }
         // The right one may have been typed while the occurrence showed
