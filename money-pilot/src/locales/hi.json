@@ -659,7 +659,8 @@
     "is_this_bill": "क्या यह {{month}} का {{name}} है?",
     "same_day_question": "क्या यह इस बैलेंस में पहले से है?",
     "tick_conflict_question": "{{name}} के लिए दो राशियाँ दर्ज की गईं। सही कौन-सी है?",
-    "short_by": "{{date}} तक कमी"
+    "short_by": "{{date}} तक कमी",
+    "short_includes_saving": "इसमें इस महीने की {{amount}} बचत शामिल है"
   },
   "quick": {
     "title": "त्वरित जोड़ें",
@@ -871,7 +872,8 @@
     "still_to_pay": "चुकाना बाकी",
     "next_income": "अगली आय की अपेक्षित तारीख",
     "next_income_note": "केवल योजना के लिए, आने तक गिनी नहीं जाती।",
-    "gap": "{{date}} तक के बिलों को {{amount}} और चाहिए। आय पता चलने पर जोड़ें।"
+    "gap": "{{date}} तक के बिलों को {{amount}} और चाहिए। आय पता चलने पर जोड़ें।",
+    "not_received": "अभी तक नहीं मिली आय: {{amount}}"
   },
   "today": {
     "ask": "आपने क्या खर्च किया?",
@@ -994,7 +996,9 @@
     "set_title": "बचत को एक राशि पर सेट करें",
     "set_desc": "बचत सेट की गई",
     "this_month_of": "इस महीने: {{goal}} में से {{amount}}",
-    "set_confirm": "बचत: {{from}} → {{to}}\nइस महीने खर्च के लिए बाकी: {{leftFrom}} → {{leftTo}}"
+    "set_confirm": "बचत: {{from}} → {{to}}\nइस महीने खर्च के लिए बाकी: {{leftFrom}} → {{leftTo}}",
+    "not_funded": "इसमें से {{amount}} अभी बैंक के पैसों से पूरा नहीं हुआ है",
+    "review": "आपकी बचत आपके बैंक बैलेंस से ज़्यादा है। बचत जाँचें"
   },
   "apple_pay": {
     "title": "Apple Pay",

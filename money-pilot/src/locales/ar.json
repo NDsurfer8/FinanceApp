@@ -659,7 +659,8 @@
     "is_this_bill": "هل هذا {{name}} لشهر {{month}}؟",
     "same_day_question": "هل هو ضمن هذا الرصيد بالفعل؟",
     "tick_conflict_question": "أُدخل مبلغان لـ {{name}}. أيهما الصحيح؟",
-    "short_by": "عجز بحلول {{date}}"
+    "short_by": "عجز بحلول {{date}}",
+    "short_includes_saving": "يشمل {{amount}} من ادخار هذا الشهر"
   },
   "quick": {
     "title": "إضافة سريعة",
@@ -871,7 +872,8 @@
     "still_to_pay": "المتبقي للدفع",
     "next_income": "موعد الدخل القادم المتوقع",
     "next_income_note": "يُستخدم للتخطيط فقط، ولا يُحتسب حتى يصل.",
-    "gap": "الفواتير حتى {{date}} تحتاج {{amount}} إضافية. أضف الدخل عندما تعرفه."
+    "gap": "الفواتير حتى {{date}} تحتاج {{amount}} إضافية. أضف الدخل عندما تعرفه.",
+    "not_received": "دخل لم يصل بعد: {{amount}}"
   },
   "today": {
     "ask": "ماذا صرفت؟",
@@ -994,7 +996,9 @@
     "set_title": "تحديد المدخرات بمبلغ",
     "set_desc": "تم تحديد المدخرات",
     "this_month_of": "هذا الشهر: {{amount}} من {{goal}}",
-    "set_confirm": "المدخرات: {{from}} ← {{to}}\nالمتاح للإنفاق هذا الشهر: {{leftFrom}} ← {{leftTo}}"
+    "set_confirm": "المدخرات: {{from}} ← {{to}}\nالمتاح للإنفاق هذا الشهر: {{leftFrom}} ← {{leftTo}}",
+    "not_funded": "{{amount}} منه غير مغطى بعد بالمال في البنك",
+    "review": "مدخراتك أكبر من رصيدك في البنك. راجع المدخرات"
   },
   "apple_pay": {
     "title": "Apple Pay",

@@ -648,13 +648,19 @@ test("a month that is over is said the same way everywhere", () => {
 
   const txs = [entry("income", 2000, noon(1)), spend(2050, 5)];
   const now = clock(9);
-  // Reminder: never "left", and never the saving added on top.
+  // Reminder: never "left". The month's plan (L −350) is "over by 50", the
+  // overspend alone. Round 4 decision 3 (the user's, 2026-12-24): the 300
+  // saving is not let go because of the overspend: it stays held in the
+  // money until payday too (A = −50 − 300 = −350), so the deeper shortfall,
+  // short 350 until the planning period's end (Jan 9), is what is said
+  // (README §4.2: "When the month is also over, the deeper shortfall is
+  // shown"). Before round 4 the saving was let go and "$50.00 over" was said.
   const over = budgetStatusOf(txs, [], 300, now);
   assert.equal(over.remainingBudget, -350);
   assert.deepEqual(over.shortfall, { intoSavings: false, amount: 50 });
   for (const kind of ["urgent", "weekly", "monthly"] as const) {
     const said = budgetMessage(kind, over).body;
-    assert.ok(said.includes("$50.00 over"), said);
+    assert.ok(said.includes("$350.00 short until Jan 9"), said);
     assert.ok(!said.includes("left"), said);
   }
   const into = budgetStatusOf([entry("income", 2000, noon(1)), spend(1750, 5)], [], 300, now);
@@ -703,14 +709,17 @@ test("the balance preview shows the deeper shortfall when the month is over and 
   assert.equal(shortfallOf(card.left, card.saving)!.amount, 2200);
   // D23 (README §4.2): pay of 600 a month against 2,900 of bills falls
   // 2,300 a month, so the window runs to the cap (Jan 6, 2028): from the 100
-  // in the bank, 13 months x 2,300 = 29,900 is held (Ahead), A = -29,800:
-  // short 29,800 until Dec 16 (P). That is deeper than "over by 2,200", and
-  // "when the month is also over, the deeper shortfall is shown" (§4.2):
-  // Today and the balance preview both show it.
-  assert.equal(card.today!.waiting!.short, 29800);
+  // in the bank, 13 months x 2,300 = 29,900 is held (Ahead), A = -29,800.
+  // Round 4 decision 3 (the user's, 2026-12-24): the saving share of the
+  // 2,000 received, 200 x 2,000 / 2,600 = 153.85 (the Dec 16 pay of 600
+  // has the rest), is kept though no money covers it: A = -29,800 - 153.85
+  // = -29,953.85: short 29,953.85 until Dec 16 (P). That is deeper than
+  // "over by 2,200", and "when the month is also over, the deeper shortfall
+  // is shown" (§4.2): Today and the balance preview both show it.
+  assert.equal(card.today!.waiting!.short, 29953.85);
   assert.equal(card.today!.waiting!.until, new Date(2026, DEC, 16).getTime());
   assert.equal(plan.until, noon(16), "the preview's 'until' is the same day (Dec 16)");
-  assert.equal(plan.result, -29800);
+  assert.equal(plan.result, -29953.85);
 });
 
 test("waiting for pay: a refund or a late tick does not wipe what was carried over", () => {

@@ -659,7 +659,8 @@
     "is_this_bill": "这是{{month}}的{{name}}吗？",
     "same_day_question": "已包含在这个余额里吗？",
     "tick_conflict_question": "{{name}} 记录了两个金额。哪个是对的？",
-    "short_by": "{{date}}前会不足"
+    "short_by": "{{date}}前会不足",
+    "short_includes_saving": "含本月储蓄 {{amount}}"
   },
   "quick": {
     "title": "快速添加",
@@ -871,7 +872,8 @@
     "still_to_pay": "待付",
     "next_income": "预计下次收入日期",
     "next_income_note": "仅用于规划，到账前不会计入。",
-    "gap": "截至{{date}}的账单还需要{{amount}}。知道收入后请添加。"
+    "gap": "截至{{date}}的账单还需要{{amount}}。知道收入后请添加。",
+    "not_received": "尚未收到的收入：{{amount}}"
   },
   "today": {
     "ask": "你花了什么？",
@@ -994,7 +996,9 @@
     "set_title": "将储蓄设为指定金额",
     "set_desc": "已设定储蓄",
     "this_month_of": "本月：{{amount}} / {{goal}}",
-    "set_confirm": "储蓄：{{from}} → {{to}}\n本月可支配金额：{{leftFrom}} → {{leftTo}}"
+    "set_confirm": "储蓄：{{from}} → {{to}}\n本月可支配金额：{{leftFrom}} → {{leftTo}}",
+    "not_funded": "其中 {{amount}} 还没有银行里的钱来支撑",
+    "review": "你的储蓄多于银行余额。检查储蓄"
   },
   "apple_pay": {
     "title": "Apple Pay",

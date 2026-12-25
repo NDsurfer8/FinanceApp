@@ -274,8 +274,8 @@ The over / under counts and the error percentiles of each cause are over every f
 | CUST-12 | B5 | `CUST_howTodayDeeperShortfall.json` (#3, legacy) | app bug | todo; fails strict |
 | CUST-9 | M1 (model2.ts) | `CUST_oracle_weeklyBeforeStart.json` (#161: no events) | reference model | todo; fails strict on model2.ts |
 | CUST-4 | Q3 | `CUST_latePayTickNextMonth.json` (#14: 1 event) | pinned reading (app and models as they are) | passes |
-| CUST-5 | Q4 (Due) | `CUST_variesAheadLower.json` (#34: 1 event) | pinned reading | passes |
-| CUST-6 | Q4 (share cap) | `CUST_shareCapPaidAmounts.json` (#1: 4 events) | pinned reading | passes |
+| CUST-5 | Q4 (Due), closed 2026-12-24 | `CUST_variesAheadLower.json` (#34: 1 event) | asserted (all three agree) | passes |
+| CUST-6 | Q4 (share cap), closed 2026-12-24 | `CUST_shareCapPaidAmounts.json` (#1: 4 events) | asserted (all three agree) | passes |
 | CUST-7 | Q1 (held > kept) | `CUST_heldSavingNotKept.json` (#10: 5 events) | rule outcome | passes |
 | CUST-8 | Q1 (kept > held) | `CUST_keptAboveHeld.json` (#13: 1 event) | rule outcome | passes |
 
@@ -330,6 +330,7 @@ Q2, Q5, V1 and H1 have no separate test: Q2 is README D23 point 5 / P-5, already
 - **Question for the user:** when a paycheck or bill is ticked after its day, which day's money is it? (The models use its own day; the app the day it was ticked. B4 shows the app is not even consistent with itself.)
 
 **Q4. Amount-varies bills: the amount paid or the amount scheduled** (CUST-5, CUST-6; README D10, §3 SaveNow cap, §8.4 notation). Severity **low**: median 12.46 USD, p95 91.66 USD.
+- **Closed 2026-12-24 (the user's ruling, "Real amount"):** once known, the real amount replaces the scheduled one in the saving cap and in Due. The app's reading; both models follow (model-changes r4-7, r4-8); CUST-5 and CUST-6 are asserted regressions.
 - The app uses the amount actually paid or entered ahead: the saving share's cap ("bills of its own pay period") and Due for a varying bill entered ahead below its schedule.
 - Both models use the scheduled amount until the bill's day.
 - §8.4's notation ("an item's amount a is its scheduled amount, or the amount of a tick of it when one exists") supports the app; the models' reading is the cautious one.

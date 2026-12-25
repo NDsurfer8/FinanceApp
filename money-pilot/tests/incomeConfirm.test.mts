@@ -206,9 +206,13 @@ test("the monthly saving is shared out by pay received, not pay assumed", () => 
   const now = clock(20);
   const { today, saving } = monthFigures([first], [pay], 200, now);
   assert.equal(saving, 200);
-  // Half the month's pay is in: half the saving is kept back from it.
-  assert.equal(today!.waiting!.saving, 100);
-  assert.equal(today!.waiting!.inHand, 900);
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): on Dec 20 the
+  // month's second pay (Dec 18) is overdue, so it is no longer in the
+  // month's pay: the saving (200) is kept back from the pay received, all
+  // of it (it was half, 100, while the late pay still counted). Still kept
+  // back from pay received only, never from pay assumed.
+  assert.equal(today!.waiting!.saving, 200);
+  assert.equal(today!.waiting!.inHand, 800);
 });
 
 test("reminders and the widget read the same figures", () => {

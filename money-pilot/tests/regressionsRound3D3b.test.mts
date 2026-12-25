@@ -115,7 +115,10 @@ const at3 = (s: Scenario, at: Moment, want: Partial<Record<Key, unknown>>, label
 test("D3b, MR-88 (#691 JPY): spending entered ahead for a released-app balance's day lowers B after it (Mar 8: B 299,311 = 300,913 − 1,602), in the app and both calculators", () => {
   const s = gen(691);
   at3(s, mo("2027-03-08", 600), { B: 299311, S: 348012 }, "#691");
-  at3(s, mo("2027-03-26", 1080), { B: 590042, L: -4209, S: 383908, SaveNow: 9998 }, "#691");
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): the Gift 7,875
+  // entered ahead for Mar 25 and confirmed only on Mar 29 is overdue on
+  // Mar 26: out of L, L = -4,209 - 7,875 = -12,084 (B, S and SaveNow as before).
+  at3(s, mo("2027-03-26", 1080), { B: 590042, L: -12084, S: 383908, SaveNow: 9998 }, "#691");
 });
 
 // #1974 as the released app could have stored it: its event 40, a

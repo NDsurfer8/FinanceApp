@@ -125,16 +125,23 @@ test("Legacy balance #1620: with the budget stored as App Store 1.1.1 stored it,
   assert.deepEqual(before, model2(CASE_1620, BEFORE_1620), "app vs model 2 before the update");
   assert.deepEqual(after, model1(CASE_1620, AFTER_1620), "app vs model 1 after the update");
   assert.deepEqual(after, model2(CASE_1620, AFTER_1620), "app vs model 2 after the update");
-  // No pay arrives or is due between the two moments: one figure throughout.
-  assert.deepEqual(after, before, "the update moves nothing");
+  // No pay arrives between the two moments, so the update itself moves
+  // nothing. Round 4 decision 2 (the user's, 2026-12-24; r4-1): the Dec 14
+  // pay, due between them and not ticked, is overdue by Dec 20, so it has
+  // left L by then (exactly its 619.656), and nothing else differs.
+  assert.deepEqual(after, { ...before, L: before.L - 619656 }, "the update moves nothing; only the overdue Dec 14 pay leaves L");
 });
 
 test("Legacy balance #1620 under the user's decision of 2026-12-21: the reconciled balance 400.818 stands, the unanswered Nov 30 pay is read as already in it (D7's cautious default), not counted on top as the released app assumed (hand calculation: B 400,818, L -196,200, S 1,836,330, A -1,435,512 before and after the update)", () => {
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): on Dec 20 the Dec 14
+  // pay (619.656, not ticked) is overdue and out of L: L = -196,200 -
+  // 619,656 = -815,856; B, S and A as on Dec 9 (A never counted late pay, D1).
   const hand = { B: 400818, L: -196200, S: 1836330, A: -1435512 };
-  for (const at of [BEFORE_1620, AFTER_1620]) {
-    assert.deepEqual(appAsStored(CASE_1620, at), hand, `app at ${at.day}`);
-    assert.deepEqual(model1(CASE_1620, at), hand, `model 1 at ${at.day}`);
-    assert.deepEqual(model2(CASE_1620, at), hand, `model 2 at ${at.day}`);
+  const handAfter = { ...hand, L: -815856 };
+  for (const [at, want] of [[BEFORE_1620, hand], [AFTER_1620, handAfter]] as const) {
+    assert.deepEqual(appAsStored(CASE_1620, at), want, `app at ${at.day}`);
+    assert.deepEqual(model1(CASE_1620, at), want, `model 1 at ${at.day}`);
+    assert.deepEqual(model2(CASE_1620, at), want, `model 2 at ${at.day}`);
   }
 });
 

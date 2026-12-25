@@ -1307,6 +1307,37 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Round 4 decision 1 (the user's, 2026-12-24): a duplicate answer can be
+  // reviewed and corrected ("Change", round3-design §1.5). It asks the same
+  // question again, against the record as it counts now, and for the same
+  // pay with another amount "Which amount is right?" again; dismissed, the
+  // stored answer stays as it was.
+  const storedDup = editMode && transaction ? getTransactions().find((item: any) => String(item.id) === String(transaction.id)) ?? transaction : null;
+  const dupAnswered = !!storedDup?.dupOf && (storedDup.dupAnswer === "same" || storedDup.dupAnswer === "different");
+  const changeDuplicate = async () => {
+    const opened: any = getTransactions().find((item: any) => String(item.id) === String(transaction?.id));
+    if (!opened || !user?.uid) return;
+    const asked = getTransactions().find((item: any) => String(item.id) === String(opened.dupOf));
+    if (!asked) return;
+    const other = payAsItCounts(getTransactions(), opened, asked);
+    const answer = await askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency));
+    if (!answer) return;
+    const { dupKeep: _keep, dupKeptAt: _keptAt, ...unkept } = opened;
+    let next: any = withDuplicateAnswer(unkept, answer, other, Date.now());
+    if (needsAmountChoice(next, other)) {
+      const index = await askWhichAmount(t, opened.description || "", [formatCurrency(Number(other.amount) || 0), formatCurrency(Number(opened.amount) || 0)]);
+      next =
+        index !== null
+          ? withDupKeep(next, index === 1 ? "this" : "other", Date.now())
+          : opened.dupKeep !== undefined
+          ? { ...next, dupKeep: opened.dupKeep, dupKeptAt: opened.dupKeptAt }
+          : next;
+    }
+    updateDataOptimistically({
+      transactions: (current) => current.map((item) => (item.id === opened.id ? next : item)),
+    });
+    updateTransaction(next).catch(() => Alert.alert(t("common.error"), t("errors.server_error")));
+  };
   // Android: the Repeats choices, open in the form (see the Repeats row).
   const [choosingRepeat, setChoosingRepeat] = useState(false);
 
@@ -1897,6 +1928,18 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           clear of Save: stopping the series, and deleting. */}
       {editMode && !!transaction && (
         <View style={styles.actions}>
+          {dupAnswered && (
+            <Pressable
+              onPress={changeDuplicate}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.action, styles.divider, pressed && { opacity: 0.5 }]}
+            >
+              <Ionicons name="copy-outline" size={22} color={colors.textSecondary} />
+              <Text style={[styles.actionLabel, { color: colors.text }]}>
+                {`${t("dup.marker")}: ${t(storedDup.dupAnswer === "same" ? "dup.same" : "dup.different")} · ${t("common.change")}`}
+              </Text>
+            </Pressable>
+          )}
           {seriesContinues && (
             <Pressable
               onPress={handleStopRepeating}

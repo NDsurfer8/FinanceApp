@@ -56,11 +56,13 @@ export const SavingsGoalScreen: React.FC<{ navigation: any; route?: any }> = ({
   // rollover), to the currency's unit, as Today counts it (README §4.1,
   // MR-63). A month ahead: its plan.
   const { income, left } = useMemo(() => {
+    // This month as Today reads it now (round 4: overdue income in no total).
     const { totalIncome, totalExpenses } = summarizeMonth(
       transactions,
       recurringTransactions,
       monthDate.getFullYear(),
-      monthDate.getMonth()
+      monthDate.getMonth(),
+      isThisMonth ? { now: new Date() } : {}
     );
     return {
       income: totalIncome,

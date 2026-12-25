@@ -245,3 +245,49 @@ Expected values changed by the user's decision of 2026-12-21 for balances the re
 | File | Test | Old value | New value | Decision / rule | Why |
 |---|---|---|---|---|---|
 | tests/moneyModel.test.mts | 56. (d) the same person's two pay ticks of one paycheck the same day (300,000 then 290,000) | the smaller counted at once: B 390,000, Rcv 290,000, L 240,000 | unanswered: B 400,000, Rcv 300,000, L 250,000; new step, answered "Yes" with no amount chosen: B 390,000, Rcv 290,000, L 240,000 (the earlier figure) | The user's decision of 2026-12-23 ("Ask once, hold it", decisions-needed.md); r3-40, r3-41 | The second tick, typed the day the first was made, is a possible duplicate whatever its amount: held until answered, so the first stands; "Yes" makes it one pay at D11's cautious (smaller) amount until the amount is chosen. |
+
+## Round 4 (2026-12-24): the user's decisions 2–4 and the gap rulings
+
+Every expected value below changes only by the rule named; each was worked by hand and agrees in the app and both calculators.
+
+| File | Test | Old value | New value | Decision / rule | Why |
+|---|---|---|---|---|---|
+| tests/moneyModel.test.mts | 8. D1 late pay | Exp 300,000 | Exp 0 (A, P, Short unchanged) | decision 2 | The Dec 15 pay is overdue on Dec 17 |
+| tests/moneyModel.test.mts | 50. confirmIncome (E5); 59. income entered ahead | Exp 50,000, L 150,000 | Exp 0, L 100,000 | decision 2 | One-off income dated before today and not confirmed is overdue |
+| tests/moneyModel.test.mts | 57. negative S at month end | A 30,000 | A 20,000 (SaveBehind 10,000) | decision 3 | Share 50,000, funded 40,000: the 10,000 the cap could not fund stays held (A = L = 20,000) |
+| tests/moneyModel.test.mts, tests/moneyModel2Examples.test.mts, tests/regressionsDecisions.test.mts | E70 U2 (73.) | A −95,000 | A −115,000 (SaveBehind 20,000) | decision 3 | The in-question pay's share 20,000 is held though nothing funds it |
+| tests/regressions1.test.mts | MR-03 | L 404,000; A 24,000 | L 204,000; A 19,000 | decision 2 | The late Dec 15 pay is out of L; its share moves to the pay received (300 × 2,000/4,000 = 150) |
+| tests/allowanceD13.test.mts | E8; rolls into the next | Dec 17 51.43, s 17.14 | 40.71, s 13.57 (A 190); the roll test now uses the exact amounts | decision 2 | As MR-03; the roll test compared a rounded day plus an unrounded share (an off-by-one-cent artifact the new figures exposed); it now asserts Dec 17 and 18 exactly |
+| tests/incomeConfirm.test.mts | saving shared by pay received | saving 100, in hand 900 | 200, 800 | decision 2 | The month's second pay is overdue, so the whole saving is kept back from the pay received (never from pay assumed) |
+| tests/regressionsDecisions.test.mts | P3 todayLeft #681, #335 | L 61,856; Today "short" | L −281,364 (Exp 0); #335 L −168,687; Today "month" (over by the same amount) | decision 2 | The income entered ahead is overdue; L = A, so the shortfall before payday is not deeper and the month's wording applies (README §4.2, MR-10). Never 0, never hidden |
+| tests/regressionsLegacyBalance.test.mts | #1620 (2 tests) | after = before; L −196,200 on Dec 20 | after = before except L −815,856 on Dec 20 | decision 2 | The Dec 14 pay falls due between the two readings and is overdue by Dec 20; the update itself still moves nothing |
+| tests/regressionsRound3D3b.test.mts | #691 Mar 26 | L −4,209 | L −12,084 | decision 2 | The Gift 7,875 dated Mar 25 is confirmed only Mar 29 |
+| tests/regressionsSixChecks.test.mts | CUST_lateTickSharePeriod | SaveM 405,600 | SaveM 202,800 (L unchanged) | decision 2 | May 7 and 14 are overdue: Exp and SaveM both fall by 2,028.00 |
+| tests/rollover.test.mts | month over said the same way | "$50.00 over" | "$350.00 short until Jan 9" | decision 3 | The 300 saving is held in A too, so the shortfall before the planning period's end (350) is deeper than the overspend alone (50) and is what is said (README §4.2) |
+| tests/rollover.test.mts | balance preview deeper shortfall | 29,800 | 29,953.85 | decision 3 | The share of the 2,000 received (153.85) is held though unfunded; the preview now holds it too (correction.leftToSpend) |
+| tests/screenFigures.test.mts | small income never lowers today | short −20 | short −18.51 | decision 3 | The $20's share (1.49) is held; still never lowers today's amount |
+| tests/regressionsFinalFix.test.mts | FF-6 #4378, #6328 | todo | active | gap rulings | Both calculators now agree |
+| tests/money/properties.ts, finalChecks.ts, customer.ts | check H; §6 identity; field lists | check H without SaveBehind | with SaveBehind; new P1 sub-check 0 ≤ SaveBehind ≤ SaveM − SaveNow | decision 3 | Stricter: one more field compared everywhere and a new bound |
+| tests/money/toApp.ts | Exp; skip after a tick; tick after a skip; adjustment name | – | Exp leaves overdue income out (as Plan); a skip withdraws the ticks taken so far (and puts them back if the skip is deleted); a later tick un-skips first; "Balance adjustment" both ways | decisions 2, 4; R-4 | Faithful to the app's screens (useDeleteTransaction from the tick's row; Plan's skipped row) |
+| tests/regressionsRound4.test.mts | new | – | R4-1, R4-1b, R4-2 to R4-6 (4 zones, all three) | round 4 | R4-1 to R4-5 fail on the tree before round 4; R4-6 pins the existing change functions the new Change line uses |
+
+### Round 4, the user's answers of 2026-12-24 (answered "No" is overdue; Q4 real amount)
+
+| File | Test | Old value | New value | Decision / rule | Why |
+|---|---|---|---|---|---|
+| tests/moneyModel.test.mts | 77. D19 at Setup (the next day, answered No) | Exp 100,000 | Exp 0 | answered No = overdue (r4-9) | The direct deposit answered "not in the opening balance" has passed its day unticked |
+| tests/regressionsRound3D1.test.mts | P-4 late pay answered No; overdue bill Yes with pay No | Exp 100,000, L 260,000; L 310,000 | Exp 0, L 160,000; L 210,000 | r4-9 | The Dec 15 pay answered No is overdue on Dec 20 |
+| tests/regressionsCustomerFix2.test.mts | CF2-2 "no" | Exp 200,000, L 402,000 | Exp 0, L 232,000 | r4-9 | Nov 15 pay answered No, read Nov 16: overdue; SaveM 0 with no pay counted |
+| tests/regressionsRound4.test.mts | R4-1 answered No | Exp 200,000, L 260,000 | Exp 0, L 60,000; shown as not received | r4-9 | As above |
+| tests/regressionsCustomers.test.mts | CUST-5, CUST-6 | rule outcomes (app and models differed) | asserted: all three equal the app's figures (Due 421.92; SaveHeld 67,527) | Q4 ruling (r4-7, r4-8) | The models now use the real amount once known |
+| tests/regressionsSixChecks.test.mts | CUST_lateTickSharePeriod | models SaveHeld 690.33 | all three 755.55 | Q4 ruling | Water as paid (258.45) |
+
+## The audit of the it6 freeze (2026-12-24)
+
+| File | Test | Old value | New value | Rule | Why |
+|---|---|---|---|---|---|
+| tests/regressionsRound4Audit.test.mts | new: R4-A1, R4-A1b, R4-A2, R4-A2b, R4-A3 | – | the widget and Quick add equal Today (probe L 1,700, not 2,200); the widget's later day equals Today then; #6328 in the app (A 199,998 in all three, 4 zones); the strip's Dec 16 judged as it stood (L 2,000, not 3,000) | round 4 decision 2; README §3 #6328; §5.5 | R4-A2 and R4-A3 fail on it6. R4-A1 uses the new shared functions; on it6 the month read without `now` gave L 2,200 (the audit's probe) |
+| tests/regressionsRound4Audit.test.mts | new: R4-A1c | – | the widget's Dec 21, 22, 25, 28, 29 and 31 entries equal Today read on each day (L, saving, the day's reading), 4 zones | round 4 decision 2; README §8.7 #9 | Fails on it7 (Dec 22: L 700 vs −300) |
+| tests/regressionsWidgetDays.test.mts | new | – | every later widget day of 40 generated budgets × 3 moments in New York and Auckland = Today read that day (L, saving, the day's amount, short, until, perDay, A) = the check-in at 09:00; the timeline for 3,200 entries under a 75 ms median (measured about 15–25 ms; it8 about 600 ms in this run, 1.1 s in the audit's) | README §8.7 #9; the audit of the it8 freeze | Fails when the overdue step is removed (checked). `WIDGET_DAYS_COUNT=150` runs the audit's full size |
+| tests/regressionsWidgetAudit7.test.mts | new | – | the audit's targeted cases (2 zones) and the entry for Jan 5 typed at 10:00 with Today read at 07:00 (L 1,350) | the audit of the it9 freeze | All 3 fail on it9 |
+| tests/regressionsWidgetDays.test.mts | extended | 40 budgets × 3 moments, stored entries; timing of the whole run | 24 budgets × 2 moments × 3 variants (stored; next-month spending made before and after the reading moment and a partner entry made after it; a P-10 deposit in question); timing asserts the longest slice (< 75 ms median of 3; about 15 ms measured) | the audit of the it9 freeze | The extended test fails on it9 (72 of 1,809 days) |

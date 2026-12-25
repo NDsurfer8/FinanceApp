@@ -77,11 +77,18 @@ test("pay that goes late re-spreads the money in hand from its due day (E8)", ()
   const dec15 = monthFigures(txs, rec, 300, at(15, 10)).today!;
   assert.equal(cents(dec15.waiting!.inHand), 24000);
   assert.equal(cents(dec15.perDay), 1714);
-  // Nothing spent on the 15th and 16th: Dec 17 = 24,000 − 1,714.2857 × 11 =
-  // 5,142.86 → 51.43 (README §5.3, E8).
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): from Dec 16 the
+  // Dec 15 pay is overdue: out of L and of the month's saving shares. The
+  // saving (300) is then shared over the Dec 1 and Dec 29 pay, 150 each, so
+  // A = 162,000 − 128,000 − 15,000 = 19,000 (B 162,000; DueBeforeP rent and
+  // internet 128,000). The run from Dec 15 is worked again with it: s =
+  // 19,000 / 14 = 1,357.14…; nothing spent on the 15th and 16th: Dec 17 =
+  // 19,000 − 1,357.1429 × 11 = 4,071.43 → 40.71 (README §5.3, E8). (Under
+  // the old rule, which kept the late pay in the plan: 51.43.)
   const dec17 = monthFigures(txs, rec, 300, at(17, 10)).today!;
-  assert.equal(cents(dec17.perDay), 5143);
-  assert.equal(cents(dec17.share), 1714);
+  assert.equal(cents(dec17.waiting!.inHand), 19000);
+  assert.equal(cents(dec17.perDay), 4071);
+  assert.equal(cents(dec17.share), 1357);
 });
 
 test("spending exactly what is shown every day keeps every deadline funded (README §5.4)", () => {
@@ -120,7 +127,14 @@ test("what a day leaves rolls into the next in full", () => {
   // Dec 17 and Dec 18 with nothing more spent: tomorrow = today + s.
   const dec17 = monthFigures(txs, rec, 300, at(17, 10)).today!;
   const dec18 = monthFigures(txs, rec, 300, at(18, 10)).today!;
-  assert.equal(cents(dec18.perDay), cents(dec17.perDay + dec17.share));
+  // Exactly: Dec 17 = 19,000 − 11 s, Dec 18 = 19,000 − 10 s = Dec 17 + s,
+  // with s = 19,000 / 14 (round 4: the overdue Dec 15 pay is out, see E8).
+  // Each day's amount is rounded on its own (README §5.3), so the sum is
+  // worked from the exact amounts, not from Dec 17's rounded one.
+  const s = 19000 / 14;
+  assert.equal(cents(dec17.perDay), Math.round(19000 - 11 * s));
+  assert.equal(cents(dec18.perDay), Math.round(19000 - 10 * s));
+  assert.equal(cents(dec17.share), Math.round(s));
   assert.ok(dec18.roll && dec18.roll.rolledOver > 0);
 });
 

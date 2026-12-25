@@ -81,8 +81,10 @@ test("E70 Case U1: no answer, typed 230000 (the pay was inside)", () => {
 });
 
 test("E70 Case U2: no answer, typed 30000, ticked, then answered 'No, it came after'", () => {
-  expect(e70(30000, undefined), after, { B: 30000, Rcv: 0, Exp: 0, L: 5000, SaveNow: 0, A: -95000 }, "E70 U2");
-  expect(e70(30000, undefined, [tickA()]), later, { B: 30000, Rcv: 200000, L: 5000, A: -95000 }, "E70 U2 ticked");
+  // Round 4 decision 3 (the user's, 2026-12-24; r4-4): the pay's saving
+  // share (20000) is held though the cap funds none of it: A −115000 (was −95000).
+  expect(e70(30000, undefined), after, { B: 30000, Rcv: 0, Exp: 0, L: 5000, SaveNow: 0, SaveBehind: 20000, A: -115000 }, "E70 U2");
+  expect(e70(30000, undefined, [tickA()]), later, { B: 30000, Rcv: 200000, L: 5000, A: -115000 }, "E70 U2 ticked");
   // the tick is event 8 (seven spends, the balance, then the tick)
   const answered = e70(30000, undefined, [tickA(), ev("2026-12-15", 730, { type: "wasInBalance", eventIndex: 8, answer: false })]);
   assert.equal(answered.events[8].body.type, "tickPay");

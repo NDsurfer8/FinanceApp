@@ -659,7 +659,8 @@
     "is_this_bill": "¿Es esto {{name}} de {{month}}?",
     "same_day_question": "¿Ya está en este saldo?",
     "tick_conflict_question": "Se anotaron dos importes para {{name}}. ¿Cuál es el correcto?",
-    "short_by": "Faltará el {{date}}"
+    "short_by": "Faltará el {{date}}",
+    "short_includes_saving": "incluye {{amount}} del ahorro de este mes"
   },
   "quick": {
     "title": "Añadir rápido",
@@ -871,7 +872,8 @@
     "still_to_pay": "Por pagar",
     "next_income": "Próximo ingreso previsto",
     "next_income_note": "Solo se usa para planificar; no cuenta hasta que llegue.",
-    "gap": "Las facturas hasta el {{date}} necesitan {{amount}} más. Añade ingresos cuando los conozcas."
+    "gap": "Las facturas hasta el {{date}} necesitan {{amount}} más. Añade ingresos cuando los conozcas.",
+    "not_received": "Pago aún no recibido: {{amount}}"
   },
   "today": {
     "ask": "¿Qué gastaste?",
@@ -994,7 +996,9 @@
     "set_title": "Fijar los ahorros en una cantidad",
     "set_desc": "Ahorros fijados",
     "this_month_of": "Este mes: {{amount}} de {{goal}}",
-    "set_confirm": "Ahorros: {{from}} → {{to}}\nDisponible para gastar este mes: {{leftFrom}} → {{leftTo}}"
+    "set_confirm": "Ahorros: {{from}} → {{to}}\nDisponible para gastar este mes: {{leftFrom}} → {{leftTo}}",
+    "not_funded": "{{amount}} aún no está cubierto por dinero en el banco",
+    "review": "Tus ahorros superan tu saldo bancario. Revisar ahorros"
   },
   "apple_pay": {
     "title": "Apple Pay",

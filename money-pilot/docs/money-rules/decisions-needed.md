@@ -85,3 +85,64 @@ Each item is a point the approved rules (D1–D24) do not settle. Until you deci
 **P-13. Answered Yes, then skipped, then ticked.** Water $13.06 due on your balance day: you answered "Yes, already in this balance", then skipped it, then ticked it. The newest action wins: the skip withdraws the Yes, and the tick counts as new spending ($13.06 lower) until you answer "Was it already in the balance?". **Recommend keep.**
 
 **P-14. A card payment that becomes "extra" later.** You paid $389.62 against $398.19 of purchases, then deleted a $96.88 purchase, so the payment is now $389.62 − ($398.19 − $96.88) = $88.31 more than the debt. *(Corrected 2026-12-21: the real case, #82243, is in Kuwaiti dinars with three decimals: 389.617 − (398.192 − 96.879) = 88.304. The first version of this brief rounded each amount to two places and printed $88.30, a documentation error; the app and both calculators work in exact minor units.)* It stays a card credit with no new question. **Recommend keep.**
+
+## Round 4: the user's decisions of 2026-12-24 (approved; built in inv10)
+
+The user's text, then the readings the user chose when asked (2026-12-24), then what was built.
+
+1. **Pay typed three or more times.** *"For three or more duplicate paycheck entries, compare against the currently effective amount. If Same is selected without an explicit amount, provisionally use the smaller amount. Preserve the ability to review and correct it."* This approves the cautious reading of 2026-12-24 above (R3-PAY-6). **Built:** the reading was already in the app and both calculators. What was missing was a way to correct the answer: the entry's screen now has the line "Possible duplicate: Same one · Change" (existing words only), which asks again against the pay as it counts now, and asks "Which amount is right?" again when the amounts differ. Dismissing it keeps the stored answer (R4-6).
+2. **Overdue income.** *"Exclude overdue, unconfirmed income from both Left this month and Safe until payday. Keep future scheduled income in the monthly projection only. Display overdue income separately."* Readings chosen:
+   - **Overdue** means due **before today**: pay due today still counts until the day ends.
+   - **Future pay** still funds the bills dated after it: cash(t) and D23 are unchanged; it is just not money in hand.
+   - Overdue income has **no saving share**: SaveM and the shares leave it out until it is ticked.
+   - The line lasts until the item is ticked or skipped, or until month end, when D12 applies.
+   - **Not overdue:** pay in question (D19, or P-4 left unanswered) is in neither total already.
+   - **Pay answered "No, not in this balance"** at a balance (D19 or P-4): **the user's answer of 2026-12-24: "Yes, overdue"**. Once its due day has passed and it is still unticked, it is overdue like any other pay: out of L, A and SaveM, and shown as "Pay not received yet". (The first build kept it as still to come; r4-9, r4-10.)
+   - **Shown as** one line in Plan's panel, "Pay not received yet: $X" (`plan.not_received`).
+3. **Savings never let go because of overspending.** *"Never automatically release protected savings because of overspending. Preserve savings commitments in both calculations, show shortfalls, and distinguish funded savings from unfunded savings goals. Prevent double reservation."* Readings chosen:
+   - **Funded** = SaveNow, the cap-limited saving. **Unfunded** = SaveBehind = the shares held now − SaveNow. Both are held in A, as SaveM is in L.
+   - The planning cap "bills before saving" stays.
+   - **Take out** covers the funded part only: the Savings total is still max(S, 0) + SaveHeld.
+   - At month end the unfunded part lapses (kept(m) is unchanged): it is shown as behind and not carried forward.
+   - **Jar moves stay separate** from the month's goal. They are different money, so nothing is reserved twice. R4-4 checks one case of this; no change was needed.
+   - **Wording:** Today's shortfall reads "Short until <date> · includes $X of this month's saving" (`home.short_includes_saving`). Savings adds "$X of it isn't covered by money in the bank yet" (`savings.not_funded`).
+4. **Lower balance = balance adjustment.** *"Reconcile lower-than-expected bank balances immediately. Classify unexplained differences as balance adjustments separately from categorized spending. Apply corrections exactly once."* Reading chosen: **a higher balance follows the same rule, mirrored.**
+   - This was already D22: the adjustment is worked out when read, once, and is in no spending total.
+   - **Built:** a new lower-balance entry is named "Balance adjustment" (it was "Spending not tracked"); stored entries keep their names.
+5. **Review savings.** *"Add a non-blocking Review savings notice when protected savings exceed the reconciled bank balance. Never automatically reduce savings or conceal a shortfall."* Reading chosen: shown when max(S, 0) + SaveHeld > max(B, 0), with B the current bank figure.
+   - One line on Savings, which opens "Set savings to an amount" (D18), and one line under Today's figure, which opens Savings (`savings.review`).
+   - No dismiss state, and nothing stored.
+
+**Gap rulings (2026-12-24, calculator-gaps.md):**
+- **#6328:** on one day, pay comes before one-off income; then the money already in the bank or held, in the order it got there (pay in question counts from the start of its day), before pay still expected; then by when it was entered. This is now in README §3. model2.ts changed (r4-5), and so did the app (`monthSummary.cashInHand` `shareOut`; the audit of 2026-12-24 found it still rounded expected pay first: tests R4-A2, R4-A2b).
+- **#4378 (R-4):** a tick and a skip of the same occurrence: **the newest action wins** (r4-6).
+  - The app's single-phone path already behaves this way: skipping from the tick's row deletes the tick.
+  - The adapter now follows that path, and un-skips before a later tick.
+  - **Not built in the app:** two phones offline (one ticks, the other skips the still-open row) can still store both. The app then counts the tick, because a skip carries no time stamp. Ordering them needs a stored skip time, which is a new field and a database-rules change. It is left for the user's decision.
+
+**Q4, amount-varies bills (the user's answer of 2026-12-24: "Real amount").** Once a varying bill's real amount is known, because it was paid or a payment was entered for a later day, that amount replaces the scheduled one, in the saving cap ("bills before saving") and in Due. The app already read it this way; both calculators now follow (r4-7, r4-8). CUST-5, CUST-6 and CUST_lateTickSharePeriod are asserted regressions now, with all three agreeing. customer-outcomes.md Q4 and release-readiness.md are closed.
+
+**Known limitation, not built:** a tick and a skip of one occurrence made on two phones before they sync are not ordered; the app counts the tick. Ordering them needs a stored skip time, which is a new field and a database-rules change. Listed in calculator-gaps.md and the release checklist.
+
+**The audit of the it6 freeze (2026-12-24), fixed in inv11:**
+1. The widget, Quick add's "left today" and the Savings goal screen read the month without `now`, so overdue income still counted there. They now read it as Today does (widgetFigures.ts). Each later day of the widget is read as Today will read it then, so pay due today is overdue from tomorrow. Tests R4-A1, R4-A1b.
+2. The app broke the same-day share order of README §3 (#6328) by 1¢: expected pay was rounded first. Fixed; test R4-A2.
+3. A past day of the strip judged overdue income by today's ticks. It is now judged as the day stood. Test R4-A3.
+4. A consequence to decide on: when a pay goes overdue, its saving share moves onto the pay already received, so A falls (E8: 240 → 190). Worked example: check-by-hand.md, case 11. Left as is, for the user.
+5. Reported, not changed: on Today, "Review savings" comes before the catch-up nudge ("Been away? Update your balance") in the one line under the number.
+
+**The audit of the it7 freeze (2026-12-24), fixed in inv12:** each later day of the widget kept overdue pay. It was judged as of tomorrow, so a pay due later in the month and still unticked after its day stayed in L (audit scenario: Dec 22 showed L 700, "short 300"; Today on Dec 22 shows L −300). Each later widget day is now Today read on that day, with nothing more entered or ticked. Test R4-A1c covers 6 days and 4 zones. Also fixed: Quick add's month is read again whenever the screen comes into view, and a failed save of a changed duplicate answer shows the app's save-error message ("errors.server_error").
+
+**The audit of the it8 freeze (2026-12-24), fixed in inv13:** the widget's figures were right, but each later day ran a full month reading on the phone's main thread after every change: about 1 s for 3,200 entries. Each later day is now worked out from the month already read. Only entries dated ahead are read again, on the day each reaches the month. Income overdue by that day is taken out of the totals, and the card and the earlier months' split are read at that day. The timeline is built once the entries have stopped changing for 0.4 s and the app is idle (`requestIdleCallback`; React Native has removed InteractionManager), so a save never waits on it. The figures are unchanged: 0 differences over 50,152 later widget days in 2 zones against Today and the morning check-in (the audit's probe, 150 budgets a zone). The permanent tests are in regressionsWidgetDays: 40 budgets in 2 zones, and a timing bound. Also, Quick add now reads the month when its "left today" message is shown, so a sheet left open past midnight no longer uses yesterday's month.
+
+**The audit of the it9 freeze (2026-12-24), fixed in inv14:** the shortcut that derived later widget days from the month already read was wrong in two cases:
+- an entry made after the moment Today was first read that day, for next month (HIGH: L 1,700 instead of 1,350 on every later day);
+- a P-10 direct deposit in question (MEDIUM: L 1,500 instead of 600 from its day).
+
+The shortcut is gone. Each later day is Today's own full reading again (it8's), and the speed comes from splitting the work:
+- Today's entry is written at once, read at the current moment, not at Today's first render of the day.
+- The later days are read in slices of about 8 ms, one per idle callback (at least one day each). A newer change or leaving the screen cancels a build.
+- The whole timeline is written when the later days are done.
+- If the app is suspended mid-build, the widget keeps today's entry and shows "open the app" from tomorrow's midnight.
+
+Longest slice for 3,200 entries in Node: about 15 ms. Total: about 210 ms, spread over idle time. Tests: regressionsWidgetAudit7 (the audit's probes), and regressionsWidgetDays, now also with entries made after the reading moment, next-month entries made today and P-10 deposits in question; it fails on it9 for 72 of 1,809 days.

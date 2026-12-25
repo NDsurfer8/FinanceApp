@@ -182,7 +182,7 @@ export const keyOf = (field: string | undefined) => String(field ?? "-").split("
 const SIGN: Record<string, 1 | -1> = {
   B: 1, Rcv: 1, Exp: 1, R: 1, L: 1, A: 1, most: 1, LB: 1, cash: 1, today: 1, todayLeft: 1, day: 1,
   purchaseL: 1, tickL: 1, cardPayL: 1, cardPayToday: 1, balanceB: 1, dayD: 1, before: 1, after: 1, dragToday: 1,
-  Due: -1, DueBeforeP: -1, Ahead: -1, C: -1, Short: -1, SaveM: -1, SaveNow: -1, SaveHeld: -1, S: -1, U: -1,
+  Due: -1, DueBeforeP: -1, Ahead: -1, C: -1, Short: -1, SaveM: -1, SaveNow: -1, SaveHeld: -1, SaveBehind: -1, S: -1, U: -1,
 };
 /** The figure a field names: "addThenDelete:L" -> L, "applePay:today" -> today, "day+3" -> day, "before:day+1" -> before. */
 const figureOf = (field: string) => {
@@ -276,7 +276,7 @@ const same = (a: unknown, b: unknown) =>
 const isUnavailable = (v: unknown) => v === "n/a" || (typeof v === "number" && Number.isNaN(v));
 
 const SCALAR_FIELDS: (keyof Numbers)[] = [
-  "B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB", "G",
+  "B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "SaveBehind", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB", "G",
 ];
 
 /** U and LB (README §3, §10); 0 when a model predates them or the app has no such figure (NaN). */
@@ -284,9 +284,9 @@ const uOf = (n: Numbers) => (typeof n.U === "number" && Number.isFinite(n.U) ? n
 const lbOf = (n: Numbers) => (typeof n.LB === "number" && Number.isFinite(n.LB) ? n.LB : 0);
 /** Check M: B + Exp − (L + Due + SaveM + S + C + U). */
 export const gapM = (n: Numbers) => n.B + n.Exp - (n.L + n.Due + n.SaveM + n.S + n.C + uOf(n));
-/** Check H: B − (A + DueBeforeP + Ahead + SaveHeld + max(C,0) + max(S,0) + U − LB). */
+/** Check H: B − (A + DueBeforeP + Ahead + SaveHeld + SaveBehind + max(C,0) + max(S,0) + U − LB) (round 4 decision 3: the unfunded saving is held in A too). */
 export const gapH = (n: Numbers) =>
-  n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + Math.max(n.C, 0) + Math.max(n.S, 0) + uOf(n) - lbOf(n));
+  n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + n.SaveBehind + Math.max(n.C, 0) + Math.max(n.S, 0) + uOf(n) - lbOf(n));
 
 /** The model's independent check H at a moment (see ModelApi.checkH), or the README formula on its numbers. */
 const modelGapH = (model: ModelApi, s: Scenario, at: Moment, n: Numbers): { gap: number; how: string } => {
@@ -409,7 +409,7 @@ export const P1 = (s: Scenario, ctx: Ctx): PropertyRun => {
           field: "sixIdentity",
           expected: 0,
           actual: six.value,
-          message: `README §6: L − A − (Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld) − min(S, 0) + max(−C, 0) − LB) = ${six.value}`,
+          message: `README §6: L − A − (Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld − SaveBehind) − min(S, 0) + max(−C, 0) − LB) = ${six.value}`,
         });
     }
     const M = gapM(n);
@@ -417,7 +417,7 @@ export const P1 = (s: Scenario, ctx: Ctx): PropertyRun => {
     const H = safe(() => modelGapH(ctx.model!, s, at, n));
     if (!H.ok) c.check(false, { moment: at, field: "checkH", message: `model checkH threw: ${H.error}` });
     else
-      c.check(H.value.gap === 0, { moment: at, field: "checkH", expected: 0, actual: H.value.gap, message: `check H by ${H.value.how}: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = ${H.value.gap}` });
+      c.check(H.value.gap === 0, { moment: at, field: "checkH", expected: 0, actual: H.value.gap, message: `check H by ${H.value.how}: B - (A + DueBeforeP + Ahead + SaveHeld + SaveBehind + C+ + S+ + U - LB) = ${H.value.gap}` });
     c.check(n.Short === Math.max(0, -n.A), { moment: at, field: "Short", expected: Math.max(0, -n.A), actual: n.Short, message: "Short = max(0, -A)" });
     c.check(n.most === Math.max(0, Math.min(n.L, n.A)), { moment: at, field: "most", expected: Math.max(0, Math.min(n.L, n.A)), actual: n.most, message: "most = max(0, min(L, A))" });
     c.check(n.SaveHeld === Math.max(0, n.SaveNow + Math.min(n.S, 0)), {
@@ -426,6 +426,15 @@ export const P1 = (s: Scenario, ctx: Ctx): PropertyRun => {
       expected: Math.max(0, n.SaveNow + Math.min(n.S, 0)),
       actual: n.SaveHeld,
       message: "SaveHeld = max(0, SaveNow + min(S, 0))",
+    });
+    // Round 4 decision 3: the unfunded saving is never below zero, and the
+    // funded and unfunded parts together never exceed the month's saving.
+    c.check(n.SaveBehind >= 0 && n.SaveNow + n.SaveBehind <= n.SaveM, {
+      moment: at,
+      field: "SaveBehind",
+      expected: `0 <= SaveBehind <= SaveM - SaveNow (${n.SaveM - n.SaveNow})`,
+      actual: n.SaveBehind,
+      message: "0 <= SaveBehind and SaveNow + SaveBehind <= SaveM",
     });
     if (Array.isArray(n.cash) && n.cash.length > 0) {
       const min = Math.min(...n.cash.map((x) => x.amount));
@@ -534,9 +543,9 @@ export const P3 = (s: Scenario, ctx: Ctx): PropertyRun => {
       const M = gapM(n);
       c.check(M === 0, { moment: at, field: "checkM", expected: 0, actual: M, message: `app: B + Exp - (L + Due + SaveM + S + C + U) = ${M}` });
     }
-    if (finiteAll(n, ["B", "A", "DueBeforeP", "Ahead", "SaveHeld", "C", "S"])) {
+    if (finiteAll(n, ["B", "A", "DueBeforeP", "Ahead", "SaveHeld", "SaveBehind", "C", "S"])) {
       const H = gapH(n);
-      c.check(H === 0, { moment: at, field: "checkH", expected: 0, actual: H, message: `app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = ${H}` });
+      c.check(H === 0, { moment: at, field: "checkH", expected: 0, actual: H, message: `app: B - (A + DueBeforeP + Ahead + SaveHeld + SaveBehind + C+ + S+ + U - LB) = ${H}` });
     }
     if (t.kind === "today" && Number.isFinite(n.A)) {
       const cap = Math.min(n.L, n.A);
@@ -1452,7 +1461,7 @@ export const P8 = (s: Scenario, ctx: Ctx): PropertyRun => {
 // MONEY_STRICT=1 makes it fail): it is never skipped for that reason.
 
 /** Fields compared before and after one change (P10) or a migration run (P9). */
-const DELTA_FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "DueBeforeP", "Ahead", "A", "Short", "U", "LB"];
+const DELTA_FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "SaveBehind", "S", "R", "L", "DueBeforeP", "Ahead", "A", "Short", "U", "LB"];
 
 /** The moment just before a moment (one minute earlier). */
 const minuteBefore = (m: Moment): Moment => (m.minute > 0 ? { day: m.day, minute: m.minute - 1 } : { day: addDays(m.day, -1), minute: 1439 });

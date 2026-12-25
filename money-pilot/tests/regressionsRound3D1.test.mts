@@ -75,11 +75,14 @@ test("P-4: late pay asked at a balance and left unanswered is in question: L = B
 test("P-4: late pay answered Yes is received on its day, inside the balance: B stays 2,100.00, Rcv 2,000.00, L 1,600.00", () =>
   inZones(() => allThree(late([payYes]), AT, { B: 210000, L: 160000, A: 160000, Rcv: 200000, Exp: 0, Due: 50000 }, "Yes")));
 
-test("P-4: late pay answered No is still to come: Exp 1,000.00, L = 2,100.00 + 1,000.00 − 500.00 = 2,600.00, A 1,600.00 (no pay counted before it comes)", () =>
-  inZones(() => allThree(late([payNo]), AT, { B: 210000, L: 260000, A: 160000, Rcv: 100000, Exp: 100000, Due: 50000 }, "No")));
+// Round 4 (the user's answer of 2026-12-24; r4-9, r4-10): pay answered No
+// is overdue once its day has passed unticked: not still to come, not in L
+// (before round 4: Exp 1,000.00, L 2,600.00; with the bill Yes, L 3,100.00).
+test("P-4: late pay answered No is overdue (round 4): Exp 0, L = 2,100.00 − 500.00 = 1,600.00, A 1,600.00 (no pay counted before it comes)", () =>
+  inZones(() => allThree(late([payNo]), AT, { B: 210000, L: 160000, A: 160000, Rcv: 100000, Exp: 0, Due: 50000 }, "No")));
 
-test("P-4: an overdue bill answered Yes is paid inside the balance and leaves Due: L = 2,100.00 + 1,000.00 = 3,100.00 with the pay answered No", () =>
-  inZones(() => allThree(late([payNo, rentYes]), AT, { B: 210000, L: 310000, A: 210000, Due: 0 }, "bill Yes")));
+test("P-4: an overdue bill answered Yes is paid inside the balance and leaves Due: L = 2,100.00 with the pay answered No (overdue, round 4)", () =>
+  inZones(() => allThree(late([payNo, rentYes]), AT, { B: 210000, L: 210000, A: 210000, Due: 0 }, "bill Yes")));
 
 test("P-4 with D19 point 5: late pay in question, then ticked, is the money already in the balance (pay, cautious): B stays 2,100.00, Rcv 2,000.00", () =>
   inZones(() => allThree(late(undefined, [tickLate]), AT, { B: 210000, L: 160000, Rcv: 200000, Exp: 0 }, "in question, ticked")));

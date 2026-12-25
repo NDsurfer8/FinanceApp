@@ -161,12 +161,14 @@ test("CF2-2: a paycheck due on an Update balance's day left 'in question' is ask
     assert.deepEqual(pick(appNumbersAt(st, m), ["B", "Rcv", "Exp", "SaveHeld", "L", "A"]), { B: 352000, Rcv: 0, Exp: 0, SaveHeld: 30000, L: 202000, A: 202000 }, zone);
     // Yes: received inside the balance: Rcv 2,000.00; correction(K) =
     //   3,520.00 - 3,500.00 = 20.00; L = 2,000.00 + 1,520.00 - 1,200.00 - 300.00 = 2,020.00.
-    // No: still to come: Exp 2,000.00, its share not held yet (SaveHeld 0);
-    //   L = 2,000.00 + 3,520.00 - 1,200.00 - 300.00 = 4,020.00;
-    //   A = 3,520.00 - Rent 1,200.00 = 2,320.00 (P Dec 15; Dec 20's rent comes after that pay).
+    // No: not in the balance; on Nov 16 its day has passed unticked, so it
+    //   is overdue (round 4, the user's answer of 2026-12-24; r4-9): not in
+    //   Exp, L or SaveM (0: no pay counted this month), SaveHeld 0;
+    //   L = 3,520.00 - 1,200.00 = 2,320.00 (it was 4,020.00 while the pay
+    //   still counted as to come); A = 3,520.00 - Rent 1,200.00 = 2,320.00.
     const hand = {
       yes: { B: 352000, Rcv: 200000, Exp: 0, SaveHeld: 30000, L: 202000, A: 202000 },
-      no: { B: 352000, Rcv: 0, Exp: 200000, SaveHeld: 0, L: 402000, A: 232000 },
+      no: { B: 352000, Rcv: 0, Exp: 0, SaveHeld: 0, L: 232000, A: 232000 },
     };
     for (const [key, answer] of [["yes", true], ["no", false]] as const) {
       const later = answered(st, open, "tick-pay1-2027-11-15", answer);

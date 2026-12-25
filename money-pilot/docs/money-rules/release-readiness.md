@@ -214,7 +214,7 @@ Each claim below is backed by a test or run on the frozen version above, with it
    - Q1: the saving shown as held is not what a month keeps. C2:heldSavingKept fails 9,808 / 16,632 month ends with a goal.
    - Q2: irregular earners get no daily amount on most days.
    - Q3: the month of a late tick. It drives every C4 and C5 overstatement.
-   - Q4: amount-varies bills.
+   - Q4: amount-varies bills (closed 2026-12-24: the real amount once known).
    - Q5: legacy savings above what the bank can spare. 68 customers, 2,227 failed checks (C1:dayEndCovered 870, C4:billsBeforeNextPay 1,357); max / median / p95 4,445.08 / 642.52 / 2,606.61 USD. Across all causes, C1:dayEndCovered fails 1,174 / 452,769 customer-days (97 of 679 customers): Q5 870, Q3 195, Q1 63, Q4 36, V1 10.
    - V1: varying bills above their schedule.
    - B5/RQ-6: which shortfall How Today shows.
@@ -271,7 +271,7 @@ None of these is built. Each one's current behavior is the app's reading, the ca
 | Q1 | Should a month keep exactly what Savings showed as held at its close? |
 | Q2 | Irregular income: keep the strict 13-month rule, or let people state a typical income (P-5)? | **Answered by P-5 (2026-12-21).**
 | Q3 | Is a pay or bill ticked after its day money of its own day (models) or of the day it was ticked (app)? |
-| Q4 | Once a varying bill's real amount is known, does it replace the scheduled amount in the saving cap and in Due? |
+| Q4 | Once a varying bill's real amount is known, does it replace the scheduled amount in the saving cap and in Due? **Closed 2026-12-24: yes, the real amount** (app unchanged; models r4-7, r4-8) |
 | Q5 | Should legacy savings at the update be only what the bank can spare after the bills before the next payday? |
 | RQ-6 (B5) | When the month is over and money until payday is short too, which shortfall do Today and How Today show: the deeper of Short and the over-by beyond the saving (app), or min(A, L) (D4 read literally)? Todo test CUST-12 |
 

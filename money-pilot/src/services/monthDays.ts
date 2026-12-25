@@ -7,6 +7,7 @@ import { countedEntries } from "./duplicates";
 import {
   behindOf,
   isCorrection,
+  isFromSavings,
   isQuestionAhead,
   isRefund,
   keptBack,
@@ -15,7 +16,8 @@ import {
   summarizeMonth,
   toCents,
 } from "./monthSummary";
-import { isAutoPaid, isExpectedIncome, isOccurrence } from "./recurring";
+import { isAutoPaid, isExpectedIncome, isOccurrence, isOverdueIncome } from "./recurring";
+import { moneyDigits, roundMoney } from "../utils/money";
 import { carryOf } from "./savings";
 import { cardOwed } from "./creditCard";
 import { goalFor } from "./savingsPlan";
@@ -96,7 +98,10 @@ export const dayReader = (source: DaysSource) => {
   function monthOf(year: number, monthIndex: number, entries: any[]) {
     const key = year * 12 + monthIndex;
     const transactions = entries;
-    const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex, { now });
+    // Round 4 decision 2: which income is overdue depends on the day read
+    // (due before it, not received), so the month is read here with none
+    // left out, and each day leaves out what was overdue on it (read).
+    const summary = summarizeMonth(transactions, recurringTransactions, year, monthIndex, { now, overdueAt: new Date(0) });
     // The saving was kept back on those days too, at that month's amount.
     const kept = keptBack(goalFor(plan, key), summary.savingBase);
     // Money from earlier months, as that month's card counted it: rollover
@@ -142,6 +147,44 @@ export const dayReader = (source: DaysSource) => {
     return info;
   };
   const today = startOfDay(now);
+  /**
+   * The month as it read on `day` (round 4 decision 2): income of the month
+   * due before that day and not received is in no total that day, as
+   * Today had it then (README §5.5: every day is what Today showed on it).
+   */
+  const overdueOn = (info: ReturnType<typeof month>, day: Date) => {
+    // Judged as the day stood: pay due before it and ticked only after it
+    // (readingOn reads that tick as late that day, MR-42), and income
+    // entered ahead for a day before it and confirmed only after it, were
+    // not received that day, so they were overdue then (the audit of
+    // 2026-12-24: judged by today's ticks, they looked counted).
+    const dayStart = startOfDay(day);
+    const dayEnd = startOfDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+    const monthStart = new Date(day.getFullYear(), day.getMonth(), 1).getTime();
+    const inMonthBefore = (time: number) => time >= monthStart && time < dayStart;
+    const lateThen = (tx: any) =>
+      tx?.type === "income" &&
+      !isCorrection(tx) &&
+      !isRefund(tx) &&
+      !isFromSavings(tx) &&
+      tx.inQuestion !== true &&
+      ((!!tx.recurringTransactionId && inMonthBefore(Number(tx.scheduledFor)) && Number(tx.createdAt) >= dayEnd) ||
+        (inMonthBefore(Number(tx.enteredFor)) && Number(tx.date) >= dayEnd));
+    const gone = info.summary.income.filter((tx: any) => isOverdueIncome(tx, day) || lateThen(tx));
+    if (!gone.length) return info;
+    const key = day.getFullYear() * 12 + day.getMonth();
+    const units = (value: number) => Math.round(roundMoney(Number(value) || 0) * 10 ** moneyDigits());
+    const minus = (total: number, rows: any[]) =>
+      roundMoney((units(total) - rows.reduce((sum, tx) => sum + units(tx.amount), 0)) / 10 ** moneyDigits());
+    const totalIncome = minus(info.summary.totalIncome, gone);
+    const savingBase = minus(info.summary.savingBase, gone.filter((tx: any) => !isRefund(tx) && !isFromSavings(tx) && !isCorrection(tx)));
+    const kept = keptBack(goalFor(plan, key), savingBase);
+    return {
+      ...info,
+      kept,
+      left: toCents(totalIncome - info.summary.totalExpenses - kept + behindOf(info.summary.income, info.summary.expenses, info.carried)),
+    };
+  };
 
   const read = (day: Date): DayFigures => {
     const start = startOfDay(day);
@@ -159,7 +202,7 @@ export const dayReader = (source: DaysSource) => {
         until: null,
       };
     }
-    const info = month(day);
+    const info = overdueOn(month(day), day);
     const reading = readingOn(
       info.summary.income,
       info.summary.expenses,
@@ -185,7 +228,9 @@ export const dayReader = (source: DaysSource) => {
     };
   };
 
-  return { read, month };
+  /** The month's L as a day read it (overdue income as of that day out). */
+  const leftOn = (day: Date) => overdueOn(month(day), day).left;
+  return { read, month, leftOn };
 };
 
 /** The last `count` days, today last: the week strip. */

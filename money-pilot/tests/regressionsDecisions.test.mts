@@ -181,18 +181,19 @@ test("D19 (E70 case U2): unanswered pay not in the typed figure stays cautious, 
   // Typed 30000, no answer (the pay had not come).
   //   B 30000; Rcv 0; Exp 0 (in question)
   //   L = 0 + 0 + 100000 - 75000 - 20000 = 5000 (below the truth: cautious)
-  //   SaveNow 0 (cap 30000 - 125000 -> 0); A = -95000
+  //   SaveNow 0 (cap 30000 - 125000 -> 0); round 4 decision 3 (the user's,
+  //   2026-12-24): the unfunded share 20000 stays held, A = -95000 - 20000 = -115000
   // 12:00 ticked, no answer: cautiously inside K1, B stays 30000; B- =
   //   230000 so the correction is -200000; Rcv 200000;
-  //   L = 200000 + (100000 - 200000) - 75000 - 20000 = 5000; A = -95000
+  //   L = 200000 + (100000 - 200000) - 75000 - 20000 = 5000; A = -115000
   // 13:00 the answer "No, it came after": B 230000 from 12:00, correction 0,
   //   L 205000, A 85000 (case Y's figures, the pay counted once).
   const s = e70(30000, undefined, [
     ev(E70_DAY, 720, { type: "tickPay", templateId: "payA", occurrence: E70_DAY, amount: 200000, method: "manual" }),
     ev(E70_DAY, 780, { type: "wasInBalance", eventIndex: TICK, answer: false }),
   ]);
-  expectNumbers(s, K1_READ, { B: 30000, Rcv: 0, Exp: 0, SaveNow: 0, L: 5000, A: -95000 }, "before the tick");
-  expectNumbers(s, mo(E70_DAY, 721), { B: 30000, Rcv: 200000, Exp: 0, L: 5000, A: -95000 }, "after the tick");
+  expectNumbers(s, K1_READ, { B: 30000, Rcv: 0, Exp: 0, SaveNow: 0, SaveBehind: 20000, L: 5000, A: -115000 }, "before the tick");
+  expectNumbers(s, mo(E70_DAY, 721), { B: 30000, Rcv: 200000, Exp: 0, L: 5000, A: -115000 }, "after the tick");
   expectNumbers(s, mo(E70_DAY, 781), { B: 230000, Rcv: 200000, Exp: 0, L: 205000, A: 85000 }, "after the answer");
 });
 
@@ -1126,8 +1127,11 @@ test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ah
   // bills. Read Aug 29 18:00.
   //   B = -281364; A = B = -281364 (nothing else to hold); Short 281364.
   //   R = 108113 (May's correction); correction(Aug) = -281364 - 108113 =
-  //   -389477; L = Exp 343220 - 389477 + 108113 = 61856 (check M: -281364 +
-  //   343220 = 61856). min(L, A) = -281364: Today shows "short 281.364".
+  //   -389477. Round 4 decision 2 (the user's, 2026-12-24; r4-1): the tax
+  //   return, dated Aug 6 and not confirmed by Aug 29, is overdue: not in
+  //   Exp, so L = -389477 + 108113 = -281364 (check M: -281364 + 0 =
+  //   -281364; before round 4 L counted it: 61856). min(L, A) = -281364:
+  //   Today shows "short 281.364".
   const s681 = scenario({
     currency: { code: "KWD", digits: 3 },
     start: mo("2028-05-05", 606),
@@ -1138,9 +1142,14 @@ test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ah
     ],
   });
   const r681 = mo("2028-08-29", 1080);
-  expectNumbers(s681, r681, { B: -281364, A: -281364, L: 61856 }, "#681");
+  expectNumbers(s681, r681, { B: -281364, A: -281364, L: -281364, Exp: 0 }, "#681");
   const t681 = appTodayAmount(stateAt(s681, r681), r681);
-  assert.deepEqual({ kind: t681.kind, amount: t681.amount }, { kind: "short", amount: -281364 }, "#681 today");
+  // Round 4: with the overdue tax return out of L, L = A = -281.364: the
+  // month is over by exactly the shortfall, so Today says it as the month
+  // ("over by 281.364", the shortfall before payday is not deeper: README
+  // §4.2, MR-10). Never 0, never hidden (it was "short 281.364" while L
+  // still counted the tax return).
+  assert.deepEqual({ kind: t681.kind, amount: t681.amount, short: t681.short }, { kind: "month", amount: -281364, short: true }, "#681 today");
   // #335, USD. Set up Jan 27, 2027 13:52 with 4,504.47. A bill of 3,095.67
   // on the 31st (by hand, never ticked). Feb 20: 2,358.52 "Sold bike"
   // entered ahead for Feb 22, not confirmed. Read Feb 24 09:00.
@@ -1157,7 +1166,11 @@ test("P3 todayLeft (seed 20261216 #681 and #335, shrunk): with income entered ah
   });
   const r335 = mo("2027-02-24", 540);
   const t335 = appTodayAmount(stateAt(s335, r335), r335);
-  assert.deepEqual({ kind: t335.kind, amount: t335.amount }, { kind: "short", amount: -168687 }, "#335 today");
+  // Round 4 decision 2: "Sold bike", dated Feb 22 and not confirmed, is
+  // overdue on Feb 24: out of L, so L = 450,447 - 619,134 = -168,687 = A:
+  // over by exactly the shortfall, said as the month (as #681). Never 0.
+  expectNumbers(s335, r335, { L: -168687, A: -168687, Exp: 0 }, "#335");
+  assert.deepEqual({ kind: t335.kind, amount: t335.amount, short: t335.short }, { kind: "month", amount: -168687, short: true }, "#335 today");
 });
 
 test("P3 addThenDelete (seed 20261216 #2042, shrunk): a card payment added and deleted leaves no trace on C", () => {

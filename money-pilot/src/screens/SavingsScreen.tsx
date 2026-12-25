@@ -186,6 +186,20 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         mood={jar.total > 0 ? "rich" : "fine"}
       />
 
+      {/* Round 4 decision 5: the savings are more than the bank holds. A
+          notice only: it opens "Set savings to an amount" (D18); nothing is
+          lowered on its own. */}
+      {month.reviewSavings && setting === null && (
+        <Pressable
+          onPress={() => setSetting(String(toCents(Math.max(jar.total, 0))))}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.review, pressed && { opacity: 0.6 }]}
+        >
+          <Ionicons name="alert-circle" size={16} color={colors.warning} />
+          <Text style={styles.rowNote}>{t("savings.review")}</Text>
+        </Pressable>
+      )}
+
       {/* Add to the jar, or take money out: the same sheet either way. */}
       <View style={styles.actions}>
         <PressableScale
@@ -223,6 +237,13 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           {goal > 0 && (
             <Text style={styles.rowNote}>
               {t("savings.this_month_of", { amount: formatCurrency(month.savingHeld), goal: formatCurrency(goal) })}
+            </Text>
+          )}
+          {/* Round 4 decision 3: saving still held but not covered by money
+              in the bank (unfunded). It can't be taken out. */}
+          {goal > 0 && month.savingBehind > 0 && (
+            <Text style={styles.rowNote}>
+              {t("savings.not_funded", { amount: formatCurrency(month.savingBehind) })}
             </Text>
           )}
         </View>
@@ -389,6 +410,7 @@ const makeStyles = (colors: ThemeColors) =>
     // The Geek's tip: room above it only. The buttons below keep their own
     // room, so closing the tip leaves the page spaced as it was.
     geek: { marginTop: 20 },
+    review: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 16 },
     // Add and Take out: two matching buttons side by side.
     actions: { flexDirection: "row", gap: 10, marginTop: 20, marginBottom: 12 },
     action: {

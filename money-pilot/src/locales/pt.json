@@ -659,7 +659,8 @@
     "is_this_bill": "Isso é {{name}} de {{month}}?",
     "same_day_question": "Já está neste saldo?",
     "tick_conflict_question": "Foram registrados dois valores para {{name}}. Qual está certo?",
-    "short_by": "Falta até {{date}}"
+    "short_by": "Falta até {{date}}",
+    "short_includes_saving": "inclui {{amount}} da poupança deste mês"
   },
   "quick": {
     "title": "Adição rápida",
@@ -871,7 +872,8 @@
     "still_to_pay": "A pagar",
     "next_income": "Próxima renda prevista",
     "next_income_note": "Usada só para planejar; não conta até chegar.",
-    "gap": "As contas até {{date}} precisam de {{amount}} a mais. Adicione renda quando souber."
+    "gap": "As contas até {{date}} precisam de {{amount}} a mais. Adicione renda quando souber.",
+    "not_received": "Pagamento ainda não recebido: {{amount}}"
   },
   "today": {
     "ask": "O que você gastou?",
@@ -994,7 +996,9 @@
     "set_title": "Definir a poupança para um valor",
     "set_desc": "Poupança definida",
     "this_month_of": "Este mês: {{amount}} de {{goal}}",
-    "set_confirm": "Poupança: {{from}} → {{to}}\nDisponível para gastar este mês: {{leftFrom}} → {{leftTo}}"
+    "set_confirm": "Poupança: {{from}} → {{to}}\nDisponível para gastar este mês: {{leftFrom}} → {{leftTo}}",
+    "not_funded": "{{amount}} ainda não está coberto por dinheiro no banco",
+    "review": "Suas economias são maiores que seu saldo bancário. Revisar economias"
   },
   "apple_pay": {
     "title": "Apple Pay",

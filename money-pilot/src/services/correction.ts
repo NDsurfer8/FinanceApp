@@ -81,7 +81,9 @@ const figures = (
     transactions,
     recurringTransactions,
     now.getFullYear(),
-    now.getMonth()
+    now.getMonth(),
+    // Round 4 decision 2: overdue income out of L and of what is to come, as on the card.
+    { overdueAt: now }
   );
   // The monthly saving is not spending money, as on the Budget screen.
   const amount = goalIn(goal, now);
@@ -102,7 +104,7 @@ const figures = (
   const cash = cashInHand(month.income, month.expenses, now, carried, { saving, left, later, card });
   const toCome = toCents(
     month.income
-      .filter((tx) => isExpectedIncome(tx, now))
+      .filter((tx) => isExpectedIncome(tx, now) && !month.overdue.includes(tx))
       .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
   return {
@@ -296,7 +298,7 @@ export const planCorrection = (options: {
       const made = {
         description:
           difference > 0
-            ? options.labels?.less ?? "Spending not tracked"
+            ? options.labels?.less ?? "Balance adjustment"
             : options.labels?.more ?? "Balance adjustment",
         amount: Math.abs(difference),
         category: difference > 0 ? "Other Expenses" : "Other Income",
@@ -435,7 +437,9 @@ const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: Carrie
     fig.later,
     fig.card
   );
-  const savingNow = fig.cash ? today?.waiting?.saving ?? 0 : 0;
+  // Round 4 decision 3: the saving not funded yet is held in A as well
+  // (SaveBehind), so it is in the saving row and off the result too.
+  const savingNow = fig.cash ? toCents((today?.waiting?.saving ?? 0) + (today?.waiting?.savingBehind ?? 0)) : 0;
   if (!fig.cash) {
     // No repeating pay: A over the D23 window (README §4.2), the same figure
     // as Today and the Spent headline (spentLeft.headlineOf), never L alone.
@@ -445,8 +449,9 @@ const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: Carrie
       return {
         shortfall: null,
         cash: null,
-        // The saving held in A (cashWithoutPay's SaveHeld), shown as its row.
-        savingNow: toCents(without.savingHeld),
+        // The saving held in A (cashWithoutPay's SaveHeld and, round 4
+        // decision 3, the part not funded yet), shown as its row.
+        savingNow: toCents(without.savingHeld + without.savingBehind),
         until: atNoon(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()),
         result: toCents(without.available),
         withoutPay: true,

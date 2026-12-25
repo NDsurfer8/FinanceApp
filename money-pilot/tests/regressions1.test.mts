@@ -178,18 +178,22 @@ test("MR-03: a late paycheck is not counted as arriving tomorrow; bills before t
   const now = at(17, 10);
   const { left, today } = monthFigures(txs, rec, 300, now);
 
-  // L = 600000 − 134000 − 32000 − 30000 = 404000 (the plan still counts the late pay).
-  assert.equal(left, $(404000));
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): the Dec 15 pay is
+  // overdue (due before today, not received), so it is out of L:
+  // L = 400000 − 134000 − 32000 − 30000 = 204000. (Before round 4 the plan
+  // still counted the late pay: 404000.)
+  assert.equal(left, $(204000));
   // D1: P is the next on-time payday, Dec 29 (not "tomorrow", Dec 18).
   assert.equal(today!.waiting!.until, startOf(29), "money in hand runs to Dec 29");
-  // B = 200000 − 6000 − 32000 = 162000. SaveHeld: Dec 1 share
-  // = 30000 × 200000 ÷ 600000 = 10000. DueBeforeP = 120000 + 8000 = 128000.
-  // Ahead (H = Jan 12): Dec 29 +200000 − 10000 share − Jan 10 phone 6000 > 0 → 0.
-  // A = 162000 − 128000 − 0 − 10000 = 24000 (the bug: 152000, rent not held).
-  assert.equal(today!.waiting!.inHand, $(24000));
+  // B = 200000 − 6000 − 32000 = 162000. SaveHeld: Dec 1 share (round 4:
+  // the overdue Dec 15 pay has no share) = 30000 × 200000 ÷ 400000 = 15000.
+  // DueBeforeP = 120000 + 8000 = 128000. Ahead (H = Jan 12): Dec 29 +200000
+  // − 15000 share − Jan 10 phone 6000 > 0 → 0.
+  // A = 162000 − 128000 − 0 − 15000 = 19000 (the bug: 152000, rent not held).
+  assert.equal(today!.waiting!.inHand, $(19000));
   assert.equal(today!.waiting!.short, 0);
-  // Today ≤ min(L, A) = 24000 (README §5.4; E8 gives 5143 with the re-spread).
-  assert.ok(today!.left <= $(24000), `today ${today!.left} is more than the 240.00 safe until Dec 29`);
+  // Today ≤ min(L, A) = 19000 (README §5.4; E8 gives 4071 with the re-spread).
+  assert.ok(today!.left <= $(19000), `today ${today!.left} is more than the 190.00 safe until Dec 29`);
 });
 
 // ---------------------------------------------------------------- MR-04

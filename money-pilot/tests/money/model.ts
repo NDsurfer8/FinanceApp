@@ -346,6 +346,12 @@ export interface BillOcc {
   /** what is still owed for this occurrence (expected if unpaid, the rest after a partial payment) */
   remaining: number;
   money?: Moment;
+  /**
+   * Round 4 (the user's ruling on Q4, 2026-12-24; r4-7): an amount-varies
+   * bill whose real amount is known (paid, or a payment entered ahead):
+   * that amount, in place of the scheduled one in Due and in the saving cap.
+   */
+  real?: number;
 }
 
 export interface MonthResult {
@@ -1141,8 +1147,16 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
     const paidOf = (xs: Live[]) => sum(xs.map((x) => (x.event.body as { amount: number }).amount));
     const beforeK = acts.filter((x) => cmpMoment(x.event.enteredAt, K.entered) < 0);
     if (beforeK.length === 0) return 0;
-    const paidByMigration = paidOf(acts.filter((x) => cmpMoment(x.event.enteredAt, migratedAt) < 0));
-    return pos(amount - paidByMigration);
+    // r3-52: what was paid by the migration is the occurrence's payment as D11
+    // reads it (ticks by different people are the same payment, counted once,
+    // at the amount the "Which amount is right?" answer names), plus the rests
+    // paid; not every tick added up (seed 20261216 #6126: my 171.55 and the
+    // partner's 415.01 for one Gym payment, answered "mine").
+    const byMigration = { event: { enteredAt: migratedAt }, index: -1 } as unknown as Live;
+    const resolved = resolveTicks(`${t.id}|${d}`, false, byMigration, undefined, amount);
+    const ticked = resolved && !("skipped" in resolved) ? resolved.amount : 0;
+    const rests = (restsOf.get(`${t.id}|${d}`) ?? []).filter((x) => cmpMoment(x.event.enteredAt, migratedAt) < 0);
+    return pos(amount - ticked - paidOf(rests));
   };
 
   // --- occurrences ------------------------------------------------------
@@ -1275,7 +1289,8 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
           // D19 default: in question (not received, not expected, nothing in B).
           o.status = "inQuestion";
         }
-        // D19 No: still to come (a direct deposit too): counted only when ticked.
+        // D19 No: still to come (a direct deposit too): counted only when
+        // ticked; once its day has passed unticked it is overdue (r4-9).
       } else if (o.status === "open" && t.directDeposit && d <= today && earlyTickWithdrawn(t.id, d)) {
         // P-10 (approved 2026-12-21): a direct deposit whose early tick a
         // balance held was deleted is in question (as D19 point 4): not
@@ -1418,6 +1433,15 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
       // leaves nothing due, whatever its ticks' amount.
       if (o.status === "skipped") o.remaining = 0;
       else if (o.status === "paid") o.remaining = t.amountVaries || gov?.ans === true ? 0 : pos(amount - o.paid);
+      // r4-7 (Q4, the user's ruling of 2026-12-24): once an amount-varies
+      // bill's real amount is known, it replaces the scheduled one: paid, the
+      // amount paid (the bill is settled by it, D10); a payment entered for a
+      // later day, its amount, still owed until that day.
+      if (t.amountVaries && o.status === "paid" && gov?.ans !== true) o.real = o.paid;
+      else if (t.amountVaries && o.status === "unpaid" && r && !("skipped" in r) && r.amount > 0) {
+        o.real = r.amount;
+        o.remaining = r.amount;
+      }
       bills.push(o);
     }
   }
@@ -2104,9 +2128,18 @@ export function numbersFrom(st: LedgerState): Numbers {
 
   // --- this month's plan figures ------------------------------------------
   const Rcv = agg.income;
-  const openThisMonth = openPays.filter((o) => monthOf(o.day) === M);
+  // Round 4 decision 2 (the user's, 2026-12-24; model-changes r4-1): income
+  // of this month due before today and not received is overdue. It is in
+  // neither Exp (so not in L) nor SaveM, and its share is not held; pay
+  // due today is not overdue. Pay in question (D19, P-4 unanswered) is not
+  // open, so it is never overdue. Reported on its own (Overdue).
+  const isOverdueDay = (d: Day) => monthOf(d) === M && d < today;
+  // r4-9 (the user's answer of 2026-12-24): pay answered "No, not in this
+  // balance" is overdue too once its day has passed unticked.
+  const overduePay = (o: PayOcc) => isOverdueDay(o.day);
+  const openThisMonth = openPays.filter((o) => monthOf(o.day) === M && !overduePay(o));
   const ExpRep = sum(openThisMonth.map((o) => o.expected));
-  const ExpOneOff = sum(st.expectedIncome.filter((x) => monthOf(x.day) === M).map((x) => x.amount));
+  const ExpOneOff = sum(st.expectedIncome.filter((x) => monthOf(x.day) === M && !isOverdueDay(x.day)).map((x) => x.amount));
   const Exp = ExpRep + ExpOneOff;
   // D19 point 4: pay in question (and income entered ahead in question) is
   // in neither Rcv nor Exp, but it counts in the month's pay for SaveM.
@@ -2126,7 +2159,8 @@ export function numbersFrom(st: LedgerState): Numbers {
   // --- saving shares (rounded cumulatively, ruling) -----------------------
   const scheduledPayDays = [...new Set(pays.filter((o) => o.status !== "skipped").map((o) => o.day))].sort();
   // (Sorted bill days with running totals, so each period's sum is two binary searches.)
-  const periodBills = bills.filter((o) => o.status !== "skipped").map((o) => ({ day: o.day, amount: o.expected })).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  // r4-7 (Q4): an amount-varies bill counts at its real amount once known.
+  const periodBills = bills.filter((o) => o.status !== "skipped").map((o) => ({ day: o.day, amount: o.real ?? o.expected })).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const periodCum = [0];
   for (const b of periodBills) periodCum.push(periodCum[periodCum.length - 1] + b.amount);
   /** The first index i in a sorted list with key(i) > d (or ≥ d when strict is false). */
@@ -2179,12 +2213,13 @@ export function numbersFrom(st: LedgerState): Numbers {
     const hit = sharesCache.get(m);
     if (hit) return hit;
     const received = m === M ? agg.incomeItems : monthAgg(st.movements, card, m).incomeItems;
-    const openM = openPays.filter((o) => monthOf(o.day) === m);
+    // Round 4 decision 2: overdue income (this month, due before today) has no share.
+    const openM = openPays.filter((o) => monthOf(o.day) === m && !overduePay(o));
     const questionM = questionPays.filter((o) => monthOf(o.day) === m);
     const questionIncM = st.questionIncome.filter((x) => monthOf(x.day) === m);
     const rcv = sum(received.map((x) => x.amount));
     const expRep = sum(openM.map((o) => o.expected));
-    const expOne = sum(st.expectedIncome.filter((x) => monthOf(x.day) === m).map((x) => x.amount));
+    const expOne = sum(st.expectedIncome.filter((x) => monthOf(x.day) === m && !isOverdueDay(x.day)).map((x) => x.amount));
     const inQ = inQuestionIn(m);
     const saveM = m === M ? SaveM : Math.min(st.goalOf(m), rcv + expRep + expOne + inQ);
     const den = rcv + expRep + inQ;
@@ -2288,11 +2323,17 @@ export function numbersFrom(st: LedgerState): Numbers {
   const cap3 = pos(B - pos(C) - pos(S) - U + LB - DueBeforeP - Ahead);
   const SaveNow = pos(Math.min(sharesReceived, cap2, cap3));
   const SaveHeld = pos(SaveNow + Math.min(S, 0));
+  // Round 4 decision 3 (the user's, 2026-12-24; model-changes r4-2): the
+  // saving is never let go because of overspending. The shares held that
+  // the caps (L, and A before saving) could not fund stay held in A: the
+  // unfunded part, SaveBehind. Funded = SaveNow (the cap-limited saving),
+  // the only part in the Savings total.
+  const SaveBehind = pos(sharesReceived - SaveNow);
 
   // --- cash(t), A, Short, most, run-out ---------------------------------
-  // cash(t) = B − SaveHeld − max(C,0) − max(S,0) − U + LB
+  // cash(t) = B − SaveHeld − SaveBehind − max(C,0) − max(S,0) − U + LB
   //         + expected pay in (today, t], net of its share − unpaid bills and later spending ≤ t
-  const base = B - SaveHeld - pos(C) - pos(S) - U + LB;
+  const base = B - SaveHeld - SaveBehind - pos(C) - pos(S) - U + LB;
   const cash = window.map((r) => ({ day: r.day, amount: base + r.amount }));
   const A = Math.min(...cash.map((c) => c.amount)); // = base + run(d*) = m*
   const Short = pos(-A);
@@ -2304,7 +2345,7 @@ export function numbersFrom(st: LedgerState): Numbers {
   const after = run.filter((r) => planEnd !== null && r.day > planEnd).map((r) => base + r.amount);
   const G = after.length ? pos(pos(-Math.min(...after)) - Short) : 0;
 
-  return { B, Rcv, Exp, Due, C, SaveM, SaveNow, SaveHeld, S, R, L, P, H, DueBeforeP, Ahead, A, Short, cash, most, runOut, U, LB, G };
+  return { B, Rcv, Exp, Due, C, SaveM, SaveNow, SaveHeld, SaveBehind, S, R, L, P, H, DueBeforeP, Ahead, A, Short, cash, most, runOut, U, LB, G };
 }
 
 // ---------------------------------------------------------------------------
@@ -2314,12 +2355,13 @@ export function numbersFrom(st: LedgerState): Numbers {
 /** Check M: B + Exp − (L + Due + SaveM + S + C + U); 0 when it holds. */
 export const checkM = (n: Numbers): number => n.B + n.Exp - (n.L + n.Due + n.SaveM + n.S + n.C + n.U);
 /**
- * Check H: B − (A + DueBeforeP + Ahead + SaveHeld + max(C,0) + max(S,0) + U − LB);
+ * Check H: B − (A + DueBeforeP + Ahead + SaveHeld + SaveBehind + max(C,0) + max(S,0) + U − LB);
  * 0 when it holds. numbersFrom takes A as min cash(t) and works DueBeforeP and
- * Ahead out on their own, so this is a real check, not an identity.
+ * Ahead out on their own, so this is a real check, not an identity. Round 4
+ * decision 3: the unfunded saving (SaveBehind) is held in A too.
  */
 export const checkH = (n: Numbers): number =>
-  n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + pos(n.C) + pos(n.S) + n.U - n.LB);
+  n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + n.SaveBehind + pos(n.C) + pos(n.S) + n.U - n.LB);
 
 // ---------------------------------------------------------------------------
 // P1 support: L from its own definition, and the §6 identity
@@ -2393,9 +2435,10 @@ export function planL(st: LedgerState): PlanL {
   }
   const bPrev = M === st.startMonth ? 0 : st.bankAt(lastDay(prevMonth(M)));
   const corrections = st.B - bPrev - bankFlow;
+  // Round 4 decision 2: overdue income (due before today, not received) is not still to come.
   let Exp = 0;
-  for (const o of st.pays) if (o.status === "open" && monthOf(o.day) === M) Exp += o.expected;
-  for (const x of st.expectedIncome) if (monthOf(x.day) === M) Exp += x.amount;
+  for (const o of st.pays) if (o.status === "open" && monthOf(o.day) === M && !(o.day < st.today)) Exp += o.expected;
+  for (const x of st.expectedIncome) if (monthOf(x.day) === M && !(x.day < st.today)) Exp += x.amount;
   let Due = 0;
   for (const o of st.bills) if (monthOf(o.day) <= M) Due += o.remaining;
   for (const x of st.laterSpending) Due += x.amount;
@@ -2417,13 +2460,14 @@ export function planL(st: LedgerState): PlanL {
 export const checkL = (n: Numbers, st: LedgerState): number => n.L - planL(st).L;
 
 /**
- * P1: README §6, L − A = Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld)
+ * P1: README §6, L − A = Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld − SaveBehind)
  * − min(S, 0) + max(−C, 0), as a gap (0 when it holds). Subtracting check H
  * from check M also leaves − LB, which the §6 text leaves out (README D20
- * point 4: LB = 0 for every budget); U cancels.
+ * point 4: LB = 0 for every budget); U cancels. Round 4 decision 3: the
+ * unfunded saving SaveBehind is held in A as in L.
  */
 export const checkSixIdentity = (n: Numbers): number =>
   n.L - n.A -
-  (n.Exp - (n.Due - n.DueBeforeP - n.Ahead) - (n.SaveM - n.SaveHeld) - Math.min(n.S, 0) + pos(-n.C) - n.LB);
+  (n.Exp - (n.Due - n.DueBeforeP - n.Ahead) - (n.SaveM - n.SaveHeld - n.SaveBehind) - Math.min(n.S, 0) + pos(-n.C) - n.LB);
 
 export type { BillTemplate, PayTemplate };

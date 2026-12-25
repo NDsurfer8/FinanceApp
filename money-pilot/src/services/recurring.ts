@@ -138,6 +138,24 @@ export const dayHasCome = (entry: any, now: Date) =>
 export const isLateIncome = (entry: any, now: Date) =>
   isExpectedIncome(entry, now) && entry.date < startOfTomorrow(now);
 
+/**
+ * Overdue income (the user's decision of 2026-12-24, round 4 decision 2):
+ * income of the month being lived, due before today, not received and not
+ * in question (D19, P-4 unanswered: neither received nor still to come).
+ * Pay answered "No, not in this balance" at a balance is overdue too once
+ * its day has passed unticked (the user's answer of 2026-12-24).
+ * It is in neither L nor A nor SaveM, and is shown on its own ("Pay not
+ * received yet"). Pay due today is not overdue. Months already ended follow
+ * D12 (pay that never came), so they are never "overdue" here.
+ */
+export const isOverdueIncome = (entry: any, now: Date) => {
+  if (!isExpectedIncome(entry, now) || entry?.inQuestion === true) return false;
+  const date = Number(entry.date);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  return date < today && date >= monthStart;
+};
+
 const monthNumber = (date: Date) => date.getFullYear() * 12 + date.getMonth();
 
 export const monthKeyOf = (year: number, monthIndex: number) =>

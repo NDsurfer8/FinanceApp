@@ -169,18 +169,19 @@ Symbols are used only in this guide. On screen each meaning has one name everywh
 | **B** | In your bank | B(t) = X_K + the bank effect (§2.3) of every entry counted after K up to t, where K is the latest balance at or before t and X_K its typed figure (D22). An entry counted after K but dated at or before K's moment moves B just after that moment. Before any balance: the same sum from 0. So B equals each typed balance at that balance's moment, whatever earlier entries are later added, edited or deleted. Moves into savings and card purchases do not change it. May be negative |
 | **corrections(m)** | Balance corrections of month m | Σ correction(K) over the balances K whose moment is in m, with correction(K) = X_K − B⁻(K) worked out when read (D22) |
 | **Rcv** | Received | Pay + one-off income received this month. Pay **in question** (D19) is not received |
-| **Exp** | Still to come | Income in this month not yet received: pay dated later, pay due today or late and unticked, one-off income still waiting. Never in B, never available. Pay **in question** (D19) is not in Exp: it may already be inside the typed balance |
+| **Exp** | Still to come | Income in this month not yet received: pay dated later, pay due today and unticked, one-off income still waiting for its day. Never in B, never available. Pay **in question** (D19) is not in Exp: it may already be inside the typed balance. **Overdue income** (round 4, the user's decision 2 of 2026-12-24; replaces "pay … late and unticked"): income of this month due **before today**, not received and not in question (pay answered "No, not in this balance" at a balance included, once its day has passed: the user's answer of 2026-12-24), is in no total (not Exp, not L, not SaveM, no saving share); it is shown on its own ("Pay not received yet") until ticked or skipped, and at month end D12 applies |
 | **Due** | Still to pay | Bills of this month not paid (overdue included) + spending entered for a later day + unpaid bills of ended months (D8) |
 | **C** | Card owed | Card purchases − card refunds − card payments + older card debt the user confirmed (D21), each at its own moment, since card tracking began (`CARD_TRACKING_START`, Dec 1 2026) or the last "set". Below 0 is a **credit** on the card: from a refund to the card beyond what was owed, or a payment above what was owed that the user did not confirm as older debt (D21). A credit is never bank cash |
 | **Goal** | Save a little every month | The user's monthly saving |
-| **SaveM** | This month's saving | min(Goal, pay + one-off income of the month), where pay counts every pay occurrence of the month: received, expected or in question (D19). Corrections, refunds and take-outs never count (D9) |
+| **SaveM** | This month's saving | min(Goal, pay + one-off income of the month), where pay counts every pay occurrence of the month: received, expected or in question (D19), but not overdue (round 4 decision 2). Corrections, refunds and take-outs never count (D9) |
 | **SaveNow / SaveHeld** | Saved so far | Formula below the table |
 | **result(m)** | A finished month's result | income received in m − (spending + bills paid + card purchases + older card balance paid) in m. Moves and take-outs are not part of it (they go straight to S). Pay that never came is not income. Pay still **in question** when m ends (D19) is not income of m either; if it did arrive, its money is already inside a correction of m. A later answer "Yes" makes it income of m (and the correction gives back the same amount, D22). An unpaid bill is not an expense of m; it stays Due (D8) |
 | **kept(m)** | Saving kept in m | min(SaveM(m), max(result(m), 0)): the monthly saving actually achieved. It becomes protected savings when m ends |
 | **R** | Rollover | R_legacy + Σ (result(m) + corrections(m) − net moves(m) − kept(m)) over finished, counted months from the rolloverFrom month on, since the last savings reset (D18), where net moves = moves in − take-outs. It can be negative: then it is an earlier overspend that this month must make up (**Behind**). R_legacy = min(V, 0) from the months before the migration (D20, §10) |
 | **Moved** | Moved to savings | Σ moves in − Σ take-outs since the last savings reset |
 | **S** | Protected savings | Σ kept(m) + Moved (all net moves since the reset) + max(V, 0) from the months before the migration (D20, §10) (+ a confirmed savings reset amount, D18). Take-outs come from S first, then from this month's SaveHeld. So S < 0 only while this month's saving is being taken out |
-| **SaveHeld** | Saving held now | max(0, SaveNow + min(S, 0)) |
+| **SaveHeld** | Saving held now | max(0, SaveNow + min(S, 0)): the **funded** part |
+| **SaveBehind** | Saving not funded yet | max(0, Σ shares of income received and of pay in question − SaveNow): the **unfunded** part (round 4, the user's decision 3 of 2026-12-24). Held in A all the same (never let go because of overspending), never in the Savings total (it can't be taken out), and it lapses at month end (kept(m) is unchanged) |
 | **L** | Left to spend this month | The month plan (§4.1) |
 | **A** | Left to spend until payday | Money in hand after every obligation up to the horizon (§4.2) |
 | **Short** | Short | max(0, −A): cash only |
@@ -214,7 +215,7 @@ A month is **counted** when it has at least one entry the user made or confirmed
 share(x) = SaveM × x ÷ (Rcv + expected repeating pay + pay in question)
 ```
 
-- **Bills come before saving:** a repeating paycheck's share is never more than what is left of it after the bills of its own pay period (its day → the day before the next scheduled repeating payday, across month end).
+- **Bills come before saving:** a repeating paycheck's share is never more than what is left of it after the bills of its own pay period (its day → the day before the next scheduled repeating payday, across month end). *(Q4, the user's ruling of 2026-12-24:)* a bill whose amount varies counts at its real amount once known (the amount paid, or a payment entered for a later day), here and in Due; otherwise at its scheduled amount.
 - Expected one-off income funds no saving until it arrives.
 - **Pay in question (D19)** has a share worked out exactly like received pay, at its scheduled amount. It is held now, from the bank, so the hold is never smaller than if the pay had arrived. If the answer is "No", the share is released; if "Yes", it simply stays.
 
@@ -225,8 +226,9 @@ SaveNow = max(0, round( min( Σ shares of income received and of pay in question
 ```
 
 - When nothing more is expected and no cap bites, the shares add up to SaveM. No income: SaveNow = 0.
-- The caps mean the saving is never counted after it was spent, never makes anyone short, and never hides a shortfall.
-- **Saving behind** = the shares of income already received that the caps could not hold. It shows on the Savings screen ("This month: X of Goal"), never as Short.
+- The caps mean SaveNow (the funded saving) is never counted after it was spent and never hides a shortfall.
+- **Saving behind** (SaveBehind) = the shares of income already received that the caps could not fund. *(Round 4, the user's decision 3 of 2026-12-24, replaces "the caps … never make anyone short" and "never as Short":)* it stays held in A, so overspending shows as a shortfall that includes it ("Short until <date> · includes $X of this month's saving"); the Savings screen shows "This month: X of Goal" (funded) and "$Y of it isn't covered by money in the bank yet" (unfunded).
+- **Same-day order** (the user's ruling of 2026-12-24 on gap #6328): on one day, pay before one-off income; then money already in the bank or held, in the order it got there (a direct deposit, pay in question and pay answered "Yes, already in this balance" count from the start of their day; a pay ticked or typed, from when it was entered), before pay still expected; then by when it was entered.
 
 ### Balance check M (the month)
 
@@ -239,8 +241,10 @@ The money in the bank plus what is still to come this month is left to spend (wh
 ### Balance check H (now)
 
 ```
-B = A + DueBeforeP + Ahead + SaveHeld + max(C, 0) + max(S, 0) + U − LB
+B = A + DueBeforeP + Ahead + SaveHeld + SaveBehind + max(C, 0) + max(S, 0) + U − LB
 ```
+
+*(Round 4 decision 3: SaveBehind, the unfunded saving, is held in A as SaveM is in L.)*
 
 U is money from unconfirmed automatic-only months (usually 0). LB was the update-month legacy bridge of the first §10 proposal. **D20 retires it: LB = 0 for every budget, always**, because it counted protected savings as cash. The symbol stays in the formulas and in the framework's `Numbers` so that older notes still read; any implementation must give 0.
 
@@ -265,7 +269,7 @@ Refunds, take-outs and spending count only from their own day.
 - L is a **plan**: it counts pay still to come, so it is never shown as available money while that pay hasn't arrived (principle 3). The available numbers are A, today's amount and "Can I afford it?".
 - When L < 0 it first eats this month's saving ("into your savings by …"), then reads "over by …" (`shortfallOf`).
 - Every pay dated in the month counts (a third every-two-weeks paycheck makes L larger).
-- Late or missing pay stays in L until the month ends; at month end pay that never came is dropped from R, S, Year and exports (D12).
+- *(Replaced by round 4, the user's decision 2 of 2026-12-24: "Late or missing pay stays in L until the month ends".)* Overdue income (due before today, not received) is not in L; it is shown on its own. Pay due today still counts. At month end pay that never came is dropped from R, S, Year and exports (D12).
 
 ### 4.2 Left to spend until payday (A): money in hand
 
@@ -289,7 +293,7 @@ H     = E + 1 day
 **Cash at each deadline.** For every day t from today to Cap:
 
 ```
-cash(t) = B − SaveHeld − max(C, 0) − max(S, 0) − U + LB          (LB = 0, D20)
+cash(t) = B − SaveHeld − SaveBehind − max(C, 0) − max(S, 0) − U + LB          (LB = 0, D20; SaveBehind: round 4 decision 3)
         + Σ expected repeating pay dated in (today, t], each net of its saving share
         − Σ unpaid bills and later-dated spending dated ≤ t (overdue included)
 ```
@@ -300,7 +304,7 @@ Late pay and pay due today but unticked are not in the sum (D1); nor is pay in q
 A = min over t in [today, H − 1] of cash(t)        (= m*)
 ```
 
-This is the same number as the earlier formula A = B − DueBeforeP − Ahead − SaveHeld − max(C, 0) − max(S, 0), where DueBeforeP = bills dated before P and Ahead = max(0, cash(P − 1) − min over t in [P, H − 1] of cash(t)): how far the later deadlines dip below cash(P − 1) (later pay counted net of its saving share, which bills always come before). Written as a minimum over deadlines, it checks **every intermediate deadline**, not just the end (D13, D23).
+This is the same number as the earlier formula A = B − DueBeforeP − Ahead − SaveHeld − SaveBehind − max(C, 0) − max(S, 0), where DueBeforeP = bills dated before P and Ahead = max(0, cash(P − 1) − min over t in [P, H − 1] of cash(t)): how far the later deadlines dip below cash(P − 1) (later pay counted net of its saving share, which bills always come before). Written as a minimum over deadlines, it checks **every intermediate deadline**, not just the end (D13, D23).
 
 **Why the window is long enough (D23).** Today's amount is never more than A (§5.4), and A is the lowest cash(t) up to Cap. So spending exactly what the app shows leaves every cash(t) up to Cap at 0 or more, day after day: no obligation inside the window (at least 13 months) can be made unaffordable by following the app. Obligations after Cap are not checked (D23 point 4).
 
@@ -369,7 +373,7 @@ where ρ = the rollover kept whole for today (0 after an overspend). A re-spread
 
 **Past days are frozen as shown** (MR-42).
 
-**The coming days.** For each coming day t, the graph shows what Today would show on t if nothing more were spent from now on: what each earlier day leaves rolls over (§5.2 rule 2), short days are drawn below zero by the shortfall and "over" days by the month's shortfall (§4.2). The graph assumes scheduled pay arrives on its day; the widget shows only what is known now. Spending already **entered** for a coming day is a real entry: it counts as D13 says (it is in L and in Due from the moment it is entered, so it can lower today and the days before its own day), and it is taken off its own day.
+**The coming days.** For each coming day t, the graph shows what Today would show on t if nothing more were spent from now on: what each earlier day leaves rolls over (§5.2 rule 2), short days are drawn below zero by the shortfall and "over" days by the month's shortfall (§4.2). **The graph assumes that a pay still to come arrives, and is ticked, on its own day.** So on the graph a coming pay is never overdue; only pay due today or earlier and still unticked is overdue from tomorrow on (round 4 decision 2). The widget assumes nothing more is entered or ticked: each later widget day is Today read on that day (§8.7 #9), so on the widget a pay still unticked after its day is overdue from the next day on. Spending already **entered** for a coming day is a real entry: it counts as D13 says (it is in L and in Due from the moment it is entered, so it can lower today and the days before its own day), and it is taken off its own day.
 
 **A spend tried by dragging a day (D24).** Dragging day d down by x tries a purchase of x **made on day d itself** (as if typed on d, for d). It is *not* a purchase entered today for a later day. So:
 - **today and every day before d keep exactly the figures they showed before the drag**; a day before d never moves while d is dragged;
@@ -395,8 +399,10 @@ most = max(0, min(L, A))      exactly, in minor units
 **When it differs from Left to spend (principle 8):** only when A < L. From checks M and H:
 
 ```
-L − A = Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld) − min(S, 0) + max(−C, 0)
+L − A = Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld − SaveBehind) − min(S, 0) + max(−C, 0)
 ```
+
+*(Round 4 decision 3: SaveBehind, the unfunded saving, is held in A as SaveM is in L.)*
 
 Pay still to come, minus the bills it is for, minus the saving it will fund, plus any card credit (which can't pay bank bills); the min(S, 0) term only appears while this month's saving is being taken out. With nothing still to come, no later bills beyond what pay covers and no card credit, most = L exactly.
 
@@ -808,6 +814,20 @@ Each decision is built. "Proof" names the tests that check it on the frozen code
 | **D24** the graph never moves earlier days | fix-horizon (a tried spend changes day d and later only) | regressionsDecisions "D24 (E80)", "D24 with a payday and short days in range"; P7 `before` 0 / 1,065,812 (A), 0 / 964,713 (B); `dragToday` 0 / 2,990,367 and 0 / 2,734,270; customers graphDragD24 0 / 84,470 + 0 / 3,537 | G7 (what the dragged day shows when the overspend is covered by the held saving); A.7.10 |
 
 ---
+
+### 8.7 Round 4: the user's decisions of 2026-12-24
+
+The user's text and the readings chosen are in decisions-needed.md ("Round 4"); model changes r4-1 to r4-10; tests regressionsRound4 (R4-1 to R4-6) and regressionsRound4Audit (R4-A1 to R4-A3), four time zones, the app and both calculators.
+
+1. **Pay typed three or more times:** compared with the pay as it counts now; "Same" with no amount chosen counts the smaller; the answer can be changed on the entry ("Possible duplicate: Same one · Change").
+2. **Overdue income** (due before today, not received): in neither L nor A nor SaveM (§3 Exp, §4.1); future pay still funds later bills (§4.2 unchanged); Plan shows "Pay not received yet: $X". Not overdue: pay in question. Pay answered "No, not in this balance" at a balance is overdue once its day has passed unticked (the user's answer of 2026-12-24).
+3. **This month's saving is never let go by overspending:** SaveBehind is held in A (§3, check H, §4.2). Funded = SaveNow, the only part in the Savings total. Jar moves stay separate from the goal.
+4. **A balance lower (or higher) than the entries say** is a balance adjustment (D22, unchanged): named "Balance adjustment", in no spending total, worked out once when read.
+5. **Review savings:** a note (Savings, under Today's figure) when max(S, 0) + SaveHeld > max(B, 0); it opens D18's "Set savings to an amount". Nothing is lowered on its own.
+6. **Gap rulings:** same-day share order (§3, #6328); a tick and a skip of one occurrence: the newest action wins (#4378, R-4). Not built: ordering a tick and a skip made on two phones before they sync, which needs a stored skip time (a database-rules change).
+7. **Q4, amount-varies bills** (the user's ruling of 2026-12-24): once the real amount is known (paid, or a payment entered ahead) it replaces the scheduled amount in Due and in the saving cap (§3).
+8. **A consequence to know (the audit of 2026-12-24):** when a pay becomes overdue at midnight, it leaves the month's pay, so the month's saving is shared over the pay received and still to come: the pay already received carries a larger share. A then falls, although the overdue pay was never money in hand: in E8 (check-by-hand.md, case 11) A goes from 240 on the pay's day to 190 the next morning, because the Dec 1 pay's share rises from 100 to 150. Ticking the pay puts it back.
+9. **Every screen reads the same figures (the audits of 2026-12-24):** the widget, Quick add's "left today" and Savings goal read the month as of now, as Today does (widgetFigures.ts). Each later day of the widget is Today read on that day with nothing more entered or ticked (monthFigures at that day), so a pay still unticked after its day is overdue from the next day on, whichever day of the month it falls on. Today's widget entry is written at once; the later days are then read one slice per idle moment and the timeline written when they are done (no shortcut: each is Today's own full reading). If the app is suspended before that, the widget keeps today's entry and from tomorrow's midnight asks to open the app. The graph's coming days follow their own written rule (§5.5): pay to come is taken to arrive on its day, so only pay due today or before can be overdue there.
 
 ## 9. Validation framework and status
 

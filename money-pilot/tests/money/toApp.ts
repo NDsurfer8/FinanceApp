@@ -416,6 +416,8 @@ export class AppReplay {
   confirmedBy = new Map<number, string[]>();
   /** Template changes made by each skip event. */
   skipped = new Map<number, { id: string; key: string }>();
+  /** Ticks a skip withdrew (R-4, the newest action wins), to put back if the skip is deleted. */
+  skipWithdrew = new Map<number, { j: number; ids: string[]; txs: any[] }[]>();
   /** The goal each setGoal event replaced (to set it back when the change is deleted). */
   goalBefore = new Map<number, { month: number; amount: number }>();
   /** Autopay occurrences answered "already paid" (D6), by `template|day`. */
@@ -568,7 +570,7 @@ export class AppReplay {
       sameDayIn,
       lateAsked,
       date: atNoon(now.getTime()),
-      labels: { less: "Spending not tracked", more: "Balance adjustment" },
+      labels: { less: "Balance adjustment", more: "Balance adjustment" }, // useSaveBalance (round 4 decision 4: an adjustment either way)
     });
     const mig = legacyMigrationOf(this.s);
     const released = mig && now.getTime() < localDate(mig).getTime();
@@ -712,6 +714,15 @@ export class AppReplay {
     if (!template) {
       this.notes.push(`event ${i}: template ${body.templateId} not in the app`);
       return;
+    }
+    // The user's ruling of 2026-12-24 (gap #4378, R-4): the newest action
+    // wins. A skipped occurrence is ticked on the phone by bringing its row
+    // back first (Plan's skipped row, withoutSkippedMonth), then ticking it.
+    for (const [j, sk] of [...this.skipped]) {
+      const c = this.s.events[j]?.body as any;
+      if (sk.id !== template.id || c?.type !== "skip" || c.occurrence !== body.occurrence) continue;
+      this.recurring = this.recurring.map((t) => (t.id === sk.id ? withoutSkippedMonth(t, sk.key) : t));
+      this.skipped.delete(j);
     }
     // An autopay that Plan shows open (not paid): due on the day of a
     // balance whose D19 question was left unanswered, it is "still due" and
@@ -939,6 +950,23 @@ export class AppReplay {
             this.transactions = this.transactions.map((tx) => byId.get(String(tx.id)) ?? tx);
           }
         }
+        // The user's ruling of 2026-12-24 (gap #4378, R-4): the newest action
+        // wins. On the phone a ticked occurrence is skipped from its tick's
+        // own row, which deletes the tick and skips it (useDeleteTransaction:
+        // removeSaved, then withSkippedMonth), so a skip after a tick
+        // withdraws the ticks taken so far.
+        // (Deleting the skip event later puts them back, as both calculators
+        // read a skip that is gone: see `delete`.)
+        const withdrew: { j: number; ids: string[]; txs: any[] }[] = [];
+        for (const [j, ids] of [...this.made]) {
+          const c = this.s.events[j]?.body;
+          if (!c || (c.type !== "tickPay" && c.type !== "tickBill")) continue;
+          if (c.templateId !== body.templateId || c.occurrence !== body.occurrence) continue;
+          withdrew.push({ j, ids, txs: this.transactions.filter((tx) => ids.includes(String(tx.id))) });
+          this.transactions = this.transactions.filter((tx) => !ids.includes(String(tx.id)));
+          this.made.delete(j);
+        }
+        if (withdrew.length) this.skipWithdrew.set(i, withdrew);
         this.recurring = this.recurring.map((t) => (t.id === template.id ? withSkippedMonth(t, key) : t));
         this.skipped.set(i, { id: template.id, key });
         return;
@@ -1354,6 +1382,11 @@ export class AppReplay {
         } else if (skip) {
           this.recurring = this.recurring.map((t) => (t.id === skip.id ? withoutSkippedMonth(t, skip.key) : t));
           this.skipped.delete(body.eventIndex);
+          for (const w of this.skipWithdrew.get(body.eventIndex) ?? []) {
+            this.transactions = [...this.transactions, ...w.txs];
+            this.made.set(w.j, w.ids);
+          }
+          this.skipWithdrew.delete(body.eventIndex);
         } else if (goal) {
           // The goal set back to what it was for that month.
           this.plan = applyEdit(this.plan, { kind: "saving", month: goal.month, amount: goal.amount }, ME);
@@ -1533,6 +1566,12 @@ const readUncached = (st: AppSnapshot, at: Moment): Read => {
   return { now, carried, carryStart, figures, entries };
 };
 
+/** monthFigures as the app reads it at `at` (round 4: the overdue line, SaveBehind, the review notice). */
+export const appFiguresAt = (st: AppSnapshot, at: Moment) => {
+  prepareApp(st.scenario);
+  return read(st, at).figures;
+};
+
 export interface AppNumberOptions {
   /** Work out "Can I afford it?"'s most (a binary search: the slow part). */
   most?: boolean;
@@ -1565,8 +1604,12 @@ const appNumbersAtUncached = (st: AppSnapshot, at: Moment, options: AppNumberOpt
   // Rcv: Spent's "Received" (ExpensesScreen, monthResult.monthMoney), this month to today.
   const received = monthMoney(tx, rec, now.getFullYear(), now.getMonth(), now).received;
   // useBudgetMonth.ts (`pendingIncome`, this month)
+  // useBudgetMonth.ts (`pendingIncome`, this month): overdue income is not
+  // still to come (round 4 decision 2).
   const pending = toCents(
-    month.income.filter((t: any) => isExpectedIncome(t, now)).reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0)
+    month.income
+      .filter((t: any) => isExpectedIncome(t, now) && !(month.overdue ?? []).includes(t))
+      .reduce((sum: number, t: any) => sum + (Number(t.amount) || 0), 0)
   );
   const due = billsStillDue(month.expenses, now);
   // P, H, DueBeforeP, Ahead, cash(t), run-out: Today's `waiting` (see the
@@ -1585,6 +1628,8 @@ const appNumbersAtUncached = (st: AppSnapshot, at: Moment, options: AppNumberOpt
     SaveM: m(saving),
     SaveNow: m(figures.savingNow),
     SaveHeld: m(figures.savingHeld),
+    // Round 4 decision 3: the unfunded saving held in A (monthFigures).
+    SaveBehind: m(figures.savingBehind),
     S: m(figures.savings),
     R: m(figures.rollover),
     L: m(left),

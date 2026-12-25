@@ -407,6 +407,14 @@ export const PlanScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               ? t("home.to_come", { amount: formatCurrency(b.pendingIncome) })
               : t("home.bills")}
           </Text>
+          {/* Round 4 decision 2: pay due before today and not received is
+              in no total (not in Left this month, not until payday); it is
+              shown on its own until it is ticked or skipped. */}
+          {isThisMonth && b.overdueIncome > 0 && (
+            <Text style={styles.caption}>
+              {t("plan.not_received", { amount: formatCurrency(b.overdueIncome) })}
+            </Text>
+          )}
         </View>
 
         {/* Savings: an invitation until a monthly amount is set. Once it is,

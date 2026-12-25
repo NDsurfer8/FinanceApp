@@ -119,7 +119,10 @@ test("7. D1: pay due today and not ticked is not money in hand; P moves to the n
 
 test("8. D1: late pay (two days after its day, unticked) still is not counted", () => {
   const n = nums(payRent(), at("2026-12-17"));
-  assert.deepEqual(pick(n, "Exp", "P", "A", "Short"), { Exp: 300000, P: "2027-01-15", A: -50000, Short: 50000 });
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): overdue (due before
+  // today, not received), so it is not still to come either: Exp 0 (it was
+  // 300000 while late pay stayed in the plan). A and P as D1 had them.
+  assert.deepEqual(pick(n, "Exp", "P", "A", "Short"), { Exp: 0, P: "2027-01-15", A: -50000, Short: 50000 });
 });
 
 test("9. ticking the pay on its day makes it money in hand", () => {
@@ -749,8 +752,10 @@ test("49. ruling D7 for ticks: due before a balance, entered after it: pay in, b
 test("50. confirmIncome makes one-off income entered ahead received, counted once (E5)", () => {
   const gift: EventBody = { type: "income", amount: 50000, name: "gift", method: "manual" };
   const s = scen({ events: [ev("2026-12-10", gift, at("2026-12-03"))] }); // index 0, entered ahead
-  // Dec 12, not confirmed: still expected after its date: Exp 50000, B 100000, L 150000, A 100000
-  assert.deepEqual(pick(nums(s, at("2026-12-12")), "B", "Rcv", "Exp", "L", "A"), { B: 100000, Rcv: 0, Exp: 50000, L: 150000, A: 100000 });
+  // Dec 12, not confirmed, after its date: overdue (round 4 decision 2, the
+  // user's of 2026-12-24; r4-1): in neither Exp nor L: Exp 0, B 100000,
+  // L 100000, A 100000 (before round 4: Exp 50000, L 150000).
+  assert.deepEqual(pick(nums(s, at("2026-12-12")), "B", "Rcv", "Exp", "L", "A"), { B: 100000, Rcv: 0, Exp: 0, L: 100000, A: 100000 });
   s.events.push(ev("2026-12-12", { type: "confirmIncome", eventIndex: 0, amount: 50000 }, at("2026-12-12", 780))); // index 1
   // received Dec 12 13:00: Rcv 50000, Exp 0, B 150000, L 150000, A 150000
   assert.deepEqual(pick(nums(s, at("2026-12-12", 800)), "B", "Rcv", "Exp", "L", "A"), { B: 150000, Rcv: 50000, Exp: 0, L: 150000, A: 150000 });
@@ -906,10 +911,13 @@ test("57. ruling: a negative S at month end (this month's saving taken out, then
   // Dec 21: B = 100000 + 300000 − 360000 = 40000; S = −30000
   // L = 300000 + take-out 30000 + corr 100000 − 360000 − SaveM 50000 = 20000
   // SaveNow = min(share 50000, 50000 + 0, cap 40000 − 0) = 40000; SaveHeld = max(0, 40000 − 30000) = 10000
-  // A = 40000 − 10000 = 30000 (Jan 10 pay nets 250000 later); most = 20000
-  // check M: 40000 = 20000 + 0 + 50000 − 30000
-  assert.deepEqual(pick(nums(s, at("2026-12-21")), "B", "S", "L", "SaveNow", "SaveHeld", "A", "most"), {
-    B: 40000, S: -30000, L: 20000, SaveNow: 40000, SaveHeld: 10000, A: 30000, most: 20000,
+  // Round 4 decision 3 (the user's, 2026-12-24; r4-2): the share the cap
+  // could not fund is still held: SaveBehind = 50000 − 40000 = 10000.
+  // A = 40000 − 10000 − 10000 = 20000 (Jan 10 pay nets 250000 later; it was
+  // 30000 when overspending let the unfunded part go); most = 20000
+  // check M: 40000 = 20000 + 0 + 50000 − 30000; check H: 40000 = 20000 + 10000 + 10000
+  assert.deepEqual(pick(nums(s, at("2026-12-21")), "B", "S", "L", "SaveNow", "SaveHeld", "SaveBehind", "A", "most"), {
+    B: 40000, S: -30000, L: 20000, SaveNow: 40000, SaveHeld: 10000, SaveBehind: 10000, A: 20000, most: 20000,
   });
   // Dec end: result = 300000 − 360000 = −60000; kept = min(50000, 0) = 0; corr 100000; net moves −30000
   // v = −60000 + 100000 + 30000 = 70000 -> R 70000; S = 0 + 0 − 30000 = −30000 < 0 -> into R:
@@ -953,8 +961,10 @@ test("58. D20: legacy months v = result + corrections − net moves, netted: a p
 test("59. ruling: one-off income entered ahead and never confirmed is dropped at month end; a later confirmation counts on its day", () => {
   const gift: EventBody = { type: "income", amount: 50000, name: "gift", method: "manual" };
   const s = scen({ events: [ev("2026-12-20", gift, at("2026-12-03"))] }); // index 0, entered ahead
-  // Dec 21, not confirmed: Exp 50000; L = 50000 + 100000 = 150000; A = B = 100000
-  assert.deepEqual(pick(nums(s, at("2026-12-21")), "B", "Rcv", "Exp", "L", "A"), { B: 100000, Rcv: 0, Exp: 50000, L: 150000, A: 100000 });
+  // Dec 21, not confirmed, after its day: overdue (round 4 decision 2, the
+  // user's of 2026-12-24; r4-1): Exp 0; L = 100000; A = B = 100000 (before
+  // round 4: Exp 50000, L 150000)
+  assert.deepEqual(pick(nums(s, at("2026-12-21")), "B", "Rcv", "Exp", "L", "A"), { B: 100000, Rcv: 0, Exp: 0, L: 100000, A: 100000 });
   // Jan 2: dropped. Dec result 0, corr 100000 -> R 100000; Exp 0; L 100000
   const st = replay(s, at("2027-01-02"));
   assert.deepEqual(st.expectedIncome, []);
@@ -1395,15 +1405,18 @@ test("72. D19 (E70 U1): unanswered, typed 230000: pay in question, the correctio
 test("73. D19 (E70 U2): unanswered, typed 30000: cautious until answered, then counted once", () => {
   const s = e70(30000);
   // L = 0 + 0 + 100000 − 75000 − 20000 = 5000 (below the truth 205000: cautious)
-  // SaveNow: share 20000 but cap B − DueBeforeP − Ahead = 30000 − 125000 -> 0. A = −95000
-  assert.deepEqual(pick(nums(s, at("2026-12-15", 540)), "B", "Rcv", "Exp", "L", "SaveNow", "A"), {
-    B: 30000, Rcv: 0, Exp: 0, L: 5000, SaveNow: 0, A: -95000,
+  // SaveNow: share 20000 but cap B − DueBeforeP − Ahead = 30000 − 125000 -> 0.
+  // Round 4 decision 3 (the user's, 2026-12-24; r4-2): the unfunded share is
+  // still held (SaveBehind 20000), so A = 30000 − 125000 − 20000 = −115000
+  // (short 115000, of which 20000 is this month's saving; it was −95000).
+  assert.deepEqual(pick(nums(s, at("2026-12-15", 540)), "B", "Rcv", "Exp", "L", "SaveNow", "SaveBehind", "A"), {
+    B: 30000, Rcv: 0, Exp: 0, L: 5000, SaveNow: 0, SaveBehind: 20000, A: -115000,
   });
   // 12:00 tick, no answer: cautiously inside K1: B stays 30000; correction 30000 − 230000 = −200000
-  // corrections(Dec) = 100000 − 200000 = −100000; L = 200000 − 100000 − 75000 − 20000 = 5000; A −95000
+  // corrections(Dec) = 100000 − 200000 = −100000; L = 200000 − 100000 − 75000 − 20000 = 5000; A −115000 (round 4: SaveBehind 20000)
   s.events.push(tickA());
   const m2 = at("2026-12-15", 780);
-  assert.deepEqual(pick(nums(s, m2), "B", "Rcv", "L", "A"), { B: 30000, Rcv: 200000, L: 5000, A: -95000 });
+  assert.deepEqual(pick(nums(s, m2), "B", "Rcv", "L", "A"), { B: 30000, Rcv: 200000, L: 5000, A: -115000 });
   assert.equal(corrOf(s, m2, "2026-12"), -100000);
   // "No, it came after" (the tick's inBalance false): B + 200000 at the tick's moment -> Case Y's figures
   s.events.push(ev("2026-12-15", { type: "wasInBalance", eventIndex: s.events.length - 1, answer: false }, at("2026-12-15", 800)));
@@ -1541,8 +1554,10 @@ test("77. D19 at Setup: a direct deposit due on the setup day is asked about", (
   // L = 100000 + 50000 = 150000; A = 50000 (due today, unticked: not cash)
   const no = mk(false);
   assert.deepEqual(pick(nums(no, m), "B", "Rcv", "Exp", "L", "A"), { B: 50000, Rcv: 0, Exp: 100000, L: 150000, A: 50000 });
-  // ... also the next day (the deposit is not assumed to have arrived)
-  assert.deepEqual(pick(nums(no, at("2026-12-16")), "B", "Rcv", "Exp"), { B: 50000, Rcv: 0, Exp: 100000 });
+  // ... the next day it is not assumed to have arrived either; its day has
+  // passed unticked, so it is overdue (round 4, the user's answer of
+  // 2026-12-24; r4-9): not still to come (Exp 0; it was 100000)
+  assert.deepEqual(pick(nums(no, at("2026-12-16")), "B", "Rcv", "Exp"), { B: 50000, Rcv: 0, Exp: 0 });
   // Unanswered: in question: Rcv 0, Exp 0, B 50000; L = 50000; A 50000
   assert.deepEqual(pick(nums(mk(), m), "B", "Rcv", "Exp", "L", "A"), { B: 50000, Rcv: 0, Exp: 0, L: 50000, A: 50000 });
 });

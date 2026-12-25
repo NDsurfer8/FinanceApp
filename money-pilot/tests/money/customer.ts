@@ -473,7 +473,7 @@ export interface CustomerResult {
   scenario?: Scenario;
 }
 
-const FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB"];
+const FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "SaveBehind", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "most", "runOut", "U", "LB"];
 
 const sameValue = (a: unknown, b: unknown) => {
   if (typeof a === "number" && typeof b === "number") return (Number.isNaN(a) && Number.isNaN(b)) || a === b;
@@ -484,7 +484,7 @@ const sameValue = (a: unknown, b: unknown) => {
 export const fieldDir = (f: string, app: unknown, ref: unknown): Fail["dir"] => {
   if (typeof app !== "number" || typeof ref !== "number" || app === ref) return "neither";
   if (["A", "L", "most", "B", "Rcv", "Exp", "R"].includes(f)) return app > ref ? "over" : "under";
-  if (["Due", "C", "SaveHeld", "SaveNow", "SaveM", "DueBeforeP", "Ahead", "Short", "S", "U"].includes(f)) return app < ref ? "over" : "under";
+  if (["Due", "C", "SaveHeld", "SaveBehind", "SaveNow", "SaveM", "DueBeforeP", "Ahead", "Short", "S", "U"].includes(f)) return app < ref ? "over" : "under";
   return "neither";
 };
 
@@ -1174,9 +1174,9 @@ export const simulate = (p: Persona, opts: SimOptions = {}): CustomerResult => {
     const now = new Date(readTime(m));
     // Checks M and H (README §3) on the app's numbers.
     const gapM = n.B + n.Exp - (n.L + n.Due + n.SaveM + n.S + n.C + n.U);
-    const gapH = n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + Math.max(n.C, 0) + Math.max(n.S, 0) + n.U - n.LB);
+    const gapH = n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + n.SaveBehind + Math.max(n.C, 0) + Math.max(n.S, 0) + n.U - n.LB);
     check(gapM === 0, "C7", "checkM", m, gapM, "neither", `B+Exp-(L+Due+SaveM+S+C+U) = ${gapM}`);
-    check(gapH === 0, "C7", "checkH", m, gapH, "neither", `B-(A+DueBeforeP+Ahead+SaveHeld+max(C,0)+max(S,0)+U-LB) = ${gapH}`);
+    check(gapH === 0, "C7", "checkH", m, gapH, "neither", `B-(A+DueBeforeP+Ahead+SaveHeld+SaveBehind+max(C,0)+max(S,0)+U-LB) = ${gapH}`);
     const most = Math.max(0, Math.min(n.L, n.A));
     check(n.most === most, "C7", "most", m, n.most - most, n.most > most ? "over" : "under", `most ${n.most} != max(0, min(L ${n.L}, A ${n.A}))`);
     // DueBeforeP (bills before payday) against the own schedule.

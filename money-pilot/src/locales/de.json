@@ -659,7 +659,8 @@
     "is_this_bill": "Ist das {{name}} für {{month}}?",
     "same_day_question": "Schon in diesem Kontostand?",
     "tick_conflict_question": "Für {{name}} wurden zwei Beträge eingetragen. Welcher stimmt?",
-    "short_by": "Fehlt bis {{date}}"
+    "short_by": "Fehlt bis {{date}}",
+    "short_includes_saving": "davon {{amount}} Sparbetrag dieses Monats"
   },
   "quick": {
     "title": "Schnell hinzufügen",
@@ -871,7 +872,8 @@
     "still_to_pay": "Noch zu zahlen",
     "next_income": "Nächstes Einkommen erwartet",
     "next_income_note": "Nur für die Planung, wird erst gezählt, wenn es eingeht.",
-    "gap": "Rechnungen bis {{date}} brauchen {{amount}} mehr. Füge Einkommen hinzu, sobald du es kennst."
+    "gap": "Rechnungen bis {{date}} brauchen {{amount}} mehr. Füge Einkommen hinzu, sobald du es kennst.",
+    "not_received": "Noch nicht erhaltenes Gehalt: {{amount}}"
   },
   "today": {
     "ask": "Was hast du ausgegeben?",
@@ -994,7 +996,9 @@
     "set_title": "Ersparnisse auf einen Betrag setzen",
     "set_desc": "Ersparnisse gesetzt",
     "this_month_of": "Diesen Monat: {{amount}} von {{goal}}",
-    "set_confirm": "Ersparnisse: {{from}} → {{to}}\nZum Ausgeben übrig diesen Monat: {{leftFrom}} → {{leftTo}}"
+    "set_confirm": "Ersparnisse: {{from}} → {{to}}\nZum Ausgeben übrig diesen Monat: {{leftFrom}} → {{leftTo}}",
+    "not_funded": "{{amount}} davon ist noch nicht durch Geld auf dem Konto gedeckt",
+    "review": "Deine Ersparnisse sind höher als dein Kontostand. Ersparnisse prüfen"
   },
   "apple_pay": {
     "title": "Apple Pay",

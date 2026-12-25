@@ -3,6 +3,7 @@ import { duplicateFieldsOf } from "../services/duplicates";
 import { AddTransactionScreen } from "./AddTransactionScreen";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { CATEGORY_NAMES, isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
+import { useIsFocused } from "@react-navigation/native";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -43,7 +44,7 @@ import {
   updateTransaction,
 } from "../services/userData";
 import { behindOf, dayShownOf, keptBack, laterMonthsOf, spendableToday, toCents } from "../services/monthSummary";
-import { useMonthData } from "../hooks/useMonthData";
+import { monthDataOf } from "../services/widgetFigures";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarryInto } from "../hooks/useCarryOver";
 import { TransactionActionsService } from "../services/TransactionActionsService";
@@ -741,10 +742,15 @@ const QuickAddForm: React.FC<
     return null;
   };
 
-  // This month as it stands before saving, for "left today" afterwards.
-  const thisMonth = useMemo(() => new Date(), []);
-  const monthNow = useMonthData(thisMonth);
-  const { goal, goalIn } = useSavingsGoal();
+  // The month for money from earlier months, read again each time the
+  // screen comes into view (so a sheet left open across the end of a month
+  // still has the earlier month's carry until it is opened again). This
+  // month's own figures, for "left today", are read fresh when an entry is
+  // saved (tellSaved).
+  const focused = useIsFocused();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const thisMonth = useMemo(() => new Date(), [focused]);
+  const { goalIn } = useSavingsGoal();
   // Money from earlier months, as the Budget card counts it.
   const carriedNow = useCarryInto(thisMonth);
 
@@ -763,7 +769,10 @@ const QuickAddForm: React.FC<
       when.getFullYear() === now.getFullYear() &&
       when.getMonth() === now.getMonth() &&
       when.getDate() === now.getDate();
-    const setAside = keptBack(goal, monthNow.savingBase);
+    // This month as it stands before saving, read now, as Today reads it
+    // (round 4: overdue income in no total).
+    const monthNow = monthDataOf(getTransactions().filter((tx) => tx.id !== entry.id), recurringTransactions, now, now);
+    const setAside = keptBack(goalIn(now), monthNow.savingBase);
     const left = toCents(
       monthNow.totalIncome -
         monthNow.totalExpenses -

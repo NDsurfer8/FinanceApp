@@ -173,7 +173,7 @@ test("R3-SC-6: C1 on the generated scenarios that found the app fixes (seed 7627
 // calculators must give the hand-worked figures.
 import { numbersAt as numbersModel } from "./money/model.ts";
 import { numbersAt2 } from "./money/model2.ts";
-const DUP_FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due"];
+const DUP_FIELDS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "R"];
 const threeWays = (s: Scenario, at: Moment, want: Partial<Record<keyof Numbers, number>>, label: string) => {
   const pick = (n: Numbers) => Object.fromEntries(DUP_FIELDS.filter((k) => k in want).map((k) => [k, n[k]]));
   const app = appNumbersAt(buildAppState({ ...s, checkDays: [at] }, at), at, { most: false });
@@ -655,5 +655,48 @@ test("R3-PAY-6: the same pay typed three times in a day counts once: each one ty
     threeWays(base(201000, 202000, [pick(1, 906), pick(3, 1006)]), at, { B: 302000, Rcv: 202000, Exp: 400000 }, "B chosen, C chosen");
     threeWays(base(201000, 202000, [pick(1, 906), pick(1, 1006)]), at, { B: 301000, Rcv: 201000, Exp: 400000 }, "B chosen, C, then B named right");
     threeWays(base(201000, 199000, [pick(1, 906)], "different"), at, { B: 500000, Rcv: 400000, Exp: 400000 }, "C answered No");
+  });
+});
+
+test("R3-GAP-1: a part-paid bill on a released-app balance's day, also ticked by the partner: the payment is the amount 'Which amount is right?' names, so the rest stays owed and B stays the typed balance (README §8.5 P-12, approved 2026-12-21, with D11; r3-52; seed 20261216 #6126)", () => {
+  // USD, legacy budget (rolloverFrom Sep 2026; the update opened it Sep 1
+  // 00:00). Gym $400.00 on the 10th and the 25th, by hand. Set up Aug 1
+  // 10:36 with $2,000.00. Aug 25 09:36: I tick $150.00 (part of it). 18:19:
+  // the released app saves a balance, $1,900.00. 21:05: the partner ticks
+  // the same Gym, $400.00 (dated 09:23). Aug 26 02:55: "Which amount is
+  // right?" -> mine. Tue Sep 1 18:00, by hand:
+  //   P-12: the unpaid $250.00 stays owed, reserved at once, and the bank
+  //   figure drops only when it is paid: B = $1,900.00; R (the rest, still in
+  //   the bank) = $250.00; Due = 250 + 400 + 400 = $1,050.00.
+  //   The same with no partner tick at all.
+  //   Answered "the partner's" ($400.00, paid in full, made after the
+  //   balance): no rest; B = 1,900 - 400 = $1,500.00, Due $800.00, R 0; and
+  //   unanswered, the cautious amount for a bill (the larger) gives the same.
+  // Before r3-52 model.ts added both ticks ($550.00, more than the bill), so
+  // it saw no rest and took the $250.00 out of B ($1,650.00, Due $800.00).
+  const gym = (variant: "alone" | "mine" | "partners" | "unanswered"): Scenario => {
+    const events: Event[] = [
+      late(mo("2026-08-25", 563), mo("2026-08-25", 576), { type: "tickBill", templateId: "g", occurrence: "2026-08-25", amount: 15000, method: "manual" }),
+      ev("2026-08-25", 1099, { type: "updateBalance", typed: 190000 }),
+    ];
+    if (variant !== "alone") {
+      events.push(late(mo("2026-08-25", 563), mo("2026-08-25", 1265), { type: "tickBill", templateId: "g", occurrence: "2026-08-25", amount: 40000, method: "partner" }));
+      if (variant !== "unanswered") events.push(ev("2026-08-26", 175, { type: "tickConflictIs", eventIndex: variant === "mine" ? 0 : 2 }));
+    }
+    return scenario({
+      start: mo("2026-08-01", 636),
+      openingBalance: 200000,
+      bills: [{ id: "g", name: "Gym", amount: 40000, rhythm: { kind: "twiceMonthly", days: [10, 25] }, autoPay: false, amountVaries: false, from: "2026-08-01" }] as any,
+      events,
+      rolloverFrom: "2026-09",
+      migratedAt: mo("2026-09-01", 0),
+    });
+  };
+  inZones(() => {
+    const at = mo("2026-09-01", 1080);
+    threeWays(gym("alone"), at, { B: 190000, Due: 105000, R: 25000 }, "part-paid, no partner tick");
+    threeWays(gym("mine"), at, { B: 190000, Due: 105000, R: 25000 }, "partner tick, answered mine");
+    threeWays(gym("partners"), at, { B: 150000, Due: 80000, R: 0 }, "partner tick, answered the partner's");
+    threeWays(gym("unanswered"), at, { B: 150000, Due: 80000, R: 0 }, "partner tick, unanswered (the larger)");
   });
 });

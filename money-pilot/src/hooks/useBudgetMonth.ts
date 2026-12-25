@@ -298,9 +298,14 @@ export const useBudgetMonth = () => {
   const openIncome = earnedIncome.filter((tx) => !isTicked(tx)).sort((a, b) => a.date - b.date);
   const tickedIncome = earnedIncome.filter(isTicked);
   const tickedTotal = tickedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
+  // Still to come (Exp): overdue pay is not (round 4 decision 2); it is
+  // listed on its own as "Pay not received yet".
   const pendingIncome = toCents(
-    expectedIncome.reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
+    expectedIncome
+      .filter((tx) => !(month.overdue ?? []).includes(tx))
+      .reduce((total, tx) => total + (Number(tx.amount) || 0), 0)
   );
+  const overdueIncome = month.overdueIncome ?? 0;
 
   // Money in the savings jar, still in the bank (see jarHeld), read with
   // the same split as what earlier months left (carriedOf), so the bank
@@ -369,6 +374,8 @@ export const useBudgetMonth = () => {
     tickedIncome,
     tickedTotal,
     pendingIncome,
+    /** Round 4 decision 2: income due before today and not received, in no total. */
+    overdueIncome,
     isPaid,
     togglePaid,
   };

@@ -168,7 +168,7 @@ class Tally {
 // ---------------------------------------------------------------------------
 // Helpers on scenarios and replays.
 
-const NUM_KEYS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "runOut", "U", "LB"];
+const NUM_KEYS: (keyof Numbers)[] = ["B", "Rcv", "Exp", "Due", "C", "SaveM", "SaveNow", "SaveHeld", "SaveBehind", "S", "R", "L", "P", "H", "DueBeforeP", "Ahead", "A", "Short", "runOut", "U", "LB"];
 const same = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b)) || a === b;
 /** The first field where two readings differ (cash(t) compared whole), or null. */
 export const firstDiff = (a: Numbers, b: Numbers): string | null => {

@@ -210,6 +210,13 @@ export interface Numbers {
   SaveM: number;
   SaveNow: number;
   SaveHeld: number;
+  /**
+   * Round 4 decision 3 (the user's, 2026-12-24): the saving of income
+   * received that the caps could not fund (unfunded). Held in A all the
+   * same; never in the Savings total, never taken out; it lapses at month
+   * end. SaveBehind = max(0, shares held − SaveNow) (README §3).
+   */
+  SaveBehind: number;
   S: number;
   R: number;
   L: number;

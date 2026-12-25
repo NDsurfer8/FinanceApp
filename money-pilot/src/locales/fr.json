@@ -659,7 +659,8 @@
     "is_this_bill": "Est-ce {{name}} de {{month}} ?",
     "same_day_question": "Déjà dans ce solde ?",
     "tick_conflict_question": "Deux montants ont été saisis pour {{name}}. Lequel est le bon ?",
-    "short_by": "Manque d’ici le {{date}}"
+    "short_by": "Manque d’ici le {{date}}",
+    "short_includes_saving": "dont {{amount}} d’épargne de ce mois"
   },
   "quick": {
     "title": "Ajout rapide",
@@ -871,7 +872,8 @@
     "still_to_pay": "Reste à payer",
     "next_income": "Prochain revenu prévu",
     "next_income_note": "Sert uniquement à planifier, jamais compté avant son arrivée.",
-    "gap": "Les factures jusqu’au {{date}} demandent {{amount}} de plus. Ajoutez un revenu quand vous le connaissez."
+    "gap": "Les factures jusqu’au {{date}} demandent {{amount}} de plus. Ajoutez un revenu quand vous le connaissez.",
+    "not_received": "Paie pas encore reçue : {{amount}}"
   },
   "today": {
     "ask": "Qu’avez-vous dépensé ?",
@@ -994,7 +996,9 @@
     "set_title": "Fixer l’épargne à un montant",
     "set_desc": "Épargne fixée",
     "this_month_of": "Ce mois-ci : {{amount}} sur {{goal}}",
-    "set_confirm": "Épargne : {{from}} → {{to}}\nReste à dépenser ce mois-ci : {{leftFrom}} → {{leftTo}}"
+    "set_confirm": "Épargne : {{from}} → {{to}}\nReste à dépenser ce mois-ci : {{leftFrom}} → {{leftTo}}",
+    "not_funded": "{{amount}} n’est pas encore couvert par l’argent en banque",
+    "review": "Votre épargne dépasse votre solde bancaire. Vérifier l’épargne"
   },
   "apple_pay": {
     "title": "Apple Pay",

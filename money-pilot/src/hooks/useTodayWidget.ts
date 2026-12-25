@@ -4,8 +4,10 @@ import { requireOptionalNativeModule } from "expo";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme } from "../contexts/ThemeContext";
-import { shortfallOf, spendableToday } from "../services/monthSummary";
-import type { LaterMonth } from "../services/monthSummary";
+import { shortfallOf } from "../services/monthSummary";
+import type { Carried, LaterMonth } from "../services/monthSummary";
+import { widgetLaterDays, widgetReadingOn, widgetSlice } from "../services/widgetFigures";
+import type { WidgetMonth } from "../services/widgetFigures";
 
 /**
  * Keeps the home-screen widget in step with the Budget tab.
@@ -18,6 +20,11 @@ import type { LaterMonth } from "../services/monthSummary";
  *
  * Does nothing on Android, or in a build made before the widget was added.
  */
+/** How long the entries must stay unchanged before the later days are worked out. */
+const WIDGET_DEBOUNCE_MS = 150;
+/** A slice of later days runs until this much time has passed (at least one day). */
+const WIDGET_SLICE_MS = 8;
+
 export const useTodayWidget = (
   /** The current month's figures, or null while another month is shown. */
   month: {
@@ -30,11 +37,13 @@ export const useTodayWidget = (
     usedBefore: boolean;
     hasIncome: boolean;
     /** Money from earlier months (see monthSummary.cashInHand). */
-    carried?: number;
+    carried?: Carried;
     /** The months after this one (see monthSummary.laterMonthsOf). */
     later?: LaterMonth[];
     /** What is owed on the card now: held, and a credit is not cash (MR-69). */
     card?: number;
+    /** Reads a later day as Today will read it then (widgetFigures). */
+    onDay?: WidgetMonth["onDay"];
   } | null,
   todayKey: string
 ) => {
@@ -51,6 +60,24 @@ export const useTodayWidget = (
     };
     if (!month || Platform.OS !== "ios") return;
     if (!requireOptionalNativeModule("ExpoWidgets")) return;
+    // Today's entry is written at once, from the figures Today has (the
+    // month read now). The later days, each Today's own full reading of
+    // that day, are then worked out one slice per idle callback, so a save
+    // never waits on them; the whole timeline is written when they are done.
+    // A newer change (or leaving the screen) cancels a build under way. If
+    // the app is suspended before the later days are done, the widget keeps
+    // today's entry and, from tomorrow's midnight, asks to open the app.
+    let cancelled = false;
+    let idle: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const whenIdle: ((run: () => void) => number) | undefined = (globalThis as any).requestIdleCallback;
+    const later = (run: () => void) => {
+      const go = () => {
+        if (!cancelled) run();
+      };
+      if (whenIdle) idle = whenIdle(go);
+      else timer = setTimeout(go, 0);
+    };
     try {
       const widget = require("../../widgets/TodayWidget").default;
       const now = new Date();
@@ -73,31 +100,13 @@ export const useTodayWidget = (
         return;
       }
 
-      const lastDay = new Date(
-        now.getFullYear(),
-        now.getMonth() + 1,
-        0
-      ).getDate();
-      const entries = [];
-      for (let day = now.getDate(); day <= lastDay; day++) {
-        const isToday = day === now.getDate();
-        const at = isToday
-          ? now
-          : new Date(now.getFullYear(), now.getMonth(), day);
-        // The same reading as the card in the app: today's amount and the
-        // month beside it, or, when nothing is in hand until payday, how
-        // far short and what the month has once the pay arrives.
-        const reading = spendableToday(
-          month.income,
-          month.expenses,
-          month.left,
-          at,
-          month.usedBefore,
-          month.saving,
-          month.carried ?? 0,
-          month.later,
-          month.card ?? 0
-        );
+      // One day's entry: the same reading as the card in the app, today's
+      // amount and the month beside it, or, when nothing is in hand until
+      // payday, how far short and what the month has once the pay arrives.
+      // A later day is Today's reading of that day, nothing more entered or
+      // ticked (round 4: any pay still unticked after its day is overdue
+      // from the next day on).
+      const entryOf = (at: Date, { reading, left: dayLeft, saving: daySaving }: ReturnType<typeof widgetReadingOn>) => {
         const waiting = reading?.waiting;
         // Short until P, with or without repeating pay (README §4.2).
         const held = reading?.held;
@@ -115,7 +124,7 @@ export const useTodayWidget = (
         // Over for the whole month, or over today's amount: say by how much.
         // Said the same way as the card: into the saving, or over by the
         // overspend alone.
-        const shortfall = shortfallOf(month.left, month.saving);
+        const shortfall = shortfallOf(dayLeft, daySaving);
         const overMonth = !reading && !!shortfall;
         const overToday = !!reading && !tight && reading.left < 0;
         // The figure shown, as a number: how far short, what the month is
@@ -142,7 +151,7 @@ export const useTodayWidget = (
           : t("widget.caption");
         const amount = minus ? `−${formatCurrency(figure)}` : formatCurrency(figure);
         const warn = overMonth || overToday || minus;
-        entries.push({
+        return {
           date: at,
           props: {
             // Short until payday carries a minus, as on the card, so the
@@ -157,9 +166,9 @@ export const useTodayWidget = (
             // plan (L), as Spent and How Today show it.
             detail: tight || overMonth
               ? ""
-              : waiting && waiting.available < month.left
+              : waiting && waiting.available < dayLeft
               ? second(Math.max(waiting.available, 0), t("home.until_date", { date: payday }))
-              : second(Math.max(month.left, 0), t("home.this_month")),
+              : second(Math.max(dayLeft, 0), t("home.this_month")),
             // Today's amount used so far; full when there is none to use.
             progress,
             note: "",
@@ -175,14 +184,39 @@ export const useTodayWidget = (
               ? `${amount} · ${caption}`
               : t("widget.inline", { amount }),
           },
-        });
-      }
-      entries.push({ date: nextMonth, props: openApp });
-      widget.updateTimeline(entries);
+        };
+      };
+      const entries: { date: Date; props: Record<string, unknown> }[] = [entryOf(now, widgetReadingOn(month, now, true))];
+      const days = widgetLaterDays(now);
+      // At once: today's entry, then "open the app" from tomorrow's
+      // midnight until the later days are written.
+      widget.updateTimeline([...entries, { date: days[0] ?? nextMonth, props: openApp }]);
+      let next = 0;
+      const slice = () => {
+        try {
+          const done = widgetSlice(month, days, next, WIDGET_SLICE_MS);
+          for (const { at, day } of done.readings) entries.push(entryOf(at, day));
+          next = done.next;
+          if (next < days.length) {
+            later(slice);
+            return;
+          }
+          entries.push({ date: nextMonth, props: openApp });
+          widget.updateTimeline(entries);
+        } catch (error) {
+          console.warn("Widget update skipped:", error);
+        }
+      };
+      if (days.length) timer = setTimeout(() => later(slice), WIDGET_DEBOUNCE_MS);
     } catch (error) {
       // The widget is a nicety: never let it disturb the app.
       console.warn("Widget update skipped:", error);
     }
+    return () => {
+      cancelled = true;
+      if (timer !== null) clearTimeout(timer);
+      if (idle !== null) (globalThis as any).cancelIdleCallback?.(idle);
+    };
     // todayKey: recompute when the day changes while the app stays open.
   }, [month, todayKey, t, formatCurrency, i18n.language, colors.primary, colors.warning]);
 };

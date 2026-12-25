@@ -659,7 +659,8 @@
     "is_this_bill": "これは{{month}}分の{{name}}ですか？",
     "same_day_question": "この残高にもう入っていますか？",
     "tick_conflict_question": "{{name}}に2つの金額が入力されています。どちらが正しいですか？",
-    "short_by": "{{date}}までに不足"
+    "short_by": "{{date}}までに不足",
+    "short_includes_saving": "今月の貯金{{amount}}を含む"
   },
   "quick": {
     "title": "クイック追加",
@@ -871,7 +872,8 @@
     "still_to_pay": "支払い予定",
     "next_income": "次の収入予定日",
     "next_income_note": "計画にのみ使用され、入金されるまで計上されません。",
-    "gap": "{{date}}までの請求にはあと{{amount}}必要です。収入が分かったら追加してください。"
+    "gap": "{{date}}までの請求にはあと{{amount}}必要です。収入が分かったら追加してください。",
+    "not_received": "まだ受け取っていない収入：{{amount}}"
   },
   "today": {
     "ask": "何に使いましたか？",
@@ -994,7 +996,9 @@
     "set_title": "貯金を金額で設定",
     "set_desc": "貯金を設定",
     "this_month_of": "今月：{{goal}}のうち{{amount}}",
-    "set_confirm": "貯金：{{from}} → {{to}}\n今月使えるお金：{{leftFrom}} → {{leftTo}}"
+    "set_confirm": "貯金：{{from}} → {{to}}\n今月使えるお金：{{leftFrom}} → {{leftTo}}",
+    "not_funded": "うち{{amount}}はまだ口座のお金でまかなえていません",
+    "review": "貯金が口座残高を上回っています。貯金を見直す"
   },
   "apple_pay": {
     "title": "Apple Pay",

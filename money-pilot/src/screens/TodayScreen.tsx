@@ -20,7 +20,7 @@ import { BackupNudge } from "../components/BackupNudge";
 import { AddButton, useFloatingBottom } from "../components/AddButton";
 import { useSetupChecklist } from "../components/SetupChecklist";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
-import { useMonthData } from "../hooks/useMonthData";
+import { widgetMonthOf } from "../services/widgetFigures";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
@@ -33,17 +33,15 @@ import { isOccurrence } from "../services/recurring";
 import { cardOwed } from "../services/creditCard";
 import { showToast } from "../components/Toast";
 import {
-  behindOf,
   graphDays,
   isCorrection,
-  keptBack,
   laterMonthsOf,
+  monthFigures,
   shortfallOf,
   toCents,
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
 import { DayMood, Extra, Mood } from "../components/DayMood";
-import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { daysUntil } from "../utils/dateUtils";
@@ -249,34 +247,39 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [b.todayKey]
   );
-  const current = useMonthData(thisMonthDate);
-  const widgetMonth = useMemo(() => {
-    const kept = keptBack(goalFor(savingsPlan, monthIndexOf(thisMonthDate)), current.savingBase);
-    const monthLeft = toCents(
-      current.totalIncome -
-        current.totalExpenses -
-        kept +
-        behindOf(current.income, current.expenses, b.carriedNow)
-    );
-    return {
-      income: current.income,
-      expenses: current.expenses,
-      left: monthLeft,
-      saving: kept,
-      usedBefore: current.usedBefore,
-      // Something to show, as on Today: income, money left from before
-      // (D3), or a shortfall (never hidden).
-      hasIncome: current.totalIncome > 0 || monthLeft > 0 || !!shortfallOf(monthLeft, kept),
-      card: b.card.owed,
-      carried: b.carriedNow,
-      // The months after this one, as Today has them (D2).
-      later: b.isThisMonth
-        ? b.later
-        : laterMonthsOf(transactions, recurringTransactions, goalIn, thisMonthDate),
-    };
+  // The widget's month, read as Today reads it now (widgetFigures): overdue
+  // income in no total, and each later day as Today will read it then.
+  const widgetMonth = useMemo(
+    () =>
+      widgetMonthOf(
+        transactions,
+        recurringTransactions,
+        // The plan by month, as Today reads it (each later widget day too).
+        savingsPlan ?? 0,
+        // Read now, as Today is, whenever the entries change (not the first
+        // render of the day: an entry made since then must count, the audit
+        // of the it9 freeze).
+        new Date(),
+        b.carriedNow,
+        b.card.owed,
+        // The months after this one, as Today has them (D2).
+        b.isThisMonth ? b.later : laterMonthsOf(transactions, recurringTransactions, goalIn, thisMonthDate)
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency, b.isThisMonth, b.later, transactions, recurringTransactions, goalIn, b.card.owed]);
+    [savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency, b.isThisMonth, b.later, transactions, recurringTransactions, goalIn, b.card.owed]
+  );
   useTodayWidget(widgetMonth, String(b.todayKey));
+  // This month's saving held but not funded (round 4 decision 3: named in
+  // the shortfall), and whether the savings are more than the bank holds
+  // (decision 5: a "Review savings" note), as the Savings screen reads them.
+  const savingFigures = useMemo(
+    () => {
+      const f = monthFigures(transactions, recurringTransactions, savingsPlan ?? 0, thisMonthDate, b.carriedNow);
+      return { behind: f.savingBehind, review: f.reviewSavings };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, savingsPlan, thisMonthDate, b.carriedNow]
+  );
 
   // The one line under the number: whatever matters most right now.
   // A bill that needs paying soon comes first, then pay on its way, then
@@ -328,6 +331,10 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           tone: colors.primary,
           onPress: askUpdateQuestions,
         }
+      : savingFigures.review
+      ? // Round 4 decision 5: savings above the bank. A note only; nothing
+        // changes until the savings are set (D18) on the Savings screen.
+        { text: t("savings.review"), icon: "alert-circle", tone: colors.warning, onPress: () => navigation.navigate("Savings") }
       : b.beenAway
       ? // A few quiet days: the number has probably drifted.
         { text: t("home.catch_up_nudge"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
@@ -499,6 +506,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                     : t(today.held!.short > 0 ? "home.short_until" : "home.until_date", {
                         date: payday,
                       })}
+                  {/* Round 4 decision 3: the saving is kept in the shortfall, and said so. */}
+                  {today.held!.short > 0 && savingFigures.behind > 0
+                    ? ` · ${t("home.short_includes_saving", {
+                        amount: formatCurrency(Math.min(today.held!.short, savingFigures.behind)),
+                      })}`
+                    : ""}
                 </Text>
               )}
             </View>

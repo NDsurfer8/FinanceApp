@@ -310,5 +310,6 @@ test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-3101: model.ts and model2.ts agr
 test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-3740: model.ts and model2.ts agree (EUR, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-3740"));
 test("FF-6 ORA_R6_legacyPartTickV1Day-762764649-6421: model.ts and model2.ts agree (KWD, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-762764649-6421"));
 test("FF-6 ORA_R6_legacyPartTickV1Day-20261216-4835: model.ts and model2.ts agree (GBP, New York)", modelsAgree("ORA_R6_legacyPartTickV1Day-20261216-4835"));
-test("FF-6 ORA_R4_payTickThenSkip-20261216-4378: model.ts and model2.ts agree (USD, New York)", todo("R-4 (README gap, model-changes.md model2 readings): a pay tick and then a 'didn't come' skip of the same occurrence"), modelsAgree("ORA_R4_payTickThenSkip-20261216-4378"));
-test("FF-6 ORA_shareOrder_samePayDay-762764649-6328: model.ts and model2.ts agree (USD, New York)", todo("same-day share order (README gap, triage-2): the order of two pays on one day for the cumulative rounding of saving shares, 1 minor unit"), modelsAgree("ORA_shareOrder_samePayDay-762764649-6328"));
+// Both decided by the user on 2026-12-24 (calculator-gaps.md; model-changes r4-5, r4-6): active.
+test("FF-6 ORA_R4_payTickThenSkip-20261216-4378: model.ts and model2.ts agree (USD, New York)", modelsAgree("ORA_R4_payTickThenSkip-20261216-4378"));
+test("FF-6 ORA_shareOrder_samePayDay-762764649-6328: model.ts and model2.ts agree (USD, New York)", modelsAgree("ORA_shareOrder_samePayDay-762764649-6328"));

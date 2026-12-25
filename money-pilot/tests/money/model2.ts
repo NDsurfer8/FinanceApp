@@ -811,11 +811,29 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
   };
   for (const i of liveIdx) duplicateOf(i);
   const swappedOut = new Set(swapOf.values());
+  // README (the user's ruling of 2026-12-24 on gap #4378, R-4; model-changes
+  // r4-6): a tick and a skip of the same occurrence: the newest action
+  // wins. A skip entered after a tick withdraws it; a tick entered after the
+  // newest skip counts (and the skip then no longer applies).
+  const newestSkip = new Map<string, number>();
+  for (const j of liveIdx) {
+    const c = ev[j].body;
+    if (c.type !== "skip") continue;
+    const k = `${c.templateId}|${c.occurrence}`;
+    const prev = newestSkip.get(k);
+    if (prev === undefined || stamp(ev[j].enteredAt) > stamp(ev[prev].enteredAt) || (stamp(ev[j].enteredAt) === stamp(ev[prev].enteredAt) && j > prev)) newestSkip.set(k, j);
+  }
+  const withdrawnBySkip = (i: number, key: string) => {
+    const j = newestSkip.get(key);
+    if (j === undefined) return false;
+    return stamp(ev[i].enteredAt) < stamp(ev[j].enteredAt) || (stamp(ev[i].enteredAt) === stamp(ev[j].enteredAt) && i < j);
+  };
   for (const i of liveIdx) {
     const b = ev[i].body;
     if (b.type !== "tickPay" && b.type !== "tickBill" && b.type !== "payRest") continue;
     if (b.occurrence < histStart) continue; // history (§3 rulings; not in legacy months, §10.3)
     const key = `${b.templateId}|${b.occurrence}`;
+    if (b.type !== "payRest" && withdrawnBySkip(i, key)) continue;
     // A "pay the rest" is its own payment and always adds up (§3 rulings); only
     // plain ticks by different people are the same payment (D11).
     // A paycheck occurrence arrives once: every plain pay tick is the same receipt
@@ -1075,6 +1093,8 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
   interface BillState {
     occ: Occ;
     remaining: number;
+    /** r4-8: an amount-varies bill's real amount, once known. */
+    real?: number;
   }
   const billState: BillState[] = [];
   const p12Rests: { month: string; amount: number }[] = [];
@@ -1084,10 +1104,12 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     let paid = 0;
     let any = false;
     let posted = false;
+    let postedAmount = 0;
     const item = d19Tpl.get(o.key);
     const tpl = billTpl.get(o.tpl)!;
     const got = (day: Day, amount: number) => {
       posted = true;
+      postedAmount += amount;
       if (day <= today) {
         paid += amount;
         any = true;
@@ -1193,7 +1215,13 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     // (a), not in Due") with point 5 (a later tick's amount replaces the
     // scheduled amount): a Yes-answered bill leaves nothing due.
     const settled = paid >= o.amount || (any && tpl.amountVaries) || (any && item?.ans === true);
-    billState.push({ occ: o, remaining: settled ? 0 : o.amount - paid });
+    // r4-8 (Q4, the user's ruling of 2026-12-24): a bill whose amount varies
+    // is known at its real amount once paid (what was paid) or once a
+    // payment is entered for a later day (that payment, still to pay until
+    // its day); that amount stands in for the scheduled one in Due and in a
+    // paycheck's bills before saving.
+    const real = !tpl.amountVaries || item?.ans === true ? undefined : any ? paid : posted ? postedAmount : undefined;
+    billState.push({ occ: o, remaining: settled ? 0 : real !== undefined ? Math.max(0, real - paid) : o.amount - paid, real });
   }
 
   // Ticks of an occurrence the schedule does not have (a template edit moved its
@@ -1644,9 +1672,17 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
   // ---- this month
   const cur = book(M);
   const Rcv = cur.inc;
-  const expPayOcc = payState.filter((x) => !x.receivedFlag && !x.question && monthOf(x.occ.day) === M);
+  // Round 4 (the user's decision 2 of 2026-12-24; model-changes r4-3): pay
+  // and income of this month whose day is before today and which has not
+  // come is overdue: out of Exp, so out of L and SaveM, and it gets no
+  // saving share. Pay due today still counts as to come.
+  const overdueDay = (d: Day) => monthOf(d) === M && d < today;
+  // r4-10 (the user's answer of 2026-12-24): pay the person said, at a
+  // balance, was not in it yet ("No") is overdue as well once its day has
+  // passed unticked.
+  const expPayOcc = payState.filter((x) => !x.receivedFlag && !x.question && monthOf(x.occ.day) === M && !overdueDay(x.occ.day));
   const expPay = expPayOcc.reduce((a, x) => a + x.occ.amount, 0);
-  const expInc = expectedIncome.filter((x) => monthOf(x.day) === M).reduce((a, x) => a + x.amount, 0);
+  const expInc = expectedIncome.filter((x) => monthOf(x.day) === M && !overdueDay(x.day)).reduce((a, x) => a + x.amount, 0);
   const Exp = expPay + expInc;
   // D19: pay (and income entered ahead) in question is in the month's pay for SaveM, not in Rcv or Exp
   const qPay = payState.filter((x) => x.question && monthOf(x.occ.day) === M);
@@ -1692,7 +1728,7 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
   const scheduledPaydays = [...new Set(payState.map((x) => x.occ.day))].sort();
   const billsInPeriod = (d: Day): number => {
     const next = scheduledPaydays.find((x) => x > d) ?? plusDays(d, 31);
-    return billState.filter((b) => b.occ.day >= d && b.occ.day < next).reduce((a, b) => a + b.occ.amount, 0);
+    return billState.filter((b) => b.occ.day >= d && b.occ.day < next).reduce((a, b) => a + (b.real ?? b.occ.amount), 0);
   };
   interface ShareItem {
     day: Day;
@@ -1701,9 +1737,25 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     held: boolean; // received, or in question (D19: held now)
     order: number;
     share: number;
+    /** When its money is in the bank or held (in question: the start of its day); expected: never. */
+    at: number;
+    /** When it was entered (its earliest record); expected: never. */
+    entered: number;
   }
+  // README §3 (the user's ruling of 2026-12-24 on gap #6328; model-changes
+  // r4-5): on one day, pay before one-off income; then the money already in
+  // the bank or held, in the order it got there (pay in question from the
+  // start of its day), before pay still expected; then by when it was
+  // entered.
   const shareRun = (items: ShareItem[], saveM: number) => {
-    items.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) || (a.pay === b.pay ? 0 : a.pay ? -1 : 1) || a.order - b.order);
+    items.sort(
+      (a, b) =>
+        (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) ||
+        (a.pay === b.pay ? 0 : a.pay ? -1 : 1) ||
+        a.at - b.at ||
+        a.entered - b.entered ||
+        a.order - b.order
+    );
     const D = items.reduce((a, x) => a + x.amount, 0);
     if (D <= 0 || saveM <= 0) return;
     let cum = 0n;
@@ -1721,24 +1773,27 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
   // pay and income in question (D19, held like received), expected pay
   const items: ShareItem[] = [];
   let order = 0;
-  const receivedPayByOcc = new Map<string, { day: Day; amount: number }>();
+  const receivedPayByOcc = new Map<string, { day: Day; amount: number; at: number; entered: number }>();
   for (const p of due) {
     if (monthOf(p.day) !== M) continue;
     if (p.kind === "pay") {
       const key = p.occ!;
       const prevItem = receivedPayByOcc.get(key);
-      receivedPayByOcc.set(key, { day: key.split("|")[1], amount: (prevItem?.amount || 0) + p.amount });
-    } else if (p.kind === "income") items.push({ day: p.day, pay: false, amount: p.amount, held: true, order: order++, share: 0 });
+      receivedPayByOcc.set(key, {
+        day: key.split("|")[1],
+        amount: (prevItem?.amount || 0) + p.amount,
+        at: Math.min(prevItem?.at ?? Infinity, p.at),
+        entered: Math.min(prevItem?.entered ?? Infinity, p.entered),
+      });
+    } else if (p.kind === "income") items.push({ day: p.day, pay: false, amount: p.amount, held: true, order: order++, share: 0, at: p.at, entered: p.entered });
   }
-  // Pays on the same day: README leaves the order open; model2 takes them in the
-  // order their money moved (reported as a gap in the rules).
-  for (const [, v] of receivedPayByOcc) items.push({ day: v.day, pay: true, amount: v.amount, held: true, order: order++, share: 0 });
-  for (const x of qPay) items.push({ day: x.occ.day, pay: true, amount: x.occ.amount, held: true, order: order++, share: 0 });
-  for (const x of qInc) items.push({ day: x.day, pay: false, amount: x.amount, held: true, order: order++, share: 0 });
+  for (const [, v] of receivedPayByOcc) items.push({ day: v.day, pay: true, amount: v.amount, held: true, order: order++, share: 0, at: v.at, entered: v.entered });
+  for (const x of qPay) items.push({ day: x.occ.day, pay: true, amount: x.occ.amount, held: true, order: order++, share: 0, at: atStamp(x.occ.day), entered: atStamp(x.occ.day) });
+  for (const x of qInc) items.push({ day: x.day, pay: false, amount: x.amount, held: true, order: order++, share: 0, at: atStamp(x.day), entered: atStamp(x.day) });
   const futureShare = new Map<string, number>();
   const expItems: [string, ShareItem][] = expPayOcc.map((x) => [
     x.occ.key,
-    { day: x.occ.day, pay: true, amount: x.occ.amount, held: false, order: order++, share: 0 },
+    { day: x.occ.day, pay: true, amount: x.occ.amount, held: false, order: order++, share: 0, at: Infinity, entered: Infinity },
   ]);
   items.push(...expItems.map((x) => x[1]));
   shareRun(items, SaveM);
@@ -1749,7 +1804,7 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     const occs = payState.filter((x) => !x.receivedFlag && !x.question && monthOf(x.occ.day) === m);
     const its: [string, ShareItem][] = occs.map((x) => [
       x.occ.key,
-      { day: x.occ.day, pay: true, amount: x.occ.amount, held: false, order: order++, share: 0 },
+      { day: x.occ.day, pay: true, amount: x.occ.amount, held: false, order: order++, share: 0, at: Infinity, entered: Infinity },
     ]);
     const total = its.reduce((a, x) => a + x[1].amount, 0);
     shareRun(
@@ -1801,8 +1856,13 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
     Math.min(sharesHeld, SaveM + Math.min(L, 0), Math.max(0, B - DueBeforeP - Ahead - Math.max(C, 0) - Math.max(S, 0) - U + LB))
   );
   const SaveHeld = Math.max(0, SaveNow + Math.min(S, 0));
+  // Round 4 (the user's decision 3 of 2026-12-24; model-changes r4-4):
+  // overspending never releases this month's saving. What of the shares
+  // held now could not be funded under the caps is still held in A, as
+  // the unfunded part; it is not in the Savings total.
+  const SaveBehind = Math.max(0, sharesHeld - SaveNow);
 
-  const cash0 = B - SaveHeld - Math.max(C, 0) - Math.max(S, 0) - U + LB;
+  const cash0 = B - SaveHeld - SaveBehind - Math.max(C, 0) - Math.max(S, 0) - U + LB;
   const cash = walk.map((w) => ({ day: w.day, amount: cash0 + w.flow }));
   const A = Math.min(...cash.map((c) => c.amount));
   const Short = Math.max(0, -A);
@@ -1823,6 +1883,7 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
       SaveM,
       SaveNow,
       SaveHeld,
+      SaveBehind,
       S,
       R,
       L,
@@ -1848,6 +1909,6 @@ export const numbersAt2 = (s: Scenario, at: Moment): Numbers => compute(s, at, a
 
 /** Balance check M: B + Exp = L + Due + SaveM + S + C + U. */
 export const checkM2 = (n: Numbers): number => n.B + n.Exp - (n.L + n.Due + n.SaveM + n.S + n.C + n.U);
-/** Balance check H: B = A + DueBeforeP + Ahead + SaveHeld + max(C,0) + max(S,0) + U - LB. */
+/** Balance check H: B = A + DueBeforeP + Ahead + SaveHeld + SaveBehind + max(C,0) + max(S,0) + U - LB (round 4 decision 3). */
 export const checkH2 = (n: Numbers): number =>
-  n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + Math.max(n.C, 0) + Math.max(n.S, 0) + n.U - n.LB);
+  n.B - (n.A + n.DueBeforeP + n.Ahead + n.SaveHeld + n.SaveBehind + Math.max(n.C, 0) + Math.max(n.S, 0) + n.U - n.LB);

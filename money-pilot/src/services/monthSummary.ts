@@ -6,6 +6,7 @@ import {
   dayKeyOf,
   isAutoPaid,
   isExpectedIncome,
+  isOverdueIncome,
   incomeConfirmedFrom,
   isOccurrence,
   occurrencesForMonth,
@@ -213,6 +214,12 @@ export const summarizeMonth = (
     now?: Date;
     /** False leaves out earlier months' unpaid bills (see dueFromEarlier). */
     carriedDue?: boolean;
+    /**
+     * When overdue income is judged (round 4 decision 2); `now` when it is
+     * given. Update balance's preview reads the month without `now` but
+     * must leave overdue income out exactly as the card does.
+     */
+    overdueAt?: Date;
   } = {}
 ) => {
   // Each entry on the local day it was made for, in any time zone
@@ -370,15 +377,29 @@ export const summarizeMonth = (
       (item) => Number(item.createdAt) > 0 && Number(item.createdAt) < monthStart
     );
 
+  // Round 4 decision 2 (the user's, 2026-12-24): income of this month due
+  // before today and not received (not in question) is overdue. It stays a
+  // row (Plan lists it to tick or skip), but it is in no total: not in L,
+  // not in the month's saving, not still to come. Read as of `now` only, in
+  // the month being lived; an ended month follows D12.
+  const nowDate = options.overdueAt ?? options.now;
+  const isOverdue = (tx: any) => !!nowDate && isOverdueIncome(tx, nowDate);
+  const overdue = income.filter(isOverdue);
+  const counting = overdue.length ? income.filter((tx) => !overdue.includes(tx)) : income;
+
   // Totals are rounded to cents so that adding decimals never leaves a
   // sliver such as -0.00000000001 that would read as "over".
   return {
     income,
     expenses,
+    /** Round 4 decision 2: overdue income rows (listed, in no total). */
+    overdue,
+    /** Their total: "Pay not received yet". */
+    overdueIncome: toCents(sum(overdue)),
     /** P-10: direct deposits in question (README §8.5), in no total. */
     questionAhead,
     usedBefore,
-    totalIncome: toCents(sum(income)),
+    totalIncome: toCents(sum(counting)),
     totalExpenses: toCents(sum(expenses)),
     /** The month's corrections, newest first (normally none or one). */
     adjustments,
@@ -387,7 +408,7 @@ export const summarizeMonth = (
     /** Income without corrections, and without refunds (they give money
      * back that was spent; they are not money earned). */
     earned: toCents(
-      sum(income.filter((tx) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx) && !isInQuestion(tx)))
+      sum(counting.filter((tx) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx) && !isInQuestion(tx)))
     ),
     /** Expenses without corrections, less refunds: what was really spent.
      * Money moved into savings is not spent, nor is an older card balance
@@ -409,7 +430,7 @@ export const summarizeMonth = (
      * refunds (spending given back) or balances given (D9).
      */
     savingBase: toCents(
-      sum(income.filter((tx) => !isFromSavings(tx) && !isRefund(tx) && !isCorrection(tx)).map(withShareAmount))
+      sum(counting.filter((tx) => !isFromSavings(tx) && !isRefund(tx) && !isCorrection(tx)).map(withShareAmount))
     ),
   };
 };
@@ -1250,16 +1271,27 @@ export const cashInHand = (
   const counts = (tx: any) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx);
   /** Shares the month's saving out over its income received and repeating pay expected. */
   const shareOut = (monthIncome: any[], saveM: number) => {
+    // Overdue pay (round 4 decision 2) is out of SaveM, so it has no share.
     const items = monthIncome
-      .filter((tx) => counts(tx) && (!isExpectedIncome(tx, now) || isPayOccurrence(tx)))
+      .filter((tx) => counts(tx) && (!isExpectedIncome(tx, now) || isPayOccurrence(tx)) && !isOverdueIncome(tx, now))
       .map((tx) => {
         const repeating = isRepeating(tx);
         const day = repeating ? dueDayOf(tx) : dayOf(tx);
         const amount = isQuestionAhead(tx) ? minor(tx.questionAmount) : amountOf(tx);
+        // README §3 (the user's ruling of 2026-12-24 on gap #6328): money in
+        // the bank or held comes first, in the order it got there (pay in
+        // question from the start of its day), pay still expected last.
+        const expected = isExpectedIncome(tx, now) && !isInQuestion(tx);
+        // A direct deposit (an occurrence received on its day) and pay
+        // answered "Yes, already in this balance" are there from the start
+        // of their day, as pay in question is held from it.
+        const fromDayStart = isInQuestion(tx) || isOccurrence(tx) || tx.sameDayTick === true;
+        const moment = expected ? Infinity : fromDayStart ? day : Number(tx.createdAt) || Number(tx.date) || day;
         return {
           tx,
           day,
           rank: repeating ? 0 : 1,
+          moment,
           amount,
           // Never more than the income itself (SaveM can count one-off
           // income still expected, which is not in the divisor), and for
@@ -1271,6 +1303,7 @@ export const cashInHand = (
         (a, b) =>
           a.day - b.day ||
           a.rank - b.rank ||
+          (a.moment === b.moment ? 0 : a.moment < b.moment ? -1 : 1) ||
           (Number(a.tx.createdAt) || 0) - (Number(b.tx.createdAt) || 0) ||
           String(a.tx.id).localeCompare(String(b.tx.id))
       );
@@ -1346,6 +1379,11 @@ export const cashInHand = (
   // this month's saving first (S below zero).
   const lowS = minor(parts.lowS);
   const savingHeld = Math.max(savingNow + lowS, 0);
+  // Round 4 decision 3 (the user's, 2026-12-24): the saving is never let go
+  // because of overspending. The shares of income received that the caps
+  // could not fund (savingBehind, unfunded) stay held in A, as in L; only
+  // the funded part (SaveHeld) can be taken out.
+  const behind = Math.max(sharesReceived - savingNow, 0);
   // Once the pay on P is in too: its share as well.
   const savingAfter = Math.min(
     Math.max(
@@ -1372,7 +1410,7 @@ export const cashInHand = (
   // The window always holds today, so A is always a cash(t).
   let available = Infinity;
   for (const point of window.run) {
-    const amount = inHand - savingHeld + point.amount;
+    const amount = inHand - savingHeld - behind + point.amount;
     // A whole number of minor units: dividing is exact as it is written.
     cash.push({ day: point.day, amount: amount / factor || 0 });
     available = Math.min(available, amount);
@@ -1418,7 +1456,9 @@ export const cashInHand = (
     /** The saving held once the pay on P is in. */
     savingAfter: major(Math.max(savingAfter + lowS, 0)),
     /** The shares of income received that the caps could not hold. */
-    savingBehind: major(Math.max(sharesReceived - savingNow, 0)),
+    savingBehind: major(behind),
+    /** B: the bank now (README §3), as Update balance shows it. */
+    bank: major(bankNow),
     /** cash(t), from today to H − 1. */
     cash,
     /** A: left to spend until P. Below 0 when short. */
@@ -1942,6 +1982,9 @@ export const cashWithoutPay = (
     0
   );
   const savingHeld = Math.max(savingNow + minor(parts.lowS), 0);
+  // Round 4 decision 3: the saving of income received that the caps could
+  // not fund stays held too (never let go because of overspending).
+  const behind = Math.max(Math.min(saveM, base) - savingNow, 0);
   // cash(t) for every day from today to H − 1: in hand, less the saving
   // held, less what is still to go out by then (overdue included).
   const cash: { day: number; amount: number }[] = [];
@@ -1956,7 +1999,7 @@ export const cashWithoutPay = (
   let runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
     bankNow < 0 ? { date: today, overdrawn: true, name: null } : null;
   for (const point of window.run) {
-    const amount = inHand - savingHeld + point.amount;
+    const amount = inHand - savingHeld - behind + point.amount;
     // A whole number of minor units: dividing is exact as it is written.
     cash.push({ day: point.day, amount: amount / factor || 0 });
     available = Math.min(available, amount);
@@ -1968,13 +2011,17 @@ export const cashWithoutPay = (
     }
   }
   // P-5: the projected gap (Plan only, never taken off A).
-  const lowAfter = lowestBeyond === Infinity ? Infinity : inHand - savingHeld + lowestBeyond;
+  const lowAfter = lowestBeyond === Infinity ? Infinity : inHand - savingHeld - behind + lowestBeyond;
   const gap = Math.max(Math.max(-lowAfter, 0) - Math.max(-available, 0), 0);
   return {
     /** A: the lowest cash(t). */
     available: major(available),
     savingNow: major(savingNow),
     savingHeld: major(savingHeld),
+    /** The saving of income received the caps could not fund, still held (round 4 decision 3). */
+    savingBehind: major(behind),
+    /** B: the bank now (README §3). */
+    bank: major(bankNow),
     /** cash(t), from today to H − 1. */
     cash,
     /** P: the end of the planning period (P-5, planningPeriodEnd). */
@@ -2123,7 +2170,7 @@ export const spendableToday = (
       dueFirst: toCents(inHandNow.dueFirst),
       ahead: inHandNow.ahead,
       correction: inHandNow.correction,
-      saving: inHandNow.savingHeld,
+      saving: toCents(inHandNow.savingHeld + inHandNow.savingBehind),
       cardCredit: inHandNow.cardCredit,
     };
   };
@@ -2534,7 +2581,9 @@ export const spendableToday = (
             dueFirst: toCents(dueFirst),
             ahead: cash.ahead,
             correction: cash.correction,
-            saving: savingNow,
+            // The month's saving held in A: the funded part and the part
+            // not funded yet (round 4 decision 3), so the lines add up to A.
+            saving: toCents(savingNow + cash.savingBehind),
             cardCredit: cash.cardCredit,
           }
         : fromMonth,
@@ -2579,6 +2628,8 @@ export const spendableToday = (
       cash: cash.cash,
       /** The shares of income received that the caps could not hold. */
       savingBehind: cash.savingBehind,
+      /** B: the bank now. */
+      bank: cash.bank,
       /** The first day the money runs out, or already overdrawn. */
       runsOut: cash.runsOut,
     },
@@ -2647,6 +2698,11 @@ export const monthFigures = (
   const savingHeld = today?.waiting ? today.waiting.saving : cash ? cash.saving : without!.savingHeld;
   // SaveNow: the saving from income received so far, before take-outs.
   const savingNow = today?.waiting ? today.waiting.savingShares : cash ? cash.savingNow : without!.savingNow;
+  // The saving held in A but not funded yet (round 4 decision 3, README §3).
+  const savingBehind = today?.waiting ? today.waiting.savingBehind : cash ? cash.savingBehind : without!.savingBehind;
+  // B, the bank now (README §3), from the same place.
+  const bank = today?.waiting ? today.waiting.bank : cash ? cash.bank : without!.bank;
+  const savingsTotal = toCents(Math.max(parts.savings, 0) + savingHeld);
   // A, signed (README §4.2), from the same place as Today's.
   const available = today?.waiting ? today.waiting.available : cash ? cash.available : without!.available;
   // "Can I afford it?" (README §6): most = max(0, min(L, A)), exact.
@@ -2673,8 +2729,25 @@ export const monthFigures = (
     savingHeld,
     /** SaveNow: this month's saving from income received, before take-outs (README §3). */
     savingNow: toCents(savingNow),
+    /**
+     * SaveBehind: the saving of income received that the caps could not
+     * fund (unfunded). Held in A all the same (round 4 decision 3): it can
+     * never be taken out, and it lapses at month end (D9: "behind").
+     */
+    savingBehind: toCents(savingBehind),
+    /** Round 4 decision 2: overdue income, in no total ("Pay not received yet"). */
+    overdueIncome: month.overdueIncome,
     /** The savings total (D9): max(S, 0) + SaveHeld; only this can be taken out. */
-    savingsTotal: toCents(Math.max(parts.savings, 0) + savingHeld),
+    savingsTotal,
+    /** B: the bank now (README §3). */
+    bank,
+    /**
+     * Round 4 decision 5 (the user's, 2026-12-24): the savings are more than
+     * the bank holds (max(S, 0) + SaveHeld > max(B, 0)). A notice only
+     * ("Review savings", opening D18's "Set savings to an amount"); the
+     * savings are never lowered on their own and no shortfall is hidden.
+     */
+    reviewSavings: toCents(savingsTotal - Math.max(bank, 0)) > 0,
     /** C: what is owed on the card now (below zero, a credit). */
     card,
     /** A: left to spend until payday, signed (below zero: short). */
@@ -3008,18 +3081,28 @@ export const monthOnDays = (
     .map((tx) => Number(new Date(tx?.date)))
     .filter((date) => date >= tomorrow && date < monthEnd)
     .sort((a, b) => a - b);
-  if (!ahead.length) return () => null;
+  // Round 4 decision 2, for the graph (daysAhead): pay dated tomorrow or
+  // later is taken to arrive on its day, so only income due today or before
+  // and not received is overdue on a coming day: judged as of tomorrow,
+  // income to come is never overdue here. (The widget assumes no new ticks
+  // and reads each later day as Today then: widgetFigures.)
+  const overdueAt = new Date(tomorrow);
+  const dueToday =
+    now.getTime() < monthEnd &&
+    tomorrow < monthEnd &&
+    summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth(), { now, overdueAt }).overdueIncome > 0;
+  if (!ahead.length && !dueToday) return () => null;
   const read = new Map<number, ReturnType<MonthOnDay>>();
   return (day: Date) => {
     const dayEnd = startOfDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
     let reached = 0;
     while (reached < ahead.length && ahead[reached] < dayEnd) reached++;
-    if (reached === 0) return null;
+    if (reached === 0 && !dueToday) return null;
     const hit = read.get(reached);
     if (hit !== undefined) return hit;
     // The day as it begins: what Today will read on it before anything more is entered.
-    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-    const month = summarizeMonth(transactions, recurringTransactions, at.getFullYear(), at.getMonth(), { now: at });
+    const at = reached === 0 ? now : new Date(day.getFullYear(), day.getMonth(), day.getDate());
+    const month = summarizeMonth(transactions, recurringTransactions, at.getFullYear(), at.getMonth(), { now: at, overdueAt });
     const saving = keptBack(goal, month.savingBase);
     const parts = carryParts(month.income, month.expenses, carry, at);
     const figures = {

@@ -94,8 +94,11 @@ export const useSaveBalance = () => {
       sameDayIn,
       lateAsked,
       date: atNoon(now.getTime()),
+      // Round 4 decision 4 (the user's, 2026-12-24): a balance lower than
+      // expected is a balance adjustment, not spending, whichever way it
+      // goes; the same name both ways.
       labels: {
-        less: t("home.catch_up_expense"),
+        less: t("home.catch_up_income"),
         more: t("home.catch_up_income"),
       },
     });

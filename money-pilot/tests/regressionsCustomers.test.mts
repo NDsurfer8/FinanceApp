@@ -269,24 +269,26 @@ test("CUST-4 (rule question Q3, decided by P-2 on 2026-12-21): a paycheck ticked
   assert.deepEqual(pick(b, ["Rcv", "R", "L", "B"]), want, "model2.ts");
 });
 
-test("CUST-5 (rule question Q4): an amount-varies bill entered ahead below its schedule: app holds the entered amount, both models the scheduled one (customer #34; README D10, §8.4 notation)", () => {
+test("CUST-5 (Q4, decided 2026-12-24): an amount-varies bill entered ahead below its schedule is held at the entered amount, in the app and both models (customer #34; README D10, §8.4 notation; r4-7, r4-8)", () => {
   // USD, Honolulu. Set up Jan 6 2027 with 8,959.82; no pay; Water 429.17 on
   // the 22nd, amount varies. Jan 20 07:05: the bill is entered for Jan 22 at
   // 421.92 (the real bill). Jan 20 08:00:
-  //   app:    Due = DueBeforeP = 421.92 (D10: a lower payment settles an
-  //           amount-varies bill; §8.4: an item's amount is its tick's)
-  //   models: Due = DueBeforeP = 429.17 (the scheduled amount until its day)
+  //   Due = DueBeforeP = 421.92 (D10: a lower payment settles an
+  //   amount-varies bill; §8.4: an item's amount is its tick's). The user's
+  //   ruling on Q4 (2026-12-24): once the real amount is known it replaces
+  //   the scheduled one (the models held 429.17 before r4-7/r4-8).
   const f = load("CUST_variesAheadLower");
   const m = { day: "2027-01-20", minute: 480 };
   const { n } = app(f, m);
   const a = numbersAt(f.scenario, m);
   const b = numbersAt2(f.scenario, m);
-  assert.deepEqual(pick(n, ["Due", "DueBeforeP", "L"]), { Due: 42192, DueBeforeP: 42192, L: 853790 }, "app");
-  assert.deepEqual(pick(a, ["Due", "DueBeforeP", "L"]), { Due: 42917, DueBeforeP: 42917, L: 853065 }, "model.ts");
-  assert.deepEqual(pick(b, ["Due", "DueBeforeP", "L"]), pick(a, ["Due", "DueBeforeP", "L"]), "model2.ts = model.ts");
+  const want = { Due: 42192, DueBeforeP: 42192, L: 853790 };
+  assert.deepEqual(pick(n, ["Due", "DueBeforeP", "L"]), want, "app");
+  assert.deepEqual(pick(a, ["Due", "DueBeforeP", "L"]), want, "model.ts");
+  assert.deepEqual(pick(b, ["Due", "DueBeforeP", "L"]), want, "model2.ts");
 });
 
-test("CUST-6 (rule question Q4): a paycheck's saving share is capped by its period's bills at the amounts paid (app) or scheduled (both models) (customer #1; README §3 SaveNow)", () => {
+test("CUST-6 (Q4, decided 2026-12-24): a paycheck's saving share is capped by its period's bills at the amounts paid, in the app and both models (customer #1; README §3 SaveNow; r4-7, r4-8)", () => {
   // JPY, New York. Goal ¥67,527. Pay ¥346,350 every two weeks; Sep 9 and
   // Sep 23 2027 arrive as ¥361,844 and ¥366,708. Electric (amount varies,
   // autopay, scheduled ¥45,791) is paid ¥38,299 on Sep 26. Sep 28 08:00.
@@ -296,17 +298,18 @@ test("CUST-6 (rule question Q4): a paycheck's saving share is capped by its peri
   //   Gym 27,432, Streaming 55,355, Phone 17,495, Rent 173,504):
   //     with Electric as paid (38,299):      366,708 - 332,136 = 34,572 -> 33,989
   //     with Electric as scheduled (45,791): 366,708 - 339,628 = 27,080 -> 27,080
-  //   app:    SaveHeld = 33,538 + 33,989 = 67,527
-  //   models: SaveHeld = 33,538 + 27,080 = 60,618
+  //   SaveHeld = 33,538 + 33,989 = 67,527 (the user's ruling on Q4: the
+  //   real amount once known; the models gave 60,618 before r4-7/r4-8)
   const f = load("CUST_shareCapPaidAmounts");
   const m = { day: "2027-09-28", minute: 480 };
   const { n } = app(f, m);
   const a = numbersAt(f.scenario, m);
   const b = numbersAt2(f.scenario, m);
   assert.equal(n.SaveHeld, 67527, "app");
-  assert.equal(a.SaveHeld, 60618, "model.ts");
-  assert.equal(b.SaveHeld, 60618, "model2.ts");
-  assert.equal(n.A - a.A, -(67527 - 60618), "A differs by the share difference only");
+  assert.equal(a.SaveHeld, 67527, "model.ts");
+  assert.equal(b.SaveHeld, 67527, "model2.ts");
+  assert.equal(n.A, a.A, "A: app = model.ts");
+  assert.equal(b.A, a.A, "A: model2.ts = model.ts");
 });
 
 // ---------------------------------------------------------------------------

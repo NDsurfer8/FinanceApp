@@ -295,7 +295,7 @@ test("SC-6: the migration cut off part-way and finished by the next run stores w
 // (Q4, customer-outcomes.md, open), so it is written out as a rule outcome
 // with both readings, as CUST-6 is.
 
-test("CUST_lateTickSharePeriod (rule question Q4): a paycheck's saving share is capped by its period's bills at the amount paid (app) or scheduled (both models) (seed 20261217 #405; README §3 SaveNow)", async () => {
+test("CUST_lateTickSharePeriod (Q4, decided 2026-12-24): a paycheck's saving share is capped by its period's bills at the amount paid, in the app and both models (seed 20261217 #405; README §3 SaveNow; r4-7, r4-8)", async () => {
   // USD, Honolulu. Set up Wed Apr 28, 2027 09:51 with 4,133.30. Goal
   //   5,549.64. Wages 1,014.00 every Friday from Apr 30, by hand. Water
   //   323.67 on the 21st, autopay, amount varies.
@@ -320,10 +320,17 @@ test("CUST_lateTickSharePeriod (rule question Q4): a paycheck's saving share is 
     const n = numbersAt(f.scenario, m);
     const a = modelAt(f.scenario, m);
     const b = numbersAt2(f.scenario, m);
-    assert.deepEqual({ SaveM: n.SaveM, SaveHeld: n.SaveHeld, B: n.B, L: n.L }, { SaveM: 405600, SaveHeld: 75555, B: 488885, L: 387485 }, "app");
-    assert.equal(a.SaveHeld, 69033, "model.ts");
-    assert.equal(b.SaveHeld, 69033, "model2.ts");
-    assert.equal(n.A - a.A, -(75555 - 69033), "A differs by the share difference only");
+    // Round 4 decision 2 (the user's, 2026-12-24; r4-1): May 7 and 14, not
+    // ticked, are overdue: out of SaveM, which is now May 21 + May 28 =
+    // 2,028.00 (it was 4,056.00 with all four). L does not move: Exp and
+    // SaveM both drop by the same 2,028.00. SaveHeld is the capped share.
+    assert.deepEqual({ SaveM: n.SaveM, SaveHeld: n.SaveHeld, B: n.B, L: n.L }, { SaveM: 202800, SaveHeld: 75555, B: 488885, L: 387485 }, "app");
+    // Water as paid (258.45) since the user's ruling on Q4 (the models held
+    // 690.33, the scheduled amount, before r4-7/r4-8).
+    assert.equal(a.SaveHeld, 75555, "model.ts");
+    assert.equal(b.SaveHeld, 75555, "model2.ts");
+    assert.equal(n.A, a.A, "A: app = model.ts");
+    assert.equal(b.A, a.A, "A: model2.ts = model.ts");
   } finally {
     process.env.TZ = was;
   }

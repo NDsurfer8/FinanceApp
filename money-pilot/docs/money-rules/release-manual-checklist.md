@@ -30,6 +30,7 @@ Final version of 2026-12-24, written after the frozen-version validation. Claude
 - [ ] `plan.next_income`, `plan.next_income_note`, `plan.gap`, `how.planning_period`, `home.short_by`
 - [ ] `common.change`, `dup.marker`, `dup.question_tick`, `dup.question_apple_pay`, `dup.state_paid`, `dup.state_received`, `dup.by_partner`, `dup.same`, `dup.different`, `dup.counted_with`, `dup.held`
 - [ ] `card.part_of_it`, `card.answer_older`, `card.answer_credit`, `partner.old_version`, `partner.your_partner`, `balance.answer_line`, `update.in_balance_question`, `update.check_line`
+- [ ] Round 4: `plan.not_received`, `home.short_includes_saving`, `savings.not_funded`, `savings.review`
 
 ## 5. Verify on a real iPhone (TestFlight)
 - [ ] **Update path:** install 1.1.1 with a test budget that has a few months of history, then install the new build over it. The number may change once, at the update (D20). After that it must stay the same on every open.
@@ -46,9 +47,8 @@ Final version of 2026-12-24, written after the frozen-version validation. Claude
 - [ ] **Irregular income:** with no repeating pay, Plan shows the planning period, the optional next-income date and the projected gap. Today shows no 13-month shortfall.
 
 ## 6. Your decisions still open (none blocks release; until you decide, the app takes the cautious reading)
-- [ ] `check-by-hand.md` question 1: should "Left this month" also leave out a pay that is late?
-- [ ] `check-by-hand.md` question 2: when you overspend, should the saving stay in "Left this month" but be left out of "Safe until payday", as it is now?
-- [ ] `check-by-hand.md` question 3: should a balance lower than expected be counted as forgotten spending, as it is now?
-- [ ] Pay typed in three or more times on the same day (cautious reading, in decisions-needed.md): each new copy is asked about against the amount that counts at that point. If you answer "Same" and don't pick an amount, the smaller one counts. The other option is to always compare with the first tick.
-- [ ] Old protected savings above the bank balance (#1620): should the app invite a review? Today it shows the shortfall without hiding it.
-- [ ] Known small gaps between the two test calculators (not app bugs): #6126 part-paid bill, #6328 one minor unit (a cent) in shared same-day order, #4378 R-4.
+- [x] Decided 2026-12-24 (round 4): late pay out of both figures; the saving kept in both; a lower balance is an adjustment; pay typed 3+ times compared with the amount that counts; "Review savings" for savings above the bank (#1620). See decisions-needed.md, Round 4.
+- [x] Decided 2026-12-24: pay answered "No, not in this balance" is overdue once its day has passed unticked.
+- [ ] Known limitation (not built): a tick and a skip of one occurrence made on two phones before they sync are not ordered (the tick counts). Ordering them needs a stored skip time (a new field and a database-rules change). See calculator-gaps.md.
+- [x] Q4 decided 2026-12-24: an amount-varies bill's real amount, once known, replaces the scheduled one (saving cap and Due); app and both calculators agree.
+- [ ] Calculator gaps (calculator-gaps.md): #6126 was a test-calculator bug, now fixed (r3-52). Two need your reading, and neither is an app bug: #6328, which of two pays due the same day comes first in the saving rounding (1 minor unit; recommend the app's order); #4378, a skip made while a tick stays (recommend that the newest action wins).
