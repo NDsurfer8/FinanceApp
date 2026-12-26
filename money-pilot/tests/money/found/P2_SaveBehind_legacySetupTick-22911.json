@@ -1,0 +1,84 @@
+{
+ "property": "P2",
+ "field": "SaveBehind",
+ "cause": "legacySetupTick",
+ "mr": "§10.2 M3 (a) with the framework note, D19 (version 2 only)",
+ "why": "a pay ticked at a legacy (released-app) setup: the released app asked no D19 question, so its tick is a plain tick inside the opening balance (Rcv, B = the typed figure); the replay saved it as a version-2 \"Yes\" tick with the answer stripped, so the app dropped it (Rcv 0, the pay still expected, then overdue: SaveM 0, no SaveBehind, no shortfall)",
+ "tz": "America/New_York",
+ "seed": 762764649,
+ "index": 22911,
+ "moment": {
+  "day": "2028-02-29",
+  "minute": 901
+ },
+ "expected": 59036,
+ "actual": 0,
+ "message": "SaveBehind: model 59036 vs app 0",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 1,
+  "ms": 54,
+  "steps": 5,
+  "timedOut": false,
+  "tries": 11
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 901
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 841
+    },
+    "body": {
+     "amount": 725693,
+     "method": "manual",
+     "occurrence": "2028-02-29",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 871
+    }
+   }
+  ],
+  "goal": 133346,
+  "index": 22911,
+  "migratedAt": {
+   "day": "2028-03-08",
+   "minute": 994
+  },
+  "note": "budget=infeasible; style=tight; end=2028-02-29; card=yes; olderDebt=126628; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-03",
+  "openingBalance": 74310,
+  "pay": [
+   {
+    "amount": 725693,
+    "directDeposit": false,
+    "from": "2028-02-29",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "day": 29,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2028-03",
+  "seed": 762764649,
+  "start": {
+   "day": "2028-02-29",
+   "minute": 871
+  }
+ }
+}

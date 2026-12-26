@@ -341,7 +341,26 @@
   "P7_after_planningPeriodSlide-r3b.json",
   "P7_dayD_graphDraggedDayG7-f3.json",
   "P11_B_d11-typedForSettledNextOccurrence.json",
-  "P2_SaveHeld_sameDayShareOrder-t2.json"
+  "P2_SaveHeld_sameDayShareOrder-t2.json",
+  "P7_forecast_enteredAheadIncome-348-NewYork.json",
+  "P7_forecast_enteredAheadIncome-348-Auckland.json",
+  "P7_forecast_enteredAheadIncome-18-NewYork.json",
+  "P7_forecast_enteredAheadIncome-25193-Auckland.json",
+  "P7_forecast_enteredAheadIncome-50037-Honolulu.json",
+  "P7_forecast_enteredAheadIncome-75424-UTC.json",
+  "P3_addThenDelete_tickAfterSkipDeleted-23092-NewYork.json",
+  "P3_addThenDelete_tickAfterSkipDeleted-18549-NewYork.json",
+  "P3_addThenDelete_tickAfterSkipDeleted-4320-NewYork.json",
+  "P3_addThenDelete_tickAfterSkipDeleted-43525-Auckland.json",
+  "P3_addThenDelete_tickAfterSkipDeleted-59149-Honolulu.json",
+  "P5_noShortfall_legacySetupTick-76281.json",
+  "P5_noShortfall_legacySetupTick-45556.json",
+  "P2_SaveM_legacySetupTick-75503.json",
+  "P2_SaveBehind_legacySetupTick-22911.json",
+  "P2_SaveBehind_plannedBillAmount-26698.json",
+  "P2_SaveBehind_plannedBillAmount-84041.json",
+  "P2_SaveBehind_plannedBillAmount-74645.json",
+  "P2_SaveBehind_plannedBillAmount-32343.json"
  ],
  "reopened": [
   {

@@ -9,6 +9,7 @@
 //         adjustment, not spending, applied once
 //   R4-4  "Review savings" when protected savings are more than the bank
 //   R4-5  gap rulings: tick and skip of one occurrence, the newest wins
+//   R4-5b a tick made after a skip, then deleted: the skip stands again
 //   R4-6  a duplicate answer can be changed (round 4 decision 1)
 // Each case is worked by hand, then asserted in the app and in both
 // reference calculators, in four time zones.
@@ -225,6 +226,31 @@ test("R4-5: a tick and a skip of the same occurrence: the newest action wins (th
     const skip15 = (minute: number) => ev("2026-12-15", minute, { type: "skip", templateId: "p1", occurrence: "2026-12-15" });
     allThree(scenario({ ...TWO, events: [tick1, tick15(600), skip15(700)] }), mo("2026-12-15", 900), { B: 210000, Rcv: 200000, L: 60000, A: 60000 }, "tick, then skip");
     allThree(scenario({ ...TWO, events: [tick1, skip15(600), tick15(700)] }), mo("2026-12-15", 900), { B: 410000, Rcv: 400000, L: 260000, A: 260000 }, "skip, then tick");
+  });
+});
+
+test("R4-5b: a tick made after a skip, then deleted: the skip is the newest action again (gap #4378 with P3 add-then-delete; found P3_addThenDelete_tickAfterSkipDeleted-*)", () => {
+  // Dec 12: Rent's Dec 20 occurrence skipped at 10:00. By hand at 15:00,
+  //   skipped: B = 100 + 2,000 = 2,100; Due 0; L = 2,100 + the Dec 15 pay
+  //   2,000 = 4,100; A = 2,100 (nothing due before payday).
+  // Ticked at 11:40 (newer than the skip, so it counts): B = 600, L = 2,600,
+  //   A = 600. That tick deleted at 12:00: as if never made, the skip stands
+  //   again (before the fix the app had Rent due again: Due 1,500, L 2,600).
+  // Two ticks after the skip, both deleted: skipped again. The skip deleted
+  //   instead of the tick: the tick stands.
+  inZones(() => {
+    const skip20 = ev("2026-12-12", 600, { type: "skip", templateId: "b1", occurrence: "2026-12-20" });
+    const tick20 = (minute: number) => ev("2026-12-12", minute, { type: "tickBill", templateId: "b1", occurrence: "2026-12-20", amount: 150000, method: "manual" });
+    const del = (minute: number, eventIndex: number) => ev("2026-12-12", minute, { type: "delete", eventIndex });
+    const AT = mo("2026-12-12", 900);
+    const skipped = { B: 210000, Due: 0, L: 410000, A: 210000 };
+    const paid = { B: 60000, Due: 0, L: 260000, A: 60000 };
+    allThree(scenario({ ...TWO, events: [tick1, skip20] }), AT, skipped, "skip only");
+    allThree(scenario({ ...TWO, events: [tick1, skip20, tick20(700)] }), AT, paid, "skip, then tick");
+    allThree(scenario({ ...TWO, events: [tick1, skip20, tick20(700), del(720, 2)] }), AT, skipped, "skip, tick, the tick deleted");
+    allThree(scenario({ ...TWO, events: [tick1, skip20, tick20(700), tick20(710), del(720, 2), del(730, 3)] }), AT, skipped, "skip, two ticks, both deleted");
+    allThree(scenario({ ...TWO, events: [tick1, skip20, tick20(700), del(720, 1)] }), AT, paid, "skip, tick, the skip deleted");
+    allThree(scenario({ ...TWO, events: [tick1, skip20, tick20(700), del(720, 2), tick20(740)] }), AT, paid, "skip, tick deleted, ticked again");
   });
 });
 

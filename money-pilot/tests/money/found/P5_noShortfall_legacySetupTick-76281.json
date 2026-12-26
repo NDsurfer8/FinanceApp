@@ -1,0 +1,87 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "legacySetupTick",
+ "mr": "§10.2 M3 (a) with the framework note, D19 (version 2 only)",
+ "why": "a pay ticked at a legacy (released-app) setup: the released app asked no D19 question, so its tick is a plain tick inside the opening balance (Rcv, B = the typed figure); the replay saved it as a version-2 \"Yes\" tick with the answer stripped, so the app dropped it (Rcv 0, the pay still expected, then overdue: SaveM 0, no SaveBehind, no shortfall)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 76281,
+ "moment": {
+  "day": "2027-04-30",
+  "minute": 1247
+ },
+ "expected": "shortfall 76818",
+ "actual": "today 5279",
+ "message": "no shortfall shown while the model is short 76818",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 1,
+  "ms": 38,
+  "steps": 4,
+  "timedOut": false,
+  "tries": 10
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-04-30",
+    "minute": 1247
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-30",
+     "minute": 1193
+    },
+    "body": {
+     "amount": 410583,
+     "method": "manual",
+     "occurrence": "2027-04-30",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2027-04-30",
+     "minute": 1223
+    }
+   }
+  ],
+  "goal": 156000,
+  "index": 76281,
+  "migratedAt": {
+   "day": "2027-05-19",
+   "minute": 1003
+  },
+  "note": "budget=infeasible; style=tight; end=2027-04-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-05",
+  "openingBalance": 79182,
+  "pay": [
+   {
+    "amount": 410583,
+    "directDeposit": false,
+    "from": "2027-04-30",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "days": [
+      15,
+      30
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2027-05",
+  "seed": 20261216,
+  "start": {
+   "day": "2027-04-30",
+   "minute": 1223
+  }
+ }
+}

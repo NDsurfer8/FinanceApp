@@ -418,6 +418,8 @@ export class AppReplay {
   skipped = new Map<number, { id: string; key: string }>();
   /** Ticks a skip withdrew (R-4, the newest action wins), to put back if the skip is deleted. */
   skipWithdrew = new Map<number, { j: number; ids: string[]; txs: any[] }[]>();
+  /** Skips a later tick withdrew (R-4, the newest action wins), by skip event, with the ticks that hold them withdrawn: the skip is back once those ticks are all deleted. */
+  tickWithdrew = new Map<number, { id: string; key: string; ticks: number[] }>();
   /** The goal each setGoal event replaced (to set it back when the change is deleted). */
   goalBefore = new Map<number, { month: number; amount: number }>();
   /** Autopay occurrences answered "already paid" (D6), by `template|day`. */
@@ -553,6 +555,10 @@ export class AppReplay {
    * the migration adds them (README §10.2 M3, M3i).
    */
   private saveBalance(typedMinor: number, now: Date, payments: any[], id: string, sameDayIn?: Record<string, boolean>, lateAsked?: string) {
+    const mig = legacyMigrationOf(this.s);
+    const released = mig && now.getTime() < localDate(mig).getTime();
+    // The released app asked nothing (D19 is version 2): its ticks are plain ticks.
+    if (released) payments = payments.map(({ sameDayTick: _t, ...rest }: any) => rest);
     const balance = majorOf(typedMinor, this.digits);
     const withPayments = [...this.transactions, ...payments];
     const thisIdx = monthIndexOf(now);
@@ -572,8 +578,6 @@ export class AppReplay {
       date: atNoon(now.getTime()),
       labels: { less: "Balance adjustment", more: "Balance adjustment" }, // useSaveBalance (round 4 decision 4: an adjustment either way)
     });
-    const mig = legacyMigrationOf(this.s);
-    const released = mig && now.getTime() < localDate(mig).getTime();
     const saved = entry ?? pin;
     const kept = saved && released ? (({ balanceAnchor: _a, balanceInside: _i, sameDayIn: _s, ...rest }: any) => rest)(saved) : saved;
     // Earlier balances of the month stay (only the newest counts).
@@ -723,6 +727,13 @@ export class AppReplay {
       if (sk.id !== template.id || c?.type !== "skip" || c.occurrence !== body.occurrence) continue;
       this.recurring = this.recurring.map((t) => (t.id === sk.id ? withoutSkippedMonth(t, sk.key) : t));
       this.skipped.delete(j);
+      this.tickWithdrew.set(j, { ...sk, ticks: [] });
+    }
+    // Every tick of the occurrence made after the skip is newer than it: the
+    // skip comes back only when they are all deleted (see `delete`).
+    for (const [j, w] of this.tickWithdrew) {
+      const c = this.s.events[j]?.body as any;
+      if (w.id === template.id && c?.occurrence === body.occurrence && !w.ticks.includes(i)) w.ticks.push(i);
     }
     // An autopay that Plan shows open (not paid): due on the day of a
     // balance whose D19 question was left unanswered, it is "still due" and
@@ -1373,6 +1384,19 @@ export class AppReplay {
         return;
       }
       case "delete": {
+        // The user's ruling of 2026-12-24 (gap #4378, R-4): the newest action
+        // wins. A tick that withdrew a skip (see `tick`) deleted, and no other
+        // tick made after that skip left, the skip is the newest action
+        // again: the occurrence is skipped, as in the history without the
+        // tick (the mirror of a deleted skip putting its ticks back).
+        for (const [j, w] of [...this.tickWithdrew]) {
+          if (!w.ticks.includes(body.eventIndex)) continue;
+          w.ticks = w.ticks.filter((k) => k !== body.eventIndex);
+          if (w.ticks.length) continue;
+          this.recurring = this.recurring.map((t) => (t.id === w.id ? withSkippedMonth(t, w.key) : t));
+          this.skipped.set(j, { id: w.id, key: w.key });
+          this.tickWithdrew.delete(j);
+        }
         const ids = this.made.get(body.eventIndex);
         const skip = this.skipped.get(body.eventIndex);
         const goal = this.goalBefore.get(body.eventIndex);
@@ -1387,6 +1411,9 @@ export class AppReplay {
             this.made.set(w.j, w.ids);
           }
           this.skipWithdrew.delete(body.eventIndex);
+        } else if (this.tickWithdrew.has(body.eventIndex)) {
+          // A skip a later tick withdrew, deleted: the tick stands, nothing comes back.
+          this.tickWithdrew.delete(body.eventIndex);
         } else if (goal) {
           // The goal set back to what it was for that month.
           this.plan = applyEdit(this.plan, { kind: "saving", month: goal.month, amount: goal.amount }, ME);

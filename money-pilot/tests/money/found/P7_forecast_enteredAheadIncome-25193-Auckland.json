@@ -1,0 +1,78 @@
+{
+ "actual": "546194",
+ "expected": "288420",
+ "field": "forecast:day+4",
+ "index": 25193,
+ "message": "the graph read 2028-04-25 shows 546194 on day +4; Today on that day shows 288420",
+ "moment": {
+  "day": "2028-04-29",
+  "minute": 0
+ },
+ "property": "P7",
+ "seed": 762764649,
+ "tz": "Pacific/Auckland",
+ "cause": "graphEnteredAheadIncome",
+ "mr": "R4-G1",
+ "why": "the graph's coming days never had one-off income entered ahead arrive on its day, so from the day after it they differed from Today (round 4 decision 2, README \u00a75.5)",
+ "shrinkInfo": {
+  "checkDays": 4,
+  "events": 1,
+  "ms": 1649,
+  "steps": 20,
+  "timedOut": false,
+  "tries": 77
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 862
+   },
+   {
+    "day": "2028-02-20",
+    "minute": 1439
+   },
+   {
+    "day": "2028-02-25",
+    "minute": 1439
+   },
+   {
+    "day": "2028-04-25",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-04-26",
+     "minute": 830
+    },
+    "body": {
+     "amount": 266663,
+     "method": "quickAdd",
+     "name": "Tax return",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2028-04-24",
+     "minute": 1104
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 25193,
+  "note": "budget=infeasible; style=normal; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1",
+  "openingBalance": 565028,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2028-02-01",
+   "minute": 848
+  }
+ }
+}

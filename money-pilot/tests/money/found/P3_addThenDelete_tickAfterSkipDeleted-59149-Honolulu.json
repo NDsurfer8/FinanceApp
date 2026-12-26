@@ -1,0 +1,128 @@
+{
+ "actual": 68727,
+ "cause": "incomeAhead",
+ "expected": 137454,
+ "field": "addThenDelete",
+ "index": 59149,
+ "message": "addThenDelete changes Due",
+ "moment": {
+  "day": "2027-01-05",
+  "minute": 1439
+ },
+ "mr": "MR-67",
+ "property": "P3",
+ "seed": 762764649,
+ "tz": "Pacific/Honolulu",
+ "why": "a tick of an occurrence entered after its skip, then deleted: the skip is the newest action again, so the occurrence is skipped as in the history without the tick (README §8.7 item 6, gap #4378 R-4: the newest action wins). The round-4 adapter un-skipped at the tick and never put the skip back when the tick was deleted",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 6190,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 47
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 68727,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-26",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "days": [
+      5,
+      20
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-05",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 992
+    },
+    "body": {
+     "amount": 17193,
+     "method": "quickAdd",
+     "name": "Sold bike",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 574
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-02",
+     "minute": 1039
+    },
+    "body": {
+     "occurrence": "2027-01-05",
+     "templateId": "bill1",
+     "type": "skip"
+    },
+    "enteredAt": {
+     "day": "2027-01-02",
+     "minute": 1039
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 1182
+    },
+    "body": {
+     "amount": 68727,
+     "method": "manual",
+     "occurrence": "2027-01-05",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-05",
+     "minute": 1182
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 1225
+    },
+    "body": {
+     "eventIndex": 2,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-01-05",
+     "minute": 1225
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 59149,
+  "note": "budget=feasible; style=tight; end=2027-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1",
+  "openingBalance": 69078,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-12-26",
+   "minute": 986
+  }
+ }
+}

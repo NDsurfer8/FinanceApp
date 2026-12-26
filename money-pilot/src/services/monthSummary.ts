@@ -12,6 +12,7 @@ import {
   occurrencesForMonth,
   oneTickPerOccurrence,
   paidForOf,
+  withPlannedGap,
   withSettledLower,
   withStandingYes,
 } from "./recurring";
@@ -239,13 +240,16 @@ export const summarizeMonth = (
   // As the entries count (README D7, D11): only the newest balance of each
   // month, absorbing what it was told it holds; and partners' ticks of one
   // occurrence once.
-  const counted = withSettledLower(
-    oneTickPerOccurrence(
-      countedBalances(
-        transactions.filter((tx) => {
-          const date = Number(new Date(tx.date));
-          return date >= from && date < until;
-        })
+  const counted = withPlannedGap(
+    withSettledLower(
+      oneTickPerOccurrence(
+        countedBalances(
+          transactions.filter((tx) => {
+            const date = Number(new Date(tx.date));
+            return date >= from && date < until;
+          })
+        ),
+        recurringTransactions
       ),
       recurringTransactions
     ),
@@ -1244,7 +1248,9 @@ export const cashInHand = (
     ...(earlierBills ?? []),
   ]
     .filter((tx) => isRepeating(tx) && !isCorrection(tx))
-    .map((tx) => ({ day: dueDayOf(tx), amount: amountOf(tx) }))
+    // A bill whose amount does not vary at its scheduled amount (README §3,
+    // Q4; recurring.withPlannedGap).
+    .map((tx) => ({ day: dueDayOf(tx), amount: amountOf(tx) + minor(Number(tx.plannedGap) || 0) }))
     .sort((a, b) => a.day - b.day);
   const billTotals = [0];
   for (const bill of billDays) billTotals.push(billTotals[billTotals.length - 1] + bill.amount);
@@ -1285,13 +1291,19 @@ export const cashInHand = (
         // A direct deposit (an occurrence received on its day) and pay
         // answered "Yes, already in this balance" are there from the start
         // of their day, as pay in question is held from it.
-        const fromDayStart = isInQuestion(tx) || isOccurrence(tx) || tx.sameDayTick === true;
-        const moment = expected ? Infinity : fromDayStart ? day : Number(tx.createdAt) || Number(tx.date) || day;
+        // A pay the graph takes as ticked on its day (daysAhead's
+        // graphTickAt) is a tick, not a deposit: it counts from the tick,
+        // the start of its day, so after a direct deposit of that day, as
+        // Today will have it then.
+        const tickAt = Number(tx.graphTickAt) || 0;
+        const fromDayStart = !tickAt && (isInQuestion(tx) || isOccurrence(tx) || tx.sameDayTick === true);
+        const moment = expected ? Infinity : tickAt || (fromDayStart ? day : Number(tx.createdAt) || Number(tx.date) || day);
         return {
           tx,
           day,
           rank: repeating ? 0 : 1,
           moment,
+          entered: tickAt || Number(tx.createdAt) || 0,
           amount,
           // Never more than the income itself (SaveM can count one-off
           // income still expected, which is not in the divisor), and for
@@ -1304,7 +1316,7 @@ export const cashInHand = (
           a.day - b.day ||
           a.rank - b.rank ||
           (a.moment === b.moment ? 0 : a.moment < b.moment ? -1 : 1) ||
-          (Number(a.tx.createdAt) || 0) - (Number(b.tx.createdAt) || 0) ||
+          a.entered - b.entered ||
           String(a.tx.id).localeCompare(String(b.tx.id))
       );
     const den = items.reduce((total, item) => total + item.amount, 0);
@@ -3176,9 +3188,24 @@ export const daysAhead = (
     // its own day (README §2.3), so the days from then on show it, as Today
     // will (README §5.5: every day is what Today shows or will show on it).
     const base = onDay?.(day) ?? { income, expenses, left, saving };
-    // Pay due by this day counts as arrived on its day.
+    // Pay due by this day counts as arrived on its day: a repeating pay as
+    // ticked, one-off income entered ahead as confirmed ("Received",
+    // paidByCheck; awaitsConfirming alone left it expected, so the graph
+    // never had it arrive and, once round 4 made it overdue in Today after
+    // its day, the graph's later days differed from Today: it10 P7).
     const arrived = base.income.map((tx) =>
-      toCome(tx) && Number(tx.date) < dayEnd ? { ...tx, awaitsConfirming: false } : tx
+      toCome(tx) && Number(tx.date) < dayEnd
+        ? isOccurrence(tx) || tx.recurringTransactionId
+          ? {
+              ...tx,
+              awaitsConfirming: false,
+              // Pay that waits for a tick is ticked at the start of its day;
+              // a direct deposit is simply there from then (README §3,
+              // same-day order, #6328).
+              ...(tx.awaitsConfirming ? { graphTickAt: Number(startOfDay(new Date(Number(tx.date)))) } : {}),
+            }
+          : { ...tx, awaitsConfirming: false, paidByCheck: true }
+        : tx
     );
     const pay = toCents(
       sumOf(

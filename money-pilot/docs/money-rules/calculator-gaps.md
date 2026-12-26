@@ -94,3 +94,13 @@ Before this investigation, the comparison of the two calculators (10,000 scenari
 ## Known limitation (not built, 2026-12-24)
 
 A tick and a skip of the same occurrence made on **two phones before they sync** are not ordered. One partner ticks; the other, not yet synced, skips the still-open row. The app then counts the tick, because a skip is stored with no time. "The newest action wins" (the user's ruling) holds on one phone and in both calculators. Ordering the two-phone case needs a stored skip time: a new field and a database-rules change. It is left for a later release.
+
+## Open after it10 (2026-12-25)
+
+Found while tracing the it10 runs; none is new in round 4 except where said. Not fixed in this release.
+
+1. **No way to un-skip a bill or pay** after the Undo toast is gone. Typing the payment afterwards is held as a possible duplicate of the occurrence. A product gap, not a sum.
+2. **A bill ticked twice by the same person, the first tick deleted:** the app has the bill due again, while both calculators say the second payment still settles it. Present on inv9. The app errs toward showing less money, never more.
+3. **Model readings to review (the app follows the README, the reference calculator does not):** P-13 a skip without the reversal step after a Yes (README §8.5: the Yes stands; model.ts reads the pay as skipped: #79498, #44522); a D19 Yes later ticked for a bill whose amount varies (D19 point 5 and Q4: the tick's amount replaces the scheduled one; model.ts ~1440 skips the real amount when answered Yes: #89161). Not changed: the reference calculators are changed only on a decided rule.
+4. **Older base mismatches made visible by SaveBehind** (33 shrunk entries, all failing on inv9 too): MR-18 partner duplicate ticks, G-heldLater, legacy S, a legacy direct deposit ticked after a version-1 balance at another amount, a version-1 balance-day pay not read as in question; and a bill whose amount varies answered Yes at Setup (Setup saves no tick, so the real amount is never recorded).
+5. **P7's older graph class** (14 of the 280 sampled scenarios), failing on it5 too: mostly the last days of a month.

@@ -769,6 +769,46 @@ export const withSettledLower = (entries: any[], templates: any[]) => {
   return marked.size === 0 ? entries : entries.map((entry) => (marked.has(entry) ? { ...entry, settledLower: marked.get(entry) } : entry));
 };
 
+/**
+ * A bill whose amount does not vary counts at its scheduled amount in a
+ * paycheck's pay-period cap (README §3, Q4: "otherwise at its scheduled
+ * amount"), whatever was paid for it. Where its payments leave no row for
+ * the rest (paid in full or above, or settled in full by an older payment:
+ * see occurrencesForMonth), marks the last payment with `plannedGap`: the
+ * scheduled amount less what was paid, in the currency's units. Only the
+ * saving share's cap reads it; nothing is saved.
+ */
+export const withPlannedGap = (entries: any[], templates: any[]) => {
+  const byId = new Map(templates.map((template) => [template?.id, template]));
+  const groups = new Map<string, { template: any; slot: string; payments: any[] }>();
+  for (const entry of entries) {
+    if (entry?.type !== "expense" || !entry.recurringTransactionId || isOccurrence(entry) || entry.isAdjustment) continue;
+    const template = byId.get(entry.recurringTransactionId);
+    if (!template || template.type !== "expense" || template.amountVaries === true) continue;
+    const slot = slotKeyOf(template, entry);
+    const key = `${template.id}|${slot}`;
+    const group = groups.get(key) ?? { template, slot, payments: [] };
+    group.payments.push(entry);
+    groups.set(key, group);
+  }
+  if (groups.size === 0) return entries;
+  const madeAt = (entry: any) => Number(entry.createdAt) || Number(entry.date) || 0;
+  const marked = new Map<any, number>();
+  for (const { template, slot, payments } of groups.values()) {
+    if (!isByDays(template) && !occursInMonth(template, Number(slot.slice(0, 4)), Number(slot.slice(5, 7)) - 1)) continue;
+    const gap = unitsOf(valuesIn(template, slot).amount) - payments.reduce((sum, entry) => sum + unitsOf(entry.amount), 0);
+    if (gap === 0) continue;
+    // A row for the rest is left (occurrencesForMonth `rest`): it already
+    // brings the occurrence to its scheduled amount.
+    const restLeft =
+      gap >= 1 && payments.every((payment) => typeof payment.paidFor === "string") && !payments.some((payment) => payment.replacesSameDayTick === true);
+    if (restLeft) continue;
+    const last = payments.reduce((latest, entry) => (madeAt(entry) >= madeAt(latest) ? entry : latest));
+    marked.set(last, gap / 10 ** moneyDigits());
+  }
+  return marked.size === 0 ? entries : entries.map((entry) => (marked.has(entry) ? { ...entry, plannedGap: marked.get(entry) } : entry));
+};
+
 /** True for rows worked out from a template, as opposed to saved entries. */
 export const isOccurrence = (entry: any) =>
   String(entry?.id || "").startsWith("projected-");

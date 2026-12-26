@@ -1,0 +1,127 @@
+{
+ "actual": "243435",
+ "expected": "242548",
+ "field": "forecast:day+17",
+ "index": 348,
+ "message": "the graph read 2027-08-14 shows 243435 on day +17; Today on that day shows 242548",
+ "moment": {
+  "day": "2027-08-31",
+  "minute": 0
+ },
+ "property": "P7",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "cause": "graphEnteredAheadIncome",
+ "mr": "R4-G1",
+ "why": "the graph's coming days never had one-off income entered ahead arrive on its day, so from the day after it they differed from Today (round 4 decision 2, README \u00a75.5)",
+ "shrinkInfo": {
+  "checkDays": 2,
+  "events": 2,
+  "ms": 8287,
+  "steps": 20,
+  "timedOut": false,
+  "tries": 58
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 118400,
+    "amountVaries": true,
+    "autoPay": false,
+    "from": "2027-08-03",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 23,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 10501,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-08-01",
+    "id": "bill2",
+    "name": "Internet",
+    "rhythm": {
+     "day": 31,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-08-03",
+    "minute": 1182
+   },
+   {
+    "day": "2027-08-14",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-08-01",
+     "minute": 540
+    },
+    "body": {
+     "amount": 134994,
+     "method": "manual",
+     "occurrence": "2027-08-01",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2027-08-03",
+     "minute": 1167
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-18",
+     "minute": 659
+    },
+    "body": {
+     "amount": 13853,
+     "method": "quickAdd",
+     "name": "Gift",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2027-08-14",
+     "minute": 922
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 348,
+  "note": "budget=feasible; style=normal; end=2027-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d19wrong=1; d6left=1",
+  "openingBalance": 305777,
+  "pay": [
+   {
+    "amount": 134994,
+    "directDeposit": false,
+    "from": "2027-08-01",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "days": [
+      1,
+      15
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-08-03",
+   "minute": 1167
+  }
+ }
+}

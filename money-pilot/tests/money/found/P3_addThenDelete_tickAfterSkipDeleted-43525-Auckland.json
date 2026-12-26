@@ -1,0 +1,110 @@
+{
+ "actual": 0,
+ "cause": "delete",
+ "expected": 7551,
+ "field": "addThenDelete",
+ "index": 43525,
+ "message": "addThenDelete changes Due",
+ "moment": {
+  "day": "2027-12-23",
+  "minute": 1439
+ },
+ "mr": "unfiled",
+ "property": "P3",
+ "seed": 762764649,
+ "tz": "Pacific/Auckland",
+ "why": "a tick of an occurrence entered after its skip, then deleted: the skip is the newest action again, so the occurrence is skipped as in the history without the tick (README §8.7 item 6, gap #4378 R-4: the newest action wins). The round-4 adapter un-skipped at the tick and never put the skip back when the tick was deleted",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 1822,
+  "steps": 13,
+  "timedOut": false,
+  "tries": 27
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 7551,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-12-22",
+    "id": "bill4",
+    "name": "Electric",
+    "rhythm": {
+     "day": 23,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-23",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-22",
+     "minute": 1301
+    },
+    "body": {
+     "occurrence": "2027-12-23",
+     "reversal": true,
+     "templateId": "bill4",
+     "type": "skip"
+    },
+    "enteredAt": {
+     "day": "2027-12-22",
+     "minute": 1301
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-22",
+     "minute": 1410
+    },
+    "body": {
+     "amount": 7551,
+     "method": "manual",
+     "occurrence": "2027-12-23",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-12-22",
+     "minute": 1410
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-23",
+     "minute": 1251
+    },
+    "body": {
+     "eventIndex": 1,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-12-23",
+     "minute": 1251
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 43525,
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddMissing=1; d6left=1; d22dup=1",
+  "openingBalance": 910260,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2027-12-22",
+   "minute": 1203
+  }
+ }
+}

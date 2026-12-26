@@ -1103,6 +1103,19 @@ const graphWorld = (s: Scenario, at: Moment, lastDay: string, spend?: { day: str
       }
     }
   }
+  // One-off income entered ahead for a coming day is pay still to come too
+  // (README §5.5: "the graph assumes that a pay still to come arrives, and
+  // is ticked, on its own day"): confirmed ("Received") at the start of its
+  // day, at its amount. Unconfirmed after its day it is overdue in Today
+  // (round 4 decision 2), so without this the check compared the graph with
+  // a world where it never came (it10's Run A/B P7 forecast/recorded class).
+  const confirmed = new Set(live.filter((e) => e.body.type === "confirmIncome").map((e) => (e.body as any).eventIndex));
+  learnt.forEach(({ e, i }) => {
+    if (gone.has(i) || confirmed.has(i) || e.body.type !== "income") return;
+    if (cmpDay(e.at.day, at.day) <= 0 || cmpDay(e.at.day, lastDay) > 0 || cmpDay(e.enteredAt.day, e.at.day) >= 0) return;
+    const mm = { day: e.at.day, minute: 0 };
+    extra.push({ at: mm, enteredAt: mm, body: { type: "confirmIncome", eventIndex: i, amount: (e.body as any).amount } as any });
+  });
   if (spend) {
     const mm = { day: spend.day, minute: 0 };
     extra.push({ at: mm, enteredAt: mm, body: { type: "spend", amount: spend.amount, name: "Tried on the chart", category: "Shopping", method: "manual" } as any });

@@ -1,0 +1,129 @@
+{
+ "actual": 0,
+ "cause": "d19Setup",
+ "expected": 137401,
+ "field": "addThenDelete",
+ "index": 18549,
+ "message": "addThenDelete changes DueBeforeP",
+ "moment": {
+  "day": "2026-08-31",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P3",
+ "seed": 762764649,
+ "tz": "America/New_York",
+ "why": "a tick of an occurrence entered after its skip, then deleted: the skip is the newest action again, so the occurrence is skipped as in the history without the tick (README §8.7 item 6, gap #4378 R-4: the newest action wins). The round-4 adapter un-skipped at the tick and never put the skip back when the tick was deleted",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 3289,
+  "steps": 20,
+  "timedOut": false,
+  "tries": 51
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 137401,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-08-03",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-31",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-27",
+     "minute": 709
+    },
+    "body": {
+     "occurrence": "2026-09-01",
+     "reversal": true,
+     "templateId": "bill1",
+     "type": "skip"
+    },
+    "enteredAt": {
+     "day": "2026-08-27",
+     "minute": 709
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-30",
+     "minute": 882
+    },
+    "body": {
+     "amount": 137401,
+     "method": "manual",
+     "occurrence": "2026-09-01",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-08-30",
+     "minute": 882
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-30",
+     "minute": 917
+    },
+    "body": {
+     "eventIndex": 1,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2026-08-30",
+     "minute": 917
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 18549,
+  "note": "budget=feasible; style=normal; end=2026-08-31; card=yes; olderDebt=143423; setupAutoItems=in-opening-balance; quiet=2026-09",
+  "openingBalance": 503562,
+  "openingSameDay": [
+   {
+    "inBalance": true,
+    "occurrence": "2026-08-03",
+    "templateId": "pay1"
+   }
+  ],
+  "pay": [
+   {
+    "amount": 232058,
+    "directDeposit": true,
+    "from": "2026-08-03",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-08-03"
+    }
+   }
+  ],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-08-03",
+   "minute": 1006
+  }
+ }
+}
