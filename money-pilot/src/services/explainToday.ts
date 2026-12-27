@@ -38,6 +38,8 @@ export const explainToday = (
     owed?: number;
     /** Money in the savings jar, still in the bank (see jarHeld). */
     held?: number;
+    /** Round 4 decision 2: income due before today and not received (summarizeMonth's overdue), in no total. */
+    overdue?: any[];
   }
 ) => {
   if (!today) return null;
@@ -128,13 +130,13 @@ export const explainToday = (
       if (earlier > 0) add("home.savings_note", -earlier);
       add("savings.title", -held);
     }
-    add("how.to_come", sum(month.income.filter((tx) => !isCorrection(tx) && isExpectedIncome(tx, now))));
+    add("how.to_come", sum(month.income.filter((tx) => !isCorrection(tx) && isExpectedIncome(tx, now) && !(month.overdue ?? []).includes(tx))));
     add(owed >= 0 ? "home.card_owed" : "home.card_credit", -owed);
     add("how.bills_left", -billsStillDue(month.expenses, now));
     add("how.saving", -month.setAside);
   } else {
     kind = "month";
-    const income = month.income.filter((tx) => !isCorrection(tx));
+    const income = month.income.filter((tx) => !isCorrection(tx) && !(month.overdue ?? []).includes(tx));
     const expenses = month.expenses.filter((tx) => !isCorrection(tx));
     // The month's plan counts pay still to come: shown on its own line, so
     // it is clear it is part of the sum.

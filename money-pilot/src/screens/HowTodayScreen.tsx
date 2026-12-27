@@ -54,6 +54,7 @@ export const HowTodayScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     carried: b.carriedNow,
     owed: b.card.owed,
     held: b.held,
+    overdue: b.overdue,
   });
   const monthShort = !b.today && b.isThisMonth ? shortfallOf(b.left, b.setAside) : null;
   const runsOut: { date: number; overdrawn: boolean; name: string | null } | null =

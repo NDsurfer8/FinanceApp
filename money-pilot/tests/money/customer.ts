@@ -1185,7 +1185,7 @@ export const simulate = (p: Persona, opts: SimOptions = {}): CustomerResult => {
     const f = monthFigures(st.transactions, st.recurringTransactions, st.plan.saving, now, carried);
     const behind = carryParts(f.month.income, f.month.expenses, carried as any, now).rollover;
     const held = jarHeldNow(st.transactions, f.month.income, f.month.expenses, now, carried as any);
-    const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: f.saving, behind, now, carried: carried as any, owed: f.card, held });
+    const how = explainToday(f.today, { income: f.month.income, expenses: f.month.expenses, setAside: f.saving, behind, now, carried: carried as any, owed: f.card, held, overdue: f.month.overdue });
     const c = (x: number) => Math.round(Number((x * unit).toFixed(4)));
     if (how) {
       const sum = how.have.lines.reduce((x, l) => x + c(l.amount), 0);

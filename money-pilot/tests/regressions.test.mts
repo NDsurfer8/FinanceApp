@@ -972,7 +972,7 @@ test("moving what is left today into the jar empties today, and nothing of it ro
   assert.equal(Math.round(monthFigures(moved, [], 0, clock(11, 9)).today!.perDay * 100) / 100, 100);
 });
 
-test("taking money out of the jar: off the jar, into the month's days left, and not counted as earned", async () => {
+test("taking money out of the jar: off the jar, into that day in full, and not counted as earned", async () => {
   const { savingsJar } = await import("../src/services/savings.ts");
   // 3,100 on the 1st, 100 a day, nothing spent. 500 moved into the jar on the
   // 5th; 200 taken back out on the 20th.
@@ -982,10 +982,12 @@ test("taking money out of the jar: off the jar, into the month's days left, and 
   const jar = savingsJar(txs, [], null, 0, clock(20, 15));
   assert.equal(jar.total, 300, "500 in, 200 out");
   assert.deepEqual(jar.entries.map((e) => e.kind), ["take", "move"]);
-  // The 200 is shared over the 12 days from the 20th, like money that came in.
+  // The 200 comes into the 20th in full, the mirror of a move in (the
+  // user's decision of 2026-12-26; it was shared over the 12 days left
+  // before, 16.67 a day).
   const before = monthFigures([txs[0], moved], [], 0, clock(20, 9)).today!;
   const after = monthFigures(txs, [], 0, clock(20, 15)).today!;
-  assert.equal(Math.round((after.perDay - before.perDay) * 100) / 100, Math.round((200 / 12) * 100) / 100);
+  assert.equal(Math.round((after.perDay - before.perDay) * 100) / 100, 200);
   // Not money earned, and the move is not money spent.
   const month = summarizeMonth(txs, [], 2026, 11);
   assert.equal(month.earned, 3100);

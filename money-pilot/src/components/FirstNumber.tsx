@@ -66,6 +66,7 @@ export const FirstNumber: React.FC<{
     carried: b.carriedNow,
     owed: b.card.owed,
     held: b.held,
+    overdue: b.overdue,
   });
   const perDay = b.today ? Math.max(b.today.perDay, 0) : 0;
   // The big figure: the daily number, or how far short.

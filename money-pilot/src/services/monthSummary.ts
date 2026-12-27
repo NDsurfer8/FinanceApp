@@ -4,6 +4,7 @@
 import { countedEntries } from "./duplicates";
 import {
   dayKeyOf,
+  enteredAhead,
   isAutoPaid,
   isExpectedIncome,
   isOverdueIncome,
@@ -221,6 +222,13 @@ export const summarizeMonth = (
      * must leave overdue income out exactly as the card does.
      */
     overdueAt?: Date;
+    /**
+     * When one-off income is judged overdue, if not as `overdueAt`. The
+     * graph (monthOnDays) assumes repeating pay arrives on its day but never
+     * one-off income: that counts only once it is received (the user's
+     * decision of 2026-12-26), so it is judged as of the day read.
+     */
+    overdueOneOffAt?: Date;
   } = {}
 ) => {
   // Each entry on the local day it was made for, in any time zone
@@ -253,7 +261,9 @@ export const summarizeMonth = (
       ),
       recurringTransactions
     ),
-    recurringTransactions
+    recurringTransactions,
+    // Grouped as occurrencesForMonth below sees each payment (it11 review, defect 3).
+    namingItsDue
   );
   // Setup's ticks of what was due before the first day of use settle those
   // occurrences, but are history (README §3 rulings): not rows of the month.
@@ -387,7 +397,11 @@ export const summarizeMonth = (
   // not in the month's saving, not still to come. Read as of `now` only, in
   // the month being lived; an ended month follows D12.
   const nowDate = options.overdueAt ?? options.now;
-  const isOverdue = (tx: any) => !!nowDate && isOverdueIncome(tx, nowDate);
+  const oneOffDate = options.overdueOneOffAt ?? nowDate;
+  const isOverdue = (tx: any) => {
+    const at = tx?.recurringTransactionId || isOccurrence(tx) ? nowDate : oneOffDate;
+    return !!at && isOverdueIncome(tx, at);
+  };
   const overdue = income.filter(isOverdue);
   const counting = overdue.length ? income.filter((tx) => !overdue.includes(tx)) : income;
 
@@ -1682,6 +1696,8 @@ const rolling = (options: {
   early?: number[];
   /** Income nobody planned for that came in on each day (see arrivalsEachDay). */
   arrive?: number[];
+  /** Money taken out of savings on each day (see takenEachDay): into that day in full. */
+  taken?: number[];
 }) => {
   const days = Math.max(options.days, 1);
   // Spending the amount shown (rounded) is never an overspend; one minor
@@ -1718,6 +1734,13 @@ const rolling = (options: {
     from = { index: i, rho: 0 };
   };
   for (let i = 0; i < dayNumber; i++) {
+    // Taken out of savings this day: into the day whole, first making up
+    // what earlier days ran behind, never shared over the days left.
+    const taken = options.taken?.[i] ?? 0;
+    if (taken) {
+      adjusted += taken;
+      rolled += taken;
+    }
     const change = options.adjust?.[i] ?? 0;
     const early = options.early?.[i] ?? 0;
     const arrived = options.arrive?.[i] ?? 0;
@@ -1816,8 +1839,10 @@ const arrivalsEachDay = (
   const totals: number[] = Array(Math.max(count, 0)).fill(0);
   // Income still expected (entered ahead and not confirmed yet) has not
   // come in, even once its day has passed (D1).
+  // Money taken out of savings is not shared out: it comes into its own
+  // day in full (see takenEachDay; decided 2026-12-26).
   income
-    .filter((tx) => isUnplanned(tx, countStart) && !isExpectedIncome(tx, now))
+    .filter((tx) => isUnplanned(tx, countStart) && !isFromSavings(tx) && !isExpectedIncome(tx, now))
     .forEach((tx) => {
       const index = dayOfRun(start, Number(tx.date));
       if (index >= 0 && index < totals.length) totals[index] += Number(tx.amount) || 0;
@@ -1839,6 +1864,25 @@ const arrivalsEachDay = (
     });
     totals[totals.length - 1] += refundExcessToday(income, expenses, now);
   }
+  return totals.map(toCents);
+};
+
+/**
+ * Money taken out of the savings jar on each day of a run, from its first
+ * day to its `count`-th (today). The mirror of a move in (decided
+ * 2026-12-26): a move in comes out of the day it is made, as spending
+ * does; a take-out comes into the day it is made in full and, unspent,
+ * rolls into the next day like any leftover. It is not new money shared
+ * over the days left. One from before the run began is part of its money.
+ */
+const takenEachDay = (income: any[], start: { day: number; after: number }, count: number, now: Date) => {
+  const totals: number[] = Array(Math.max(count, 0)).fill(0);
+  income
+    .filter((tx) => isFromSavings(tx) && !isCorrection(tx) && !isExpectedIncome(tx, now))
+    .forEach((tx) => {
+      const index = dayOfRun(start, Number(tx.date));
+      if (index >= 0 && index < totals.length) totals[index] += Number(tx.amount) || 0;
+    });
   return totals.map(toCents);
 };
 
@@ -2207,6 +2251,7 @@ export const spendableToday = (
   const monthDay = daysBetween(start.day, today) + 1;
   const monthAdjust = adjustEachDay(income, expenses, start, monthDay);
   const monthArrive = arrivalsEachDay(income, start, monthDay, start.day, now, expenses);
+  const monthTaken = takenEachDay(income, start, monthDay, now);
   // Income nobody planned for that has not come in: dated after today, or
   // entered ahead and not confirmed yet. It counts from its own day (see
   // isUnplanned), once it is there.
@@ -2223,6 +2268,7 @@ export const spendableToday = (
       (monthEarly[monthDay - 1] ?? 0) -
       sumOfNumbers(monthAdjust) -
       sumOfNumbers(monthArrive) -
+      sumOfNumbers(monthTaken) -
       arrivesLater,
     days: lastDay - new Date(start.day).getDate() + 1,
     dayNumber: monthDay,
@@ -2230,6 +2276,7 @@ export const spendableToday = (
     daily: spentEachDay(expenses, start, monthDay - 1, income),
     adjust: monthAdjust,
     arrive: monthArrive,
+    taken: monthTaken,
     early: monthEarly,
   });
   const plan = month.amount;
@@ -2303,10 +2350,11 @@ export const spendableToday = (
     const runDay = daysBetween(runStart.day, today) + 1;
     const runAdjust = adjustEachDay(income, expenses, runStart, runDay);
     const runArrive = arrivalsEachDay(income, runStart, runDay, start.day, now, expenses);
+    const runTaken = takenEachDay(income, runStart, runDay, now);
     const runEarly = spentBeforeBalance(income, expenses, runStart, runDay);
     const runDaily = spentEachDay(expenses, runStart, runDay - 1, income);
     const runMoney =
-      moneyNow + (runEarly[runDay - 1] ?? 0) - sumOfNumbers(runAdjust) - sumOfNumbers(runArrive);
+      moneyNow + (runEarly[runDay - 1] ?? 0) - sumOfNumbers(runAdjust) - sumOfNumbers(runArrive) - sumOfNumbers(runTaken);
     const carriedIn = (() => {
       // (A payday counted from a later day, as legacy pay ticked early can
       // be, has no day before it gone by yet: nothing carried.)
@@ -2333,15 +2381,17 @@ export const spendableToday = (
       daily: runDaily,
       adjust: runAdjust,
       arrive: runArrive,
+      taken: runTaken,
       early: runEarly,
     });
-    return { ...run, carriedIn, days: { daily: runDaily, early: runEarly, adjust: runAdjust, arrive: runArrive, number: runDay } };
+    return { ...run, carriedIn, days: { daily: runDaily, early: runEarly, adjust: runAdjust, arrive: runArrive, taken: runTaken, number: runDay } };
   };
   const monthDays = {
     daily: spentEachDay(expenses, start, monthDay - 1, income),
     early: monthEarly,
     adjust: monthAdjust,
     arrive: monthArrive,
+    taken: monthTaken,
     number: monthDay,
   };
 
@@ -2363,7 +2413,7 @@ export const spendableToday = (
    */
   const deadlineRun = (
     carriedIn: number,
-    data: { daily: number[]; early: number[]; adjust: number[]; arrive: number[]; number: number },
+    data: { daily: number[]; early: number[]; adjust: number[]; arrive: number[]; taken?: number[]; number: number },
     series: { day: number; amount: number }[]
   ) => {
     if (!series.length) return null;
@@ -2377,9 +2427,10 @@ export const spendableToday = (
     const stepOf = series.map((point) => Math.round((point.day - series[0].day) / 86400000));
     // Cash at the start of each day of the run, as an offset from cash now.
     const back: number[] = Array(k + 1).fill(0);
-    back[k] = -units(data.arrive[k] ?? 0) - units(data.adjust[k] ?? 0) + units(data.early[k] ?? 0) + units(spentToday);
+    const takenOn = (i: number) => units(data.taken?.[i] ?? 0);
+    back[k] = -units(data.arrive[k] ?? 0) - takenOn(k) - units(data.adjust[k] ?? 0) + units(data.early[k] ?? 0) + units(spentToday);
     for (let i = k - 1; i >= 0; i--) {
-      back[i] = back[i + 1] - units(data.arrive[i] ?? 0) - units(data.adjust[i] ?? 0) + units(data.daily[i] ?? 0);
+      back[i] = back[i + 1] - units(data.arrive[i] ?? 0) - takenOn(i) - units(data.adjust[i] ?? 0) + units(data.daily[i] ?? 0);
     }
     const shareFrom = (i: number, offset: number, rho: number): number => {
       let share = Infinity;
@@ -2426,6 +2477,12 @@ export const spendableToday = (
         planned = share;
       }
       behind = false;
+      // Taken out of savings this day: into the day whole (see takenEachDay).
+      const taken = takenOn(i);
+      if (taken) {
+        offset += taken;
+        amount += taken;
+      }
       // A balance given this day, after what the day had spent by then.
       const early = units(data.early[i] ?? 0);
       const change = units(data.adjust[i] ?? 0);
@@ -3089,20 +3146,31 @@ export const monthOnDays = (
 ): MonthOnDay => {
   const tomorrow = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  // One-off income entered ahead and not received turns overdue the day
+  // after its own (round 4 decision 2; never assumed on the graph: the
+  // user's decision of 2026-12-26), so that day is read again too.
+  const overdueFrom = (tx: any) => {
+    if (tx?.type !== "income" || tx.recurringTransactionId || isOccurrence(tx) || !enteredAhead(tx) || tx.paidByCheck === true) return [];
+    const date = new Date(Number(new Date(tx.date)));
+    return [startOfDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1))];
+  };
   const ahead = transactions
-    .map((tx) => Number(new Date(tx?.date)))
+    .flatMap((tx) => [Number(new Date(tx?.date)), ...overdueFrom(tx)])
     .filter((date) => date >= tomorrow && date < monthEnd)
     .sort((a, b) => a - b);
   // Round 4 decision 2, for the graph (daysAhead): pay dated tomorrow or
-  // later is taken to arrive on its day, so only income due today or before
+  // later is taken to arrive on its day, so only pay due today or before
   // and not received is overdue on a coming day: judged as of tomorrow,
-  // income to come is never overdue here. (The widget assumes no new ticks
-  // and reads each later day as Today then: widgetFigures.)
+  // pay to come is never overdue here. One-off income is never assumed
+  // (the user's decision of 2026-12-26): not received, it is overdue from
+  // the day after its own, as Today will have it. (The widget assumes no
+  // new ticks and reads each later day as Today then: widgetFigures.)
   const overdueAt = new Date(tomorrow);
   const dueToday =
     now.getTime() < monthEnd &&
     tomorrow < monthEnd &&
-    summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth(), { now, overdueAt }).overdueIncome > 0;
+    summarizeMonth(transactions, recurringTransactions, now.getFullYear(), now.getMonth(), { now, overdueAt, overdueOneOffAt: new Date(tomorrow) })
+      .overdueIncome > 0;
   if (!ahead.length && !dueToday) return () => null;
   const read = new Map<number, ReturnType<MonthOnDay>>();
   return (day: Date) => {
@@ -3114,7 +3182,7 @@ export const monthOnDays = (
     if (hit !== undefined) return hit;
     // The day as it begins: what Today will read on it before anything more is entered.
     const at = reached === 0 ? now : new Date(day.getFullYear(), day.getMonth(), day.getDate());
-    const month = summarizeMonth(transactions, recurringTransactions, at.getFullYear(), at.getMonth(), { now: at, overdueAt });
+    const month = summarizeMonth(transactions, recurringTransactions, at.getFullYear(), at.getMonth(), { now: at, overdueAt, overdueOneOffAt: at });
     const saving = keptBack(goal, month.savingBase);
     const parts = carryParts(month.income, month.expenses, carry, at);
     const figures = {
@@ -3188,23 +3256,21 @@ export const daysAhead = (
     // its own day (README §2.3), so the days from then on show it, as Today
     // will (README §5.5: every day is what Today shows or will show on it).
     const base = onDay?.(day) ?? { income, expenses, left, saving };
-    // Pay due by this day counts as arrived on its day: a repeating pay as
-    // ticked, one-off income entered ahead as confirmed ("Received",
-    // paidByCheck; awaitsConfirming alone left it expected, so the graph
-    // never had it arrive and, once round 4 made it overdue in Today after
-    // its day, the graph's later days differed from Today: it10 P7).
+    // Repeating pay due by this day counts as arrived on its day, as
+    // ticked. One-off income entered ahead does not: it counts only once
+    // it is received (the user's decision of 2026-12-26), so it stays
+    // expected, and after its day overdue (monthOnDays), as Today will
+    // have it if nobody confirms it.
     const arrived = base.income.map((tx) =>
-      toCome(tx) && Number(tx.date) < dayEnd
-        ? isOccurrence(tx) || tx.recurringTransactionId
-          ? {
-              ...tx,
-              awaitsConfirming: false,
-              // Pay that waits for a tick is ticked at the start of its day;
-              // a direct deposit is simply there from then (README §3,
-              // same-day order, #6328).
-              ...(tx.awaitsConfirming ? { graphTickAt: Number(startOfDay(new Date(Number(tx.date)))) } : {}),
-            }
-          : { ...tx, awaitsConfirming: false, paidByCheck: true }
+      toCome(tx) && Number(tx.date) < dayEnd && (isOccurrence(tx) || tx.recurringTransactionId)
+        ? {
+            ...tx,
+            awaitsConfirming: false,
+            // Pay that waits for a tick is ticked at the start of its day;
+            // a direct deposit is simply there from then (README §3,
+            // same-day order, #6328).
+            ...(tx.awaitsConfirming ? { graphTickAt: Number(startOfDay(new Date(Number(tx.date)))) } : {}),
+          }
         : tx
     );
     const pay = toCents(

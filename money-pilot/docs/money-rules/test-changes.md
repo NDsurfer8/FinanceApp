@@ -311,3 +311,20 @@ The it10 freeze (34171f73…) ran every suite with matching hash checks. Runs A 
 | tests/money/found/P2_*_legacySetupTick-*, P2_SaveBehind_plannedBillAmount-*, P5_noShortfall_legacySetupTick-* (8) | new, locked | – | pass | as above | All 8 fail on it10 |
 
 Correction to the round-4 row above: there is no "Plan's skipped row" in the app. A skipped occurrence leaves Plan; the only way back is the Undo toast right after skipping (`useDeleteTransaction`). A tick after a skip is therefore a test-adapter state, not a screen (see calculator-gaps.md, "Open after it10").
+
+## The it11 review (2026-12-26)
+
+The it11 freeze (d8f69e35…, commit ee984ef) passed every suite with matching hash checks. Its review found three defects; the user then decided two rules (2026-12-26). Each change has a test that fails on it11.
+
+| File | Test | Old value | New value | Rule | Why |
+|---|---|---|---|---|---|
+| src/services/monthSummary.ts (takenEachDay, rolling, deadlineRun, arrivalsEachDay) | today's amount after a take-out | a take-out was new money, shared over the days left (200 on the 20th: +16.67 a day) | it comes into its own day in full and rolls over (+200 that day) | README §5.2 rule 7, the user's decision of 2026-12-26 ("adding and removing from savings should always work and show in or out everywhere") | The user's report: all of today moved in, then taken back out, showed 3 instead of 8.75 |
+| tests/regressions.test.mts | "taking money out of the jar: off the jar, into that day in full, …" (was "… into the month's days left …") | 16.67 | 200 | as above | Expected value changed by the user's new rule, not to make a test pass |
+| tests/regressionsSavingsTakeOut.test.mts | new: T-1 to T-5 | – | the user's case; an earlier move taken back; deletes; after an overspend; with pay and bills (today ≤ min(L, A)) | as above | All five fail on it11 |
+| src/services/monthSummary.ts (daysAhead, monthOnDays, summarizeMonth `overdueOneOffAt`) | the graph's coming days | one-off income entered ahead arrived on its day, as if confirmed (my it11 change, never ruled) | never assumed: on its day still to come, unconfirmed overdue from the next day on, as Today will have it | README §5.5, the user's decision of 2026-12-26 | The it11 sentence in §5.5 had no ruling behind it |
+| tests/money/properties.ts (graphWorld) | P7 world | confirmed such income at the start of its day | leaves it unconfirmed | as above | The check's world follows the same rule as the graph |
+| tests/regressionsSavingsTakeOut.test.mts | new: G-1 | – | each coming day equals Today on that day without the income confirmed | as above | Fails on it11 |
+| src/services/explainToday.ts, src/hooks/useBudgetMonth.ts (`overdue`), src/screens/HowTodayScreen.tsx, src/components/FirstNumber.tsx, tests/money/customer.ts | C7 howTotalIsMinAL (20 of 1,300 customers in it11's s4) | How Today's month view listed overdue pay under "To come" | left out, as in every total | round 4 decision 2 | Regression of round 4 (customer #304: 16,553.19 shown, 13,806.69 right) |
+| src/hooks/useTodayWidget.ts | widget second line, no repeating pay | L "this month" even when A was smaller | A, until P (today's "hand" basis) | README D4, D5 ("Left to spend" = min(A, L)) | Present since before round 4 |
+| src/services/recurring.ts (withPlannedGap `view`), monthSummary.ts | the saving cap's planned gap | payments grouped by the month the tick was saved in | grouped as occurrencesForMonth sees them (namingItsDue) | README §3 SaveNow, Q4 | it11 fix 3 counted a version-1 late tick twice (A 1,080 for 1,040) or made a negative gap (850 for 900) |
+| tests/regressionsIt11Review.test.mts | new: D-1, D-2, D-3a, D-3b | – | as above | as above | D-1, D-3a, D-3b fail on it11; D-2 pins the figure the widget reads (it was right on it11; the widget's wording itself has no unit test) |

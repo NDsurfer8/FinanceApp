@@ -119,6 +119,12 @@ export const useTodayWidget = (
             })
           : "";
         const tight = !!held && held.inHand <= 0;
+        // No repeating pay, and A the smaller of A and L (README D4, D23).
+        const basis = reading?.basis as { kind?: string; pool?: number; until?: number } | undefined;
+        const hand =
+          basis?.kind === "hand" && typeof basis.pool === "number" && typeof basis.until === "number"
+            ? { pool: basis.pool, until: basis.until }
+            : null;
         const second = (amount: number, label: string) =>
           `${formatCurrency(amount)} · ${label}`;
         // Over for the whole month, or over today's amount: say by how much.
@@ -164,10 +170,21 @@ export const useTodayWidget = (
             // Beside it, the one "Left to spend" (README D4, D5): the
             // smaller of what is in hand until payday (A) and the month's
             // plan (L), as Spent and How Today show it.
+            // With no repeating pay, A is today's "hand" basis (A + today's
+            // spending, up to the 1st of next month), as Spent shows it: the
+            // widget said "this month" with L even when A was smaller (it11
+            // review, defect 2).
             detail: tight || overMonth
               ? ""
               : waiting && waiting.available < dayLeft
               ? second(Math.max(waiting.available, 0), t("home.until_date", { date: payday }))
+              : !waiting && hand
+              ? second(
+                  Math.max(hand.pool - (reading?.spentToday ?? 0), 0),
+                  t("home.until_date", {
+                    date: new Date(hand.until).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
+                  })
+                )
               : second(Math.max(dayLeft, 0), t("home.this_month")),
             // Today's amount used so far; full when there is none to use.
             progress,

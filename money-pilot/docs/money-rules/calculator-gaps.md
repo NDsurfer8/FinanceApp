@@ -104,3 +104,13 @@ Found while tracing the it10 runs; none is new in round 4 except where said. Not
 3. **Model readings to review (the app follows the README, the reference calculator does not):** P-13 a skip without the reversal step after a Yes (README §8.5: the Yes stands; model.ts reads the pay as skipped: #79498, #44522); a D19 Yes later ticked for a bill whose amount varies (D19 point 5 and Q4: the tick's amount replaces the scheduled one; model.ts ~1440 skips the real amount when answered Yes: #89161). Not changed: the reference calculators are changed only on a decided rule.
 4. **Older base mismatches made visible by SaveBehind** (33 shrunk entries, all failing on inv9 too): MR-18 partner duplicate ticks, G-heldLater, legacy S, a legacy direct deposit ticked after a version-1 balance at another amount, a version-1 balance-day pay not read as in question; and a bill whose amount varies answered Yes at Setup (Setup saves no tick, so the real amount is never recorded).
 5. **P7's older graph class** (14 of the 280 sampled scenarios), failing on it5 too: mostly the last days of a month.
+
+## Open after it11 (2026-12-26)
+
+The it11 freeze (d8f69e35…, commit ee984ef) passed every suite with matching hash checks; every property was equal to or better than it10. The review of it found three defects and the user decided two rules; all are fixed for it12 (test-changes.md, "The it11 review"). Hand calculations of the three disagreements in item 3 of "Open after it10" (#79498, #44522, #89161) follow the README and agree with the app in all three; the reference calculators are the ones off the rules there (P-13, and Q4's real amount in the pay-period cap).
+
+Still open:
+
+1. **A take-out left standing after its move is deleted** (a move deleted on the Savings screen after part of it was taken out). The jar goes below zero; that money does not exist, so A does not rise, while L does. Today stays within min(L, A), but is not exactly what it would be had neither happened. it11 was off here too (lower). Proposed: refuse that delete, as a take-out beyond the savings is refused (D9). Needs the user's yes.
+2. **Spent's "until" day with no repeating pay** says the 1st of next month (spentLeft.headlineOf), while How Today and the widget say P from P-5 (today ⊕ 1 month). The amount is the same A; only the day in the label differs. Display only.
+3. Items 1, 2, 4 and 5 of "Open after it10" are unchanged.

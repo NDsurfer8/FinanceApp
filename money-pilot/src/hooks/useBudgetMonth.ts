@@ -376,6 +376,8 @@ export const useBudgetMonth = () => {
     pendingIncome,
     /** Round 4 decision 2: income due before today and not received, in no total. */
     overdueIncome,
+    /** Those rows (summarizeMonth's overdue), so How Today leaves them out of every line. */
+    overdue: (month.overdue ?? []) as any[],
     isPaid,
     togglePaid,
   };

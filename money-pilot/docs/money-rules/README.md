@@ -143,7 +143,7 @@ The list is `minorDigitsOf` in [src/utils/money.ts](../../src/utils/money.ts).
 | Card payment | −; lowers card owed (any part above what is owed is a card credit unless the user confirms older debt, D21) | **no**, it is a transfer | – |
 | Card refund | no; lowers card owed first, then makes a card credit (D21) | lowers spending | – |
 | Move into savings | no | no; comes out of that day's amount, labelled "Moved to savings", never "Spent" | – |
-| Take out of savings | no | no; returns to spendable money | no |
+| Take out of savings | no | no; returns to spendable money, into that day's amount in full (§5.2 rule 7) | no |
 | Balance correction (Setup, Update balance, Catch up) | ± so that the bank figure equals the typed balance at the balance's moment; worked out each time it is read, never a fixed difference (D22) | no | no |
 
 Refunds, take-outs and spending dated later count nowhere until their day. The one exception: later-dated spending is in Due.
@@ -342,7 +342,7 @@ s = min over t in [today, H − 1] of ( cash(t) − ρ ) ÷ (t − today + 1)
 
 where ρ = the rollover kept whole for today (0 after an overspend). A re-spread happens:
 - when a run starts: a paycheck is received; the previous run's leftover is ρ, so it still carries in whole;
-- when new money arrives (one-off income, take-out, higher balance, refund beyond what it resolves, a bill settled lower): it is shared from its own day on;
+- when new money arrives (one-off income, higher balance, refund beyond what it resolves, a bill settled lower): it is shared from its own day on. **A take-out is not shared** (the user's decision of 2026-12-26): it comes into its own day in full, the mirror of a move in (rule 7), and is not a re-spread;
 - when spending passes the allowance by at least one minor unit, or money is lowered beyond the rollover (overspend): ρ = 0 and what is left is shared over the remaining days;
 - when pay goes late and P moves later (D1).
 
@@ -352,9 +352,9 @@ where ρ = the rollover kept whole for today (0 after an overspend). A re-spread
 2. Rollover in full to the next day.
 3. Overspend is shared kindly over the remaining days; the breakdown keeps the planned share so the dip shows.
 4. Less money comes off rollover first.
-5. New money is shared from its own day on; never handed to past days.
+5. New money is shared from its own day on; never handed to past days. (A take-out is not new money here: rule 7.)
 6. On payday the previous run's leftover carries in whole; a negative leftover is taken from the new money first; a pay ticked on its due day starts the new run that day.
-7. A move into savings comes out of the day it is made and is labelled "Moved to savings".
+7. A move into savings comes out of the day it is made and is labelled "Moved to savings". **Money taken out of savings comes into the day it is made in full** (the user's decision of 2026-12-26: "adding and removing from savings should always work and show in or out everywhere"); unspent, it rolls into the next day like any leftover (rule 2), first making up a day that ran behind. So moving money in and taking it back out leaves today exactly as it was.
 8. No number when the month is over ("over by" / "into your savings by"); "short until \<P\>" before payday.
 
 ### 5.3 Rounding
@@ -373,7 +373,7 @@ where ρ = the rollover kept whole for today (0 after an overspend). A re-spread
 
 **Past days are frozen as shown** (MR-42).
 
-**The coming days.** For each coming day t, the graph shows what Today would show on t if nothing more were spent from now on: what each earlier day leaves rolls over (§5.2 rule 2), short days are drawn below zero by the shortfall and "over" days by the month's shortfall (§4.2). **The graph assumes that a pay still to come arrives, and is ticked, on its own day**; one-off income entered ahead for a coming day likewise arrives on its day, as if confirmed ("Received"), and an assumed tick counts from the start of its day, after that day's direct deposit (§3 same-day order; fixed after the it10 runs, 2026-12-25). So on the graph a coming pay is never overdue; only pay due today or earlier and still unticked is overdue from tomorrow on (round 4 decision 2). The widget assumes nothing more is entered or ticked: each later widget day is Today read on that day (§8.7 #9), so on the widget a pay still unticked after its day is overdue from the next day on. Spending already **entered** for a coming day is a real entry: it counts as D13 says (it is in L and in Due from the moment it is entered, so it can lower today and the days before its own day), and it is taken off its own day.
+**The coming days.** For each coming day t, the graph shows what Today would show on t if nothing more were spent from now on: what each earlier day leaves rolls over (§5.2 rule 2), short days are drawn below zero by the shortfall and "over" days by the month's shortfall (§4.2). **The graph assumes that a pay still to come arrives, and is ticked, on its own day**; an assumed tick counts from the start of its day, after that day's direct deposit (§3 same-day order; fixed after the it10 runs, 2026-12-25). So on the graph a coming pay is never overdue; only pay due today or earlier and still unticked is overdue from tomorrow on (round 4 decision 2). **One-off income entered ahead is never assumed** (the user's decision of 2026-12-26): the graph counts it only once it is received, so on its day it is still to come and, unconfirmed, overdue from the next day on, as Today will have it. The widget assumes nothing more is entered or ticked: each later widget day is Today read on that day (§8.7 #9), so on the widget a pay still unticked after its day is overdue from the next day on. Spending already **entered** for a coming day is a real entry: it counts as D13 says (it is in L and in Due from the moment it is entered, so it can lower today and the days before its own day), and it is taken off its own day.
 
 **A spend tried by dragging a day (D24).** Dragging day d down by x tries a purchase of x **made on day d itself** (as if typed on d, for d). It is *not* a purchase entered today for a later day. So:
 - **today and every day before d keep exactly the figures they showed before the drag**; a day before d never moves while d is dragged;

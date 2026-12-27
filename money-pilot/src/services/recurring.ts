@@ -778,30 +778,43 @@ export const withSettledLower = (entries: any[], templates: any[]) => {
  * scheduled amount less what was paid, in the currency's units. Only the
  * saving share's cap reads it; nothing is saved.
  */
-export const withPlannedGap = (entries: any[], templates: any[]) => {
+export const withPlannedGap = (
+  entries: any[],
+  templates: any[],
+  /**
+   * Each payment as occurrencesForMonth is given it (monthSummary's
+   * namingItsDue: a tick saved in another month names its due day), so the
+   * payments are grouped by the occurrence they pay there: a version-1 late
+   * tick moved to another month is grouped with its own occurrence (it11
+   * review, defect 3). Only the grouping reads it; the entry is marked.
+   */
+  view: (entry: any) => any = (entry) => entry
+) => {
   const byId = new Map(templates.map((template) => [template?.id, template]));
-  const groups = new Map<string, { template: any; slot: string; payments: any[] }>();
+  const groups = new Map<string, { template: any; slot: string; payments: any[]; seen: any[] }>();
   for (const entry of entries) {
     if (entry?.type !== "expense" || !entry.recurringTransactionId || isOccurrence(entry) || entry.isAdjustment) continue;
     const template = byId.get(entry.recurringTransactionId);
     if (!template || template.type !== "expense" || template.amountVaries === true) continue;
-    const slot = slotKeyOf(template, entry);
+    const seen = view(entry);
+    const slot = slotKeyOf(template, seen);
     const key = `${template.id}|${slot}`;
-    const group = groups.get(key) ?? { template, slot, payments: [] };
+    const group = groups.get(key) ?? { template, slot, payments: [], seen: [] };
     group.payments.push(entry);
+    group.seen.push(seen);
     groups.set(key, group);
   }
   if (groups.size === 0) return entries;
   const madeAt = (entry: any) => Number(entry.createdAt) || Number(entry.date) || 0;
   const marked = new Map<any, number>();
-  for (const { template, slot, payments } of groups.values()) {
+  for (const { template, slot, payments, seen } of groups.values()) {
     if (!isByDays(template) && !occursInMonth(template, Number(slot.slice(0, 4)), Number(slot.slice(5, 7)) - 1)) continue;
     const gap = unitsOf(valuesIn(template, slot).amount) - payments.reduce((sum, entry) => sum + unitsOf(entry.amount), 0);
     if (gap === 0) continue;
     // A row for the rest is left (occurrencesForMonth `rest`): it already
     // brings the occurrence to its scheduled amount.
     const restLeft =
-      gap >= 1 && payments.every((payment) => typeof payment.paidFor === "string") && !payments.some((payment) => payment.replacesSameDayTick === true);
+      gap >= 1 && seen.every((payment) => typeof payment.paidFor === "string") && !seen.some((payment) => payment.replacesSameDayTick === true);
     if (restLeft) continue;
     const last = payments.reduce((latest, entry) => (madeAt(entry) >= madeAt(latest) ? entry : latest));
     marked.set(last, gap / 10 ** moneyDigits());
