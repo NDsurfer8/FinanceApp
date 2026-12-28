@@ -16,7 +16,7 @@ import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useCarry, useCarryOverSetting } from "../hooks/useCarryOver";
 import { useToday } from "../hooks/useToday";
 import { monthFigures, toCents } from "../services/monthSummary";
-import { JarEntry, previewSavingsSet, savingsJar } from "../services/savings";
+import { JarEntry, canDeleteMove, jarAfterRemoving, previewSavingsSet, savingsJar } from "../services/savings";
 import { monthIndexOf } from "../services/savingsPlan";
 import { seeThrough } from "../utils/color";
 import { tapFeedback } from "../utils/feedback";
@@ -296,7 +296,10 @@ export const SavingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
             onDelete={() => {
               // A move in whose money was already taken out can't go: the
               // jar would fall below zero.
-              if (entry.kind === "move" && toCents(jar.total - entry.amount) < 0) {
+              if (
+                entry.kind === "move" &&
+                !canDeleteMove(jarAfterRemoving(transactions, recurringTransactions, plan ?? 0, carryStart, entry.id, new Date()))
+              ) {
                 Alert.alert(t("savings.cant_delete"), t("savings.too_much", { amount: formatCurrency(jar.total) }));
                 return;
               }

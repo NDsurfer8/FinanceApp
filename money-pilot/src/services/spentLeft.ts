@@ -30,7 +30,13 @@ export const headlineOf = (figures: ReturnType<typeof monthFigures>, now: Date):
   // A (README §4.2, D23): the same figure as Today and "Can I afford it?",
   // over the same window (with no repeating pay too), never a shorter one.
   const available = waiting ? waiting.available : figures.available;
-  const payday = waiting ? waiting.until : new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  // P (README §4.2): the next payday, or with no regular pay the end of the
+  // planning period (P-5), the same day How Today, the widget and Today say
+  // (the user's decision of 2026-12-27). The 1st of next month only if no
+  // planning period was worked out.
+  const payday = waiting
+    ? waiting.until
+    : figures.planning?.until ?? new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
   return available < left
     ? { amount: available, until: payday, available, left }
     : { amount: left, until: null, available, left };

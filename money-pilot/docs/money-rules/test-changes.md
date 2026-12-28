@@ -328,3 +328,25 @@ The it11 freeze (d8f69e35…, commit ee984ef) passed every suite with matching h
 | src/hooks/useTodayWidget.ts | widget second line, no repeating pay | L "this month" even when A was smaller | A, until P (today's "hand" basis) | README D4, D5 ("Left to spend" = min(A, L)) | Present since before round 4 |
 | src/services/recurring.ts (withPlannedGap `view`), monthSummary.ts | the saving cap's planned gap | payments grouped by the month the tick was saved in | grouped as occurrencesForMonth sees them (namingItsDue) | README §3 SaveNow, Q4 | it11 fix 3 counted a version-1 late tick twice (A 1,080 for 1,040) or made a negative gap (850 for 900) |
 | tests/regressionsIt11Review.test.mts | new: D-1, D-2, D-3a, D-3b | – | as above | as above | D-1, D-3a, D-3b fail on it11; D-2 pins the figure the widget reads (it was right on it11; the widget's wording itself has no unit test) |
+
+## The user's decisions of 2026-12-27
+
+No expected value of an existing test changed. Each new test fails on it12 (2b9931e5…, commit f733776) except where said.
+
+| File | Test | Old value | New value | Rule | Why |
+|---|---|---|---|---|---|
+| src/services/savings.ts (jarAfterRemoving, canDeleteMove), src/hooks/useSavingsJar.ts (remove), src/screens/SavingsScreen.tsx | J-1 | the screen refused when the total less the move was below zero (also a move before a "Set savings", which the rules allow: MR-34); the delete itself did not refuse | both refuse exactly when the jar it would leave, S + SaveNow without the move, is below zero | README §8.8 decision 1 | One check, the rule's own words |
+| tests/money/model.ts (moveDeleteRefusal, flag `moveDeleteRefused`), tests/money/model2.ts (moveDeleteRefused), tests/money/toApp.ts (delete) | J-1 (#1864) | the delete applied: S −9,528 | refused: S 3,917; both calculators equal | as above | The calculators and the adapter follow the app, as for a take-out larger than the total. regressionsFix3 (MR-34) passes unchanged |
+| src/services/spentLeft.ts (headlineOf), src/services/correction.ts (leftToSpend) | J-2 | "until" the 1st of next month with no regular pay | P-5's day (planning.until) | README §4.2, §8.8 decision 2 | Display only; amounts unchanged |
+| src/services/dayExtra.ts (new), src/screens/TodayScreen.tsx | J-3 | party hat on a pay's date, received or not | only once received (not expected, not in question) | §8.8 decision 3 | Display only. The test passes on it12 only with the new helper copied in; it12's inline rule gave the hat on an unticked payday (checked separately) |
+| tests/regressionsDecisions1227.test.mts | J-4 | – | most = max(0, Left to spend shown) in three cases | README §6, D5 | Pins the documentation answer; passes on it12 too (no code change) |
+| tests/regressionsDecisions1227.test.mts | J-5 | – | graph with regular pay, a bill and one-off income entered ahead equals Today on each day | README §5.5 | Passes on it12 too (the rule was built in it12) |
+
+## The it12 validation (2026-12-28)
+
+The it12 freeze (2b9931e5…, commit f733776) ran the full chain: all six hash checks matched, 0 errors. Against it11, P1, P2, P4, P6, P8, P9, P10 and P11 are identical in both big runs. Four rose: P3 (Run B +1), P5 (+2 in A, +1 in B), P7 (+19 in A, +25 in B). Each new failing scenario was traced (calculator-gaps.md, "Open after it12"). One is an app defect, fixed here:
+
+| File | Test | Old value | New value | Rule | Why |
+|---|---|---|---|---|---|
+| src/services/monthSummary.ts (spendableToday, both branches) | K-1 (#74937, seed 762764649) | today held to A only: 660.45 with L 639.30 | held to min(L, A): 639.30 | README §5.4 (today ≤ min(L, A)) | Since a take-out counts in full on its day (2026-12-26), a month overspent without it spread its deficit thin while the take-out came in whole, so the run gave more than the month holds. Fails on it12 |
+| tests/regressionsIt12Review.test.mts | new: K-1 | – | app, model.ts and model2.ts agree on L 639.30 and A 660.45; Today 639.30 | as above | P3 todayLeft, the one new P3 failure of Run B |

@@ -64,7 +64,7 @@ The rules below were not taken from the code or from the existing tests. Three r
 | 5 | Positions can go negative; a shortfall is never hidden | Reconciliation: the ledger shows what is true | §4.2 Short |
 | 6 | The daily number, rollover and payday protection are kept | Daily allowance with envelope rollover (Weekly, Spend Control); per-paycheck planning (Pluto, Simplifi) | §5 |
 | 7 | Every screen, widget, notification and export uses the same logic | One source of truth | [surfaces.md](surfaces.md) |
-| 8 | It is defined exactly when "Can I afford it?" may differ from Left to spend | Safe to spend = money in hand − bills and goals before the next paycheck | §6 |
+| 8 | It is defined exactly when "Can I afford it?" may differ from the month plan (L, Left to spend this month) | Safe to spend = money in hand − bills and goals before the next paycheck | §6 |
 | 9 | Bills that later paychecks can't cover are reserved early | Paycheck budgeting; true expenses (YNAB rule 2) for the coming month | §4.2 Ahead |
 | 10 | Exact amounts in the currency's smallest unit; rounding never makes or loses money | ISO 4217 minor units; integer ledgers | §2.1, §5.3 |
 
@@ -273,7 +273,7 @@ Refunds, take-outs and spending count only from their own day.
 
 ### 4.2 Left to spend until payday (A): money in hand
 
-**P, the next payday:** the first day after today with repeating pay that is neither late nor due today and unticked (D1). If this month has none, next month's first payday (D2). With no repeating pay at all, the 1st of next month. Only repeating pay sets P. Every "until \<date\>" on every screen is P, from one function.
+**P, the next payday:** the first day after today with repeating pay that is neither late nor due today and unticked (D1). If this month has none, next month's first payday (D2). With no repeating pay at all, the end of the planning period (P-5: the expected income day or today ⊕ 1 month, whichever is later); every screen says that day (the user's decision of 2026-12-27). Only repeating pay sets P. Every "until \<date\>" on every screen is P, from one function.
 
 **H, the horizon (D23; replaces the D2 horizon "the later of next month's first payday and the first payday after P").** H is the first day *not* checked; every day from today to H − 1 is checked.
 
@@ -396,7 +396,9 @@ most = max(0, min(L, A))      exactly, in minor units
 - **"Yes, if you go easier"**: price ≤ most.
 - **"Not right now"**: otherwise, showing most, or "Nothing more fits until more money comes in".
 
-**When it differs from Left to spend (principle 8):** only when A < L. From checks M and H:
+**Against Left to spend as shown (D5).** Spent and How Today show the smaller of A and L, so whenever that is $0 or more, most equals it exactly; below zero they say "short" or "over by" and most is 0 (the user's question of 2026-12-27; test J-4).
+
+**When it differs from the month plan L (principle 8):** only when A < L. From checks M and H:
 
 ```
 L − A = Exp − (Due − DueBeforeP − Ahead) − (SaveM − SaveHeld − SaveBehind) − min(S, 0) + max(−C, 0)
@@ -828,6 +830,14 @@ The user's text and the readings chosen are in decisions-needed.md ("Round 4"); 
 7. **Q4, amount-varies bills** (the user's ruling of 2026-12-24): once the real amount is known (paid, or a payment entered ahead) it replaces the scheduled amount in Due and in the saving cap (§3).
 8. **A consequence to know (the audit of 2026-12-24):** when a pay becomes overdue at midnight, it leaves the month's pay, so the month's saving is shared over the pay received and still to come: the pay already received carries a larger share. A then falls, although the overdue pay was never money in hand: in E8 (check-by-hand.md, case 11) A goes from 240 on the pay's day to 190 the next morning, because the Dec 1 pay's share rises from 100 to 150. Ticking the pay puts it back.
 9. **Every screen reads the same figures (the audits of 2026-12-24):** the widget, Quick add's "left today" and Savings goal read the month as of now, as Today does (widgetFigures.ts). Each later day of the widget is Today read on that day with nothing more entered or ticked (monthFigures at that day), so a pay still unticked after its day is overdue from the next day on, whichever day of the month it falls on. Today's widget entry is written at once; the later days are then read one slice per idle moment and the timeline written when they are done (no shortcut: each is Today's own full reading). If the app is suspended before that, the widget keeps today's entry and from tomorrow's midnight asks to open the app. The graph's coming days follow their own written rule (§5.5): pay to come is taken to arrive on its day, so only pay due today or before can be overdue there.
+
+### 8.8 The user's decisions of 2026-12-27
+
+1. **A move into savings can't be deleted when the jar would fall below zero:** the delete is refused ("Can't delete this") when the jar it would leave, S + SaveNow read without the move, is below zero: what was taken out since is more than the rest of the jar and this month's saving hold. A "Set savings to an amount" after the move keeps its typed total (D18 with D22, MR-34), so deleting a move before a set is allowed. The Savings screen used to compare the total with the move, which also refused that allowed case; the screen and the delete itself now use one check (`savings.jarAfterRemoving`, `canDeleteMove`), and both reference calculators and the test adapter follow (test J-1).
+2. **One P for every screen with no regular pay:** Spent and Update balance / Catch up said "until" the 1st of next month while Today, How Today, the widget, Quick add, reminders and the calendar said P-5's day. All now say P-5's day (§4.2; test J-2). Display only: A and every amount are unchanged.
+3. **The payday party hat shows only once the pay is received:** a regular pay dated today that is not still expected and not in question (D19); a direct deposit counts on its day (`dayExtra.isPaydayToday`; test J-3). Display only.
+
+Also answered: "Can I afford it?" and Left to spend as shown are the same number when not below zero (§6, test J-4); the graph never assumes one-off income entered ahead (§5.5, tests G-1 and J-5).
 
 ## 9. Validation framework and status
 

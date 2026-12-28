@@ -371,6 +371,32 @@ const owedFirst2 = (s: Scenario): Scenario => {
   return res;
 };
 
+/**
+ * A delete of a move into savings (event `del`), judged when it was made:
+ * refused when the jar it would leave, S + SaveNow read with the delete
+ * applied, is below zero (the user's decision of 2026-12-27). Cached per
+ * scenario; while judged, the delete reads as applied.
+ */
+const moveDeleteCache2 = new WeakMap<Scenario, Map<number, boolean>>();
+const moveDeleteBusy2 = new Set<string>();
+const moveDeleteRefused = (s0: Scenario, del: number): boolean => {
+  let cache = moveDeleteCache2.get(s0);
+  if (!cache) moveDeleteCache2.set(s0, (cache = new Map()));
+  if (cache.has(del)) return cache.get(del)!;
+  const busy = String(del);
+  if (moveDeleteBusy2.has(busy)) return false;
+  moveDeleteBusy2.add(busy);
+  try {
+    const when = s0.events[del].enteredAt;
+    const n0 = compute(s0, when, when, stamp(when)).n;
+    const refused = n0.S + n0.SaveNow < 0;
+    cache.set(del, refused);
+    return refused;
+  } finally {
+    moveDeleteBusy2.delete(busy);
+  }
+};
+
 const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, takeoutCut = Number.POSITIVE_INFINITY, noV1Shift = false): Inner => {
   const s = owedFirst2(s0);
   const today = evalAt.day;
@@ -389,6 +415,15 @@ const compute = (s0: Scenario, evalAt: Moment, knowAt: Moment, setCut: number, t
   const removed = new Set<number>();
   ev.forEach((e, i) => {
     if (visible[i] && e.body.type === "delete") removed.add(e.body.eventIndex);
+  });
+  // The user's decision of 2026-12-27: the delete of a move into savings is
+  // refused when the savings total at that moment (the delete left out) is
+  // smaller than the move; the move stays.
+  ev.forEach((e, i) => {
+    if (!visible[i] || e.body.type !== "delete") return;
+    const j = e.body.eventIndex;
+    if (ev[j]?.body.type !== "moveToSavings") return;
+    if (moveDeleteRefused(s0, i)) removed.delete(j);
   });
   // Round 3 (P-7): a typed purchase answered "the same as the Apple Pay purchase"
   // counts nothing from then on, as if deleted then (D22).

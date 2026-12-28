@@ -432,8 +432,13 @@ export interface LedgerState {
 
 /** An event the rules refuse: it is ignored and recorded here. */
 export interface Flag {
-  /** ruling: a take-out larger than the Savings total (max(S, 0) + SaveHeld) is refused */
-  kind: "takeoutRefused";
+  /**
+   * ruling: a take-out larger than the Savings total (max(S, 0) + SaveHeld) is
+   * refused; the user's decision of 2026-12-27: so is the delete of a move in
+   * that would leave the jar below zero (S + SaveNow < 0 with it deleted);
+   * for that flag `total` is the jar it would leave
+   */
+  kind: "takeoutRefused" | "moveDeleteRefused";
   eventIndex: number;
   amount: number;
   /** the Savings total just before it */
@@ -550,6 +555,47 @@ function owedFirst(s: Scenario): Scenario {
   return res;
 }
 
+/**
+ * The delete of a move into savings (event `del`) judged at its moment: the
+ * jar it would leave, S + SaveNow read with the delete applied (a "set
+ * savings" after the move keeps its typed total, D18 with D22). Refused
+ * (returned) when that is below zero. Cached per scenario and set of
+ * left-out events; while judged, the delete reads as applied.
+ */
+const moveDeleteCache = new WeakMap<Scenario, Map<string, { amount: number; total: number } | null>>();
+const moveDeleteBusy = new Set<string>();
+function moveDeleteRefusal(s0: Scenario, del: number, at: Moment, ignore?: ReadonlySet<number>): { amount: number; total: number } | null {
+  const left = [...(ignore ?? [])].sort((a, b) => a - b);
+  const key = `${del}|${left.join(",")}`;
+  let cache = moveDeleteCache.get(s0);
+  if (!cache) moveDeleteCache.set(s0, (cache = new Map()));
+  if (cache.has(key)) return cache.get(key)!;
+  const busy = key;
+  if (moveDeleteBusy.has(busy)) return null;
+  moveDeleteBusy.add(busy);
+  try {
+    const delBody = s0.events[del].body as Body<"delete">;
+    const target = delBody.eventIndex;
+    let amount = (s0.events[target].body as Body<"moveToSavings">).amount;
+    let editedAt: Moment | null = null;
+    s0.events.forEach((e, k) => {
+      if (e.body.type !== "edit" || e.body.eventIndex !== target || ignore?.has(k)) return;
+      if (cmpMoment(e.enteredAt, at) > 0) return;
+      if (editedAt === null || cmpMoment(e.enteredAt, editedAt) >= 0) {
+        editedAt = e.enteredAt;
+        amount = e.body.amount;
+      }
+    });
+    const n = numbersFrom(replay(s0, at, { ignore }));
+    const jar = n.S + n.SaveNow;
+    const result = jar < 0 ? { amount, total: jar } : null;
+    cache.set(key, result);
+    return result;
+  } finally {
+    moveDeleteBusy.delete(busy);
+  }
+}
+
 export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): LedgerState {
   validateScenario(s0);
   const s = owedFirst(s0);
@@ -582,6 +628,22 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
     const target = s.events[b.eventIndex]?.body.type;
     if (target === "spend" || target === "cardSpend") deleted.add(b.eventIndex);
   }
+  // The user's decision of 2026-12-27: deleting a move into savings is
+  // refused when it would leave the jar below zero (S + SaveNow < 0 read
+  // with the delete, at its moment), as a take-out larger than the total
+  // is refused. The move stays.
+  const deleteFlags: Flag[] = [];
+  for (const x of visible) {
+    const b = x.event.body;
+    if (b.type !== "delete" || !deleted.has(b.eventIndex)) continue;
+    const target = s.events[b.eventIndex];
+    if (!target || target.body.type !== "moveToSavings") continue;
+    const refusal = moveDeleteRefusal(s0, x.index, x.event.enteredAt, opts.ignore);
+    if (refusal) {
+      deleted.delete(b.eventIndex);
+      deleteFlags.push({ kind: "moveDeleteRefused", eventIndex: x.index, amount: refusal.amount, total: refusal.total });
+    }
+  }
   let live = visible.filter((x) => !deleted.has(x.index) && x.event.body.type !== "delete");
   // README D22: an edit gives an earlier entry a new amount from the edit on;
   // its date, method and creation time stay (so an entry inside a balance
@@ -602,7 +664,7 @@ export function replay(s0: Scenario, until: Moment, opts: ReplayOptions = {}): L
   // entry, as known at `until`), against the Savings total max(S, 0) +
   // SaveHeld with every earlier accepted take-out in, and itself and the
   // take-outs checked after it left out. A refused one is ignored and flagged.
-  const flags: Flag[] = [];
+  const flags: Flag[] = [...deleteFlags];
   let decided: ReadonlySet<number>;
   if (opts.takeoutsDecided) {
     decided = opts.takeoutsDecided;

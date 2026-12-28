@@ -452,7 +452,9 @@ const leftToSpend = (fig: ReturnType<typeof figures>, now: Date, carried: Carrie
         // The saving held in A (cashWithoutPay's SaveHeld and, round 4
         // decision 3, the part not funded yet), shown as its row.
         savingNow: toCents(without.savingHeld + without.savingBehind),
-        until: atNoon(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()),
+        // P with no regular pay: the end of the planning period (P-5), the
+        // day every other screen says (the user's decision of 2026-12-27).
+        until: atNoon(Number(without.payday)),
         result: toCents(without.available),
         withoutPay: true,
       };

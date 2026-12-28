@@ -29,12 +29,11 @@ import { useAuth } from "../hooks/useAuth";
 import { askForNotificationsOnce } from "../services/notificationPrompt";
 // Days in a row kept within their amount: a crown on the glasses (see extra).
 import { streakOf, yesterdayOf } from "../services/monthDays";
-import { isOccurrence } from "../services/recurring";
+import { dayExtraOf } from "../services/dayExtra";
 import { cardOwed } from "../services/creditCard";
 import { showToast } from "../components/Toast";
 import {
   graphDays,
-  isCorrection,
   laterMonthsOf,
   monthFigures,
   shortfallOf,
@@ -384,32 +383,11 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   // Something extra on a special day, one at a time, the most special first:
   // payday, a week kept within its amounts, December, Halloween, a weekend.
-  const extra: Extra | null = useMemo(() => {
-    if (!b.isThisMonth) return null;
-    const now = new Date();
-    const isToday = (time: number) => {
-      const day = new Date(time);
-      return (
-        day.getFullYear() === now.getFullYear() &&
-        day.getMonth() === now.getMonth() &&
-        day.getDate() === now.getDate()
-      );
-    };
-    const payday = b.income.some(
-      (tx: any) =>
-        (tx.recurringTransactionId || isOccurrence(tx)) &&
-        !tx.refund &&
-        !isCorrection(tx) &&
-        isToday(Number(tx.date))
-    );
-    if (payday) return "party";
-    if (streakOf(source, 7) >= 7) return "crown";
-    if (now.getMonth() === 11 && now.getDate() <= 26) return "santa";
-    if (now.getMonth() === 9 && now.getDate() >= 24) return "pumpkin";
-    if (now.getDay() === 0 || now.getDay() === 6) return "shades";
-    return null;
+  const extra: Extra | null = useMemo(
+    () => dayExtraOf({ income: b.income, now: new Date(), isThisMonth: b.isThisMonth, streak: b.isThisMonth ? streakOf(source, 7) : 0 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b.isThisMonth, b.income, source, b.todayKey]);
+    [b.isThisMonth, b.income, source, b.todayKey]
+  );
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {

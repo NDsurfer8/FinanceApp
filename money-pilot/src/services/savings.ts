@@ -342,6 +342,35 @@ export const carryFromHistory = (
   });
 };
 
+/**
+ * The jar as it would stand with entry `id` deleted: S + SaveNow read
+ * without it (README §3). Below zero means what was taken out since is more
+ * than what would be left in the jar. A "Set savings to an amount" made
+ * after the move keeps the total typed (D18 with D22, MR-34), so deleting a
+ * move before a set never takes the jar below what was typed.
+ */
+export const jarAfterRemoving = (
+  transactions: any[],
+  recurringTransactions: any[],
+  goal: GoalSource,
+  carryStart: number | null,
+  id: string,
+  now: Date
+) => {
+  const rest = transactions.filter((tx) => String(tx?.id) !== String(id));
+  const carried = carryOf(rest, recurringTransactions, goal, carryStart, now.getFullYear() * 12 + now.getMonth(), now);
+  const figures = monthFigures(rest, recurringTransactions, goal, now, carried);
+  return toCents(figures.savings + figures.savingNow);
+};
+
+/**
+ * Whether a move into the jar can be deleted (the user's decision of
+ * 2026-12-27; README §8.8): not when the jar would fall below zero after
+ * the take-outs made since (`jarAfter`, see jarAfterRemoving), as a
+ * take-out larger than the savings total is refused (D9).
+ */
+export const canDeleteMove = (jarAfter: number) => toCents(jarAfter) >= 0;
+
 /** One line of the jar's history (see savingsJar). */
 export type JarEntry =
   /** Money moved in from Today (`set`: by setting savings to an amount, D18). */

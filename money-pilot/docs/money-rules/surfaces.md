@@ -145,6 +145,8 @@ On this day: L = 2,004.70, A = 1,672.70 until Dec 16, and Today = 389.73.
 
 ## Section 2: Can I afford it vs Left to spend (principle 8)
 
+> **Read this first (2026-12-27).** This section was written before D5 and D23, so "Left to spend" here means the month plan L, and some terms (Bridge, the D2 horizon) are retired. Since D5, the Left to spend that Spent and How Today show is min(A, L), and `most = max(0, min(L, A))` equals it exactly whenever it is $0 or more (README §6, test J-4). Below zero, Spent says "short" or "over by" and most is 0. The gap described below, L − A, is between most and the month plan L.
+
 ### The rule (target, README §6)
 `most = max(0, min(L, A))` exactly, in minor units. The answers, in the app's words:
 - **"Yes, today"** if price ≤ today's left (and ≤ most). On screen this reads "Yes" with "You'd still have X left today".

@@ -206,7 +206,7 @@ import type { Carry } from "../../src/services/monthSummary.ts";
 import { insideSameDayBalance, reversedSameDayAnswers, withChangedSameDayAnswer } from "../../src/services/balanceMoment.ts";
 import { aheadTodayOf, answersOf, historyTicksFor, isAutomatic, isDueToday, isLateItem, overdueOf, paymentsFor, planCorrection } from "../../src/services/correction.ts";
 import { cardEntry, cardOwed, paymentExcess } from "../../src/services/creditCard.ts";
-import { carryOf, savingsSetEntry } from "../../src/services/savings.ts";
+import { canDeleteMove, carryOf, jarAfterRemoving, savingsSetEntry } from "../../src/services/savings.ts";
 import { applyEdit, carryStartOf, expectedIncomeOnOf, goalFor, monthIndexOf, setExpectedIncomeOn, setRolloverFrom } from "../../src/services/savingsPlan.ts";
 import { monthMoney } from "../../src/services/monthResult.ts";
 import { dayReader } from "../../src/services/monthDays.ts";
@@ -1384,6 +1384,21 @@ export class AppReplay {
         return;
       }
       case "delete": {
+        // The user's decision of 2026-12-27: the Savings screen refuses to
+        // delete a move in when what was taken out since leaves less in the
+        // jar than the move (savings.canDeleteMove): nothing is deleted.
+        {
+          const made = this.made.get(body.eventIndex);
+          const moved = made?.length === 1 ? this.transactions.find((tx) => String(tx.id) === made[0]) : undefined;
+          if (moved && moved.toSavings === true) {
+            const n = new Date(this.stamp(appMomentOf(e)));
+            const after = jarAfterRemoving(this.transactions, this.recurring, this.plan.saving, carryStartOf(this.plan, n), String(moved.id), n);
+            if (!canDeleteMove(after)) {
+              this.notes.push(`event ${i}: delete of a move of ${moved.amount} would leave the jar at ${after}: refused by the screen`);
+              return;
+            }
+          }
+        }
         // The user's ruling of 2026-12-24 (gap #4378, R-4): the newest action
         // wins. A tick that withdrew a skip (see `tick`) deleted, and no other
         // tick made after that skip left, the skip is the newest action

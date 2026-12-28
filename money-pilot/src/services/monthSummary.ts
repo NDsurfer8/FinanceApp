@@ -2213,7 +2213,7 @@ export const spendableToday = (
       kind: "hand" as const,
       pool: toCents(available + spentToday),
       days: daysLeft,
-      /** P: the 1st of next month (README §4.2). */
+      /** P: the end of the planning period (README §4.2, P-5). */
       until: inHandNow.payday,
       /** The run-out day How Today shows when short (README §4.2). */
       runsOut: inHandNow.runsOut,
@@ -2570,7 +2570,11 @@ export const spendableToday = (
       { amount: run.amount, share: run.each, roll: run.roll },
       ...(deadline ? [deadline] : []),
     ]);
-    const amount = Math.max(Math.min(picked.amount, toCents(inHandNow!.available + spentToday)), 0);
+    // Never more than the month has left either (README §5.4: today ≤
+    // min(L, A)). A take-out counts in full on its day (the user's rule of
+    // 2026-12-26) while an overspent month spreads its deficit thin, so the
+    // run alone can give more than the whole month holds.
+    const amount = Math.max(Math.min(picked.amount, toCents(inHandNow!.available + spentToday), pool), 0);
     return {
       perDay: amount,
       spentToday,
@@ -2610,7 +2614,8 @@ export const spendableToday = (
     { amount: plan, share: month.each, roll: month.roll },
     ...(deadline ? [deadline] : [{ amount: limit, share: hand.each, roll: hand.roll }]),
   ]);
-  const perDay = monthOver ? 0 : Math.max(Math.min(picked.amount, inHand), 0);
+  // Never more than the month has left either (README §5.4, as above).
+  const perDay = monthOver ? 0 : Math.max(Math.min(picked.amount, inHand, pool), 0);
 
   // What will be in hand once that pay arrives. Never more than the
   // month's plan.

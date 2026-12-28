@@ -246,11 +246,11 @@ export const useBudgetMonth = () => {
   );
 
   // More income is on its way and nothing is in hand until it arrives.
-  // With no repeating pay, short until P (the 1st of next month) too
+  // With no repeating pay, short until P (the end of the planning period, P-5) too
   // (README §4.2): `held` is the same figure either way.
   const tight = !!today?.held && today.held.inHand <= 0;
   // P: from `held`, or (no repeating pay, A below L) the basis How Today
-  // totals until (the 1st of next month).
+  // totals until (P-5's day).
   const until = today?.held?.until ?? (today?.basis as { until?: number } | undefined)?.until;
   const payday = until
     ? new Date(until).toLocaleDateString(i18n.language, {

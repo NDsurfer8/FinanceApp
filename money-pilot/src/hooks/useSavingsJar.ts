@@ -6,7 +6,7 @@ import { useData } from "../contexts/DataContext";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
 import { removeTransaction, saveTransaction, updateTransaction } from "../services/userData";
 import { monthFigures, toCents } from "../services/monthSummary";
-import { isFromSavings, savingsSetEntry } from "../services/savings";
+import { canDeleteMove, isFromSavings, jarAfterRemoving, savingsSetEntry } from "../services/savings";
 import { moneyDigits } from "../utils/money";
 import { showToast } from "../components/Toast";
 
@@ -129,6 +129,11 @@ export const useSavingsJar = () => {
     (id: string) => {
       const before = transactions.find((tx: any) => tx.id === id);
       if (!before || !user?.uid) return false;
+      // A move in whose money was taken out since can't go: the jar would
+      // fall below zero (the user's decision of 2026-12-27). The Savings
+      // screen says so before it gets here.
+      if (before.toSavings === true && !canDeleteMove(jarAfterRemoving(transactions, recurringTransactions, savingsPlan, carryStart, id, new Date())))
+        return false;
       updateTransactionsOptimistically((current) => current.filter((tx) => tx.id !== id));
       removeTransaction(user.uid, id).catch(() => {
         updateTransactionsOptimistically((current) => [...current, before]);
@@ -136,7 +141,7 @@ export const useSavingsJar = () => {
       });
       return true;
     },
-    [t, transactions, user?.uid, updateTransactionsOptimistically]
+    [t, transactions, recurringTransactions, savingsPlan, carryStart, user?.uid, updateTransactionsOptimistically]
   );
 
   return {
