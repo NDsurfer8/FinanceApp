@@ -1,0 +1,139 @@
+{
+ "actual": 0,
+ "cause": "partnerDuplicateTick",
+ "expected": -9528,
+ "field": "addThenDelete",
+ "index": 1864,
+ "message": "addThenDelete changes S",
+ "moment": {
+  "day": "2028-01-18",
+  "minute": 810
+ },
+ "mr": "MR-18",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 5,
+  "ms": 3835,
+  "steps": 21,
+  "timedOut": false,
+  "tries": 70
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 22929,
+    "amountVaries": true,
+    "autoPay": false,
+    "from": "2027-12-24",
+    "id": "bill6",
+    "name": "Water",
+    "rhythm": {
+     "day": 26,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-18",
+    "minute": 810
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-26",
+     "minute": 716
+    },
+    "body": {
+     "amount": 22929,
+     "method": "quickAdd",
+     "occurrence": "2027-12-26",
+     "templateId": "bill6",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-12-26",
+     "minute": 724
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-26",
+     "minute": 716
+    },
+    "body": {
+     "amount": 22929,
+     "method": "partner",
+     "occurrence": "2027-12-26",
+     "templateId": "bill6",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-12-27",
+     "minute": 781
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-14",
+     "minute": 1364
+    },
+    "body": {
+     "amount": 13445,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2028-01-14",
+     "minute": 1364
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-15",
+     "minute": 737
+    },
+    "body": {
+     "amount": 9528,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2028-01-15",
+     "minute": 737
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-15",
+     "minute": 1435
+    },
+    "body": {
+     "eventIndex": 2,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2028-01-15",
+     "minute": 1435
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1864,
+  "note": "budget=feasible; style=rich; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 741677,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-12-24",
+   "minute": 848
+  }
+ }
+}

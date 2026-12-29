@@ -1,0 +1,77 @@
+{
+ "property": "P4",
+ "field": "committed",
+ "cause": "sustainability",
+ "mr": "MR-04",
+ "why": "spending the app's amount leaves a deadline unfunded (D2, D13)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 236,
+ "moment": {
+  "day": "2027-02-28",
+  "minute": 1439
+ },
+ "expected": ">= 0",
+ "actual": -16740,
+ "message": "the committed saving and the card are not fundable at month end",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 13,
+  "ms": 80,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 236,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-02-11",
+   "minute": 962
+  },
+  "openingBalance": 248119,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay3",
+    "name": "Freelance",
+    "amount": 21209,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-02-11"
+    },
+    "directDeposit": true,
+    "from": "2027-02-11"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Daycare",
+    "amount": 16740,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      28,
+      31
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-02-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-02-11",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddMissing=1; ddDifferent=2"
+ }
+}

@@ -1,4 +1,6 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { askForBalance } from "../utils/cardNudge";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,7 +17,14 @@ import {
   cardEntry,
   cardHistory,
   cardOwed,
+  excessesBeforeUpdate,
+  needsCardBalance,
+  paymentExcess,
+  showsUnseenDebt,
 } from "../services/creditCard";
+import { rolloverFrom } from "../services/savingsPlan";
+import { withCardExcessAnswer } from "../services/entryQuestions";
+import { askCardExcess } from "../utils/entryAlerts";
 import { hasEnded, itemKey } from "../services/quickAddRules";
 import {
   removeTransaction,
@@ -27,6 +36,18 @@ import { isCreditCardCategory } from "../utils/categoryNames";
 import { toCents } from "../services/monthSummary";
 import { atNoon } from "../services/recurring";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
+
+// Card payments from before the update already asked about on this phone
+// (README §10.5 item 2: each is asked once; see excessesBeforeUpdate).
+const ASKED_KEY = "card_excess_asked";
+const readAsked = async (): Promise<string[]> => {
+  try {
+    const saved = JSON.parse((await AsyncStorage.getItem(ASKED_KEY)) || "[]");
+    return Array.isArray(saved) ? saved.map(String) : [];
+  } catch {
+    return [];
+  }
+};
 
 // What the screen is for at the moment: paying the card, putting right what
 // is owed from the card's own app, adding interest or a fee, or correcting
@@ -57,12 +78,18 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const history = useMemo(() => cardHistory(transactions), [transactions]);
   const dueDay = useMemo(() => cardDueDay(transactions), [transactions]);
 
-  const [mode, setMode] = useState<Mode>("pay");
+  // D17: the first time, the card's balance is asked for (once given, it
+  // is never asked again), so card debt from before is counted.
+  const [mode, setMode] = useState<Mode>(() =>
+    needsCardBalance(transactions, recurringTransactions, new Date()) ? "set" : "pay"
+  );
   // An entry from the history being corrected, or null for a new one.
   const [editing, setEditing] = useState<any | null>(null);
-  const [amount, setAmount] = useState(owed > 0 ? String(owed) : "");
+  const [amount, setAmount] = useState(
+    mode === "pay" && owed > 0 ? String(owed) : mode === "set" ? String(Math.abs(owed)) : ""
+  );
   // Setting what is owed: true when the card app shows a credit instead.
-  const [asCredit, setAsCredit] = useState(false);
+  const [asCredit, setAsCredit] = useState(mode === "set" && owed < 0);
   const [dayText, setDayText] = useState(dueDay ? String(dueDay) : "");
   const [saving, setSaving] = useState(false);
   const parsed = parseFloat(amount);
@@ -94,6 +121,38 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     navigation.setOptions({ title: t("home.card_title") });
   }, [navigation, t]);
 
+  // README §10.5 item 2 (D21): a payment saved before the update with a
+  // part above what was owed that was never answered is now a credit on
+  // the card. Each is asked about once, one per visit, oldest first; not
+  // answered, it stays a credit.
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid) return;
+    let gone = false;
+    (async () => {
+      const asked = await readAsked();
+      const next = excessesBeforeUpdate(transactions, recurringTransactions, new Date(), rolloverFrom()).find(
+        (item) => !asked.includes(String(item.entry.id))
+      );
+      if (!next || gone) return;
+      AsyncStorage.setItem(ASKED_KEY, JSON.stringify([...asked, String(next.entry.id)])).catch(() => {});
+      const answer = await askCardExcess(t, formatCurrency(next.amount));
+      if (!answer || gone) return;
+      const was = next.entry;
+      const changed = { ...was, cardExcess: answer, updatedAt: Date.now() };
+      updateTransactionsOptimistically((current) => current.map((item) => (item.id === was.id ? changed : item)));
+      updateTransaction({ ...changed, userId: uid }).catch(() => {
+        updateTransactionsOptimistically((current) => current.map((item) => (item.id === was.id ? was : item)));
+        fail();
+      });
+    })();
+    return () => {
+      gone = true;
+    };
+    // Once per visit, with the entries as they were when it opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
   const startMode = (next: Mode) => {
     tapFeedback();
     setMode(next);
@@ -121,12 +180,56 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     return waitingId;
   };
 
+  /**
+   * README §8.5 round 3 (P-6, explainability): what a payment's D21 answer
+   * says, and the extra it was about (the payment read as never answered).
+   */
+  const answerLineOf = (entry: any): { older: boolean; amount: number; extra: number } | null => {
+    if (entry?.cardAction !== "paid" || !entry?.cardExcess) return null;
+    const { cardExcess: _answer, cardOlderPart: _part, ...unanswered } = entry;
+    const extra = paymentExcess(
+      transactions.map((item) => (item.id === entry.id ? unanswered : item)),
+      recurringTransactions,
+      unanswered,
+      new Date()
+    );
+    if (!(extra > 0)) return null;
+    if (entry.cardExcess === "split") return { older: true, amount: Math.min(Number(entry.cardOlderPart) || 0, extra), extra };
+    return { older: entry.cardExcess === "older", amount: extra, extra };
+  };
+  /** "Change": asked again; dismissing it changes nothing (dismissing is not reversing). */
+  const changeAnswer = async (entry: any, extra: number) => {
+    const uid = user?.uid;
+    if (!uid) return;
+    const answer = await askCardExcess(t, formatCurrency(extra), extra);
+    if (!answer) return;
+    const { cardOlderPart: _part, ...rest } = entry;
+    const changed =
+      typeof answer === "object"
+        ? { ...rest, cardExcess: "split", cardOlderPart: answer.older, updatedAt: Date.now() }
+        : { ...rest, cardExcess: answer, updatedAt: Date.now() };
+    updateTransactionsOptimistically((current) => current.map((item) => (item.id === entry.id ? changed : item)));
+    updateTransaction({ ...changed, userId: uid }).catch(() => {
+      updateTransactionsOptimistically((current) => current.map((item) => (item.id === entry.id ? entry : item)));
+      fail();
+    });
+  };
   const fail = () => {
     warningFeedback();
     busy.current = false;
     setSaving(false);
     Alert.alert(t("common.error"), t("errors.server_error"));
   };
+
+  // D21: a payment above what the app knew was owed (after refunds). Asked
+  // once, before it is saved: a credit on the card, or older debt the app
+  // did not know of (booked as "Older card balance paid", not spending).
+  // Not answered (Android's back button): a credit on the card, never bank
+  // cash.
+  const withExcessAnswer = (entry: any, list: any[]) =>
+    withCardExcessAnswer(entry, list, recurringTransactions, new Date(), (extra) =>
+      askCardExcess(t, formatCurrency(extra), extra)
+    );
 
   const save = async () => {
     if (!canSave || !user?.uid || busy.current) return;
@@ -136,19 +239,31 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
     // Correcting an entry in the history: the same entry, a new amount.
     if (editing) {
-      const changed = {
+      const edited = {
         ...editing,
         amount: value,
         ...(editing.cardAction === "set" ? { cardCredit: asCredit && value > 0 ? true : null } : {}),
         updatedAt: Date.now(),
       };
+      const changed = await withExcessAnswer(
+        edited,
+        transactions.map((item) => (item.id === editing.id ? edited : item))
+      );
       updateTransactionsOptimistically((current) =>
         current.map((item) => (item.id === editing.id ? changed : item))
+      );
+      const unseen = showsUnseenDebt(
+        transactions,
+        transactions.map((item) => (item.id === editing.id ? changed : item)),
+        recurringTransactions,
+        changed,
+        new Date()
       );
       try {
         await updateTransaction({ ...changed, userId: uid });
         successFeedback();
         navigation.goBack();
+        if (unseen) askForBalance(t);
       } catch (error) {
         updateTransactionsOptimistically((current) =>
           current.map((item) => (item.id === editing.id ? editing : item))
@@ -159,7 +274,7 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     }
 
     // Interest or a fee: spending, charged to the card.
-    const entry =
+    const made =
       mode === "fee"
         ? {
             id: `fee-${Date.now()}`,
@@ -180,9 +295,25 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             new Date(),
             uid
           );
+    const entry = await withExcessAnswer(made, [...transactions, made]);
+    const unseen = showsUnseenDebt(
+      transactions,
+      [...transactions, entry],
+      recurringTransactions,
+      entry,
+      new Date()
+    );
     const waitingId = send(uid, entry);
     successFeedback();
     navigation.goBack();
+    // More card debt than the app knew of (a higher amount owed): today's
+    // number needs the bank balance again (the entry can still be undone
+    // from the list). A payment never shows it (D21: its extra is a credit
+    // unless the person said they owed more).
+    if (unseen) {
+      askForBalance(t);
+      return;
+    }
     showToast({
       message:
         mode === "pay"
@@ -399,6 +530,16 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                     : t("home.card_history_paid")}{" "}
                   · {shortDay(entry.date)}
                 </Text>
+                {((line) =>
+                  line ? (
+                    <Text style={styles.historyNote}>
+                      {t(line.older ? "card.answer_older" : "card.answer_credit", { amount: formatCurrency(line.amount) })}
+                      {" · "}
+                      <Text style={styles.historyChange} onPress={() => changeAnswer(entry, line.extra)} accessibilityRole="button">
+                        {t("common.change")}
+                      </Text>
+                    </Text>
+                  ) : null)(answerLineOf(entry))}
               </Pressable>
               <Text style={styles.historyAmount}>
                 {entry.cardAction === "set" && entry.cardCredit === true
@@ -425,6 +566,8 @@ export const CardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     content: { padding: 20, paddingBottom: 48 },
+    historyNote: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    historyChange: { fontSize: 13, color: colors.primary, fontWeight: "600" },
     owed: { fontSize: 15, fontWeight: "600", color: colors.textSecondary, marginTop: 4 },
     question: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 8 },
     amountCard: {

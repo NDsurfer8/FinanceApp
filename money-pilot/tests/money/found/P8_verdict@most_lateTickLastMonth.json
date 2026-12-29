@@ -1,0 +1,80 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "lateTickLastMonth",
+ "mr": "MR-07",
+ "why": "last month's occurrence paid or received late, in this month, is dated on its due day in the ended month",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1518,
+ "moment": {
+  "day": "2026-08-16",
+  "minute": 1439
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 85941 (most; today's left 32071 shown as today, model most 85941): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 45,
+  "ms": 303,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1518,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-06-21",
+   "minute": 751
+  },
+  "openingBalance": 157453,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Internet",
+    "amount": 23804,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 25
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-06-21"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-01",
+     "minute": 931
+    },
+    "enteredAt": {
+     "day": "2026-07-01",
+     "minute": 950
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2026-06-25",
+     "amount": 23904,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-16",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2026-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

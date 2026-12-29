@@ -1,0 +1,96 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 63,
+ "moment": {
+  "day": "2028-02-28",
+  "minute": 1080
+ },
+ "expected": 137550,
+ "actual": 230478,
+ "message": "L: model 137550 vs app 230478",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 29,
+  "ms": 86,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 63,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-15",
+   "minute": 420
+  },
+  "openingBalance": 44622,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 92928,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-02-22"
+    },
+    "directDeposit": false,
+    "from": "2028-02-15"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 618
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 1066
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-02-22",
+     "amount": 92928,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 618
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 1210
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-02-22",
+     "amount": 92928,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-28",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

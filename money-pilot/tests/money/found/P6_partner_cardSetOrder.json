@@ -1,0 +1,81 @@
+{
+ "property": "P6",
+ "field": "partner",
+ "cause": "cardSetOrder",
+ "mr": "ruling A.1.4 (D7)",
+ "why": "a card purchase made before a card set but entered after it: a partner entry keeps its earlier purchase time and the app puts it inside the set, a manual one is outside (README: cautiously outside until answered)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 78342,
+ "moment": {
+  "day": "2027-01-12",
+  "minute": 540
+ },
+ "expected": 1826,
+ "actual": 1311,
+ "message": "event 1 entered via partner instead of manual changes C",
+ "shrinkInfo": {
+  "steps": 55,
+  "tries": 270,
+  "ms": 30160,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 78342,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-29",
+   "minute": 452
+  },
+  "openingBalance": 573789,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 1097
+    },
+    "enteredAt": {
+     "day": "2027-01-05",
+     "minute": 1097
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": 1311
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-05",
+     "minute": 1092
+    },
+    "enteredAt": {
+     "day": "2027-01-05",
+     "minute": 1099
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 515,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "receipt"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-12",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=rich; end=2027-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

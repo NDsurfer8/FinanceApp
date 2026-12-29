@@ -1,0 +1,77 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "legacy",
+ "mr": "D3/§10",
+ "why": "legacy budget: the update month and LB (README §10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1735,
+ "moment": {
+  "day": "2028-01-01",
+  "minute": 5
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 304560 (most; today's left 25495 shown as today, model most 304560): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 16,
+  "ms": 57,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1735,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-31",
+   "minute": 495
+  },
+  "openingBalance": 304560,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 197590,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-01-04"
+    },
+    "directDeposit": false,
+    "from": "2027-12-31"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-31",
+     "minute": 756
+    },
+    "enteredAt": {
+     "day": "2027-12-31",
+     "minute": 756
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 74719
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-01",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-01; quiet=2028-01",
+  "rolloverFrom": "2028-01"
+ }
+}

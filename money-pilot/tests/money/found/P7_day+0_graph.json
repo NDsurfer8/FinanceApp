@@ -1,0 +1,53 @@
+{
+ "property": "P7",
+ "field": "day+0",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 0,
+ "moment": {
+  "day": "2028-02-20",
+  "minute": 0
+ },
+ "expected": "114681",
+ "actual": "196840",
+ "message": "tried 134976 on day +2 (read 2028-02-20): day +0 shows 196840, entering it shows 114681",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 23,
+  "ms": 145,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 2
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 0,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-07",
+   "minute": 1134
+  },
+  "openingBalance": 323380,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-02-07",
+    "minute": 1155
+   },
+   {
+    "day": "2028-02-20",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

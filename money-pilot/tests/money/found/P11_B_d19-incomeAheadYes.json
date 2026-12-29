@@ -1,0 +1,101 @@
+{
+ "actual": 16375,
+ "cause": "d19:incomeAheadYes",
+ "expected": 0,
+ "field": "B",
+ "index": 211,
+ "message": "event 2 (incomeAheadYes) after the balance at 2027-08-01@1192: B moved by 16375, D19 says 0",
+ "moment": {
+  "day": "2027-08-02",
+  "minute": 1035
+ },
+ "mr": "D19",
+ "property": "P11",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a tick of an item due on the balance's day moves B against the D19 table",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 143,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 34
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-07-10",
+    "minute": 1200
+   }
+  ],
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-08-01",
+     "minute": 1055
+    },
+    "body": {
+     "amount": 16375,
+     "method": "quickAdd",
+     "name": "Tax return",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2027-07-24",
+     "minute": 786
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-01",
+     "minute": 1192
+    },
+    "body": {
+     "sameDay": [
+      {
+       "eventIndex": 0,
+       "inBalance": true
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 22269
+    },
+    "enteredAt": {
+     "day": "2027-08-01",
+     "minute": 1192
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-01",
+     "minute": 1055
+    },
+    "body": {
+     "amount": 16375,
+     "eventIndex": 0,
+     "type": "confirmIncome"
+    },
+    "enteredAt": {
+     "day": "2027-08-02",
+     "minute": 1035
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 211,
+  "note": "budget=feasible; style=normal; end=2027-08-31; card=yes; olderDebt=77125; setupAutoItems=in-opening-balance; typos=1; d21cardRefunds=22612",
+  "openingBalance": 359417,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-07-10",
+   "minute": 1193
+  }
+ }
+}

@@ -1,0 +1,91 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1064,
+ "moment": {
+  "day": "2027-08-01",
+  "minute": 540
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 425100 (most; today's left 22032 shown as today, model most 425100): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 24,
+  "tries": 59,
+  "ms": 1063,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1064,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-07-01",
+   "minute": 1203
+  },
+  "openingBalance": 777660,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 341495,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-07-09"
+    },
+    "directDeposit": true,
+    "from": "2027-07-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-07-09",
+     "minute": 704
+    },
+    "enteredAt": {
+     "day": "2027-07-09",
+     "minute": 704
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 72418
+    }
+   },
+   {
+    "at": {
+     "day": "2027-07-31",
+     "minute": 1042
+    },
+    "enteredAt": {
+     "day": "2027-07-31",
+     "minute": 1042
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 425100
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-08-01",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-10-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-10; quiet=2027-08; typos=1; ddMissing=1; ddDifferent=2",
+  "rolloverFrom": "2027-10"
+ }
+}

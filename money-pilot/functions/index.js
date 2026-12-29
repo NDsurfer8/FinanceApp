@@ -4,8 +4,11 @@
  * parseEntry turns something a person typed ("coffee 4.50, rent 1200 every
  * month") or a photo of a receipt into structured income/expense entries.
  * The app shows them for confirmation; nothing is saved here.
+ *
+ * applePayKey and applePayImport let an Apple Shortcuts automation add
+ * Apple Pay purchases (see applePay.js).
  */
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
@@ -45,6 +48,25 @@ const entitlements = createEntitlements({
 // prompt.js, so the evaluation script (eval/run.js) asks the real model
 // exactly what this function asks it.
 const { MODEL, ENTRY_SCHEMA, SYSTEM_PROMPT, userText } = require("./prompt");
+
+// Each currency's smallest unit (ISO 4217), the same table as the app's
+// src/utils/money.ts (minorDigitsOf): no decimals for yen or won, three for
+// the dinars below, two for the rest. An amount the model read is rounded
+// to it once, half away from zero, so 1.005 KWD stays 1.005.
+const NO_DECIMALS = new Set([
+  "JPY", "KRW", "HUF", "CLP", "COP", "LBP", "UGX", "XOF", "XAF",
+]);
+const THREE_DECIMALS = new Set(["KWD", "BHD", "OMR", "JOD", "TND", "LYD"]);
+const minorDigitsOf = (code) =>
+  NO_DECIMALS.has(code) ? 0 : THREE_DECIMALS.has(code) ? 3 : 2;
+const roundToUnit = (value, digits) => {
+  const factor = 10 ** digits;
+  return (
+    (Math.sign(value) *
+      Math.round(Number((Math.abs(value) * factor).toFixed(6)))) /
+      factor || 0
+  );
+};
 
 // --- Measuring -----------------------------------------------------------
 // One line is logged per request with how long each step took and how many
@@ -308,9 +330,12 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
     });
     const quotaMs = Date.now() - startedAt;
 
+    const currency =
+      typeof data.currency === "string" ? data.currency.slice(0, 8) : "USD";
+    const digits = minorDigitsOf(currency.toUpperCase());
     const context = JSON.stringify({
       today,
-      currency: typeof data.currency === "string" ? data.currency.slice(0, 8) : "USD",
+      currency,
       expense_categories: expenseCategories,
       income_categories: incomeCategories,
       estimate_calories: wantsCalories,
@@ -423,7 +448,7 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
       .slice(0, MAX_ITEMS)
       .map((item) => ({
         type: item.type,
-        amount: Math.round(item.amount * 100) / 100,
+        amount: roundToUnit(item.amount, digits),
         description: String(item.description || "").trim().slice(0, 80),
         category: matchCategory(
           item.category,
@@ -449,3 +474,53 @@ const readEntries = async ({ request, data, text, image, uid, startedAt, cold, s
     return { items, ...(reserved.free ? { free: reserved.free } : {}) };
   }
 };
+
+// --- Apple Pay import ----------------------------------------------------------
+// The logic lives in applePay.js; this hands it the database, the Premium
+// check and the model, the same ones Quick add uses.
+const { createApplePay } = require("./applePay");
+const applePay = createApplePay({
+  database: () => getDatabase(),
+  premiumFor: (uid) => entitlements.premiumFor(uid),
+  // Kept short: the shortcut is waiting, and a purchase the model cannot
+  // place in time still goes in under the catch-all category.
+  askModel: (body) =>
+    openaiClient().chat.completions.create(body, { timeout: 10000, maxRetries: 0 }),
+  aiDailyLimit: DAILY_LIMIT,
+  logger,
+});
+
+/**
+ * For the app: a one-time pairing code for the shortcut ({ action: "pair" }:
+ * the shortcut trades it for its key, which the app never sees), or stop
+ * every key ({ action: "revoke" }).
+ */
+exports.applePayKey = onCall({ region: "us-central1" }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in to use this.");
+  }
+  const action = request.data?.action;
+  if (action === "pair") return applePay.createPairing(request.auth.uid);
+  if (action === "revoke") return applePay.revokeKeys(request.auth.uid);
+  throw new HttpsError("invalid-argument", "Unknown action.");
+});
+
+/**
+ * Where the shortcut sends each Apple Pay purchase. Public (the shortcut
+ * has no Firebase sign-in): the key in the Authorization header says whose
+ * it is. No CORS: only the shortcut calls it, never a web page.
+ */
+exports.applePayImport = onRequest(
+  {
+    region: "us-central1",
+    secrets: [openaiApiKey, revenueCatKey],
+    timeoutSeconds: 30,
+    memory: "256MiB",
+    minInstances: 0,
+    invoker: "public",
+  },
+  async (req, res) => {
+    const { status, body } = await applePay.handleImport(req);
+    res.status(status).json(body);
+  }
+);

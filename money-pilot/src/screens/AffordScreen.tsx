@@ -121,10 +121,12 @@ export const AffordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   left: formatCurrency(answer.leftToday),
                 })
               : answer.kind === "spread"
-              ? t("home.afford_spread_detail", {
-                  after: formatCurrency(answer.after),
-                  before: formatCurrency(answer.before),
-                })
+              ? answer.after !== null && answer.before !== null
+                ? t("home.afford_spread_detail", {
+                    after: formatCurrency(answer.after),
+                    before: formatCurrency(answer.before),
+                  })
+                : ""
               : answer.most > 0
               ? t("home.afford_no_detail", { most: formatCurrency(answer.most) })
               : t("home.afford_no_nothing")}

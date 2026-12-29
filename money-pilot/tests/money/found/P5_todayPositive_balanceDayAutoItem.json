@@ -1,0 +1,77 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "balanceDayAutoItem",
+ "mr": "MR-01",
+ "why": "a balance typed on an autopay or direct-deposit day, not asked about (D6)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 195,
+ "moment": {
+  "day": "2027-06-20",
+  "minute": 5
+ },
+ "expected": "<= 0 (model A = -344712)",
+ "actual": 8202,
+ "message": "app shows 8202 (today) while the model's A is -344712",
+ "shrinkInfo": {
+  "steps": 20,
+  "tries": 37,
+  "ms": 71,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 195,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-06-01",
+   "minute": 524
+  },
+  "openingBalance": -80094,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 393925,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 19
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-06-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-06-19",
+     "minute": 768
+    },
+    "enteredAt": {
+     "day": "2027-06-19",
+     "minute": 768
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 49213
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-06-20",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-06-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

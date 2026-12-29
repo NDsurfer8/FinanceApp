@@ -1,0 +1,95 @@
+{
+ "actual": "148703",
+ "expected": "95873",
+ "field": "forecast:day+8",
+ "index": 50037,
+ "message": "the graph read 2028-12-14 shows 148703 on day +8; Today on that day shows 95873",
+ "moment": {
+  "day": "2028-12-22",
+  "minute": 0
+ },
+ "property": "P7",
+ "seed": 762764649,
+ "tz": "Pacific/Honolulu",
+ "cause": "graphEnteredAheadIncome",
+ "mr": "R4-G1",
+ "why": "the graph's coming days never had one-off income entered ahead arrive on its day, so from the day after it they differed from Today (round 4 decision 2, README \u00a75.5)",
+ "shrinkInfo": {
+  "checkDays": 2,
+  "events": 1,
+  "ms": 1965,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 46
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 394869,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-12-11",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 26,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 28507,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-12-11",
+    "id": "bill5",
+    "name": "Daycare",
+    "rhythm": {
+     "day": 22,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-11",
+    "minute": 1080
+   },
+   {
+    "day": "2028-12-14",
+    "minute": 540
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-19",
+     "minute": 1002
+    },
+    "body": {
+     "amount": 393583,
+     "method": "quickAdd",
+     "name": "Sold bike",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2028-12-11",
+     "minute": 1050
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 50037,
+  "note": "budget=infeasible; style=normal; end=2028-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 984737,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2028-12-11",
+   "minute": 941
+  }
+ }
+}

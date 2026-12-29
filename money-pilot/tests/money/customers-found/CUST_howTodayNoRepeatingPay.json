@@ -1,0 +1,49 @@
+{
+ "name": "CUST_howTodayNoRepeatingPay",
+ "from": {
+  "seed": 20261217,
+  "index": 8,
+  "tz": "UTC"
+ },
+ "moment": {
+  "day": "2027-01-12",
+  "minute": 480
+ },
+ "kind": "howTotal",
+ "field": "",
+ "scenario": {
+  "seed": 20261217,
+  "index": 8,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-01-11",
+   "minute": 570
+  },
+  "openingBalance": 208004,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Electric",
+    "amount": 8526,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      1,
+      16
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-01-11"
+   }
+  ],
+  "events": [],
+  "checkDays": [],
+  "note": "budget=infeasible; customer=irregular; end=2027-01-12"
+ }
+}

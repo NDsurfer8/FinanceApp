@@ -1,0 +1,197 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4997,
+ "moment": {
+  "day": "2028-03-28",
+  "minute": 5
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 7062 (todayLeft; today's left 7062 shown as today, model most 2590): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 25,
+  "tries": 77,
+  "ms": 613,
+  "timedOut": false,
+  "events": 6,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4997,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-02",
+   "minute": 486
+  },
+  "openingBalance": 27424,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 13887,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-06"
+    },
+    "directDeposit": false,
+    "from": "2028-02-01"
+   },
+   {
+    "id": "pay3",
+    "name": "Freelance",
+    "amount": 36078,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 29
+    },
+    "directDeposit": true,
+    "from": "2028-02-02"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 78630,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-02"
+   },
+   {
+    "id": "bill2",
+    "name": "Electric",
+    "amount": 23795,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 24
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-18",
+     "minute": 673
+    },
+    "enteredAt": {
+     "day": "2028-02-18",
+     "minute": 673
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 19234
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-28",
+     "minute": 796
+    },
+    "enteredAt": {
+     "day": "2028-02-28",
+     "minute": 1109
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-02-28",
+     "amount": 78630,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 1082
+    },
+    "enteredAt": {
+     "day": "2028-03-04",
+     "minute": 745
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-02-29",
+     "amount": 36991,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-09",
+     "minute": 996
+    },
+    "enteredAt": {
+     "day": "2028-03-09",
+     "minute": 996
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill1",
+     "occurrence": "2028-02-29",
+     "amount": 41639,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-12",
+     "minute": 1030
+    },
+    "enteredAt": {
+     "day": "2028-03-12",
+     "minute": 1030
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 190596
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-12",
+     "minute": 525
+    },
+    "enteredAt": {
+     "day": "2028-03-12",
+     "minute": 1118
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2028-03-12",
+     "amount": 13887,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-28",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-04; ddDifferent=1"
+ }
+}

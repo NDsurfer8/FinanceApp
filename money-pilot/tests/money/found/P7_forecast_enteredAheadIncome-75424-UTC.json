@@ -1,0 +1,102 @@
+{
+ "actual": "140118",
+ "expected": "117357",
+ "field": "forecast:day+19",
+ "index": 75424,
+ "message": "the graph read 2026-07-12 shows 140118 on day +19; Today on that day shows 117357",
+ "moment": {
+  "day": "2026-07-31",
+  "minute": 0
+ },
+ "property": "P7",
+ "seed": 762764649,
+ "tz": "UTC",
+ "cause": "graphEnteredAheadIncome",
+ "mr": "R4-G1",
+ "why": "the graph's coming days never had one-off income entered ahead arrive on its day, so from the day after it they differed from Today (round 4 decision 2, README \u00a75.5)",
+ "shrinkInfo": {
+  "checkDays": 2,
+  "events": 1,
+  "ms": 3060,
+  "steps": 16,
+  "timedOut": false,
+  "tries": 57
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 302382,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-06-30",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 31,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-07-10",
+    "minute": 810
+   },
+   {
+    "day": "2026-07-12",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-16",
+     "minute": 558
+    },
+    "body": {
+     "amount": 22761,
+     "method": "manual",
+     "name": "Sold bike",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2026-07-08",
+     "minute": 1226
+    }
+   }
+  ],
+  "goal": 120300,
+  "index": 75424,
+  "note": "budget=feasible; style=normal; end=2026-07-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 557724,
+  "openingSameDay": [
+   {
+    "inBalance": false,
+    "occurrence": "2026-06-30",
+    "templateId": "bill1"
+   }
+  ],
+  "pay": [
+   {
+    "amount": 307458,
+    "directDeposit": false,
+    "from": "2026-06-30",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-07-10"
+    }
+   }
+  ],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-06-30",
+   "minute": 1065
+  }
+ }
+}

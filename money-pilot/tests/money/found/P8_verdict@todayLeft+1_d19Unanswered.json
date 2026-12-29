@@ -1,0 +1,190 @@
+{
+ "actual": "no",
+ "cause": "d19Unanswered",
+ "expected": "spread",
+ "field": "verdict@todayLeft+1",
+ "index": 1518,
+ "message": "price 1 (todayLeft+1; today's left 0 shown as short, model most 19033): app says no, README §6 says spread",
+ "moment": {
+  "day": "2026-08-16",
+  "minute": 1439
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day left unanswered (D19 point 4 defaults)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 2531,
+  "steps": 26,
+  "timedOut": false,
+  "tries": 102
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 97318,
+    "amountVaries": true,
+    "autoPay": true,
+    "from": "2026-06-21",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 27,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 23621,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-06-21",
+    "id": "bill2",
+    "name": "Water",
+    "rhythm": {
+     "day": 13,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 1228,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-06-21",
+    "id": "bill4",
+    "name": "Phone",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-06-22"
+    }
+   },
+   {
+    "amount": 23804,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-06-21",
+    "id": "bill5",
+    "name": "Internet",
+    "rhythm": {
+     "day": 25,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 14535,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-06-21",
+    "id": "bill6",
+    "name": "Streaming",
+    "rhythm": {
+     "day": 5,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-16",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-01",
+     "minute": 425
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 24818
+    },
+    "enteredAt": {
+     "day": "2026-07-01",
+     "minute": 425
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-01",
+     "minute": 931
+    },
+    "body": {
+     "amount": 23904,
+     "method": "manual",
+     "occurrence": "2026-06-25",
+     "templateId": "bill5",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-07-01",
+     "minute": 950
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-09",
+     "minute": 733
+    },
+    "body": {
+     "amount": 23621,
+     "method": "applePay",
+     "occurrence": "2026-07-13",
+     "templateId": "bill2",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-07-11",
+     "minute": 550
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-16",
+     "minute": 1111
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 167190
+    },
+    "enteredAt": {
+     "day": "2026-07-16",
+     "minute": 1111
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1518,
+  "migratedAt": {
+   "day": "2026-07-01",
+   "minute": 0
+  },
+  "note": "budget=infeasible; style=normal; end=2026-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2026-07; d6left=1",
+  "openingBalance": 157453,
+  "pay": [
+   {
+    "amount": 229761,
+    "directDeposit": true,
+    "from": "2026-06-21",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "day": 16,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2026-07",
+  "seed": 20261216,
+  "start": {
+   "day": "2026-06-21",
+   "minute": 751
+  }
+ }
+}

@@ -6,15 +6,13 @@ service firebase.storage {
     // Pattern: profile-photos/{filename}
     match /profile-photos/{filename} {
       allow read: if true; // Anyone can read profile photos
-      allow write: if request.auth != null 
+      // Only your own photos: the app names them "<uid>-<time>.jpg".
+      allow write: if request.auth != null
+                   && filename.matches(request.auth.uid + '-.*')
                    && request.resource.size < 5 * 1024 * 1024 // 5MB limit
                    && request.resource.contentType.matches('image/.*'); // Only images
-    }
-    
-    // Allow users to upload any file to their own folder
-    match /users/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null 
-                         && request.auth.uid == userId;
+      allow delete: if request.auth != null
+                    && filename.matches(request.auth.uid + '-.*');
     }
     
     // Default rule - deny all other access

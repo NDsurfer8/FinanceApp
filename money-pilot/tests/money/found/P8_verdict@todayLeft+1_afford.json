@@ -1,0 +1,74 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "afford",
+ "mr": "MR-40",
+ "why": "Can I afford it?'s most or verdict",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 15,
+ "moment": {
+  "day": "2027-12-30",
+  "minute": 5
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 2286903 (todayLeft+1; today's left 2286902 shown as today, model most 2065239): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 17,
+  "ms": 61,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 15,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-12-08",
+   "minute": 975
+  },
+  "openingBalance": 1613601,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 1491606,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 27
+    },
+    "directDeposit": true,
+    "from": "2027-12-08"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 519984,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 19
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-12-08"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-12-30",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1"
+ }
+}

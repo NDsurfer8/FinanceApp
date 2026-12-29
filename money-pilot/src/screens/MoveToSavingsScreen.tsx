@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { moneyDigits, roundMoney } from "../utils/money";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -26,13 +27,20 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
   const mode: "in" | "out" = route?.params?.mode === "out" ? "out" : "in";
   const editId: string | undefined = route?.params?.editId;
   const max = Number(route?.params?.max);
+  // Lowering a move in: not below what has already been taken out of it
+  // (the jar never goes below zero).
+  const min = Number(route?.params?.min) || 0;
   const start = Number(route?.params?.amount) || 0;
   // A one-tap amount: today's leftover when adding, all of it when taking out.
   const suggest = mode === "out" ? max : Number(route?.params?.suggest) || 0;
-  const [typed, setTyped] = useState(start > 0 ? String(Math.round(start * 100) / 100) : "");
+  // In the currency's own decimals (none for yen, three for dinars).
+  const [typed, setTyped] = useState(start > 0 ? String(roundMoney(start)) : "");
   const amount = parseFloat(typed);
   const tooMuch = mode === "out" && Number.isFinite(max) && amount > max + 0.001;
-  const canMove = typed !== "" && Number.isFinite(amount) && amount > 0 && !tooMuch;
+  const tooLittle = mode === "in" && !!editId && min > 0 && amount < min - 0.001;
+  const canMove = typed !== "" && Number.isFinite(amount) && amount > 0 && !tooMuch && !tooLittle;
+  // One save per visit: a second tap while the sheet closes does nothing.
+  const saved = useRef(false);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -41,9 +49,13 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
   }, [navigation, t, editId, mode]);
 
   const save = () => {
-    if (!canMove) return;
+    if (!canMove || saved.current) return;
+    saved.current = true;
     const done = editId ? jar.change(editId, amount) : mode === "out" ? jar.takeOut(amount) : jar.moveIn(amount);
-    if (!done) return;
+    if (!done) {
+      saved.current = false;
+      return;
+    }
     successFeedback();
     showToast({
       message: editId
@@ -81,7 +93,12 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
       </View>
       {!editId && Number.isFinite(suggest) && suggest > 0 && (
         <PressableScale
-          onPress={() => setTyped(String(Math.round(suggest * 100) / 100))}
+          // Rounded down to the currency's decimals: "All of it" is never a
+          // hair more than the jar holds.
+          onPress={() => {
+            const factor = 10 ** moneyDigits();
+            setTyped(String(Math.floor(Number((suggest * factor).toFixed(6))) / factor));
+          }}
           style={styles.chip}
         >
           <Text style={styles.chipText}>
@@ -96,6 +113,9 @@ export const MoveToSavingsScreen: React.FC<{ navigation: any; route?: any }> = (
       </PressableScale>
       {/* Taking out: never more than the jar holds. */}
       {tooMuch && <Text style={styles.warn}>{t("savings.too_much", { amount: formatCurrency(max) })}</Text>}
+      {tooLittle && (
+        <Text style={styles.warn}>{t("savings.too_little", { amount: formatCurrency(min) })}</Text>
+      )}
     </ScrollView>
   );
 };

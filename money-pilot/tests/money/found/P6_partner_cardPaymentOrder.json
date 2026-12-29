@@ -1,0 +1,81 @@
+{
+ "property": "P6",
+ "field": "partner",
+ "cause": "cardPaymentOrder",
+ "mr": "D21",
+ "why": "a card payment above what is owed and a card purchase the same day: the D15 older-balance default makes C depend on the order, and an Apple Pay or partner entry keeps its earlier purchase time",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 8815,
+ "moment": {
+  "day": "2027-11-27",
+  "minute": 1439
+ },
+ "expected": 13032,
+ "actual": 0,
+ "message": "event 1 entered via applePay instead of manual changes C",
+ "shrinkInfo": {
+  "steps": 98,
+  "tries": 669,
+  "ms": 74567,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 8815,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-11-01",
+   "minute": 510
+  },
+  "openingBalance": 131489,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-24",
+     "minute": 1297
+    },
+    "enteredAt": {
+     "day": "2027-11-24",
+     "minute": 1297
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 112672
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-24",
+     "minute": 701
+    },
+    "enteredAt": {
+     "day": "2027-11-24",
+     "minute": 1303
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 13032,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-27",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2027-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

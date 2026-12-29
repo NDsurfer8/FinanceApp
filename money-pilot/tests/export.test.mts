@@ -58,13 +58,14 @@ test("one year: only its entries, all twelve months, corrections kept apart", ()
   // Nothing from 2025 in the ledger.
   assert.equal(ledger.rows.length - 1, 6);
   // By month: twelve rows and a total. Income and expenses leave the
-  // correction out; the net includes it.
+  // correction out, and so does Left, each month's result (D12); the
+  // correction has its own column.
   const header = summary.rows.findIndex((row) => valueOf(row[0]) === "month");
   const months = summary.rows.slice(header + 1, header + 13);
   assert.equal(months.length, 12);
-  assert.deepEqual(months[2].map(valueOf).slice(1), [250, 980.5, -150, -880.5]);
+  assert.deepEqual(months[2].map(valueOf).slice(1), [250, 980.5, -150, -730.5]);
   const total = summary.rows[header + 13].map(valueOf);
-  assert.deepEqual(total, ["total", 3250, 1100.5, -150, 1999.5]);
+  assert.deepEqual(total, ["total", 3250, 1100.5, -150, 2149.5]);
   // Income by source, and spending by category without the correction.
   assert.deepEqual(rowStarting(summary.rows, "Paycheck").slice(0, 2), ["Paycheck", 3000]);
   assert.deepEqual(rowStarting(summary.rows, "Side job").slice(0, 2), ["Side job", 250]);
@@ -166,11 +167,12 @@ const totalsOf = (book: any) => {
   const pick = (name: string) =>
     head.includes(name) ? cents(total[head.indexOf(name)]) : 0;
   return {
+    head,
     months: rows.slice(header + 1, end),
     income: pick("income"),
     expenses: pick("expenses"),
     corrections: pick("corrections"),
-    net: pick("net"),
+    left: pick("left"),
   };
 };
 /** The same three figures added up from the ledger's own columns. */
@@ -237,7 +239,22 @@ test("totals reconcile: months, entries, corrections, years", () => {
       { income: totals.income, expenses: totals.expenses, corrections: totals.corrections },
       ledgerSums(book)
     );
-    assert.equal(totals.net, totals.income - totals.expenses + totals.corrections);
+    // Left (D12): each ended month's result, income less expenses (the
+    // sample has no older card balance); this month's plan, marked
+    // "planned". The total adds them (no rollover counted from earlier
+    // months here, so it is the column's sum).
+    const leftAt = totals.head.indexOf("left");
+    for (const row of totals.months) {
+      if (row.length > totals.head.length) {
+        assert.equal(valueOf(row[row.length - 1]), "planned");
+        continue;
+      }
+      assert.equal(cents(valueOf(row[leftAt])), cents(valueOf(row[1])) - cents(valueOf(row[2])));
+    }
+    assert.equal(
+      totals.left,
+      totals.months.reduce((sum: number, row: any[]) => sum + cents(valueOf(row[leftAt])), 0)
+    );
     // Income by source and spending by category each add up to the total.
     const rows = book.sheets[0].rows;
     const tableTotal = (title: string) => {
@@ -259,7 +276,7 @@ test("totals reconcile: months, entries, corrections, years", () => {
   assert.ok(formulas > 200);
   // The three years together are the all-years file.
   const whole = totalsOf(all);
-  for (const key of ["income", "expenses", "corrections", "net"] as const) {
+  for (const key of ["income", "expenses", "corrections", "left"] as const) {
     assert.equal(
       years.reduce((sum, book) => sum + totalsOf(book)[key], 0),
       whole[key],

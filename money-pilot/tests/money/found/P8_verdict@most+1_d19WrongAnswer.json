@@ -1,0 +1,155 @@
+{
+ "actual": "spread",
+ "cause": "d19WrongAnswer",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 1464,
+ "message": "price 524145 (most+1; today's left 82796 shown as today, model most 524144): app says spread, README §6 says no",
+ "moment": {
+  "day": "2029-01-06",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a D19 answer that does not match the real bank",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 2108,
+  "steps": 26,
+  "timedOut": false,
+  "tries": 66
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 12711,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-12-01",
+    "id": "bill3",
+    "name": "Insurance",
+    "rhythm": {
+     "day": 26,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 2652,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-12-01",
+    "id": "bill6",
+    "name": "Water",
+    "rhythm": {
+     "day": 3,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2029-01-06",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-18",
+     "minute": 1131
+    },
+    "body": {
+     "amount": 9091,
+     "method": "manual",
+     "occurrence": "2028-12-18",
+     "templateId": "pay3",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-12-18",
+     "minute": 1161
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-03",
+     "minute": 720
+    },
+    "body": {
+     "amount": 2652,
+     "method": "manual",
+     "occurrence": "2028-12-03",
+     "templateId": "bill6",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-12-18",
+     "minute": 1161
+    }
+   },
+   {
+    "at": {
+     "day": "2029-01-01",
+     "minute": 555
+    },
+    "body": {
+     "amount": 9091,
+     "method": "partner",
+     "occurrence": "2029-01-01",
+     "templateId": "pay3",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2029-01-01",
+     "minute": 574
+    }
+   },
+   {
+    "at": {
+     "day": "2029-01-04",
+     "minute": 675
+    },
+    "body": {
+     "amount": 3117,
+     "method": "partner",
+     "occurrence": "2028-12-26",
+     "templateId": "bill3",
+     "type": "payRest"
+    },
+    "enteredAt": {
+     "day": "2029-01-04",
+     "minute": 1207
+    }
+   }
+  ],
+  "goal": 19600,
+  "index": 1464,
+  "note": "budget=feasible; style=rich; end=2029-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d19wrong=1",
+  "openingBalance": 543427,
+  "pay": [
+   {
+    "amount": 9091,
+    "directDeposit": false,
+    "from": "2028-12-18",
+    "id": "pay3",
+    "name": "Freelance",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-12-18"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-12-18",
+   "minute": 1161
+  }
+ }
+}

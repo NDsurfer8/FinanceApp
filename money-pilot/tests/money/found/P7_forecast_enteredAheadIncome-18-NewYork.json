@@ -1,0 +1,70 @@
+{
+ "actual": "-172414 short",
+ "expected": "-172414",
+ "field": "forecast:day+2",
+ "index": 18,
+ "message": "the graph read 2029-01-02 shows -172414 short on day +2; Today on that day shows -172414",
+ "moment": {
+  "day": "2029-01-04",
+  "minute": 0
+ },
+ "property": "P7",
+ "seed": 762764649,
+ "tz": "America/New_York",
+ "cause": "graphEnteredAheadIncome",
+ "mr": "R4-G1",
+ "why": "the graph's coming days never had one-off income entered ahead arrive on its day, so from the day after it they differed from Today (round 4 decision 2, README \u00a75.5)",
+ "shrinkInfo": {
+  "checkDays": 2,
+  "events": 1,
+  "ms": 3040,
+  "steps": 19,
+  "timedOut": false,
+  "tries": 55
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2029-01-01",
+    "minute": 810
+   },
+   {
+    "day": "2029-01-02",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2029-01-03",
+     "minute": 1092
+    },
+    "body": {
+     "amount": 70044,
+     "method": "manual",
+     "name": "Side gig",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2028-12-26",
+     "minute": 582
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 18,
+  "note": "budget=infeasible; style=infeasible; end=2029-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d6left=1",
+  "openingBalance": -172414,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2028-12-22",
+   "minute": 1024
+  }
+ }
+}

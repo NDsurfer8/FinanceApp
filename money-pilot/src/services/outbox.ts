@@ -11,14 +11,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
 
 import type { Pending } from "./outboxMerge";
+import { stampLocalDate, withLocalDate } from "../utils/dateUtils";
 import {
   isPendingId,
   mergePending,
+  newEntryKey,
   outboxIdOf,
   tempIdOf,
 } from "./outboxMerge";
 
-export { isPendingId, mergePending, outboxIdOf, tempIdOf };
+export { isPendingId, mergePending, newEntryKey, outboxIdOf, tempIdOf };
 export type { Pending };
 
 const keyOf = (uid: string) => `outbox_${uid}`;
@@ -56,13 +58,22 @@ const store = async (uid: string, list: Pending[]) => {
 export const pendingOf = (uid: string) => inTurn(() => load(uid));
 
 let counter = 0;
-/** Keeps an entry on the phone. The id is known at once; `stored` is the write. */
+/**
+ * Keeps an entry on the phone. The id is known at once; `stored` is the
+ * write. The entry gets its database key now (`key`, MR-49), so every send
+ * of it, and of an edit made while it waits, is written to that one key.
+ */
 export const queuePending = (uid: string, tx: any) => {
   const outboxId = `${Date.now()}-${counter++}`;
+  // A new entry, made here now: the day its moment falls on here is the
+  // day it was made for, and is kept with it (MR-59), even if it is sent
+  // later from another time zone.
+  const dated = withLocalDate(tx);
+  const keyed = dated?.key ? dated : { ...dated, key: newEntryKey() };
   const stored = inTurn(async () => {
-    await store(uid, [...(await load(uid)), { outboxId, tx }]);
+    await store(uid, [...(await load(uid)), { outboxId, tx: keyed }]);
   });
-  return { outboxId, stored };
+  return { outboxId, stored, key: keyed.key as string };
 };
 
 /** Takes an entry out of the outbox. False when it was not there any more. */
@@ -98,9 +109,14 @@ export const replacePending = (uid: string, outboxId: string, tx: any) =>
   inTurn(async () => {
     const list = await load(uid);
     if (!list.some((item) => item.outboxId === outboxId)) return false;
+    // The entry keeps the key it was queued with, whatever the edit says.
     await store(
       uid,
-      list.map((item) => (item.outboxId === outboxId ? { outboxId, tx } : item))
+      list.map((item) =>
+        item.outboxId === outboxId
+          ? { outboxId, tx: stampLocalDate(item.tx?.key ? { ...tx, key: item.tx.key } : tx) }
+          : item
+      )
     );
     return true;
   });

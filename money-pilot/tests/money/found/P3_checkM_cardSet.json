@@ -1,0 +1,242 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "cardSet",
+ "mr": "MR-28",
+ "why": "the card's balance set by hand (D17)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 78,
+ "moment": {
+  "day": "2027-12-01",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 2028,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 2028",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 74,
+  "ms": 1115,
+  "timedOut": false,
+  "events": 12,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 78,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-31",
+   "minute": 667
+  },
+  "openingBalance": 311326,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-13",
+     "minute": 731
+    },
+    "enteredAt": {
+     "day": "2027-11-13",
+     "minute": 731
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 30633
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-20",
+     "minute": 1329
+    },
+    "enteredAt": {
+     "day": "2027-11-20",
+     "minute": 1329
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": 31959
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-21",
+     "minute": 506
+    },
+    "enteredAt": {
+     "day": "2027-11-21",
+     "minute": 511
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 7050,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-22",
+     "minute": 539
+    },
+    "enteredAt": {
+     "day": "2027-11-22",
+     "minute": 549
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8876,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-22",
+     "minute": 826
+    },
+    "enteredAt": {
+     "day": "2027-11-22",
+     "minute": 844
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 13001,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-23",
+     "minute": 1350
+    },
+    "enteredAt": {
+     "day": "2027-11-23",
+     "minute": 1355
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8521,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-25",
+     "minute": 1349
+    },
+    "enteredAt": {
+     "day": "2027-11-25",
+     "minute": 1349
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 13913,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-26",
+     "minute": 1014
+    },
+    "enteredAt": {
+     "day": "2027-11-26",
+     "minute": 1014
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 139704
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-27",
+     "minute": 589
+    },
+    "enteredAt": {
+     "day": "2027-11-27",
+     "minute": 589
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 3551
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-27",
+     "minute": 643
+    },
+    "enteredAt": {
+     "day": "2027-11-27",
+     "minute": 663
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4370,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-27",
+     "minute": 637
+    },
+    "enteredAt": {
+     "day": "2027-11-27",
+     "minute": 1262
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 13161,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-28",
+     "minute": 685
+    },
+    "enteredAt": {
+     "day": "2027-11-28",
+     "minute": 685
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 6697,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=yes; olderDebt=94394; setupAutoItems=in-opening-balance; ddMissing=1"
+ }
+}

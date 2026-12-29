@@ -1,4 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { answeredRowsOf, withChangedSameDayAnswer } from "../services/balanceMoment";
+import { updateAnswersOf, withUpdateAnswer } from "../services/updateQuestions";
+import { updateTransaction } from "../services/userData";
 import { readTyped, showTyped } from "../utils/amountTyping";
 import { moneyDigits } from "../utils/money";
 import { GeekSays } from "../components/GeekSays";
@@ -10,8 +13,9 @@ import { Text } from "../components/ui/Text";
 import { HeaderButton } from "../components/ui/HeaderButton";
 import { showToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { planCorrection } from "../services/correction";
-import { overdueOf, paymentsFor, useSaveBalance } from "../hooks/useSaveBalance";
+import { isDueToday, isLateItem, planCorrection, undoBalanceLine } from "../services/correction";
+import { SameDayChoice } from "../components/SameDayChoice";
+import { aheadTodayOf, answersOf, overdueOf, startsTicked, useSaveBalance } from "../hooks/useSaveBalance";
 import { useData } from "../contexts/DataContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
@@ -33,35 +37,57 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
   const { user } = useAuth();
   const { formatCurrency, getCurrencySymbol, isCurrencySymbolAfter } =
     useCurrency();
-  const { transactions, recurringTransactions } = useData();
+  const { transactions, recurringTransactions, updateTransactionsOptimistically } = useData();
   // Saving the balance, as setup's bank step does too (see useSaveBalance).
   const { saveBalance, resetBalance, goal, carried } = useSaveBalance();
   const [amount, setAmount] = useState("");
   // An overdrawn account: the keypad has no minus key, so a button says it.
-  const [overdrawn, setOverdrawn] = useState(false);
+  // It starts the way the app has the balance now (on when that is below
+  // zero, so the button and the grey number agree) until it is tapped.
+  const [signChoice, setSignChoice] = useState<boolean | null>(null);
   // "How this works": folded away until asked for.
   const [showHow, setShowHow] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const symbolAfter = isCurrencySymbolAfter();
 
-  const target = (overdrawn ? -1 : 1) * parseFloat(amount);
-  const typed = amount !== "" && !Number.isNaN(target);
-  const canSave = typed && !!user?.uid;
 
-  // Bills whose day has passed without being ticked, and pay whose day has
-  // passed without being marked received. Someone catching up has often
+  // Bills whose day has passed without being ticked, pay whose day has
+  // passed without being marked received, and everything due today,
+  // autopay and direct deposit included. Someone catching up has often
   // paid or been paid without saying so: the bank balance then already
   // shows it, and counting it again (a bill taken off twice, pay counted
   // once in the balance and once as still to come) would be wrong. So each
-  // is asked about, and one marked is ticked when this is saved.
+  // is asked about. Those due before today start at the cautious answer
+  // (startsTicked); those due today ask "Already in this balance?" (README
+  // D19) and start unanswered (or at a "No" given earlier today).
+  // Spending and income entered ahead for today are asked about too (D19).
   const overdue = useMemo(
-    () => overdueOf(transactions, recurringTransactions),
+    () => [...overdueOf(transactions, recurringTransactions), ...aheadTodayOf(transactions)],
     [transactions, recurringTransactions]
   );
-  const [paidIds, setPaidIds] = useState<string[]>([]);
-  const payments = useMemo(
-    () => paymentsFor(overdue.filter((bill: any) => paidIds.includes(bill.id)), user?.uid || ""),
-    [overdue, paidIds, user?.uid]
+  const today = new Date();
+  // README §8.5 P-4: late pay (past its day, not received) is asked like
+  // today's items, "Already in this balance?", and starts unanswered: left
+  // so, it is "in question" (never counted again on top of this balance).
+  // Late bills keep their tick: not ticked, they stay due.
+  const lateYesNo = (bill: any) => !isDueToday(bill, today) && isLateItem(bill) && bill.type === "income";
+  const earlier = overdue.filter((bill: any) => !isDueToday(bill, today) && !lateYesNo(bill));
+  const dueToday = overdue.filter((bill: any) => isDueToday(bill, today) || lateYesNo(bill));
+  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const marked = (bill: any): boolean | undefined =>
+    answers[bill.id] ??
+    (isDueToday(bill, new Date())
+      ? bill.sameDayAnswer === false
+        ? false
+        : undefined
+      : isLateItem(bill)
+      ? // P-4: late pay and late bills start unanswered (a tick is Yes; untouched is no answer).
+        undefined
+      : startsTicked(bill));
+  const { payments, sameDayIn, lateAsked } = useMemo(
+    () => answersOf(overdue, marked, user?.uid || ""),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [overdue, answers, user?.uid]
   );
   const withPayments = useMemo(
     () => [
@@ -70,6 +96,26 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
     ],
     [transactions, payments]
   );
+
+  // Where the balance stands by the app's own record, before anything is
+  // typed (it does not depend on what is typed).
+  const belowZeroNow = useMemo(
+    () =>
+      planCorrection({
+        transactions: withPayments,
+        recurringTransactions,
+        goal,
+        now: new Date(),
+        carried,
+        sameDayIn,
+        lateAsked,
+      }).appBalance < 0,
+    [withPayments, recurringTransactions, goal, carried, sameDayIn, lateAsked]
+  );
+  const overdrawn = signChoice ?? belowZeroNow;
+  const target = (overdrawn ? -1 : 1) * parseFloat(amount);
+  const typed = amount !== "" && !Number.isNaN(target);
+  const canSave = typed && !!user?.uid;
 
   // What saving would do, worked out as the balance is typed: the bills
   // still to come out are taken off, and what that leaves is shown. Before
@@ -83,8 +129,10 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         now: new Date(),
         balance: typed ? target : undefined,
         carried,
+        sameDayIn,
+        lateAsked,
       }),
-    [withPayments, recurringTransactions, goal, typed, target, carried]
+    [withPayments, recurringTransactions, goal, typed, target, carried, sameDayIn, lateAsked]
   );
   const { replaced } = plan;
   const until = plan.until
@@ -96,7 +144,7 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
 
   const save = () => {
     if (!canSave) return;
-    if (!saveBalance(target, payments)) return;
+    if (!saveBalance(target, payments, sameDayIn, lateAsked)) return;
     showToast({ message: t("home.catch_up_done") });
     navigation.goBack();
   };
@@ -132,23 +180,43 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
       contentInsetAdjustmentBehavior="automatic"
     >
       <Text style={styles.question}>{t("home.catch_up_balance_question")}</Text>
+      {/* Money in the account, or below zero: said in words, since the
+          keypad has no minus key. It starts the way the app has the
+          balance now. */}
+      <View style={styles.signSwitch} accessibilityRole="radiogroup">
+        {([false, true] as const).map((below) => {
+          const on = overdrawn === below;
+          return (
+            <Pressable
+              key={String(below)}
+              onPress={() => {
+                if (!on) tapFeedback();
+                setSignChoice(below);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on === true }}
+              style={[
+                styles.signOption,
+                on && {
+                  backgroundColor: below ? colors.warning : colors.surfaceSolid,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.signOptionText,
+                  on && { color: below ? "#ffffff" : colors.text },
+                ]}
+                numberOfLines={1}
+              >
+                {t(below ? "home.overdrawn" : "home.in_account")}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <View style={styles.amountCard}>
         <View style={styles.amountRow}>
-          {/* An overdrawn account: the keypad has no minus key, so the minus
-              is a button. Tapped, it turns red and the balance is below zero. */}
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              setOverdrawn((value) => !value);
-            }}
-            hitSlop={8}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: overdrawn }}
-            accessibilityLabel={t("home.overdrawn")}
-            style={[styles.sign, overdrawn && { backgroundColor: colors.warning }]}
-          >
-            <Text style={[styles.signText, overdrawn && { color: "#ffffff" }]}>−</Text>
-          </Pressable>
           {!symbolAfter && (
             <Text style={styles.amountSymbol}>{getCurrencySymbol()}</Text>
           )}
@@ -175,7 +243,8 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               autoFocus
               accessibilityLabel={t("home.catch_up_balance_question")}
               selectionColor={colors.primary}
-              style={[styles.amount, styles.amountInput]}
+              // Amber while it is below zero, as the switch above says.
+              style={[styles.amount, styles.amountInput, overdrawn && { color: colors.warning }]}
             />
           </View>
           {symbolAfter && (
@@ -184,30 +253,28 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         </View>
       </View>
       {/* Bills past their day and not ticked: paid already, or not? */}
-      {overdue.length > 0 && (
+      {earlier.length > 0 && (
         <View style={styles.working}>
           <Text style={[styles.workingLabel, styles.workingStrong, { marginBottom: 4 }]}>
             {t("home.catch_up_overdue")}
           </Text>
-          {overdue.map((bill: any) => {
-            const on = paidIds.includes(bill.id);
+          {earlier.map((bill: any) => {
+            const on = marked(bill);
             return (
               <Pressable
                 key={bill.id}
                 onPress={() => {
                   tapFeedback();
-                  setPaidIds((ids) =>
-                    on ? ids.filter((id) => id !== bill.id) : [...ids, bill.id]
-                  );
+                  setAnswers((given) => ({ ...given, [bill.id]: on !== true }));
                 }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
                 style={({ pressed }) => [styles.workingRow, pressed && { opacity: 0.6 }]}
               >
                 <Ionicons
-                  name={on ? "checkmark-circle" : "ellipse-outline"}
+                  name={on === true ? "checkmark-circle" : "ellipse-outline"}
                   size={22}
-                  color={on ? colors.success : colors.textTertiary}
+                  color={on === true ? colors.success : colors.textTertiary}
                 />
                 <Text style={[styles.workingLabel, { marginLeft: 8 }]} numberOfLines={1}>
                   {bill.description} ·{" "}
@@ -230,6 +297,31 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
           })}
         </View>
       )}
+      {/* Pay and bills due today: already in this balance, or not yet
+          (README D19)? Left unanswered, nothing is counted twice. */}
+      {dueToday.length > 0 && (
+        <View style={styles.working}>
+          <Text style={[styles.workingLabel, styles.workingStrong, { marginBottom: 4 }]}>
+            {t("home.same_day_question")}
+          </Text>
+          {dueToday.map((bill: any) => (
+            <View key={bill.id} style={styles.workingRow}>
+              <Text style={styles.workingLabel} numberOfLines={1}>
+                {bill.description || (bill.type === "card" ? t("home.card_title") : "")}
+              </Text>
+              <Text style={[styles.workingValue, bill.type === "income" && { color: colors.success }]}>
+                {bill.type === "income" ? "+" : ""}
+                {formatCurrency(bill.amount)}
+              </Text>
+              <SameDayChoice
+                value={marked(bill)}
+                label={bill.description || (bill.type === "card" ? t("home.card_title") : "")}
+                onChange={(value) => setAnswers((given) => ({ ...given, [bill.id]: value }))}
+              />
+            </View>
+          ))}
+        </View>
+      )}
       {/* The working, so the number on the Budget card is no surprise:
           the balance, less what still has to come out of it. */}
       {typed && (
@@ -238,16 +330,23 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
             <Text style={styles.workingLabel}>{t("home.balance")}</Text>
             <Text style={styles.workingValue}>{formatCurrency(target)}</Text>
           </View>
-          {/* Savings from earlier months are in the bank too; they are
-              kept apart, not handed back as money to spend. */}
-          {plan.carried !== 0 && (
+          {/* What earlier months left over is in the bank too, kept apart
+              from the month's money (until payday it counts as money in
+              hand, so it is not taken off then). */}
+          {!until && plan.carried > 0 && (
             <View style={styles.workingRow}>
-              <Text style={styles.workingLabel}>
-                {t(plan.carried < 0 ? "home.savings_behind" : "home.savings_note")}
-              </Text>
+              <Text style={styles.workingLabel}>{t("home.savings_note")}</Text>
+              <Text style={styles.workingValue}>−{formatCurrency(plan.carried)}</Text>
+            </View>
+          )}
+          {/* Money moved into the savings jar: in the bank, not to spend.
+              Taken back out (more than moved in): money to spend again. */}
+          {plan.held !== 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>{t(plan.held > 0 ? "savings.title" : "savings.taken")}</Text>
               <Text style={styles.workingValue}>
-                {plan.carried < 0 ? "+" : "−"}
-                {formatCurrency(Math.abs(plan.carried))}
+                {plan.held > 0 ? "−" : "+"}
+                {formatCurrency(Math.abs(plan.held))}
               </Text>
             </View>
           )}
@@ -268,6 +367,15 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
               </Text>
               <Text style={styles.workingValue}>
                 −{formatCurrency(plan.bills)}
+              </Text>
+            </View>
+          )}
+          {/* Kept for bills after payday that a later paycheck can't cover. */}
+          {plan.ahead > 0 && (
+            <View style={styles.workingRow}>
+              <Text style={styles.workingLabel}>{t("how.bills_later")}</Text>
+              <Text style={styles.workingValue}>
+                −{formatCurrency(plan.ahead)}
               </Text>
             </View>
           )}
@@ -333,12 +441,60 @@ export const CatchUpScreen: React.FC<{ navigation: any; route?: any }> = ({
         >
           <Ionicons name="arrow-undo" size={18} color={colors.primary} />
           <Text style={styles.resetText}>
-            {t("home.catch_up_undo", {
-              left: formatCurrency(Math.max(plan.calculated, 0)),
-            })}
+            {/* Below zero: how far over (or short), never "back to 0 left". */}
+            {(() => {
+              const line = undoBalanceLine(plan);
+              const amount = formatCurrency(line.amount);
+              return t(line.key, { left: amount, amount });
+            })()}
           </Text>
         </Pressable>
       )}
+      {/* README §8.5 round 3 (P-13): the answers given with this month's
+          newest balance, each changeable on purpose ("Change"): the only way
+          a stored answer is reversed. */}
+      {(() => {
+        const newest = [...replaced].sort((a: any, b: any) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
+        if (!newest) return null;
+        return answeredRowsOf(newest, recurringTransactions, transactions).map((row) => (
+          <Pressable
+            key={row.id}
+            onPress={() => {
+              tapFeedback();
+              const changed = withChangedSameDayAnswer(newest, row.id, !row.answer, Date.now());
+              updateTransactionsOptimistically((current: any[]) => current.map((item) => (item.id === newest.id ? changed : item)));
+              updateTransaction(changed).catch(() => {});
+            }}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={({ pressed }) => [styles.howLink, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.howLinkText}>
+              {`${row.name}: ${t("balance.answer_line", { answer: t(row.answer ? "common.yes" : "common.no") })} · ${t("common.change")}`}
+            </Text>
+          </Pressable>
+        ));
+      })()}
+      {/* README §8.5 round 3 (D3): the update-day answers, each changeable
+          the same way. */}
+      {updateAnswersOf(transactions).map((entry: any) => (
+        <Pressable
+          key={`update-${entry.id}`}
+          onPress={() => {
+            tapFeedback();
+            const changed = withUpdateAnswer(entry, !entry.inBalance);
+            updateTransactionsOptimistically((current: any[]) => current.map((item) => (item.id === entry.id ? changed : item)));
+            updateTransaction(changed).catch(() => {});
+          }}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.howLink, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={styles.howLinkText}>
+            {`${entry.description || entry.category}: ${t("balance.answer_line", { answer: t(entry.inBalance ? "common.yes" : "common.no") })} · ${t("common.change")}`}
+          </Text>
+        </Pressable>
+      ))}
       {/* How it works, for anyone who wants to know; folded away. */}
       <Pressable
         onPress={() => {
@@ -378,21 +534,27 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 22,
       paddingHorizontal: 18,
       paddingVertical: 10,
-      marginTop: 18,
+      marginTop: 12,
       marginBottom: 14,
     },
     amountRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    // The minus: a round button, red while the balance is below zero.
-    sign: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
+    // In the account | Overdrawn: two halves, the one that applies filled.
+    signSwitch: {
+      flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
-      marginRight: 4,
+      borderRadius: 999,
+      borderCurve: "continuous",
+      padding: 3,
+      marginTop: 18,
     },
-    signText: { fontSize: 22, fontWeight: "700", color: colors.textSecondary },
+    signOption: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 9,
+      borderRadius: 999,
+      borderCurve: "continuous",
+    },
+    signOptionText: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
     geekBelow: { marginTop: 4, marginBottom: 12 },
     amountSymbol: {
       fontSize: 40,
@@ -461,10 +623,4 @@ const makeStyles = (colors: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     workingStrong: { fontSize: 17, fontWeight: "700", color: colors.text },
-    note: {
-      fontSize: 15,
-      lineHeight: 20,
-      color: colors.textSecondary,
-      paddingHorizontal: 4,
-    },
   });

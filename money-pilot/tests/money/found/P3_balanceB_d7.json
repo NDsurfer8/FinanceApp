@@ -1,0 +1,292 @@
+{
+ "property": "P3",
+ "field": "balanceB",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2927,
+ "moment": {
+  "day": "2028-01-23",
+  "minute": 528
+ },
+ "expected": 754219,
+ "actual": 751816,
+ "message": "Update balance to X gives B = X",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 24,
+  "ms": 4041,
+  "timedOut": true,
+  "events": 4,
+  "checkDays": 24
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2927,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-20",
+   "minute": 1113
+  },
+  "openingBalance": 585585,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 750182,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 17
+    },
+    "directDeposit": true,
+    "from": "2027-10-20"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 305138,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 21
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-20"
+   },
+   {
+    "id": "bill2",
+    "name": "Insurance",
+    "amount": 2403,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-10-03"
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-10-01"
+   },
+   {
+    "id": "bill3",
+    "name": "Streaming",
+    "amount": 9944,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-10-14"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Water",
+    "amount": 9161,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-10-20"
+   },
+   {
+    "id": "bill5",
+    "name": "Internet",
+    "amount": 14456,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-20"
+   },
+   {
+    "id": "bill6",
+    "name": "Phone",
+    "amount": 24930,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-14",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2027-10-20",
+     "minute": 1113
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-10-14",
+     "amount": 9944,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-10-01",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2027-10-20",
+     "minute": 1113
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill6",
+     "occurrence": "2027-10-01",
+     "amount": 24930,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-23",
+     "minute": 528
+    },
+    "enteredAt": {
+     "day": "2028-01-23",
+     "minute": 528
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 754219
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-23",
+     "minute": 555
+    },
+    "enteredAt": {
+     "day": "2028-01-23",
+     "minute": 566
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-01-21",
+     "amount": 305138,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-20",
+    "minute": 1439
+   },
+   {
+    "day": "2027-10-28",
+    "minute": 540
+   },
+   {
+    "day": "2027-10-31",
+    "minute": 810
+   },
+   {
+    "day": "2027-11-01",
+    "minute": 1439
+   },
+   {
+    "day": "2027-11-15",
+    "minute": 5
+   },
+   {
+    "day": "2027-11-17",
+    "minute": 5
+   },
+   {
+    "day": "2027-11-21",
+    "minute": 540
+   },
+   {
+    "day": "2027-11-24",
+    "minute": 810
+   },
+   {
+    "day": "2027-11-25",
+    "minute": 540
+   },
+   {
+    "day": "2027-11-30",
+    "minute": 1439
+   },
+   {
+    "day": "2027-12-01",
+    "minute": 810
+   },
+   {
+    "day": "2027-12-09",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-11",
+    "minute": 1080
+   },
+   {
+    "day": "2027-12-17",
+    "minute": 1439
+   },
+   {
+    "day": "2027-12-19",
+    "minute": 810
+   },
+   {
+    "day": "2027-12-28",
+    "minute": 1080
+   },
+   {
+    "day": "2027-12-31",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-01",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-06",
+    "minute": 540
+   },
+   {
+    "day": "2028-01-07",
+    "minute": 1080
+   },
+   {
+    "day": "2028-01-16",
+    "minute": 1080
+   },
+   {
+    "day": "2028-01-17",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-22",
+    "minute": 1080
+   },
+   {
+    "day": "2028-01-31",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

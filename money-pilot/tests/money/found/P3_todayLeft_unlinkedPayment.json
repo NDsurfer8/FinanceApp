@@ -1,0 +1,256 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "unlinkedPayment",
+ "mr": "MR-08",
+ "why": "a bill or pay entered by Quick add, a receipt or Apple Pay is not linked to its occurrence (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2994,
+ "moment": {
+  "day": "2026-08-19",
+  "minute": 5
+ },
+ "expected": "<= 71078",
+ "actual": 76342,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 74,
+  "ms": 2806,
+  "timedOut": false,
+  "events": 11,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2994,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-01",
+   "minute": 894
+  },
+  "openingBalance": -27088,
+  "goal": 60900,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 296848,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-08-02"
+    },
+    "directDeposit": true,
+    "from": "2026-08-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Phone",
+    "amount": 10929,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-08-02"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-08-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-07",
+     "minute": 882
+    },
+    "enteredAt": {
+     "day": "2026-08-07",
+     "minute": 882
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 6898
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-08",
+     "minute": 623
+    },
+    "enteredAt": {
+     "day": "2026-08-08",
+     "minute": 623
+    },
+    "body": {
+     "type": "spend",
+     "amount": 131947,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-09",
+     "minute": 729
+    },
+    "enteredAt": {
+     "day": "2026-08-09",
+     "minute": 731
+    },
+    "body": {
+     "type": "spend",
+     "amount": 17276,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-10",
+     "minute": 1119
+    },
+    "enteredAt": {
+     "day": "2026-08-10",
+     "minute": 1120
+    },
+    "body": {
+     "type": "spend",
+     "amount": 16613,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-12",
+     "minute": 654
+    },
+    "enteredAt": {
+     "day": "2026-08-12",
+     "minute": 654
+    },
+    "body": {
+     "type": "spend",
+     "amount": 12374,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-14",
+     "minute": 703
+    },
+    "enteredAt": {
+     "day": "2026-08-14",
+     "minute": 708
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5401,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-16",
+     "minute": 600
+    },
+    "enteredAt": {
+     "day": "2026-08-16",
+     "minute": 605
+    },
+    "body": {
+     "type": "spend",
+     "amount": 6954,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-16",
+     "minute": 899
+    },
+    "enteredAt": {
+     "day": "2026-08-16",
+     "minute": 899
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 45058
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-16",
+     "minute": 1016
+    },
+    "enteredAt": {
+     "day": "2026-08-16",
+     "minute": 1017
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2026-08-16",
+     "amount": 10929,
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-17",
+     "minute": 429
+    },
+    "enteredAt": {
+     "day": "2026-08-17",
+     "minute": 435
+    },
+    "body": {
+     "type": "refund",
+     "amount": 76342,
+     "to": "bank",
+     "name": "Refund",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-16",
+     "minute": 0
+    },
+    "enteredAt": {
+     "day": "2026-08-17",
+     "minute": 648
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2026-08-16",
+     "amount": 296848,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-19",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2026-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

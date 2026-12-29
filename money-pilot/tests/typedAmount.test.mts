@@ -35,7 +35,7 @@ test("while typing a sum, a trailing mark is kept", () => {
 });
 
 
-import { groupTyped, plainFromField, readTypedAmount, ungroupTyped } from "../src/utils/typedAmount.ts";
+import { capDecimals, groupTyped, plainFromField, readTypedAmount, ungroupTyped } from "../src/utils/typedAmount.ts";
 
 test("amount fields show thousands grouped while typing, in the phone's marks", () => {
   const us = { group: ",", decimal: "." };
@@ -92,4 +92,24 @@ test("a sum field: typed marks are decimals, the field's own grouping is dropped
   assert.deepEqual(plainFromField("1,200+3", "1,200+", us), { text: "1200+3", pasted: false });
   assert.deepEqual(plainFromField("1.200+3.", "1.200+3", de), { text: "1200+3.", pasted: false });
   assert.equal(plainFromField("12,50+3", "", us).pasted, true);
+});
+
+test("typed sums keep each number to the currency's decimals (a third decimal is never thousands)", () => {
+  assert.equal(capDecimals("1.250", 2), "1.25");
+  assert.equal(capDecimals("9.995", 2), "9.99");
+  assert.equal(capDecimals("2.5+1.125", 2), "2.5+1.12");
+  assert.equal(capDecimals("1.5.2", 2), "1.52");
+  assert.equal(capDecimals("1500.5", 0), "1500");
+  assert.equal(capDecimals("1200+30", 2), "1200+30");
+});
+
+test("backspace over a thousands mark takes the digit before it", () => {
+  const us = { group: ",", decimal: "." };
+  // "1,234" with the cursor after the comma: backspace leaves "1234".
+  assert.equal(readTypedAmount("1234", "1,234", us, 2), "234");
+  assert.equal(readTypedAmount("12,345", "12,345", us, 2), "12345");
+  // An ordinary digit deleted is just that.
+  assert.equal(readTypedAmount("1,23", "1,234", us, 2), "123");
+  const fr = { group: "\u202f", decimal: "," };
+  assert.equal(readTypedAmount("1234", "1\u202f234", fr, 2), "234");
 });

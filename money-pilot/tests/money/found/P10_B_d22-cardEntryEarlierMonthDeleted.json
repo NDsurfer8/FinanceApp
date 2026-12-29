@@ -1,0 +1,95 @@
+{
+ "property": "P10",
+ "field": "B",
+ "cause": "d22-cardEntryEarlierMonthDeleted",
+ "mr": "D22 points 1-3 (finish-fixes BR-4, fixed)",
+ "why": "a card purchase of an earlier month deleted after a balance: the balance pinned what earlier months left but read the card live, so B moved by the card amount (no bank effect)",
+ "tz": "Pacific/Auckland",
+ "seed": 20261216,
+ "index": 2217,
+ "moment": {
+  "day": "2028-05-01",
+  "minute": 1102
+ },
+ "expected": -415765,
+ "actual": -445720,
+ "message": "delete (event 2) after the balance of event 1 moved B from -415765 to -445720 (D22: the typed balance stays authoritative)",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 25,
+  "ms": 94,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2217,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-04-23",
+   "minute": 788
+  },
+  "openingBalance": 191940,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-04-30",
+     "minute": 721
+    },
+    "enteredAt": {
+     "day": "2028-04-30",
+     "minute": 721
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 29955,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-01",
+     "minute": 942
+    },
+    "enteredAt": {
+     "day": "2028-05-01",
+     "minute": 942
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -415765
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-01",
+     "minute": 1102
+    },
+    "enteredAt": {
+     "day": "2028-05-01",
+     "minute": 1102
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-04-23",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d21cardRefunds=15200; d22dup=1"
+ }
+}

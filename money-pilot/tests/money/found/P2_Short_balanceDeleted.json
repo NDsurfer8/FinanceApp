@@ -1,0 +1,91 @@
+{
+ "property": "P2",
+ "field": "Short",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 47,
+ "moment": {
+  "day": "2026-08-23",
+  "minute": 810
+ },
+ "expected": 0,
+ "actual": 19934,
+ "message": "Short: model 0 vs app 19934",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 45,
+  "ms": 569,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 47,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-15",
+   "minute": 464
+  },
+  "openingBalance": 202305,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Electric",
+    "amount": 19934,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-08-15"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-16",
+     "minute": 1335
+    },
+    "enteredAt": {
+     "day": "2026-08-16",
+     "minute": 1335
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 382923
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-17",
+     "minute": 760
+    },
+    "enteredAt": {
+     "day": "2026-08-17",
+     "minute": 760
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-23",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-08-31; card=yes; olderDebt=43288; setupAutoItems=in-opening-balance; typos=2; ddDifferent=1"
+ }
+}

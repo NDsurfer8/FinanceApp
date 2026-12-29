@@ -1,0 +1,86 @@
+{
+ "property": "P2",
+ "field": "DueBeforeP",
+ "cause": "v1AheadEntry",
+ "mr": "§10.2 M3 (b)",
+ "why": "an entry made ahead for a version-1 balance day: M3 records it in (released app) vs README (b) false",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1132,
+ "moment": {
+  "day": "2027-04-29",
+  "minute": 1080
+ },
+ "expected": 6640,
+ "actual": 0,
+ "message": "DueBeforeP: model 6640 vs app 0",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 28,
+  "ms": 237,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1132,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-04-22",
+   "minute": 465
+  },
+  "openingBalance": 358081,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-29",
+     "minute": 1355
+    },
+    "enteredAt": {
+     "day": "2027-04-27",
+     "minute": 1193
+    },
+    "body": {
+     "type": "spend",
+     "amount": 6640,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-04-29",
+     "minute": 915
+    },
+    "enteredAt": {
+     "day": "2027-04-29",
+     "minute": 915
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 277448
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-04-29",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-05; quiet=2027-06; ddDifferent=1",
+  "rolloverFrom": "2027-05",
+  "migratedAt": {
+   "day": "2027-05-20",
+   "minute": 670
+  }
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "samePersonPayTwice",
+ "mr": "§8.5 class G (P-3)",
+ "why": "the same person ticks a pay occurrence twice: the second is typed and counts as income",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3803,
+ "moment": {
+  "day": "2028-02-25",
+  "minute": 1080
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 1418570 (most+1; today's left 717540 shown as today, model most 1418569): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 27,
+  "ms": 662,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3803,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-02-04",
+   "minute": 620
+  },
+  "openingBalance": 1127897,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 290672,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      10,
+      25
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-02-04"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 570
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 571
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-02-25",
+     "amount": 290672,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 570
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 783
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-02-25",
+     "amount": 290672,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-25",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1"
+ }
+}

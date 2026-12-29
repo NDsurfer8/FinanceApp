@@ -1,0 +1,86 @@
+{
+ "property": "P2",
+ "field": "Ahead",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 145,
+ "moment": {
+  "day": "2028-12-01",
+  "minute": 1439
+ },
+ "expected": 60174,
+ "actual": 57982,
+ "message": "Ahead: model 60174 vs app 57982",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 18,
+  "ms": 29,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 145,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-11-22",
+   "minute": 526
+  },
+  "openingBalance": -61827,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 262122,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-12-01"
+    },
+    "directDeposit": true,
+    "from": "2028-11-22"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 582226,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-11-22"
+   },
+   {
+    "id": "bill7",
+    "name": "Streaming",
+    "amount": 2192,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 11
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-11-22"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-12-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-12"
+ }
+}

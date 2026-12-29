@@ -2,6 +2,7 @@
 // several sheets, a handful of fixed styles, dates, money and formulas. The
 // result opens in Excel, Numbers and Google Sheets. No React and no native
 // code here, so it can be tested on its own.
+import { moneyDigits } from "../utils/money";
 
 export type CellStyle =
   | "title"
@@ -112,7 +113,10 @@ const sheetName = (name: string, fallback: string) =>
 
 const moneyFormat = (symbol: string, after: boolean) => {
   const quoted = symbol ? `"${symbol.replace(/"/g, "")}"` : "";
-  const amount = "#,##0.00";
+  // The currency's own decimals (README §2.1): none for yen, three for
+  // dinars, two for the rest.
+  const digits = moneyDigits();
+  const amount = digits > 0 ? `#,##0.${"0".repeat(digits)}` : "#,##0";
   const positive = after ? `${amount}${quoted && ` ${quoted}`}` : `${quoted}${amount}`;
   return `${positive};[Red]-${positive}`;
 };

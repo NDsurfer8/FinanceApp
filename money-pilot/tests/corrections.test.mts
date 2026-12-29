@@ -142,7 +142,13 @@ test("bills still to come out are taken off the balance; paid ones are not taken
   // Only the rent is still to come out: the phone bill is paid and the power
   // bill was taken by autopay on the 6th, so both are already in the balance.
   assert.equal(done.plan.bills, 800);
-  assert.equal(done.plan.result, 1200);
+  // No repeating pay: the preview shows A over the planning period, as Today
+  // and Spent do (P-5, the user's decision of 2026-12-21; was D23's 13-month
+  // window, A −10,350). Π = Dec 9 .. Jan 9, 2027. Held: rent Dec 20 (800),
+  // phone Jan 4 and power Jan 6 (60 + 90) = 950. A = 2,000 − 950 = 1,050,
+  // below the month's 1,200 (L, unchanged).
+  assert.equal(done.plan.result, 1050);
+  assert.equal(done.plan.ahead, 2000 - 800 - 1050, "the rows add up: held for later months' bills");
   assert.equal(reading(done.txs, [rent, phone, power], 0, now).left, 1200);
 });
 
@@ -180,13 +186,16 @@ test("the monthly saving is kept back once, and changing it later moves what is 
   assert.equal(reading(done.txs, [], 0, now).left, 2700);
 });
 
-test("with no income entered, a balance still gives a month, with the saving taken off once", () => {
+test("with no income entered, a balance still gives a month, with no saving taken from it (D9)", () => {
   const now = clock(9);
   const txs = [entry("expense", 50, at(DEC, 5))];
   const done = setBalance(txs, [], 300, now, 800);
-  assert.equal(done.plan.result, 500);
+  // A balance is not income: no saving is kept back from it (D9, MR-22).
+  assert.equal(done.plan.result, 800);
+  // (This file's `reading` keeps the saving from any income, as the app
+  // did before D9; the app's own figure is read here.)
   const after = reading(done.txs, [], 300, now);
-  assert.equal(after.left, 500);
+  assert.equal(monthFigures(done.txs, [], 300, now).left, 800);
   assert.equal(after.month.earned, 0);
 });
 
@@ -294,7 +303,9 @@ test("late in the month, after the pay has come: nothing is added for pay to com
   const rec = [repeating("income", 3000, at(DEC, 15)), repeating("expense", 700, at(DEC, 25))];
   const txs = [entry("expense", 100, at(DEC, 2))];
   const done = setBalance(txs, rec, 0, now, 2000);
-  assert.equal(done.plan.until, null);
+  // D2: money in hand runs to next month's first payday, Jan 15, as Today
+  // reads it; the January pay is still not counted (result unchanged).
+  assert.equal(done.plan.until, at(0, 15, 2027));
   assert.equal(done.plan.toCome, 0);
   assert.equal(done.plan.result, 1300);
   assert.equal(reading(done.txs, rec, 0, now).left, 1300);
@@ -521,7 +532,10 @@ test("an overdue bill marked as already paid is not taken off twice", () => {
   const plan = planCorrection({ transactions: [...txs, paid], recurringTransactions: [rentBill], goal: 0, now: clock(11), balance: 2200 });
   assert.equal(plan.entry, null, "the entries already say 2200");
   assert.equal(plan.bills, 0);
-  assert.equal(plan.result, 2200);
+  // No repeating pay: P-5 (the user's decision of 2026-12-21; was D23's
+  // 13 rents to Jan 2028, A −8,200): Π = Dec 11 .. Jan 11 holds the Jan 3
+  // rent: A = 2,200 − 800 = 1,400 (the paid December rent is not taken twice).
+  assert.equal(plan.result, 1400);
 });
 
 import { setIncomeConfirmedFrom } from "../src/services/recurring";
@@ -529,10 +543,15 @@ test("pay that has arrived but was not ticked is not counted twice when marked o
   setIncomeConfirmedFrom(at(9, 1));
   const salary = repeating("income", 4000, at(10, 1), { createdAt: at(9, 1) });
   const rentPaid = entry("expense", 1500, at(DEC, 1));
-  // Not marked: the balance looks like money from nowhere, and the 4000 is
-  // still to come on top of it.
+  // Not marked: before README §8.5 P-4 the balance looked like money from
+  // nowhere and the 4000 was still to come on top of it (a correction of
+  // +4,000 "income"). P-4 (approved 2026-12-21; test-changes.md D1-7): late
+  // pay left unanswered at a balance is in question, read as already in the
+  // typed figure (never counted again on top of it): the entries then say
+  // −1,500 + 4,000 = 2,500, the typed balance, so there is nothing to correct.
   const unsure = planCorrection({ transactions: [rentPaid], recurringTransactions: [salary], goal: 0, now: clock(2), balance: 2500 });
-  assert.equal(unsure.entry?.type, "income");
+  assert.equal(unsure.entry, null);
+  assert.equal(unsure.result, 2500);
   // Marked as received on its day (what the balance screen saves):
   const received = {
     id: "r",
@@ -600,7 +619,7 @@ test("a matching balance after an overspend entered that morning changes nothing
 });
 
 test("setup's bank step: bills and pay dated before today count as paid, so the balance is not double-counted", async () => {
-  const { overdueOf, paymentsFor } = await import("../src/services/correction.ts");
+  const { overdueOf, historyTicksFor } = await import("../src/services/correction.ts");
   // Set up on the 13th: 3,000 pay on the 1st, 1,200 rent on the 1st (not
   // ticked, paid in real life), 80 phone still to come on the 20th. The
   // bank has 1,800: the pay is in and the rent is gone.
@@ -610,29 +629,40 @@ test("setup's bank step: bills and pay dated before today count as paid, so the 
   const now = clock(13, 9);
   const overdue = overdueOf([], [pay, rent, phone], now);
   assert.deepEqual(overdue.map((tx: any) => tx.amount).sort(), [1200], "only the rent is past and unticked");
-  const ticks = paymentsFor(overdue, "u").map((tx, i) => ({ ...tx, id: `p${i}` }));
+  // Setup ticks them as history (README §3 rulings: the pay and the rent
+  // dated before the first day of use are held by the balance given).
+  const ticks = historyTicksFor([], [pay, rent, phone], "u", now).map((tx, i) => ({ ...tx, id: `p${i}` }));
   const plan = planCorrection({ transactions: ticks, recurringTransactions: [pay, rent, phone], goal: 0, now, balance: 1800, uid: "u" });
-  // The rent ticked as paid: the bank matches the entries, nothing to correct.
-  assert.equal(plan.entry, null);
-  // Without the tick the rent would be taken off twice.
+  // The rent ticked as settled: the balance is the opening balance, the
+  // rent is not owed, and nothing is counted twice: left 1,800 − 80 phone.
+  assert.equal(plan.entry?.type, "income");
+  assert.equal(plan.entry?.amount, 1800);
+  assert.equal(plan.result, 1720);
+  // Without the ticks the result is the same: the balance being given is
+  // the first use, so what came before it is history either way and the
+  // rent is never taken off twice.
   const twice = planCorrection({ transactions: [], recurringTransactions: [pay, rent, phone], goal: 0, now, balance: 1800, uid: "u" });
-  assert.equal(twice.entry?.type, "expense");
-  assert.equal(twice.entry?.amount, 1200);
+  assert.equal(twice.entry?.type, "income");
+  assert.equal(twice.entry?.amount, 1800);
+  assert.equal(twice.result, 1720);
 });
 
-test("setup's bank step: pay due today counts as already in the bank", async () => {
-  const { overdueOf, paymentsFor } = await import("../src/services/correction.ts");
+test("setup's bank step: pay due today is asked about, and once marked received it is not counted twice", async () => {
+  const { overdueOf, paymentsFor, setupTicksOf } = await import("../src/services/correction.ts");
   setIncomeConfirmedFrom(at(10, 1));
   // Set up on the 13th: 2,000 pay due today (not direct deposit), 800 rent
   // on the 25th. The bank already shows the 2,000.
   const pay = repeating("income", 2000, at(10, 13), { createdAt: clock(13, 8).getTime() });
   const rent = repeating("expense", 800, at(10, 25), { createdAt: clock(13, 8).getTime() });
   const now = clock(13, 9);
-  const ticks = paymentsFor(overdueOf([], [pay, rent], now, true), "u").map((tx, i) => ({ ...tx, id: `p${i}` }));
-  assert.equal(ticks.length, 1, "today's pay is ticked as received");
+  // D6: Setup ticks only what is before today; today's pay is asked about,
+  // on Setup and on Update balance alike.
+  assert.equal(setupTicksOf([], [pay, rent], now).length, 0, "today's pay is not ticked without asking");
+  const asked = overdueOf([], [pay, rent], now);
+  assert.equal(asked.length, 1, "today's pay is asked about");
+  // Answered "received": ticked, and the balance matches the entries.
+  const ticks = paymentsFor(asked, "u", now.getTime()).map((tx, i) => ({ ...tx, id: `p${i}` }));
   const plan = planCorrection({ transactions: ticks, recurringTransactions: [pay, rent], goal: 0, now, balance: 2000, uid: "u" });
   assert.equal(plan.entry, null, "nothing to correct: the pay is not counted twice");
-  // Update balance still asks only about days gone by.
-  assert.equal(overdueOf([], [pay, rent], now).length, 0);
   setIncomeConfirmedFrom(null);
 });

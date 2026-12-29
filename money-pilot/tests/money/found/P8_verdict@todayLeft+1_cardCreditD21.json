@@ -1,0 +1,93 @@
+{
+ "actual": "no",
+ "cause": "cardCreditD21",
+ "expected": "spread",
+ "field": "verdict@todayLeft+1",
+ "index": 774,
+ "message": "price 1 (todayLeft+1; today's left 0 shown as short, model most 224394): app says no, README §6 says spread",
+ "moment": {
+  "day": "2028-03-25",
+  "minute": 5
+ },
+ "mr": "D21 (MR-29, MR-33)",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a card payment above the verified debt (D21: a credit unless older debt is confirmed)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 1653,
+  "steps": 25,
+  "timedOut": false,
+  "tries": 56
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-03-25",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-19",
+     "minute": 1230
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 224394
+    },
+    "enteredAt": {
+     "day": "2028-03-19",
+     "minute": 1230
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-18",
+     "minute": 771
+    },
+    "body": {
+     "amount": 484806,
+     "type": "cardPayment"
+    },
+    "enteredAt": {
+     "day": "2028-03-24",
+     "minute": 466
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-24",
+     "minute": 467
+    },
+    "body": {
+     "answer": true,
+     "eventIndex": 1,
+     "type": "wasInBalance"
+    },
+    "enteredAt": {
+     "day": "2028-03-24",
+     "minute": 467
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 774,
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=yes; olderDebt=204845; setupAutoItems=in-opening-balance; typos=1; d6left=2; d21cardRefunds=71319",
+  "openingBalance": 883645,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-02-29",
+   "minute": 970
+  }
+ }
+}

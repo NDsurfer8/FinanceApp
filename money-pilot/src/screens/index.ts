@@ -13,6 +13,7 @@ export { EditProfileScreen } from "./EditProfileScreen";
 export { NotificationSettingsScreen } from "./NotificationSettingsScreen";
 export { PrivacySecurityScreen } from "./PrivacySecurityScreen";
 export { AboutScreen } from "./AboutScreen";
+export { ApplePayScreen } from "./ApplePayScreen";
 export { HelpSupportScreen } from "./HelpSupportScreen";
 export { PrivacyPolicyScreen } from "./PrivacyPolicyScreen";
 export { TermsOfServiceScreen } from "./TermsOfServiceScreen";

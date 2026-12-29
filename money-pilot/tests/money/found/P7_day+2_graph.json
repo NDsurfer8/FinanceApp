@@ -1,0 +1,109 @@
+{
+ "property": "P7",
+ "field": "day+2",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 414,
+ "moment": {
+  "day": "2027-01-20",
+  "minute": 0
+ },
+ "expected": "76642",
+ "actual": "81792",
+ "message": "tried 61804 on day +3 (read 2027-01-18): day +2 shows 81792, entering it shows 76642",
+ "shrinkInfo": {
+  "steps": 27,
+  "tries": 152,
+  "ms": 1623,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 6
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 414,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-30",
+   "minute": 719
+  },
+  "openingBalance": 180192,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 254579,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-01-06"
+    },
+    "directDeposit": true,
+    "from": "2026-12-30"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 190032,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 18
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-12-30"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-06",
+     "minute": 1021
+    },
+    "enteredAt": {
+     "day": "2027-01-06",
+     "minute": 1021
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 3970
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-30",
+    "minute": 737
+   },
+   {
+    "day": "2026-12-31",
+    "minute": 1439
+   },
+   {
+    "day": "2027-01-18",
+    "minute": 5
+   },
+   {
+    "day": "2027-01-20",
+    "minute": 540
+   },
+   {
+    "day": "2027-01-31",
+    "minute": 540
+   },
+   {
+    "day": "2027-02-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

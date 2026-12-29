@@ -14,7 +14,8 @@ const spentFigures = (txs: any[], rec: any[]) => {
   const month = summarizeMonth(txs, rec, 2026, 11);
   const received = month.income.filter((tx: any) => !isCorrection(tx) && !isRefund(tx) && !isFromSavings(tx) && !isExpectedIncome(tx, now)).reduce((s: number, tx: any) => s + tx.amount, 0);
   const expenses = [...month.expenses.filter((tx: any) => !tx.isAdjustment && !isSavingsMove(tx) && (!isOccurrence(tx) || isAutoPaid(tx))), ...month.income.filter(isRefund)];
-  const spent = expenses.reduce((s: number, tx: any) => s + (isRefund(tx) ? -1 : 1) * tx.amount, 0);
+  const endOfToday = new Date(new Date(now).setHours(24, 0, 0, 0)).getTime();
+  const spent = expenses.filter((tx: any) => tx.date < endOfToday).reduce((s: number, tx: any) => s + (isRefund(tx) ? -1 : 1) * tx.amount, 0);
   const jarNet = month.income.filter(isFromSavings).reduce((s: number, tx: any) => s + tx.amount, 0) - month.expenses.filter(isSavingsMove).reduce((s: number, tx: any) => s + tx.amount, 0);
   return { received: toCents(received), spent: toCents(spent), left: toCents(received - spent + month.adjustment + jarNet), shared: month.spent };
 };

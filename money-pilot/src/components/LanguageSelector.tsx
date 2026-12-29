@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Modal,
 } from "react-native";
-import { Text } from "./ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -93,23 +92,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  closeButton: {
-    padding: 4,
-  },
-  // One rounded card, like the rest of the app, instead of full-width
-  // rows with square ends.
   languageList: {
     marginHorizontal: 16,
     marginTop: 4,

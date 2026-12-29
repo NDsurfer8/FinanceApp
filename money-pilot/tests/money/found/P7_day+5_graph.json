@@ -1,0 +1,264 @@
+{
+ "property": "P7",
+ "field": "day+5",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 922,
+ "moment": {
+  "day": "2027-11-16",
+  "minute": 0
+ },
+ "expected": "31649",
+ "actual": "33249",
+ "message": "tried 24004 on day +6 (read 2027-11-11): day +5 shows 33249, entering it shows 31649",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 108,
+  "ms": 611,
+  "timedOut": false,
+  "events": 9,
+  "checkDays": 14
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 922,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-17",
+   "minute": 900
+  },
+  "openingBalance": 419385,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 520743,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 16
+    },
+    "directDeposit": true,
+    "from": "2027-10-17"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-06",
+     "minute": 1059
+    },
+    "enteredAt": {
+     "day": "2027-10-30",
+     "minute": 980
+    },
+    "body": {
+     "type": "spend",
+     "amount": 8148,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-01",
+     "minute": 583
+    },
+    "enteredAt": {
+     "day": "2027-11-01",
+     "minute": 583
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 121683
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-01",
+     "minute": 970
+    },
+    "enteredAt": {
+     "day": "2027-11-01",
+     "minute": 977
+    },
+    "body": {
+     "type": "spend",
+     "amount": 17552,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-02",
+     "minute": 979
+    },
+    "enteredAt": {
+     "day": "2027-11-02",
+     "minute": 991
+    },
+    "body": {
+     "type": "spend",
+     "amount": 16209,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-03",
+     "minute": 624
+    },
+    "enteredAt": {
+     "day": "2027-11-03",
+     "minute": 624
+    },
+    "body": {
+     "type": "spend",
+     "amount": 12650,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-04",
+     "minute": 1017
+    },
+    "enteredAt": {
+     "day": "2027-11-04",
+     "minute": 1031
+    },
+    "body": {
+     "type": "spend",
+     "amount": 16026,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-07",
+     "minute": 637
+    },
+    "enteredAt": {
+     "day": "2027-11-07",
+     "minute": 646
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7588,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-08",
+     "minute": 1003
+    },
+    "enteredAt": {
+     "day": "2027-11-08",
+     "minute": 1006
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5093,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-09",
+     "minute": 1371
+    },
+    "enteredAt": {
+     "day": "2027-11-09",
+     "minute": 1388
+    },
+    "body": {
+     "type": "spend",
+     "amount": 11925,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-17",
+    "minute": 1439
+   },
+   {
+    "day": "2027-10-20",
+    "minute": 810
+   },
+   {
+    "day": "2027-10-26",
+    "minute": 810
+   },
+   {
+    "day": "2027-10-31",
+    "minute": 1080
+   },
+   {
+    "day": "2027-11-01",
+    "minute": 1080
+   },
+   {
+    "day": "2027-11-11",
+    "minute": 1080
+   },
+   {
+    "day": "2027-11-16",
+    "minute": 5
+   },
+   {
+    "day": "2027-11-26",
+    "minute": 1439
+   },
+   {
+    "day": "2027-11-27",
+    "minute": 1439
+   },
+   {
+    "day": "2027-11-30",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-01",
+    "minute": 5
+   },
+   {
+    "day": "2027-12-15",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-16",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-26",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

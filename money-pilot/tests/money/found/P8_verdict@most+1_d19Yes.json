@@ -1,0 +1,103 @@
+{
+ "actual": "spread",
+ "cause": "d19Yes",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 1322,
+ "message": "price 656744 (most+1; today's left 23779 shown as today, model most 656743): app says spread, README §6 says no",
+ "moment": {
+  "day": "2027-02-01",
+  "minute": 540
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day answered Yes (inside the balance)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 1965,
+  "steps": 27,
+  "timedOut": false,
+  "tries": 64
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-02-01",
+    "minute": 540
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-31",
+     "minute": 568
+    },
+    "body": {
+     "amount": 19499,
+     "method": "quickAdd",
+     "name": "Side gig",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2027-01-25",
+     "minute": 1192
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-31",
+     "minute": 936
+    },
+    "body": {
+     "amount": 9056,
+     "category": "Food",
+     "method": "manual",
+     "name": "Lunch",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-01-29",
+     "minute": 961
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-31",
+     "minute": 819
+    },
+    "body": {
+     "sameDay": [
+      {
+       "eventIndex": 0,
+       "inBalance": true
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 685298
+    },
+    "enteredAt": {
+     "day": "2027-01-31",
+     "minute": 819
+    }
+   }
+  ],
+  "goal": 55304,
+  "index": 1322,
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1",
+  "openingBalance": 325523,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-01-23",
+   "minute": 983
+  }
+ }
+}

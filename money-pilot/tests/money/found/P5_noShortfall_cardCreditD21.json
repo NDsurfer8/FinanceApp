@@ -1,0 +1,171 @@
+{
+ "actual": "today 52612",
+ "cause": "cardCreditD21",
+ "expected": "shortfall 422169",
+ "field": "noShortfall",
+ "index": 1943,
+ "message": "no shortfall shown while the model is short 422169",
+ "moment": {
+  "day": "2027-06-09",
+  "minute": 1439
+ },
+ "mr": "D21 (MR-29, MR-33)",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a card payment above the verified debt (D21: a credit unless older debt is confirmed)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 6,
+  "ms": 2284,
+  "steps": 24,
+  "timedOut": false,
+  "tries": 79
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 467684,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-03-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 16,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-06-09",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-03-03",
+     "minute": 540
+    },
+    "body": {
+     "amount": 645771,
+     "method": "manual",
+     "occurrence": "2027-03-03",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2027-03-25",
+     "minute": 762
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-17",
+     "minute": 540
+    },
+    "body": {
+     "amount": 645771,
+     "method": "manual",
+     "occurrence": "2027-03-17",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2027-03-25",
+     "minute": 762
+    }
+   },
+   {
+    "at": {
+     "day": "2027-03-16",
+     "minute": 720
+    },
+    "body": {
+     "amount": 467684,
+     "method": "manual",
+     "occurrence": "2027-03-16",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-03-25",
+     "minute": 762
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-27",
+     "minute": 1183
+    },
+    "body": {
+     "amount": 257042,
+     "type": "cardPayment"
+    },
+    "enteredAt": {
+     "day": "2027-05-27",
+     "minute": 1198
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-06",
+     "minute": 1006
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 980883
+    },
+    "enteredAt": {
+     "day": "2027-06-06",
+     "minute": 1006
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-06",
+     "minute": 1005
+    },
+    "body": {
+     "amount": 645771,
+     "method": "manual",
+     "occurrence": "2027-06-09",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2027-06-06",
+     "minute": 1364
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1943,
+  "note": "budget=infeasible; style=normal; end=2027-06-30; card=yes; olderDebt=175454; setupAutoItems=in-opening-balance; d21cardRefunds=148600",
+  "openingBalance": -36643,
+  "pay": [
+   {
+    "amount": 645771,
+    "directDeposit": false,
+    "from": "2027-03-01",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-03-03"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-03-25",
+   "minute": 762
+  }
+ }
+}

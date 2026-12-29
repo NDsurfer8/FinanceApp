@@ -1,0 +1,109 @@
+{
+ "actual": "no",
+ "cause": "takeout",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 1103,
+ "message": "price 424811 (most; today's left 17358 shown as today, model most 424811): app says no, README §6 says spread",
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 1439
+ },
+ "mr": "MR-12",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a take-out from savings (D3, D9)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 597,
+  "steps": 15,
+  "timedOut": false,
+  "tries": 38
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 278307,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-10-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 29,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-11-01",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-10-28",
+     "minute": 1028
+    },
+    "body": {
+     "amount": 8790,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2026-10-28",
+     "minute": 1028
+    }
+   },
+   {
+    "at": {
+     "day": "2026-10-29",
+     "minute": 836
+    },
+    "body": {
+     "amount": 278307,
+     "method": "manual",
+     "occurrence": "2026-10-29",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 827
+    }
+   }
+  ],
+  "goal": 53403,
+  "index": 1103,
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2026-12; typos=1; d6left=1",
+  "openingBalance": 416021,
+  "pay": [
+   {
+    "amount": 328334,
+    "directDeposit": true,
+    "from": "2026-10-27",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "days": [
+      14,
+      28
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-10-27",
+   "minute": 482
+  }
+ }
+}

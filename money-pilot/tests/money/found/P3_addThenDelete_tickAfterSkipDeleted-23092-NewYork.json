@@ -1,0 +1,131 @@
+{
+ "actual": 30446,
+ "cause": "d19No",
+ "expected": 45669,
+ "field": "addThenDelete",
+ "index": 23092,
+ "message": "addThenDelete changes Due",
+ "moment": {
+  "day": "2026-08-27",
+  "minute": 810
+ },
+ "mr": "D19",
+ "property": "P3",
+ "seed": 762764649,
+ "tz": "America/New_York",
+ "why": "a tick of an occurrence entered after its skip, then deleted: the skip is the newest action again, so the occurrence is skipped as in the history without the tick (README §8.7 item 6, gap #4378 R-4: the newest action wins). The round-4 adapter un-skipped at the tick and never put the skip back when the tick was deleted",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 28555,
+  "steps": 36,
+  "timedOut": false,
+  "tries": 92
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 15223,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-06-06",
+    "id": "bill3",
+    "name": "Electric",
+    "rhythm": {
+     "day": 24,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-27",
+    "minute": 810
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-06-26",
+     "minute": 1357
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": false,
+       "occurrence": "2026-06-24",
+       "templateId": "bill3"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 169980
+    },
+    "enteredAt": {
+     "day": "2026-06-26",
+     "minute": 1357
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-18",
+     "minute": 596
+    },
+    "body": {
+     "occurrence": "2026-08-24",
+     "reversal": true,
+     "templateId": "bill3",
+     "type": "skip"
+    },
+    "enteredAt": {
+     "day": "2026-08-18",
+     "minute": 596
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-22",
+     "minute": 500
+    },
+    "body": {
+     "amount": 15223,
+     "method": "manual",
+     "occurrence": "2026-08-24",
+     "templateId": "bill3",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-08-22",
+     "minute": 500
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-22",
+     "minute": 1277
+    },
+    "body": {
+     "eventIndex": 2,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2026-08-22",
+     "minute": 1277
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 23092,
+  "note": "budget=feasible; style=normal; end=2026-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddMissing=1; ddDifferent=1",
+  "openingBalance": 125971,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-06-06",
+   "minute": 536
+  }
+ }
+}

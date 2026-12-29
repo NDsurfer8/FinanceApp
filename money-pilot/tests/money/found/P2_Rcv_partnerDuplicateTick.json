@@ -1,0 +1,96 @@
+{
+ "property": "P2",
+ "field": "Rcv",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 73,
+ "moment": {
+  "day": "2028-03-24",
+  "minute": 5
+ },
+ "expected": 159943,
+ "actual": 319886,
+ "message": "Rcv: model 159943 vs app 319886",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 28,
+  "ms": 481,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 73,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-29",
+   "minute": 1015
+  },
+  "openingBalance": 712483,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 159943,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-03-06"
+    },
+    "directDeposit": false,
+    "from": "2028-02-29"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-20",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2028-03-20",
+     "minute": 544
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-03-20",
+     "amount": 159943,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-20",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2028-03-20",
+     "minute": 746
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-03-20",
+     "amount": 159943,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-24",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=yes; olderDebt=40409; setupAutoItems=in-opening-balance"
+ }
+}

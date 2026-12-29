@@ -1,0 +1,84 @@
+{
+ "property": "P3",
+ "field": "cardPayL",
+ "cause": "refundToCard",
+ "mr": "MR-69",
+ "why": "a refund to the card (D16)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 36,
+ "moment": {
+  "day": "2027-01-30",
+  "minute": 810
+ },
+ "expected": 376507,
+ "actual": 376517,
+ "message": "a card payment of 10, 10 above what was owed, lowers L by 10 (D15)",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 42,
+  "ms": 3910,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 36,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-12-31",
+   "minute": 1108
+  },
+  "openingBalance": 350289,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-26",
+     "minute": 682
+    },
+    "enteredAt": {
+     "day": "2027-01-26",
+     "minute": 695
+    },
+    "body": {
+     "type": "refund",
+     "amount": 39543,
+     "to": "card",
+     "name": "Refund",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-28",
+     "minute": 1231
+    },
+    "enteredAt": {
+     "day": "2027-01-28",
+     "minute": 1232
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 13315,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-30",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-03-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

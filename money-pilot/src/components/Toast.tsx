@@ -1,5 +1,6 @@
 import React, { useEffect, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +19,8 @@ interface ToastOptions {
    * bin), problem (an alert) or offline (kept on the phone for now).
    */
   kind?: "done" | "removed" | "problem" | "offline";
+  /** Kept up longer: something to read and perhaps act on. */
+  long?: boolean;
 }
 
 type ToastState = (ToastOptions & { id: number }) | null;
@@ -58,7 +61,7 @@ export const ToastHost: React.FC = () => {
     if (!toast) return;
     const timer = setTimeout(() => {
       if (current?.id === toast.id) setCurrent(null);
-    }, VISIBLE_MS);
+    }, toast.long ? VISIBLE_MS * 2 : VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -71,7 +74,7 @@ export const ToastHost: React.FC = () => {
     offline: { icon: "cloud-offline" as const, tint: colors.info },
   }[toast.kind ?? (toast.actionLabel ? "removed" : "done")];
 
-  return (
+  const banner = (
     <Animated.View
       key={toast.id}
       // Drops in from the top, under the status bar, and goes back up.
@@ -117,6 +120,10 @@ export const ToastHost: React.FC = () => {
       )}
     </Animated.View>
   );
+  // iPhone draws open sheets above the app's own views: in a full-window
+  // overlay the banner shows over a sheet too (its empty space lets touches
+  // through). Android shows it over sheets as it is.
+  return Platform.OS === "ios" ? <FullWindowOverlay>{banner}</FullWindowOverlay> : banner;
 };
 
 const styles = StyleSheet.create({

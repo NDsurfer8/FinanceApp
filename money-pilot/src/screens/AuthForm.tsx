@@ -561,7 +561,6 @@ const makeStyles = (colors: ThemeColors) =>
     },
     link: { alignSelf: "center", paddingVertical: 10, marginTop: 6 },
     linkText: { fontSize: 15, fontWeight: "600", color: colors.primary },
-    muted: { fontSize: 15, color: colors.textSecondary },
     legal: { alignItems: "center", marginTop: "auto", paddingTop: 24 },
     legalText: { fontSize: 13, lineHeight: 18, color: colors.textTertiary },
     legalLinks: {

@@ -1,0 +1,66 @@
+{
+ "property": "P2",
+ "field": "Rcv",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 13,
+ "moment": {
+  "day": "2026-11-30",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 8369,
+ "message": "Rcv: model 0 vs app 8369",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 31,
+  "ms": 432,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 13,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-24",
+   "minute": 584
+  },
+  "openingBalance": 79014,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-11-25",
+     "minute": 933
+    },
+    "enteredAt": {
+     "day": "2026-11-22",
+     "minute": 866
+    },
+    "body": {
+     "type": "income",
+     "amount": 8369,
+     "name": "Gift",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-11-30",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1"
+ }
+}

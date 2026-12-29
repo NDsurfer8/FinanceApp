@@ -1,0 +1,93 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 602,
+ "moment": {
+  "day": "2027-01-24",
+  "minute": 1439
+ },
+ "expected": "<= 0 (model A = -528340)",
+ "actual": 251525,
+ "message": "app shows 251525 (today) while the model's A is -528340",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 26,
+  "ms": 45,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 602,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-01-05",
+   "minute": 1234
+  },
+  "openingBalance": -100117,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 999950,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 15
+    },
+    "directDeposit": false,
+    "from": "2027-01-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-17",
+     "minute": 842
+    },
+    "enteredAt": {
+     "day": "2027-01-17",
+     "minute": 842
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -528340
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-15",
+     "minute": 515
+    },
+    "enteredAt": {
+     "day": "2027-01-17",
+     "minute": 848
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-01-15",
+     "amount": 999950,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-24",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-01-31; card=yes; olderDebt=188115; setupAutoItems=in-opening-balance"
+ }
+}

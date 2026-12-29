@@ -1,0 +1,153 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 530,
+ "moment": {
+  "day": "2028-05-29",
+  "minute": 1080
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 1 (todayLeft+1; today's left 0 shown as short, model most 1102321): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 27,
+  "ms": 120,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 530,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-05-27",
+   "minute": 1233
+  },
+  "openingBalance": 369946,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 1287285,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-05-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 1224341,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 13
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-05-27"
+   },
+   {
+    "id": "bill3",
+    "name": "Insurance",
+    "amount": 158852,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-05-27"
+   },
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 300150,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 18
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-05-27"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-05-29",
+     "minute": 405
+    },
+    "enteredAt": {
+     "day": "2028-05-29",
+     "minute": 349
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-05-29",
+     "amount": 1387285,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-29",
+     "minute": 405
+    },
+    "enteredAt": {
+     "day": "2028-05-29",
+     "minute": 690
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-05-29",
+     "amount": 1287285,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-29",
+     "minute": 891
+    },
+    "enteredAt": {
+     "day": "2028-05-29",
+     "minute": 891
+    },
+    "body": {
+     "type": "tickConflictIs",
+     "eventIndex": 1
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-05-29",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-05-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

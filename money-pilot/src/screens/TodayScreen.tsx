@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { oldAppNoticeDue, partnersOnOldApp } from "../services/partnerVersion";
+import { updateQuestionsOf, withUpdateAnswer } from "../services/updateQuestions";
+import { updateTransaction as saveAnswer } from "../services/userData";
+import { askUpdateInBalance } from "../utils/entryAlerts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -16,26 +20,27 @@ import { BackupNudge } from "../components/BackupNudge";
 import { AddButton, useFloatingBottom } from "../components/AddButton";
 import { useSetupChecklist } from "../components/SetupChecklist";
 import { useBudgetMonth } from "../hooks/useBudgetMonth";
-import { useMonthData } from "../hooks/useMonthData";
+import { widgetMonthOf } from "../services/widgetFigures";
 import { useSavingsGoal } from "../hooks/useSavingsGoal";
 import { useTodayWidget } from "../hooks/useTodayWidget";
 import { useCarryOverSetting } from "../hooks/useCarryOver";
 import { useData } from "../contexts/DataContext";
+import { useAuth } from "../hooks/useAuth";
+import { askForNotificationsOnce } from "../services/notificationPrompt";
 // Days in a row kept within their amount: a crown on the glasses (see extra).
 import { streakOf, yesterdayOf } from "../services/monthDays";
-import { isOccurrence } from "../services/recurring";
+import { dayExtraOf } from "../services/dayExtra";
+import { cardOwed } from "../services/creditCard";
 import { showToast } from "../components/Toast";
 import {
-  behindOf,
-  daysAhead,
-  isCorrection,
-  keptBack,
+  graphDays,
+  laterMonthsOf,
+  monthFigures,
   shortfallOf,
   toCents,
 } from "../services/monthSummary";
 import { DayPath } from "../components/DayPath";
 import { DayMood, Extra, Mood } from "../components/DayMood";
-import { goalFor, monthIndexOf } from "../services/savingsPlan";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { daysUntil } from "../utils/dateUtils";
@@ -52,7 +57,14 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const { formatCurrency, selectedCurrency } = useCurrency();
   const b = useBudgetMonth();
+  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
   const { month, today, tight, payday, left } = b;
+  // P-5: the day the money runs out inside the planning period.
+  const runsOutOn = (today?.basis as { runsOut?: { date: number; overdrawn: boolean } | null } | undefined)?.runsOut;
+  const shortBy =
+    runsOutOn && !runsOutOn.overdrawn
+      ? new Date(runsOutOn.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" })
+      : null;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // Getting started: pay, bills, debit or credit, the bank, as slides (see
   // SetupScreen). Only for a budget that began empty, until it is done. It
@@ -65,6 +77,19 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     if (dataReady && checklist.loaded && checklist.active && focused) navigation.navigate("Setup");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataReady, checklist.loaded, checklist.active, focused]);
+  // Notifications, asked once: the first time Today is in front with setup
+  // done or skipped (never over setup). A moment's wait lets setup open
+  // first when it is about to.
+  const { user } = useAuth();
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid || !dataReady || !checklist.loaded || checklist.active || !focused) return;
+    const wait = setTimeout(() => {
+      if (navigation.isFocused()) askForNotificationsOnce(uid).catch(() => {});
+    }, 800);
+    return () => clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, dataReady, checklist.loaded, checklist.active, focused]);
   // Words around the number: the band's ink, or the page's.
   // An ordinary day: no band; the number sits on the page and the day
   // chart fills the space under it. Setting up, short before payday and
@@ -77,6 +102,12 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // A month that is over, said the way the widget and reminders say it:
   // into the saving, or over (earlier months' shortfall included).
   const short = shortfallOf(left, b.setAside);
+  // Nothing to work from yet: no income this month, nothing short and
+  // nothing left over. A month without income that is short (bills, an
+  // earlier overspend) shows its shortfall instead: it is never hidden
+  // (README §4.2, P5). One with rollover or a balance given shows what it
+  // has (README D3).
+  const nothingYet = b.totalIncome <= 0 && !short && left <= 0;
 
   // Where the money is heading (see DayPath): today's short sum, and the
   // rest of the month as it stands if nothing more is spent, with pay to
@@ -84,38 +115,33 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   // `pretend` is a spend tried out by dragging a day down on the chart: the
   // days are worked out as if it had been entered on that day (today is 0).
   // Nothing is saved.
+  // Every day is what Today shows or will show on it (README §5.5,
+  // monthSummary.graphDays): short or over days sit below zero.
   const pathWith = useCallback(
     (pretend?: { index: number; amount: number }) => {
-      if (!today || tight || !b.isThisMonth) return null;
-      const now = new Date();
-      const onToday = pretend?.index === 0 && pretend.amount > 0 ? toCents(pretend.amount) : 0;
-      // Below zero when earlier days went over (see daysAhead).
-      const fromEarlier = toCents(toCents(today.perDay) - toCents(today.share));
-      return [
-        {
-          date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(),
-          amount: toCents(today.left - onToday),
-          share: toCents(toCents(today.perDay) - fromEarlier),
-          fromEarlier,
-          spent: toCents(today.spentToday + onToday),
-          isToday: true,
-        },
-        ...daysAhead(
-          b.income,
-          b.expenses,
-          left,
-          now,
-          b.month.usedBefore,
-          b.setAside,
-          b.carriedNow,
-          // The rest of the month: the chart scrolls through it.
-          31,
-          pretend && { ahead: pretend.index, amount: pretend.amount }
-        ),
-      ];
+      if (nothingYet || !b.isThisMonth) return null;
+      return graphDays(
+        b.income,
+        b.expenses,
+        left,
+        new Date(),
+        b.month.usedBefore,
+        b.setAside,
+        b.carriedNow,
+        // The rest of the month: the chart scrolls through it.
+        31,
+        pretend && { ahead: pretend.index, amount: pretend.amount },
+        // The months after this one: protection runs past month end (D2).
+        b.later,
+        // What is owed on the card on each day, as Today will hold it (MR-69).
+        (day: Date) => cardOwed(transactions, recurringTransactions, day).owed,
+        // The month as Today will read it on each later day: what is dated
+        // ahead (a refund, a savings move) counts from its own day.
+        b.monthOnDay
+      );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, tight, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey]
+    [nothingYet, b.isThisMonth, b.income, b.expenses, left, b.setAside, b.carriedNow, b.todayKey, b.later, transactions, recurringTransactions, b.monthOnDay]
   );
   const path = useMemo(() => pathWith(), [pathWith]);
   // The page holds still while a day on the chart is being dragged.
@@ -124,11 +150,10 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   // The home-screen widget shows the same number, from the same figures.
   // It always follows the current month, whichever month is on screen.
-  const { plan: savingsPlan } = useSavingsGoal();
+  const { plan: savingsPlan, goalIn } = useSavingsGoal();
 
   // The day as a game: days in a row kept within their amount, and how
   // yesterday went. Read from the same day figures as the calendar.
-  const { transactions, recurringTransactions, hasLoadedOnce } = useData();
   const { carryStart } = useCarryOverSetting();
   const source = useMemo(
     () => ({ transactions, recurringTransactions, plan: savingsPlan, carryStart, now: new Date() }),
@@ -161,30 +186,99 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     // Once a day, after the budget has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasLoadedOnce, b.todayKey, b.isThisMonth]);
+  // README §8.5 round 3 (P-8): a partner still on the released app writes
+  // entries without the rules version; after the budget moved to version 2
+  // their saves of the plan are refused and their numbers differ. One line,
+  // at most once a week, asks to have them update.
+  const { budgetPlan: planForNotice } = useData();
+  const { user: me } = useAuth();
+  useEffect(() => {
+    if (!hasLoadedOnce || !me?.uid) return;
+    const since = typeof planForNotice?.rolloverFrom === "number" ? planForNotice.rolloverFrom : null;
+    if (partnersOnOldApp(transactions, me.uid, since).length === 0) return;
+    AsyncStorage.getItem("oldAppNoticeAt")
+      .then((last) => {
+        const now = Date.now();
+        if (!oldAppNoticeDue(Number(last), now)) return;
+        AsyncStorage.setItem("oldAppNoticeAt", String(now)).catch(() => {});
+        showToast({ message: t("partner.old_version", { name: t("partner.your_partner") }), kind: "problem" });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLoadedOnce, b.todayKey]);
+  // README §8.5 round 3 (D3, the user's decision "Ask once"): after the
+  // update, money in marked after the released app's newest balance, for a
+  // day on or before it, may already have been inside it. Until answered it
+  // is (cautious: never counted twice). One line under the number offers
+  // the few questions (at most 3), once; nothing interrupts opening the app.
+  const { updateTransactionsOptimistically: showAnswer } = useData() as any;
+  const updateQuestions = useMemo(
+    () => updateQuestionsOf(transactions, planForNotice),
+    [transactions, planForNotice]
+  );
+  const [updateAskDone, setUpdateAskDone] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem("updateAskDone")
+      .then((done) => setUpdateAskDone(done === "1"))
+      .catch(() => setUpdateAskDone(false));
+  }, []);
+  const askUpdateQuestions = useCallback(async () => {
+    tapFeedback();
+    setUpdateAskDone(true);
+    AsyncStorage.setItem("updateAskDone", "1").catch(() => {});
+    for (const { entry, balance } of updateQuestions) {
+      const answer = await askUpdateInBalance(t, i18n.language, {
+        amount: formatCurrency(Number(entry.amount) || 0),
+        name: String(entry.description || entry.category || ""),
+        balance: formatCurrency(Number(balance.adjustmentTo ?? balance.amount) || 0),
+        givenAt: Number(balance.createdAt) || Number(balance.date) || 0,
+      });
+      // Dismissed: the rest stay unanswered (inside, the cautious reading).
+      if (answer === null) break;
+      const changed = withUpdateAnswer(entry, answer);
+      showAnswer?.((current: any[]) => current.map((item) => (item.id === entry.id ? changed : item)));
+      saveAnswer({ ...changed, userId: entry.userId || me?.uid } as any).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updateQuestions, i18n.language]);
   const thisMonthDate = useMemo(
     () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [b.todayKey]
   );
-  const current = useMonthData(thisMonthDate);
-  const widgetMonth = useMemo(() => {
-    const kept = keptBack(goalFor(savingsPlan, monthIndexOf(thisMonthDate)), current.totalIncome);
-    return {
-      income: current.income,
-      expenses: current.expenses,
-      left: toCents(
-        current.totalIncome -
-          current.totalExpenses -
-          kept +
-          behindOf(current.income, current.expenses, b.carriedNow)
+  // The widget's month, read as Today reads it now (widgetFigures): overdue
+  // income in no total, and each later day as Today will read it then.
+  const widgetMonth = useMemo(
+    () =>
+      widgetMonthOf(
+        transactions,
+        recurringTransactions,
+        // The plan by month, as Today reads it (each later widget day too).
+        savingsPlan ?? 0,
+        // Read now, as Today is, whenever the entries change (not the first
+        // render of the day: an entry made since then must count, the audit
+        // of the it9 freeze).
+        new Date(),
+        b.carriedNow,
+        b.card.owed,
+        // The months after this one, as Today has them (D2).
+        b.isThisMonth ? b.later : laterMonthsOf(transactions, recurringTransactions, goalIn, thisMonthDate)
       ),
-      saving: kept,
-      usedBefore: current.usedBefore,
-      hasIncome: current.totalIncome > 0,
-      carried: b.carriedNow,
-    };
-  }, [current, savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savingsPlan, thisMonthDate, b.carriedNow, selectedCurrency, b.isThisMonth, b.later, transactions, recurringTransactions, goalIn, b.card.owed]
+  );
   useTodayWidget(widgetMonth, String(b.todayKey));
+  // This month's saving held but not funded (round 4 decision 3: named in
+  // the shortfall), and whether the savings are more than the bank holds
+  // (decision 5: a "Review savings" note), as the Savings screen reads them.
+  const savingFigures = useMemo(
+    () => {
+      const f = monthFigures(transactions, recurringTransactions, savingsPlan ?? 0, thisMonthDate, b.carriedNow);
+      return { behind: f.savingBehind, review: f.reviewSavings };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, recurringTransactions, savingsPlan, thisMonthDate, b.carriedNow]
+  );
 
   // The one line under the number: whatever matters most right now.
   // A bill that needs paying soon comes first, then pay on its way, then
@@ -216,9 +310,11 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       : today.waiting &&
         today.waiting.short > 0 &&
         !today.waiting.correction &&
-        !today.waiting.carried
+        !today.waiting.carried &&
+        !(b.savingsNow > 0)
       ? // Short only because nothing is known about money from before
-        // this month: say how to tell the app.
+        // this month (no balance, no rollover, no savings): say how to
+        // tell the app.
         { text: t("home.balance_hint"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
       : urgentBill
       ? {
@@ -227,6 +323,17 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           tone: colors.warning,
           onPress: () => navigation.navigate("Plan"),
         }
+      : !updateAskDone && updateQuestions.length > 0
+      ? {
+          text: t("update.check_line", { count: updateQuestions.length }),
+          icon: "help-circle",
+          tone: colors.primary,
+          onPress: askUpdateQuestions,
+        }
+      : savingFigures.review
+      ? // Round 4 decision 5: savings above the bank. A note only; nothing
+        // changes until the savings are set (D18) on the Savings screen.
+        { text: t("savings.review"), icon: "alert-circle", tone: colors.warning, onPress: () => navigation.navigate("Savings") }
       : b.beenAway
       ? // A few quiet days: the number has probably drifted.
         { text: t("home.catch_up_nudge"), icon: "wallet", tone: colors.primary, onPress: () => navigation.navigate("CatchUp") }
@@ -276,32 +383,11 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   // Something extra on a special day, one at a time, the most special first:
   // payday, a week kept within its amounts, December, Halloween, a weekend.
-  const extra: Extra | null = useMemo(() => {
-    if (!b.isThisMonth) return null;
-    const now = new Date();
-    const isToday = (time: number) => {
-      const day = new Date(time);
-      return (
-        day.getFullYear() === now.getFullYear() &&
-        day.getMonth() === now.getMonth() &&
-        day.getDate() === now.getDate()
-      );
-    };
-    const payday = b.income.some(
-      (tx: any) =>
-        (tx.recurringTransactionId || isOccurrence(tx)) &&
-        !tx.refund &&
-        !isCorrection(tx) &&
-        isToday(Number(tx.date))
-    );
-    if (payday) return "party";
-    if (streakOf(source, 7) >= 7) return "crown";
-    if (now.getMonth() === 11 && now.getDate() <= 26) return "santa";
-    if (now.getMonth() === 9 && now.getDate() >= 24) return "pumpkin";
-    if (now.getDay() === 0 || now.getDay() === 6) return "shades";
-    return null;
+  const extra: Extra | null = useMemo(
+    () => dayExtraOf({ income: b.income, now: new Date(), isThisMonth: b.isThisMonth, streak: b.isThisMonth ? streakOf(source, 7) : 0 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b.isThisMonth, b.income, source, b.todayKey]);
+    [b.isThisMonth, b.income, source, b.todayKey]
+  );
 
   const addTransaction = (type: "income" | "expense") =>
     navigation.navigate("AddTransaction", {
@@ -330,7 +416,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <Text style={styles.buttonText}>{t("setup.continue")}</Text>
             </PressableScale>
           </View>
-        ) : b.totalIncome <= 0 ? (
+        ) : nothingYet ? (
           // Nothing to work from yet: one clear first step.
           <PressableScale haptic onPress={() => addTransaction("income")} style={styles.start}>
             <View style={styles.startIcon}>
@@ -370,9 +456,9 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 style={styles.numberTap}
               >
               <AnimatedAmount
-                value={tight ? today.waiting!.short : Math.abs(today.left)}
+                value={tight ? today.held!.short : Math.abs(today.left)}
                 format={
-                  tight && today.waiting!.short > 0
+                  tight && today.held!.short > 0
                     ? (value: number) => `−${formatCurrency(value)}`
                     : formatCurrency
                 }
@@ -380,7 +466,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   styles.amount,
                   {
                     color:
-                      (tight ? today.waiting!.short > 0 : today.left < 0)
+                      (tight ? today.held!.short > 0 : today.left < 0)
                         ? colors.warning
                         : colors.text,
                   },
@@ -392,9 +478,18 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               {/* Short before payday: until when. */}
               {tight && (
                 <Text style={[styles.amountLabel, ink]}>
-                  {t(today.waiting!.short > 0 ? "home.short_until" : "home.until_date", {
-                    date: payday,
-                  })}
+                  {/* P-5: with no regular payday, short by the day the money runs out. */}
+                  {b.planning && today.held!.short > 0 && shortBy
+                    ? t("home.short_by", { date: shortBy })
+                    : t(today.held!.short > 0 ? "home.short_until" : "home.until_date", {
+                        date: payday,
+                      })}
+                  {/* Round 4 decision 3: the saving is kept in the shortfall, and said so. */}
+                  {today.held!.short > 0 && savingFigures.behind > 0
+                    ? ` · ${t("home.short_includes_saving", {
+                        amount: formatCurrency(Math.min(today.held!.short, savingFigures.behind)),
+                      })}`
+                    : ""}
                 </Text>
               )}
             </View>
@@ -413,14 +508,24 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 accessibilityRole={line.onPress ? "button" : "text"}
                 style={({ pressed }) => [
                   styles.line,
-                  { backgroundColor: seeThrough(line.tone ?? colors.primary, 0.12) },
+                  // A quiet note under the number, not a second headline:
+                  // a faint tint, softer text; the icon keeps the colour
+                  // that says what kind of note it is.
+                  { backgroundColor: seeThrough(line.tone ?? colors.primary, 0.07) },
                   pressed && line.onPress && { opacity: 0.6 },
                 ]}
               >
                 {line.icon && (
-                  <Ionicons name={line.icon} size={16} color={line.tone ?? colors.primary} />
+                  <Ionicons name={line.icon} size={15} color={line.tone ?? colors.primary} />
                 )}
-                <Text style={[styles.lineText, { color: colors.text }]} numberOfLines={2}>
+                <Text
+                  style={[styles.lineText, { color: colors.textSecondary }]}
+                  // One line across the screen: a long note gets smaller
+                  // to fit rather than wrapping onto a second line.
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
                   {line.text}
                 </Text>
               </Pressable>
@@ -489,7 +594,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       </ScrollView>
 
       {/* Logging what is spent is the one thing done every day. */}
-      {!b.isNew && b.totalIncome > 0 && (
+      {!b.isNew && !nothingYet && (
         <AddButton
           onPress={() =>
             navigation.navigate("QuickAdd", { selectedMonth: b.selectedMonth.getTime() })
@@ -501,7 +606,7 @@ export const TodayScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       {/* The dock: two things to do with the number, floating at the bottom
           beside the +, within reach of a thumb. Check a purchase first, or
           put the number right from the bank balance. */}
-      {!b.isNew && !checklist.active && b.totalIncome > 0 && b.isThisMonth && (
+      {!b.isNew && !checklist.active && !nothingYet && b.isThisMonth && (
         <View pointerEvents="box-none" style={[styles.dock, { bottom: dockBottom }]}>
           {[
             { icon: "pricetag" as const, label: t("home.afford_button"), to: "Afford" },
@@ -551,6 +656,7 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
       alignSelf: "center",
+      maxWidth: "100%",
       gap: 6,
       marginTop: 12,
       paddingVertical: 8,
@@ -558,7 +664,7 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 999,
       borderCurve: "continuous",
     },
-    lineText: { fontSize: 15, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+    lineText: { fontSize: 14, fontWeight: "500", textAlign: "center", flexShrink: 1 },
     captionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     numberTap: { alignSelf: "stretch", alignItems: "center" },
     // Left of the + (20 from the edge, 62 wide, a gap of 12).

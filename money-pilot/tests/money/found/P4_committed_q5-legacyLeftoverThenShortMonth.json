@@ -1,0 +1,125 @@
+{
+ "property": "P4",
+ "field": "committed",
+ "cause": "q5-legacyLeftoverThenShortMonth",
+ "mr": "Q5 (customer-outcomes.md, open decision)",
+ "why": "a legacy month leftover becomes protected savings at the month turn and the next month cannot cover its own bills: the saving cannot stay whole whatever is spent (app = both models; shortfall shown from the 1st)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 10204,
+ "moment": {
+  "day": "2028-01-31",
+  "minute": 1439
+ },
+ "expected": ">= 0",
+ "actual": -1635,
+ "message": "the committed saving and the card are not fundable at month end",
+ "shrinkInfo": {
+  "tries": 23,
+  "steps": 7,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 10204,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-03",
+   "minute": 640
+  },
+  "openingBalance": 111871,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 67676,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-12-08"
+    },
+    "directDeposit": true,
+    "from": "2027-12-03"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 144908,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-03"
+   },
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 29703,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 15
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 30456,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-12-03"
+   },
+   {
+    "id": "bill5",
+    "name": "Phone",
+    "amount": 30374,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 21
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-01"
+   },
+   {
+    "id": "bill6",
+    "name": "Internet",
+    "amount": 36898,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-12-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-12-03",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-02; d6left=1",
+  "rolloverFrom": "2028-02",
+  "migratedAt": {
+   "day": "2028-02-01",
+   "minute": 0
+  }
+ }
+}

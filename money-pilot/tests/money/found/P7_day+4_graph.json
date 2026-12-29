@@ -1,0 +1,424 @@
+{
+ "property": "P7",
+ "field": "day+4",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 610,
+ "moment": {
+  "day": "2027-10-05",
+  "minute": 0
+ },
+ "expected": "48953",
+ "actual": "54477",
+ "message": "tried 47565 on day +6 (read 2027-10-01): day +4 shows 54477, entering it shows 48953",
+ "shrinkInfo": {
+  "steps": 32,
+  "tries": 236,
+  "ms": 4003,
+  "timedOut": true,
+  "events": 16,
+  "checkDays": 15
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 610,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-09-01",
+   "minute": 1049
+  },
+  "openingBalance": 212407,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 253835,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      5,
+      20
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-09-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 135085,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-09-01"
+   },
+   {
+    "id": "bill2",
+    "name": "Gym",
+    "amount": 6211,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 17
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2027-09-01"
+   },
+   {
+    "id": "bill3",
+    "name": "Electric",
+    "amount": 7649,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      28,
+      31
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-09-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-09-02",
+     "minute": 1321
+    },
+    "enteredAt": {
+     "day": "2027-09-02",
+     "minute": 1337
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8005,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-03",
+     "minute": 724
+    },
+    "enteredAt": {
+     "day": "2027-09-03",
+     "minute": 724
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 11827
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-05",
+     "minute": 846
+    },
+    "enteredAt": {
+     "day": "2027-09-05",
+     "minute": 856
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 10194,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-11",
+     "minute": 450
+    },
+    "enteredAt": {
+     "day": "2027-09-08",
+     "minute": 661
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 16345
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-08",
+     "minute": 916
+    },
+    "enteredAt": {
+     "day": "2027-09-08",
+     "minute": 931
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4710,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-08",
+     "minute": 1333
+    },
+    "enteredAt": {
+     "day": "2027-09-08",
+     "minute": 1334
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 2776,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-09",
+     "minute": 1183
+    },
+    "enteredAt": {
+     "day": "2027-09-09",
+     "minute": 1190
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 9147,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-11",
+     "minute": 531
+    },
+    "enteredAt": {
+     "day": "2027-09-11",
+     "minute": 540
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8546,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-22",
+     "minute": 699
+    },
+    "enteredAt": {
+     "day": "2027-09-22",
+     "minute": 701
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4412,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-21",
+     "minute": 584
+    },
+    "enteredAt": {
+     "day": "2027-09-22",
+     "minute": 977
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 9717,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-23",
+     "minute": 828
+    },
+    "enteredAt": {
+     "day": "2027-09-23",
+     "minute": 838
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 1709,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-26",
+     "minute": 1235
+    },
+    "enteredAt": {
+     "day": "2027-09-26",
+     "minute": 1240
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 9723,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-27",
+     "minute": 579
+    },
+    "enteredAt": {
+     "day": "2027-09-27",
+     "minute": 579
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8806,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-28",
+     "minute": 1033
+    },
+    "enteredAt": {
+     "day": "2027-09-28",
+     "minute": 1033
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 448503
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-30",
+     "minute": 465
+    },
+    "enteredAt": {
+     "day": "2027-09-30",
+     "minute": 485
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 5289,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-30",
+     "minute": 1134
+    },
+    "enteredAt": {
+     "day": "2027-09-30",
+     "minute": 1135
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2027-09-30",
+     "amount": 7649,
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-09-01",
+    "minute": 1068
+   },
+   {
+    "day": "2027-09-05",
+    "minute": 1439
+   },
+   {
+    "day": "2027-09-06",
+    "minute": 1080
+   },
+   {
+    "day": "2027-09-17",
+    "minute": 810
+   },
+   {
+    "day": "2027-09-20",
+    "minute": 1439
+   },
+   {
+    "day": "2027-10-01",
+    "minute": 1439
+   },
+   {
+    "day": "2027-10-05",
+    "minute": 1080
+   },
+   {
+    "day": "2027-10-11",
+    "minute": 5
+   },
+   {
+    "day": "2027-10-17",
+    "minute": 810
+   },
+   {
+    "day": "2027-10-20",
+    "minute": 540
+   },
+   {
+    "day": "2027-10-26",
+    "minute": 810
+   },
+   {
+    "day": "2027-10-31",
+    "minute": 1080
+   },
+   {
+    "day": "2027-11-01",
+    "minute": 1080
+   },
+   {
+    "day": "2027-11-04",
+    "minute": 540
+   },
+   {
+    "day": "2027-11-05",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-11-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

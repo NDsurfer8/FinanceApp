@@ -1,0 +1,101 @@
+{
+ "actual": 156589,
+ "cause": "migration",
+ "expected": 47400,
+ "field": "history",
+ "index": 50,
+ "message": "B changed at the migration (README §10.5: unchanged)",
+ "moment": {
+  "day": "2026-12-19",
+  "minute": 1109
+ },
+ "mr": "D20",
+ "property": "P9",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "running the migration steps changed stored data or a number",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 1306,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 37
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2026-10-26",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-11",
+     "minute": 687
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 47400
+    },
+    "enteredAt": {
+     "day": "2026-12-11",
+     "minute": 687
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-13",
+     "minute": 638
+    },
+    "body": {
+     "amount": 109189,
+     "method": "manual",
+     "occurrence": "2026-12-10",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-12-13",
+     "minute": 1055
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 50,
+  "migratedAt": {
+   "day": "2026-12-19",
+   "minute": 1109
+  },
+  "note": "budget=infeasible; style=tight; end=2026-12-31; card=yes; olderDebt=50466; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2026-12; quiet=2026-11; d21cardRefunds=26408",
+  "openingBalance": 35182,
+  "pay": [
+   {
+    "amount": 109189,
+    "directDeposit": false,
+    "from": "2026-10-26",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "days": [
+      10,
+      25
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2026-12",
+  "seed": 20261216,
+  "start": {
+   "day": "2026-10-26",
+   "minute": 1065
+  }
+ }
+}

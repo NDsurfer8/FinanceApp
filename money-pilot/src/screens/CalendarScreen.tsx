@@ -19,6 +19,9 @@ import { formatMoneyShort } from "../utils/money";
 import { categoryLabel } from "../utils/categories";
 import { tapFeedback } from "../utils/feedback";
 
+/** A day's short state, as monthDays gives it (see monthSummary.readingOn). */
+type ShortDay = { short?: number; until?: number | null };
+
 // Where weeks start: Monday in most of Europe and in China, Sunday for the
 // app's other languages.
 const MONDAY_FIRST = new Set(["es", "fr", "de", "ru", "zh"]);
@@ -152,6 +155,16 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     toCents(value) < 0 ? `−${formatMoneyShort(-value)}` : `+${formatMoneyShort(value)}`;
   const signed = (value: number) =>
     toCents(value) < 0 ? `−${formatCurrency(-value)}` : `+${formatCurrency(value)}`;
+  // Short before payday that day: the cell says what Today said, "short X
+  // until <payday>", never allowance less spending (README §4.2, MR-60).
+  const shortOf = (day: MonthDay) =>
+    counts(day) ? Math.max(toCents(Number((day as ShortDay).short) || 0), 0) : 0;
+  const untilOf = (day: MonthDay) => {
+    const until = Number((day as ShortDay).until) || 0;
+    return until > 0
+      ? new Date(until).toLocaleDateString(i18n.language, { month: "short", day: "numeric" })
+      : "";
+  };
 
   const cell = (day: MonthDay | null, index: number) => {
     if (!day) return <View key={`blank-${index}`} style={styles.cell} />;
@@ -162,7 +175,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     // What the day left: rolled on to the next day (+) or overspent (−).
     // Days before the budget began show only the date: nothing was being
     // kept then, so there is nothing to score.
-    const leftover = counts(day) ? day.leftover : null;
+    const short = shortOf(day);
+    const leftover = short > 0 ? -short : counts(day) ? day.leftover : null;
     return (
       <Pressable
         key={day.day}
@@ -184,7 +198,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           // The scoreboard: a day that went over is amber; a day kept
           // within its amount lights up (today only once it is over).
           day.when === "past" && counts(day) && dayWon(day) && { backgroundColor: colors.successLight },
-          day.when !== "future" && over(day) && { backgroundColor: colors.warningLight },
+          day.when !== "future" && (over(day) || short > 0) && { backgroundColor: colors.warningLight },
           day.when === "today" && { borderColor: colors.primary },
           selected && { backgroundColor: colors.primary, borderColor: colors.primary },
         ]}
@@ -229,6 +243,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   // The day picked has figures once the budget had begun and the day has come.
   const figures = counts(pickedDay) && pickedDay.allowance !== null;
   const carriedIn = Math.max(toCents(pickedDay.rolledOver), 0);
+  // Short that day: nothing to share out, only how short until payday.
+  const pickedShort = shortOf(pickedDay);
 
   const legend = [
     { color: colors.error, label: t("calendar.bill_due") },
@@ -309,15 +325,18 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         {/* How the day's amount is made up, to the cent as shown: its own
             share, plus what earlier days left. */}
         {figures &&
+          pickedShort === 0 &&
           line(
             "share",
             t("calendar.share"),
             formatCurrency(toCents(pickedDay.allowance!) - carriedIn)
           )}
         {figures &&
+          pickedShort === 0 &&
           carriedIn > 0 &&
           line("from", t("calendar.from_before"), signed(carriedIn))}
         {figures &&
+          pickedShort === 0 &&
           line(
             "spent",
             t("calendar.spent"),
@@ -328,6 +347,15 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             over(pickedDay) ? colors.warning : undefined
           )}
         {figures &&
+          pickedShort > 0 &&
+          line(
+            "short",
+            t("home.short_until", { date: untilOf(pickedDay) }),
+            `−${formatCurrency(pickedShort)}`,
+            colors.warning
+          )}
+        {figures &&
+          pickedShort === 0 &&
           pickedDay.leftover !== null &&
           line(
             "leftover",

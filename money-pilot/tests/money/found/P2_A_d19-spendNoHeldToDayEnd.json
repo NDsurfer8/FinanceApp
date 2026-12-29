@@ -1,0 +1,99 @@
+{
+ "property": "P2",
+ "field": "A",
+ "cause": "d19-spendNoHeldToDayEnd",
+ "mr": "D19 point 2 (finish-fixes BR-6, MR-77, fixed)",
+ "why": "spending entered ahead for a balance's day and answered No was read as made at the next day's start; with a payday the next day it was not held before payday (A too high by the purchase)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 50768,
+ "moment": {
+  "day": "2027-08-31",
+  "minute": 1439
+ },
+ "expected": 11004180,
+ "actual": 11312179,
+ "message": "A: model 11004180 vs app 11312179",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 21,
+  "ms": 159,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 50768,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-08-25",
+   "minute": 970
+  },
+  "openingBalance": 11543884,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 4825377,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-08-04"
+    },
+    "directDeposit": true,
+    "from": "2027-08-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-08-31",
+     "minute": 737
+    },
+    "enteredAt": {
+     "day": "2027-08-25",
+     "minute": 1176
+    },
+    "body": {
+     "type": "spend",
+     "amount": 307999,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-31",
+     "minute": 575
+    },
+    "enteredAt": {
+     "day": "2027-08-31",
+     "minute": 575
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 11312179,
+     "sameDay": [
+      {
+       "eventIndex": 0,
+       "inBalance": false
+      }
+     ]
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-08-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "cardSet",
+ "mr": "MR-28",
+ "why": "the card's balance set by hand (D17)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 191,
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 540
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 51580 (most+1; today's left 321473 shown as today, model most 51579): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 14,
+  "ms": 18,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 191,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-29",
+   "minute": 599
+  },
+  "openingBalance": 321473,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 559
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 559
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": 269894
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=yes; olderDebt=269894; setupAutoItems=in-opening-balance"
+ }
+}

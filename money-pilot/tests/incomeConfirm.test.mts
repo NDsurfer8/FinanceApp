@@ -4,6 +4,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
+  dayHasCome,
   isExpectedIncome,
   isLateIncome,
   setIncomeConfirmedFrom,
@@ -147,14 +148,16 @@ test("a delayed paycheck: today's amount stays held to what is really in hand", 
   assert.equal(waiting.received, 1000);
   assert.equal(waiting.inHand, 600, "only the first paycheck, less what was spent");
   assert.ok(late.today!.perDay <= 600 + 0.001, "never more than is in hand");
-  // The earliest it can come now is tomorrow.
-  assert.equal(new Date(waiting.until).getDate(), 21);
+  // Late pay never sets payday (D1): money in hand runs to the next
+  // on-time payday, Jan 1.
+  assert.equal(new Date(waiting.until).getTime(), new Date(2027, 0, 1).getTime());
 
   // Had it simply been assumed to arrive on its day (the old behaviour),
   // the second 1000 would have been called money in hand.
   setIncomeConfirmedFrom(null);
   const assumed = monthFigures([first, spend(400, 10)], [pay], 0, now);
-  assert.equal(assumed.today!.waiting, null);
+  // (Protection then runs to January's first payday, D2.)
+  assert.equal(assumed.today!.waiting!.late, false);
   assert.ok(assumed.today!.perDay > late.today!.perDay);
 });
 
@@ -203,9 +206,13 @@ test("the monthly saving is shared out by pay received, not pay assumed", () => 
   const now = clock(20);
   const { today, saving } = monthFigures([first], [pay], 200, now);
   assert.equal(saving, 200);
-  // Half the month's pay is in: half the saving is kept back from it.
-  assert.equal(today!.waiting!.saving, 100);
-  assert.equal(today!.waiting!.inHand, 900);
+  // Round 4 decision 2 (the user's, 2026-12-24; r4-1): on Dec 20 the
+  // month's second pay (Dec 18) is overdue, so it is no longer in the
+  // month's pay: the saving (200) is kept back from the pay received, all
+  // of it (it was half, 100, while the late pay still counted). Still kept
+  // back from pay received only, never from pay assumed.
+  assert.equal(today!.waiting!.saving, 200);
+  assert.equal(today!.waiting!.inHand, 800);
 });
 
 test("reminders and the widget read the same figures", () => {
@@ -216,8 +223,9 @@ test("reminders and the widget read the same figures", () => {
   const figures = monthFigures([first, spend(400, 10)], [pay], 0, now);
   const status = budgetStatusOf([first, spend(400, 10)], [pay], 0, now);
   assert.equal(status.untilPayday!.amount, figures.today!.waiting!.inHand);
-  // Late pay is not said to be coming "on" a day that has gone.
-  assert.equal(new Date(status.untilPayday!.date).getDate(), 21);
+  // Late pay is not said to be coming "on" a day that has gone: the
+  // next on-time payday, Jan 1 (D1).
+  assert.equal(new Date(status.untilPayday!.date).getTime(), new Date(2027, 0, 1).getTime());
   assert.equal(status.todayAmount, Math.round(figures.today!.left * 100) / 100);
 });
 
@@ -326,4 +334,16 @@ test("switching direct deposit on does not count pay missed before that day", as
   assert.ok(autoPayOn(onAgain, noon(18)));
   assert.ok(!autoPayOn(onAgain, noon(25)));
   assert.ok(autoPayOn(onAgain, noon(29)));
+});
+
+test("pay ticked in the morning has arrived: it leaves Coming up at once", () => {
+  // Ticking dates the pay noon today; at 9 am that is still hours away.
+  const morning = new Date(2026, 11, 16, 9);
+  const tickedAtNoon = { type: "income", date: new Date(2026, 11, 16, 12).getTime() };
+  assert.equal(dayHasCome(tickedAtNoon, morning), true);
+  // Tomorrow's pay has not.
+  const tomorrow = { type: "income", date: new Date(2026, 11, 17, 12).getTime() };
+  assert.equal(dayHasCome(tomorrow, morning), false);
+  // Late at night today, still today.
+  assert.equal(dayHasCome(tickedAtNoon, new Date(2026, 11, 16, 23, 59)), true);
 });

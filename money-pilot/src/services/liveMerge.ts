@@ -3,26 +3,34 @@
 
 const isTemp = (tx: any) => String(tx?.id || "").startsWith("temp-");
 
-/** The same entry: made at the same instant, with the same content. */
+import { roundMoney } from "../utils/money";
+
+/** The same entry: made at the same instant, with the same content (to the minor unit). */
 const sameEntry = (a: any, b: any) =>
   Number(a.createdAt) > 0 &&
   Number(a.createdAt) === Number(b.createdAt) &&
   a.type === b.type &&
-  Math.abs((Number(a.amount) || 0) - (Number(b.amount) || 0)) < 0.005 &&
+  roundMoney(Number(a.amount) || 0) === roundMoney(Number(b.amount) || 0) &&
   String(a.description || "") === String(b.description || "");
 
 /**
- * The month an entry made on the day of `timestamp` is filed under in the
- * database. Entries are saved at noon local time and filed by that
- * moment's UTC month, so the same is done here: near midnight at the end
- * of a month, the instant's own UTC month can be a different one.
+ * The month ("YYYY-MM") the live watcher reads for the day of `timestamp`:
+ * the local calendar month, as an entry belongs to the local day it was
+ * made for (README §2.2). A jar move at 5pm on Dec 31 in Los Angeles is
+ * December's, though it is already January in UTC (MR-52).
  */
 export const monthPathOf = (timestamp: number) => {
   const day = new Date(timestamp);
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12)
-    .toISOString()
-    .slice(0, 7);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}`;
 };
+
+/**
+ * The month an entry dated `timestamp` is filed under in the database
+ * (saveTransaction): the same month the watcher reads (monthPathOf), so a
+ * partner sees it live (MR-52). Entries filed earlier by their UTC month
+ * stay where they are; every month is read on a full load.
+ */
+export const filedMonthOf = (timestamp: number) => monthPathOf(timestamp);
 
 /**
  * The list on screen after the watched month arrived from the database.

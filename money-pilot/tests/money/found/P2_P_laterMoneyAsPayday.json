@@ -1,0 +1,67 @@
+{
+ "property": "P2",
+ "field": "P",
+ "cause": "laterMoneyAsPayday",
+ "mr": "MR-56",
+ "why": "money dated a later day becomes payday",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4,
+ "moment": {
+  "day": "2026-09-16",
+  "minute": 5
+ },
+ "expected": "2026-10-01",
+ "actual": "2026-09-17",
+ "message": "P: model 2026-10-01 vs app 2026-09-17",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 23,
+  "ms": 715,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-09-01",
+   "minute": 696
+  },
+  "openingBalance": 192163,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-09-17",
+     "minute": 1344
+    },
+    "enteredAt": {
+     "day": "2026-09-13",
+     "minute": 525
+    },
+    "body": {
+     "type": "refund",
+     "amount": 3404,
+     "to": "bank",
+     "name": "Refund",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-16",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-09-30; card=yes; olderDebt=179480; setupAutoItems=in-opening-balance; quiet=2026-10"
+ }
+}

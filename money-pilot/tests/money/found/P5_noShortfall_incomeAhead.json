@@ -1,0 +1,79 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1683,
+ "moment": {
+  "day": "2027-11-30",
+  "minute": 810
+ },
+ "expected": "shortfall 794175",
+ "actual": "today 0",
+ "message": "no shortfall shown while the model is short 794175",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 42,
+  "ms": 175,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1683,
+  "currency": {
+   "code": "OMR",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-10-01",
+   "minute": 1182
+  },
+  "openingBalance": 2160119,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 1477147,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-30",
+     "minute": 1022
+    },
+    "enteredAt": {
+     "day": "2027-11-23",
+     "minute": 797
+    },
+    "body": {
+     "type": "income",
+     "amount": 1272851,
+     "name": "Bonus",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-30",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

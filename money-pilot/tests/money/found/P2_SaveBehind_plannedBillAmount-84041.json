@@ -1,0 +1,166 @@
+{
+ "property": "P2",
+ "field": "SaveBehind",
+ "cause": "plannedBillAmount",
+ "mr": "§3 SaveNow (bills come before saving; Q4: otherwise at its scheduled amount)",
+ "why": "a bill whose amount does not vary, ticked at another amount: its pay period cap must count it at its scheduled amount (Q4 applies the real amount only to amount-varies bills); the app counted the tick amount, so the paycheck share and SaveBehind were off by the difference",
+ "tz": "UTC",
+ "seed": 762764649,
+ "index": 84041,
+ "moment": {
+  "day": "2028-02-21",
+  "minute": 1080
+ },
+ "expected": 151570,
+ "actual": 151258,
+ "message": "SaveBehind: model 151570 vs app 151258",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 1212,
+  "steps": 12,
+  "timedOut": false,
+  "tries": 41
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 825114,
+    "amountVaries": true,
+    "autoPay": true,
+    "from": "2028-01-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 29,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 7084,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-01-31",
+    "id": "bill2",
+    "name": "Gym",
+    "rhythm": {
+     "day": 11,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 72277,
+    "amountVaries": true,
+    "autoPay": true,
+    "from": "2028-01-31",
+    "id": "bill5",
+    "name": "Water",
+    "rhythm": {
+     "day": 19,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 46114,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2028-01-01",
+    "id": "bill7",
+    "name": "Streaming",
+    "rhythm": {
+     "day": 30,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-21",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-08",
+     "minute": 473
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": false,
+       "occurrence": "2028-02-08",
+       "templateId": "pay1"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": -258496
+    },
+    "enteredAt": {
+     "day": "2028-02-08",
+     "minute": 473
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-08",
+     "minute": 540
+    },
+    "body": {
+     "amount": 1102159,
+     "method": "partner",
+     "occurrence": "2028-02-08",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-02-08",
+     "minute": 570
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-11",
+     "minute": 990
+    },
+    "body": {
+     "amount": 7396,
+     "method": "quickAdd",
+     "occurrence": "2028-02-11",
+     "templateId": "bill2",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-02-11",
+     "minute": 1007
+    }
+   }
+  ],
+  "goal": 188000,
+  "index": 84041,
+  "note": "budget=infeasible; style=infeasible; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": -154014,
+  "pay": [
+   {
+    "amount": 1102159,
+    "directDeposit": false,
+    "from": "2028-01-31",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "day": 8,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "seed": 762764649,
+  "start": {
+   "day": "2028-01-31",
+   "minute": 754
+  }
+ }
+}

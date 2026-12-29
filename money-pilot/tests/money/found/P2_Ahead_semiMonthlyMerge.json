@@ -1,0 +1,77 @@
+{
+ "property": "P2",
+ "field": "Ahead",
+ "cause": "semiMonthlyMerge",
+ "mr": "MR-47",
+ "why": "twice-monthly days past a short month's end",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 39,
+ "moment": {
+  "day": "2027-10-27",
+  "minute": 466
+ },
+ "expected": 10703,
+ "actual": 0,
+ "message": "Ahead: model 10703 vs app 0",
+ "shrinkInfo": {
+  "steps": 7,
+  "tries": 13,
+  "ms": 20,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 39,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-10-27",
+   "minute": 462
+  },
+  "openingBalance": 18811,
+  "goal": 38441,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 221476,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2027-10-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 434434,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-10-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-10-27",
+    "minute": 466
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-10-31; card=yes; olderDebt=77729; setupAutoItems=in-opening-balance"
+ }
+}

@@ -295,6 +295,29 @@ test("what the app writes today is accepted, including fields of older versions"
   await refused(patch(at("a"), OWNER, { id: "b" }), "edit changing the id");
 });
 
+test("round 3 (README §8.5 P-2, P-13): a tick's actual day, and when a balance's answer was reversed", async () => {
+  const at = (id) => `users/${OWNER}/transactions/2026-12/${id}`;
+  await allowed(
+    put(at("t"), OWNER, entry("t", OWNER, { recurringTransactionId: "r1", paidByCheck: true, scheduledFor: Date.UTC(2026, 11, 1), actualDay: "2026-12-03" })),
+    "a tick with the day the money moved"
+  );
+  await allowed(
+    put(at("k"), OWNER, entry("k", OWNER, {
+      type: "income", isAdjustment: true, adjustmentTo: 120000,
+      sameDayIn: { "tick-r1-2026-12-10": false }, sameDayChanged: { "tick-r1-2026-12-10": Date.now() },
+    })),
+    "a balance whose Yes was reversed"
+  );
+  await refused(
+    put(at("k2"), OWNER, entry("k2", OWNER, { type: "income", isAdjustment: true, sameDayChanged: { "tick-r1-2026-12-10": "yesterday" } })),
+    "a reversal time as text"
+  );
+  await refused(
+    put(at("k3"), OWNER, entry("k3", OWNER, { type: "income", isAdjustment: true, sameDayChanged: { "tick-r1-2026-12-10": Date.now() + 86400000 } })),
+    "a reversal time in the future"
+  );
+});
+
 test("an entry is by someone on the budget", async () => {
   const at = (id) => `users/${OWNER}/transactions/2026-12/${id}`;
   await allowed(put(at("a"), PARTNER, entry("a", OWNER)), "partner, in the owner's name");
@@ -346,6 +369,82 @@ test("when income began to need confirming is set once, by the server's clock", 
   await refused(put(at, PARTNER, plan(1, 2, { incomeFrom: NOW })), "setting it again");
   await refused(put(at, PARTNER, plan(1, 2, { incomeFrom: stored - 1000 })), "moving it");
   await allowed(put(at, PARTNER, plan(1, 2, { incomeFrom: stored })), "keeping it");
+});
+
+test("when months began to split into saving and rollover is set once, by the server's clock (README §10)", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  await refused(put(at, OWNER, plan(0, 1, { rolloverFrom: 1 })), "a date of the phone's choosing");
+  await allowed(put(at, OWNER, plan(0, 1, { rolloverFrom: NOW })), "the server's time");
+  const stored = (await read(at, OWNER)).value.rolloverFrom;
+  assert.ok(Math.abs(stored - Date.now()) < 60000, "rolloverFrom is the server's time");
+  await new Promise((done) => setTimeout(done, 20));
+  await refused(put(at, PARTNER, plan(1, 2, { rolloverFrom: NOW })), "setting it again");
+  await refused(put(at, PARTNER, plan(1, 2, { rolloverFrom: stored - 1000 })), "moving it");
+  await allowed(put(at, PARTNER, plan(1, 2, { rolloverFrom: stored })), "keeping it");
+});
+
+test("the budget's currency is a currency code, and either person may change it (README §2.1, D11)", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  await allowed(put(at, OWNER, plan(0, 1, { currency: "USD" })), "the owner sets it");
+  await allowed(put(at, PARTNER, plan(1, 2, { currency: "KWD" })), "a partner changes it");
+  assert.equal((await read(at, OWNER)).value.currency, "KWD");
+  await refused(put(at, OWNER, plan(2, 3, { currency: "usd" })), "not a code");
+  await refused(put(at, OWNER, plan(2, 3, { currency: "DOLLAR" })), "too long");
+  await refused(put(at, OWNER, plan(2, 3, { currency: 840 })), "a number");
+});
+
+test("round 3 (README §8.5 P-5): the expected income day is a whole number of ms, set and cleared by either person", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  const day = new Date(2027, 0, 10).getTime();
+  await allowed(put(at, OWNER, plan(0, 1, { expectedIncomeOn: day })), "the owner sets it");
+  assert.equal((await read(at, OWNER)).value.expectedIncomeOn, day);
+  await allowed(put(at, PARTNER, plan(1, 2, { expectedIncomeOn: day + 86400000 })), "a partner changes it");
+  await allowed(put(at, OWNER, plan(2, 3)), "cleared (left out)");
+  assert.equal((await read(at, OWNER)).value.expectedIncomeOn, undefined);
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: "2027-01-10" })), "not a number");
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: -1 })), "not a day");
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: 1.5 })), "not whole");
+  await refused(put(at, OWNER, plan(3, 4, { expectedIncomeOn: { amount: 500 } })), "never an amount");
+});
+
+test("the rules version is never lowered or dropped, and the legacy figure is written once (README D20, §11)", async () => {
+  const at = `users/${OWNER}/budgetPlan`;
+  const legacy = { net: 335, moved: 50, carryStart: 24320, through: 24322, at: NOW };
+  await refused(put(at, OWNER, plan(0, 1, { legacy: { ...legacy, at: 1 } })), "a legacy time of the phone's choosing");
+  await refused(put(at, OWNER, plan(0, 1, { legacy: { net: 335, at: NOW } })), "a legacy figure missing its parts");
+  await refused(put(at, OWNER, plan(0, 1, { legacy: { ...legacy, extra: 1 } })), "an unknown legacy field");
+  await refused(put(at, OWNER, plan(0, 1, { rulesVersion: 1.5 })), "a version that is not whole");
+  await allowed(put(at, OWNER, plan(0, 1, { legacy })), "M2: the legacy figure");
+  const stored = (await read(at, OWNER)).value.legacy;
+  assert.ok(Math.abs(stored.at - Date.now()) < 60000, "legacy.at is the server's time");
+  await allowed(put(at, PARTNER, plan(1, 2, { legacy: stored, rulesVersion: 2 })), "M4: version 2, the figure kept");
+  await refused(put(at, OWNER, plan(2, 3, { legacy: { ...stored, net: 0 } })), "changing the legacy figure");
+  await refused(put(at, OWNER, plan(2, 3, { rulesVersion: 2 })), "dropping the legacy figure");
+  await refused(put(at, OWNER, plan(2, 3, { legacy: stored, rulesVersion: 1 })), "lowering the version");
+  await refused(put(at, OWNER, plan(2, 3, { legacy: stored })), "dropping the version (an older app's whole-plan write)");
+  await allowed(put(at, OWNER, plan(2, 3, { legacy: stored, rulesVersion: 2, carry: 24320 })), "another change keeping both");
+  // Part D2 (2026-12-21): M4 raises the version to 3 after step M5.
+  await allowed(put(at, PARTNER, plan(3, 4, { legacy: stored, rulesVersion: 3, carry: 24320 })), "M4: version 3 (step M5)");
+  await refused(put(at, OWNER, plan(4, 5, { legacy: stored, rulesVersion: 2, carry: 24320 })), "back to version 2");
+});
+
+test("a balance's same-day answers are true/false per occurrence; the migration's mark is 'v1' (README D19, §11)", async () => {
+  const path = `users/${OWNER}/transactions/2026-12/b1`;
+  const balance = (extra) => entry("b1", OWNER, { type: "income", isAdjustment: true, amount: 15, adjustmentTo: 1585, ...extra });
+  await allowed(
+    put(path, OWNER, balance({ balanceAnchor: 1585, sameDayIn: { "tick-pay-2026-12-15": true, "entry-e9": false }, sameDayBy: { "tick-pay-2026-12-15": "v1" } })),
+    "answers, the migration's mark and the anchor"
+  );
+  await refused(put(path, OWNER, balance({ sameDayIn: { "tick-pay-2026-12-15": "yes" } })), "an answer that is not true/false");
+  await refused(put(path, OWNER, balance({ sameDayBy: { "tick-pay-2026-12-15": "me" } })), "a mark other than v1");
+  await allowed(put(`users/${OWNER}/transactions/2026-12/e9`, PARTNER, entry("e9", PARTNER, { inBalance: false, inBalanceBy: "v1" })), "an entry's recorded reading");
+  // Part D2, step M5: the released app's mark taken off money in (the entry
+  // written back without inBalance and inBalanceBy), by either person.
+  await allowed(put(`users/${OWNER}/transactions/2026-12/e9`, OWNER, entry("e9", PARTNER)), "M5: the v1 mark taken off");
+  // README §8.5 P-4 (round 3, D1): the late pay a balance asked about, ";"-joined,
+  // plain text the rules already accept (at most 12 ids, under 500 characters).
+  const asked = Array.from({ length: 12 }, (_, i) => `tick-pay${i}-2026-12-${String(i + 1).padStart(2, "0")}`).join(";");
+  await allowed(put(path, OWNER, balance({ balanceAnchor: 1585, sameDayIn: { "tick-pay0-2026-12-01": false }, lateAsked: asked })), "the late pay asked (P-4)");
 });
 
 test("the plan's contents must be well formed", async () => {

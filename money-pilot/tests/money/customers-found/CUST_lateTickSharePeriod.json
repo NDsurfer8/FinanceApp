@@ -1,0 +1,93 @@
+{
+ "name": "CUST_lateTickSharePeriod",
+ "from": {
+  "seed": 20261217,
+  "index": 405,
+  "tz": "Pacific/Honolulu"
+ },
+ "moment": {
+  "day": "2027-05-26",
+  "minute": 480
+ },
+ "kind": "field",
+ "field": "SaveHeld",
+ "scenario": {
+  "seed": 20261217,
+  "index": 405,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-04-28",
+   "minute": 591
+  },
+  "openingBalance": 413330,
+  "goal": 554964,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 101400,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-04-30"
+    },
+    "directDeposit": false,
+    "from": "2027-04-28"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Water",
+    "amount": 32367,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 21
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-04-28"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-05-21",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-05-21",
+     "minute": 430
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-05-21",
+     "amount": 101400,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-21",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-05-21",
+     "minute": 433
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2027-05-21",
+     "amount": 25845,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=infeasible; customer=infeasibleGoal; end=2027-05-26"
+ }
+}

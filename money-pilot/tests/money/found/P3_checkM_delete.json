@@ -1,0 +1,95 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "delete",
+ "mr": "unfiled",
+ "why": "an entry deleted (add-then-delete must leave no trace)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 559,
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": -4881,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = -4881",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 44,
+  "ms": 1094,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 559,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-09-13",
+   "minute": 752
+  },
+  "openingBalance": 730475,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-10-31",
+     "minute": 583
+    },
+    "enteredAt": {
+     "day": "2026-10-31",
+     "minute": 593
+    },
+    "body": {
+     "type": "spend",
+     "amount": 4881,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 445
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 445
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 438002
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-01",
+     "minute": 1103
+    },
+    "enteredAt": {
+     "day": "2026-11-01",
+     "minute": 1103
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-11-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-11-30; card=yes; olderDebt=28709; setupAutoItems=in-opening-balance"
+ }
+}

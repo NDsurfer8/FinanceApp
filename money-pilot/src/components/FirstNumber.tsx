@@ -55,7 +55,7 @@ export const FirstNumber: React.FC<{
         ? "saving"
         : "over"
       : "none"
-    : b.tight && (b.today.waiting?.short ?? 0) > 0
+    : b.tight && (b.today.held?.short ?? 0) > 0
     ? "short"
     : "ok";
   const how = explainToday(b.today ?? { basis: { kind: "month" }, perDay: 0, spentToday: 0, share: 0 }, {
@@ -66,11 +66,12 @@ export const FirstNumber: React.FC<{
     carried: b.carriedNow,
     owed: b.card.owed,
     held: b.held,
+    overdue: b.overdue,
   });
   const perDay = b.today ? Math.max(b.today.perDay, 0) : 0;
   // The big figure: the daily number, or how far short.
   const figure =
-    outcome === "ok" ? perDay : outcome === "short" ? b.today!.waiting!.short : monthShort?.amount ?? 0;
+    outcome === "ok" ? perDay : outcome === "short" ? b.today!.held!.short : monthShort?.amount ?? 0;
   const lines = how?.have.lines ?? [];
   // Slices only for a number to share out.
   const days = perDay > 0 ? Math.min(Math.max(how?.have.days ?? 0, 0), 31) : 0;
@@ -87,14 +88,23 @@ export const FirstNumber: React.FC<{
       b.month.usedBefore,
       b.setAside,
       b.carriedNow,
-      31
+      31,
+      undefined,
+      // The months after this one: protection runs past month end (D2).
+      b.later,
+      // The card owed, held as Today holds it (MR-69).
+      b.card.owed,
+      // The month as Today will read it on each later day (the chart's own).
+      b.monthOnDay
     );
     const payday = ahead.find((day) => (day.pay ?? 0) > 0 && !day.short);
     // Its own share: what each day from then gets, not counting what the
     // days before it might leave unspent.
     return payday ? { date: payday.date, amount: Math.max(payday.share, 0) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow]);
+  }, [how?.have.kind, b.today, b.income, b.expenses, b.left, b.setAside, b.carriedNow, b.later, b.card.owed, b.monthOnDay]);
+  const runsOut: { date: number; overdrawn: boolean; name: string | null } | null =
+    b.today?.waiting?.runsOut ?? null;
   const shortDate = (time: number) =>
     new Date(time).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
   // The Geek says it in one go, with the real figures.
@@ -109,7 +119,7 @@ export const FirstNumber: React.FC<{
     : outcome === "short"
     ? t("first.say_short", { amount: formatCurrency(figure), date: b.payday })
     : [
-        how.have.kind === "hand"
+        how.have.untilPay
           ? t("first.say_hand", { left: formatCurrency(how.have.total), date: b.payday, daily: formatCurrency(perDay) })
           : t("first.say_month", { left: formatCurrency(how.have.total), daily: formatCurrency(perDay) }),
         // How the days work, in the How sheet's words.
@@ -145,6 +155,7 @@ export const FirstNumber: React.FC<{
   const look = (key: string): { icon: keyof typeof Ionicons.glyphMap; color: string } => {
     switch (key) {
       case "how.received":
+      case "add_transaction.income_categories.refund":
         return { icon: "cash", color: colors.success };
       case "how.to_come":
         return { icon: "time", color: colors.info };
@@ -163,6 +174,7 @@ export const FirstNumber: React.FC<{
         return { icon: "leaf", color: colors.primary };
       case "home.card_owed":
       case "home.card_credit":
+      case "home.card_excess_older":
         return { icon: "card", color: colors.warning };
       default:
         return { icon: "cart", color: colors.error };
@@ -222,12 +234,26 @@ export const FirstNumber: React.FC<{
               style={styles.totalRow}
             >
               <Text style={styles.totalLabel}>
-                {how.have.kind === "hand" ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
+                {how.have.untilPay ? t("how.have_until", { date: b.payday }) : t("how.have_month")}
               </Text>
               <Text style={[styles.totalValue, how.have.total < 0 && { color: colors.warning }]}>
                 {money(how.have.total)}
               </Text>
             </Animated.View>
+            {/* Short: the day the money runs out (README §4.2). */}
+            {outcome === "short" && runsOut && (
+              <Animated.View
+                entering={FadeIn.delay(200 + lines.length * ROW_MS).duration(320)}
+                style={styles.totalRow}
+              >
+                <Text style={styles.totalLabel}>{t("how.runs_out")}</Text>
+                <Text style={[styles.totalValue, { color: colors.warning }]}>
+                  {runsOut.overdrawn
+                    ? t("home.overdrawn")
+                    : [shortDate(runsOut.date), runsOut.name].filter(Boolean).join(" · ")}
+                </Text>
+              </Animated.View>
+            )}
 
             {/* That money, one slice a day, each with its amount; today's
                 is the first. */}
@@ -266,7 +292,7 @@ export const FirstNumber: React.FC<{
                 </View>
                 <Animated.View entering={FadeIn.delay(slicesFrom + days * SLICE_MS).duration(300)}>
                   <Text style={styles.note}>
-                    {t(how.have.kind === "hand" ? "how.days_until" : "how.days_month", { count: days })}
+                    {t(how.have.untilPay ? "how.days_until" : "how.days_month", { count: days })}
                   </Text>
                   {/* After payday: the number goes up. */}
                   {afterPayday && (

@@ -1,0 +1,125 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "heldThenLaterBalance",
+ "mr": "D19 point 4 vs D7/D22, README gap (G-heldLater)",
+ "why": "spending entered ahead for a balance's day left unanswered, then a balance given on a later day: the app reads it as inside that later balance (made before it, dated before it: D7, D22), the models keep holding it as still due (D19 point 4), so L is lower in the models by the spending",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3455,
+ "moment": {
+  "day": "2026-11-20",
+  "minute": 540
+ },
+ "expected": 201088,
+ "actual": 205588,
+ "message": "L: model 201088 vs app 205588",
+ "shrinkInfo": {
+  "steps": 23,
+  "tries": 50,
+  "ms": 3879,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3455,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-11-03",
+   "minute": 652
+  },
+  "openingBalance": 405424,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 9234,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-11-14"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-11-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-11-14",
+     "minute": 1167
+    },
+    "enteredAt": {
+     "day": "2026-11-16",
+     "minute": 349
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2026-11-14",
+     "amount": 9234,
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-18",
+     "minute": 882
+    },
+    "enteredAt": {
+     "day": "2026-11-16",
+     "minute": 1188
+    },
+    "body": {
+     "type": "spend",
+     "amount": 4500,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-18",
+     "minute": 815
+    },
+    "enteredAt": {
+     "day": "2026-11-18",
+     "minute": 815
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -769461
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-19",
+     "minute": 1259
+    },
+    "enteredAt": {
+     "day": "2026-11-19",
+     "minute": 1259
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 214822
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-11-20",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

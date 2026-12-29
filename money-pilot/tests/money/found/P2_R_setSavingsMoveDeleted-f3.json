@@ -1,0 +1,87 @@
+{
+ "property": "P2",
+ "field": "R",
+ "cause": "setSavingsAnchor",
+ "mr": "MR-34",
+ "why": "set savings to an amount saved as a fixed difference: a move dated before it deleted later leaves the difference (D18 with D22; fix-3)",
+ "tz": "Pacific/Auckland",
+ "seed": 762764649,
+ "index": 31286,
+ "moment": {
+  "day": "2026-12-20",
+  "minute": 1080
+ },
+ "expected": -62828,
+ "actual": -40293,
+ "message": "R: model -62828 vs app -40293",
+ "shrinkInfo": {
+  "note": "the smallest example of the final validation (runs-r2-examples.md), saved by fix-3"
+ },
+ "scenario": {
+  "seed": 762764649,
+  "index": 31286,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-09",
+   "minute": 763
+  },
+  "openingBalance": -124491,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-14",
+     "minute": 859
+    },
+    "enteredAt": {
+     "day": "2026-12-14",
+     "minute": 859
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 22535
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-14",
+     "minute": 860
+    },
+    "enteredAt": {
+     "day": "2026-12-14",
+     "minute": 860
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 62828
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-14",
+     "minute": 865
+    },
+    "enteredAt": {
+     "day": "2026-12-14",
+     "minute": 865
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-20",
+    "minute": 1080
+   }
+  ],
+  "note": "fix-3 MR-34"
+ }
+}

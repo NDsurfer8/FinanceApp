@@ -1,0 +1,181 @@
+{
+ "actual": "no",
+ "cause": "d19Unanswered",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 576,
+ "message": "price 198278 (most; today's left 193709 shown as today, model most 198278): app says no, README §6 says spread",
+ "moment": {
+  "day": "2028-05-13",
+  "minute": 1439
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day left unanswered (D19 point 4 defaults)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 6,
+  "ms": 2169,
+  "steps": 23,
+  "timedOut": false,
+  "tries": 50
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 4569,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-03-01",
+    "id": "bill4",
+    "name": "Gym",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-03-04"
+    }
+   },
+   {
+    "amount": 7446,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-03-31",
+    "id": "bill6",
+    "name": "Water",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-05-13",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-04",
+     "minute": 720
+    },
+    "body": {
+     "amount": 4569,
+     "method": "manual",
+     "occurrence": "2028-03-04",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 1243
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-11",
+     "minute": 720
+    },
+    "body": {
+     "amount": 4569,
+     "method": "manual",
+     "occurrence": "2028-03-11",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 1243
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-18",
+     "minute": 720
+    },
+    "body": {
+     "amount": 4569,
+     "method": "manual",
+     "occurrence": "2028-03-18",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 1243
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-25",
+     "minute": 720
+    },
+    "body": {
+     "amount": 4569,
+     "method": "manual",
+     "occurrence": "2028-03-25",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 1243
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-01",
+     "minute": 750
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": false,
+       "occurrence": "2028-04-01",
+       "templateId": "bill4"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 597815
+    },
+    "enteredAt": {
+     "day": "2028-04-01",
+     "minute": 750
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-13",
+     "minute": 920
+    },
+    "body": {
+     "amount": 4569,
+     "method": "applePay",
+     "occurrence": "2028-05-13",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-05-13",
+     "minute": 922
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 576,
+  "note": "budget=infeasible; style=rich; end=2028-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d19later=1",
+  "openingBalance": 598057,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-03-31",
+   "minute": 1243
+  }
+ }
+}

@@ -1,0 +1,587 @@
+{
+ "property": "P3",
+ "field": "balanceB",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2145,
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 117
+ },
+ "expected": -553497,
+ "actual": -557596,
+ "message": "Update balance to X gives B = X",
+ "shrinkInfo": {
+  "steps": 5,
+  "tries": 11,
+  "ms": 4062,
+  "timedOut": true,
+  "events": 21,
+  "checkDays": 20
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2145,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-02",
+   "minute": 1175
+  },
+  "openingBalance": -141067,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 249629,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-10-09"
+    },
+    "directDeposit": true,
+    "from": "2026-10-02"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 53552,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-10-05"
+    },
+    "directDeposit": false,
+    "from": "2026-10-02"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 655930,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   },
+   {
+    "id": "bill2",
+    "name": "Internet",
+    "amount": 7633,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      1,
+      15
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   },
+   {
+    "id": "bill3",
+    "name": "Gym",
+    "amount": 7510,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 9
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-10-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Daycare",
+    "amount": 4099,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   },
+   {
+    "id": "bill5",
+    "name": "Phone",
+    "amount": 10389,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 27
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-10-01"
+   },
+   {
+    "id": "bill6",
+    "name": "Water",
+    "amount": 3282,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2026-10-02"
+   },
+   {
+    "id": "bill7",
+    "name": "Electric",
+    "amount": 20090,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 25
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-01"
+   },
+   {
+    "id": "bill8",
+    "name": "Streaming",
+    "amount": 20781,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 544
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 546
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill8",
+     "occurrence": "2026-12-23",
+     "amount": 11945,
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 800
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 800
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -491154
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 1254
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 46
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3876,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-20",
+     "minute": 700
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 219
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2783,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 220
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 220
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 3,
+     "answer": false
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 589
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 589
+    },
+    "body": {
+     "type": "refund",
+     "amount": 6764,
+     "to": "bank",
+     "name": "Refund",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 649
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 649
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 5
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 1098
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 1122
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1569,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 1192
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 1206
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2260,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 1210
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 1230
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3317,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 631
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 636
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill7",
+     "occurrence": "2026-12-25",
+     "amount": 20090,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-26",
+     "minute": 604
+    },
+    "enteredAt": {
+     "day": "2026-12-26",
+     "minute": 604
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3268,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 1361
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 1385
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3648,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 1005
+    },
+    "enteredAt": {
+     "day": "2026-12-28",
+     "minute": 476
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill8",
+     "occurrence": "2026-12-23",
+     "amount": 8836,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-28",
+     "minute": 733
+    },
+    "enteredAt": {
+     "day": "2026-12-28",
+     "minute": 743
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5082,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-29",
+     "minute": 1249
+    },
+    "enteredAt": {
+     "day": "2026-12-29",
+     "minute": 1249
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -526677
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 439
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 439
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3885,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 955
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 955
+    },
+    "body": {
+     "type": "skip",
+     "templateId": "pay2",
+     "occurrence": "2026-12-28"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 117
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 117
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -553497
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 0
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 818
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2026-12-31",
+     "amount": 4099,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 819
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 819
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -553497
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-10-02",
+    "minute": 1439
+   },
+   {
+    "day": "2026-10-05",
+    "minute": 5
+   },
+   {
+    "day": "2026-10-06",
+    "minute": 1080
+   },
+   {
+    "day": "2026-10-09",
+    "minute": 5
+   },
+   {
+    "day": "2026-10-15",
+    "minute": 5
+   },
+   {
+    "day": "2026-10-25",
+    "minute": 5
+   },
+   {
+    "day": "2026-10-26",
+    "minute": 540
+   },
+   {
+    "day": "2026-10-31",
+    "minute": 1439
+   },
+   {
+    "day": "2026-11-01",
+    "minute": 540
+   },
+   {
+    "day": "2026-11-06",
+    "minute": 540
+   },
+   {
+    "day": "2026-11-23",
+    "minute": 540
+   },
+   {
+    "day": "2026-11-30",
+    "minute": 1080
+   },
+   {
+    "day": "2026-12-01",
+    "minute": 1080
+   },
+   {
+    "day": "2026-12-03",
+    "minute": 1439
+   },
+   {
+    "day": "2026-12-08",
+    "minute": 540
+   },
+   {
+    "day": "2026-12-09",
+    "minute": 810
+   },
+   {
+    "day": "2026-12-14",
+    "minute": 5
+   },
+   {
+    "day": "2026-12-17",
+    "minute": 1439
+   },
+   {
+    "day": "2026-12-18",
+    "minute": 1439
+   },
+   {
+    "day": "2026-12-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

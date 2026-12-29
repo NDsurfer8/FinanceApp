@@ -1,0 +1,101 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "d19YesThenSkip",
+ "mr": "D19, README gap",
+ "why": "pay answered Yes on a balance, then skipped",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4495,
+ "moment": {
+  "day": "2026-09-30",
+  "minute": 810
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 464849 (most; today's left 317690 shown as today, model most 464849): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 25,
+  "tries": 60,
+  "ms": 1088,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4495,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-12",
+   "minute": 723
+  },
+  "openingBalance": 351400,
+  "goal": 49200,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 236699,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      5,
+      16
+     ]
+    },
+    "directDeposit": false,
+    "from": "2026-08-12"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-09-16",
+     "minute": 967
+    },
+    "enteredAt": {
+     "day": "2026-09-16",
+     "minute": 967
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 464849,
+     "sameDay": [
+      {
+       "templateId": "pay1",
+       "occurrence": "2026-09-16",
+       "inBalance": true
+      }
+     ]
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-18",
+     "minute": 928
+    },
+    "enteredAt": {
+     "day": "2026-09-18",
+     "minute": 928
+    },
+    "body": {
+     "type": "skip",
+     "templateId": "pay1",
+     "occurrence": "2026-09-16"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-30",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-10-31; card=yes; olderDebt=63308; setupAutoItems=in-opening-balance; d19wrong=1"
+ }
+}

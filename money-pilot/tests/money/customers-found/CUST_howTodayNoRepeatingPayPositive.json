@@ -1,0 +1,49 @@
+{
+ "name": "CUST_howTodayNoRepeatingPayPositive",
+ "from": {
+  "seed": 20261217,
+  "index": 3,
+  "tz": "America/New_York"
+ },
+ "moment": {
+  "day": "2027-08-06",
+  "minute": 480
+ },
+ "kind": "howTotal",
+ "field": "",
+ "scenario": {
+  "seed": 20261217,
+  "index": 3,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-01",
+   "minute": 13
+  },
+  "openingBalance": 431832,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Internet",
+    "amount": 8790,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      2,
+      16
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-10-02"
+   }
+  ],
+  "events": [],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-08-06"
+ }
+}

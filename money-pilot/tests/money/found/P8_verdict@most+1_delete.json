@@ -1,0 +1,95 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "delete",
+ "mr": "unfiled",
+ "why": "an entry deleted (add-then-delete must leave no trace)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 268,
+ "moment": {
+  "day": "2028-12-10",
+  "minute": 540
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 766399 (most+1; today's left 249433 shown as today, model most 766398): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 41,
+  "ms": 449,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 268,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-11-07",
+   "minute": 846
+  },
+  "openingBalance": 762282,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-05",
+     "minute": 1169
+    },
+    "enteredAt": {
+     "day": "2028-12-05",
+     "minute": 1176
+    },
+    "body": {
+     "type": "spend",
+     "amount": 14270,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-06",
+     "minute": 544
+    },
+    "enteredAt": {
+     "day": "2028-12-06",
+     "minute": 544
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 766398
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-06",
+     "minute": 621
+    },
+    "enteredAt": {
+     "day": "2028-12-06",
+     "minute": 621
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-10",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

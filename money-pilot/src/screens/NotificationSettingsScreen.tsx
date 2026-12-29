@@ -7,6 +7,7 @@ import {
   Alert,
   StyleSheet,
   Platform,
+  Linking,
 } from "react-native";
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -19,7 +20,7 @@ import {
   saveCheckInTime,
 } from "../services/checkInSchedule";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Text, TextInput } from "../components/ui/Text";
+import { Text } from "../components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { notificationService } from "../services/notifications";
 import { billReminderService } from "../services/billReminders";
@@ -114,14 +115,8 @@ export const NotificationSettingsScreen: React.FC<
           enabled: true,
           type: "global",
         },
-        {
-          id: "badge-indicators",
-          title: t("notification_settings.badge_indicators"),
-          description: t("notification_settings.badge_indicators_description"),
-          icon: "notifications",
-          enabled: false,
-          type: "badge",
-        },
+        // (No badge switch: no notification sets a badge number, so it
+        // would do nothing.)
         {
           id: "budget-reminders",
           title: t("notification_settings.budget_reminders"),
@@ -171,7 +166,13 @@ export const NotificationSettingsScreen: React.FC<
           const savedValue = await AsyncStorage.getItem(
             `notification_${setting.id}`
           );
-          const isEnabled = savedValue === "true";
+          // The switch for all notifications is on unless switched off
+          // (as the app reads it when scheduling); every other kind is off
+          // until switched on.
+          const isEnabled =
+            setting.id === "notifications_enabled"
+              ? savedValue !== "false"
+              : savedValue === "true";
           // Loaded from AsyncStorage
           return {
             ...setting,
@@ -342,6 +343,19 @@ export const NotificationSettingsScreen: React.FC<
         console.log(
           "All notifications cancelled due to global toggle being disabled"
         );
+      } else if (user) {
+        // Back on: every kind still switched on is written again now (the
+        // mornings were, just above), not at the next refresh.
+        const [bills, budget] = await Promise.all([
+          AsyncStorage.getItem("notification_bill-reminders"),
+          AsyncStorage.getItem("notification_budget-reminders"),
+        ]);
+        if (bills === "true") {
+          billReminderService.scheduleAllBillReminders(user.uid).catch(() => {});
+        }
+        if (budget === "true") {
+          budgetReminderService.scheduleAllBudgetReminders(user.uid).catch(() => {});
+        }
       }
       return; // Don't schedule/cancel individual notifications for global toggle
     }
@@ -425,9 +439,18 @@ export const NotificationSettingsScreen: React.FC<
     setPermissionGranted(granted);
 
     if (!granted) {
+      // The phone asks only once: after "Don't Allow", notifications can
+      // only be turned on in its Settings, so that is where this goes.
       Alert.alert(
         t("notification_settings.permissions_required"),
-        t("notification_settings.permissions_required_message")
+        t("notification_settings.permissions_required_message"),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          {
+            text: t("notification_settings.open_settings"),
+            onPress: () => Linking.openSettings().catch(() => {}),
+          },
+        ]
       );
     }
   };
@@ -440,7 +463,6 @@ export const NotificationSettingsScreen: React.FC<
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <StandardHeader
             title={t("notification_settings.title")}
-            subtitle={t("common.loading")}
             onBack={() => navigation.goBack()}
           />
         </ScrollView>
@@ -456,7 +478,6 @@ export const NotificationSettingsScreen: React.FC<
         {/* Header */}
         <StandardHeader
           title={t("notification_settings.title")}
-          subtitle={t("notification_settings.subtitle")}
           onBack={() => navigation.goBack()}
         />
 
@@ -719,79 +740,5 @@ const styles = StyleSheet.create({
   },
   settingDescription: {
     fontSize: 15,
-  },
-  quickActions: {
-    marginBottom: 24,
-  },
-  actionButton: {
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 12,
-  },
-  thresholdCard: {
-    borderRadius: 16,
-    padding: 20,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  thresholdDescription: {
-    fontSize: 15,
-    marginBottom: 16,
-    lineHeight: 20,
-  },
-  thresholdItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f3f4f6",
-  },
-  accountName: {
-    fontSize: 16,
-    fontWeight: "500",
-    flex: 1,
-  },
-  thresholdInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    minWidth: 120,
-  },
-  currencySymbol: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginRight: 8,
-  },
-  input: {
-    fontSize: 16,
-    fontWeight: "600",
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minWidth: 80,
-    textAlign: "center",
-  },
-  thresholdHintContainer: {
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  thresholdHint: {
-    fontSize: 12,
-    fontStyle: "italic",
-    lineHeight: 16,
   },
 });

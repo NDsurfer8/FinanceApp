@@ -1,0 +1,74 @@
+{
+ "property": "P2",
+ "field": "DueBeforeP",
+ "cause": "payDueTodayOrLate",
+ "mr": "MR-03",
+ "why": "pay due today or late treated as arriving tomorrow (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 6,
+ "moment": {
+  "day": "2027-05-31",
+  "minute": 5
+ },
+ "expected": 10057,
+ "actual": 0,
+ "message": "DueBeforeP: model 10057 vs app 0",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 16,
+  "ms": 51,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 6,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-05-26",
+   "minute": 1062
+  },
+  "openingBalance": 324760,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 128338,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-05-31"
+    },
+    "directDeposit": false,
+    "from": "2027-05-26"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Phone",
+    "amount": 10057,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-06-05"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-05-26"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-05-31",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-05-31; card=yes; olderDebt=95965; setupAutoItems=in-opening-balance"
+ }
+}

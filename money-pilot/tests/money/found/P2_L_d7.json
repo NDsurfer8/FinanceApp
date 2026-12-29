@@ -1,0 +1,80 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 141,
+ "moment": {
+  "day": "2027-12-09",
+  "minute": 540
+ },
+ "expected": 577554,
+ "actual": 589381,
+ "message": "L: model 577554 vs app 589381",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 27,
+  "ms": 353,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 141,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-12-02",
+   "minute": 1059
+  },
+  "openingBalance": 572558,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-02",
+     "minute": 1186
+    },
+    "enteredAt": {
+     "day": "2027-12-02",
+     "minute": 1186
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 577554
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-02",
+     "minute": 1060
+    },
+    "enteredAt": {
+     "day": "2027-12-06",
+     "minute": 1107
+    },
+    "body": {
+     "type": "income",
+     "amount": 11827,
+     "name": "Tax return",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-09",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -1,3 +1,5 @@
+import { learnMerchantCategory } from "../services/applePay";
+import { duplicateFieldsOf, duplicateQuestionOf, isPendingDuplicate, needsAmountChoice, payAsItCounts, withDuplicateAnswer, withDupKeep } from "../services/duplicates";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Keyboard, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -28,7 +30,8 @@ import {
 import { billReminderService } from "../services/billReminders";
 import { removeCommas } from "../utils/formatNumber";
 import { queuePending, sendPending, tempIdOf } from "../services/outbox";
-import { cardEntry, cardOwed, withPaymentType } from "../services/creditCard";
+import { cardEntry, cardOwed, showsUnseenDebt, withPaymentType } from "../services/creditCard";
+import { askForBalance } from "../utils/cardNudge";
 import { normalizeNumber } from "../utils/typedAmount";
 import { readPaidWith } from "../utils/paidWith";
 import { isCreditCardCategory, isRefundCategory } from "../utils/categoryNames";
@@ -38,6 +41,7 @@ import { useRecurring } from "../hooks/useRecurring";
 import { useDeleteTransaction } from "../hooks/useDeleteTransaction";
 import { showTyped, unshowTyped } from "../utils/amountTyping";
 import { categoryVisual } from "../utils/categories";
+import { categoryAfterMove } from "../utils/categoryMoves";
 import { radius } from "../theme/tokens";
 import {
   continuesPast,
@@ -50,7 +54,6 @@ import {
   isByDays,
   slotKeyOf,
   stoppedAfter,
-  entriesOfMonth,
   findBillMatch,
   isOccurrence,
   stoppedBefore,
@@ -58,9 +61,19 @@ import {
   atNoon,
   withAutoPay,
   dayKeyOf,
-  findEarlyBillMatch,
   findEntryForBill,
+  occurrenceDateOf,
+  paidForOf,
 } from "../services/recurring";
+import {
+  billLinkFor,
+  isUnlinkedImport,
+  linkFields,
+  withBalanceAnswer,
+  withCardExcessAnswer,
+} from "../services/entryQuestions";
+import { askCardExcess, askDuplicate, askInBalance, askIsThisBill, askWhichAmount } from "../utils/entryAlerts";
+import { localDayKey } from "../utils/dateUtils";
 import { TransactionBusinessService } from "../services/TransactionBusinessService";
 import { TransactionActionsService } from "../services/TransactionActionsService";
 import { successFeedback, tapFeedback, warningFeedback } from "../utils/feedback";
@@ -80,6 +93,8 @@ interface RouteParams {
   description?: string;
   amount?: string;
   category?: string;
+  /** The day to start on (a new entry), as a timestamp. */
+  date?: number;
   isRecurring?: boolean;
   frequency?: "weekly" | "biweekly" | "monthly";
 }
@@ -104,6 +119,11 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // Blocks a second save while one is running (a fast double tap would
   // otherwise save the entry twice).
   const savingRef = useRef(false);
+  // The D7 answer given for the entry being edited, when asked on opening.
+  const balanceAnswer = useRef<boolean | null>(null);
+  const askedOnOpen = useRef(false);
+  // The bill an Apple Pay purchase was linked to when it was opened (D10).
+  const linkOnOpen = useRef<{ recurringTransactionId: string; paidFor: string; occurrenceKey?: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
   const deleteTransaction = useDeleteTransaction();
@@ -121,9 +141,19 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     description: startDescription,
     amount: startAmount,
     category: startCategory,
+    date: startDate,
   } = (route.params as RouteParams) || {};
   const [showCategories, setShowCategories] = useState(false);
   const scrollRef = useRef<any>(null);
+  // A payment or receipt of a repeating item (a tick, or one typed and
+  // linked to its occurrence): its date is the day the money really moved,
+  // "Paid on" / "Received on" (README §8.5 P-2).
+  const isTick =
+    !!editMode &&
+    !!(transaction as any)?.recurringTransactionId &&
+    ((transaction as any)?.paidByCheck === true ||
+      typeof (transaction as any)?.paidFor === "string" ||
+      Number((transaction as any)?.scheduledFor) > 0);
 
   // The repeating series this entry belongs to, if any, and the month of
   // the occurrence being edited.
@@ -166,6 +196,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // a shorter month).
   const getInitialDate = () => {
     const now = new Date();
+    // A day already known (read by Quick add): kept.
+    if (Number.isFinite(startDate) && startDate! > 0) return startDate!;
     if (!selectedMonth) return now.getTime();
     const month = new Date(selectedMonth);
     if (
@@ -216,6 +248,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       : seriesFrequency,
     // A bill the bank pays by itself: it counts as paid once its day comes.
     autoPay: !!(editMode && template?.autoPay),
+    // A bill whose amount changes month to month (electricity): a payment
+    // of another amount settles it in full, never leaving "the rest" due
+    // (D10).
+    amountVaries: !!(editMode && template?.amountVaries),
     // How an expense is paid. A label only: it does not change the sums.
     paymentType: ((editMode && transaction?.paymentType) || "debit") as
       | "debit"
@@ -232,7 +268,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     const total = isSum(text) ? evaluateSum(text) : null;
     setFormData((prev) => ({
       ...prev,
-      // Always whole cents: a typed 9.995 is saved as 10.00, as it is shown.
+      // Always whole cents (the typed text is already held to the
+      // currency's decimals: see unshowTyped).
       amount: isSum(text)
         ? total !== null && total > 0
           ? String(total)
@@ -284,11 +321,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
       type: "expense" as const,
       date,
     };
-    return (
-      findBillMatch(recurringTransactions, entriesOfMonth(transactions, date), input)?.template ??
-      findEarlyBillMatch(recurringTransactions, transactions, input)?.template ??
-      null
-    );
+    // Every entry: a payment may be for last month's bill or next month's.
+    return findBillMatch(recurringTransactions, transactions, input)?.template ?? null;
   }, [editMode, formState.type, formState.isRecurring, formState.amount, formState.date, formState.description, recurringTransactions, transactions]);
   const shownPayment: "debit" | "credit" =
     !paymentChosen && likelyBill?.paymentType
@@ -313,7 +347,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     };
 
     loadBudgetCategories();
-    return navigation.addListener("focus", loadBudgetCategories);
+    return navigation.addListener("focus", () => {
+      loadBudgetCategories();
+      // Back from the category screen, where the chosen category may have
+      // been renamed or deleted: the form shows where its entries went.
+      setFormData((prev) => {
+        const moved = categoryAfterMove(prev.category);
+        return moved === null ? prev : { ...prev, category: moved };
+      });
+    });
   }, [navigation, user?.uid]);
 
   // Function to translate category names
@@ -420,6 +462,8 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     // For a bill, autopay; for income, direct deposit: either way it
     // happens on its day without anyone ticking it.
     const autoPayField = { autoPay: !!formData.autoPay };
+    // Only bills: pay always settles at the amount received.
+    const variesOn = formData.type === "expense" && !!formData.amountVaries;
     const noteField = canNote ? { note: note.trim() || null } : {};
 
     if (!user) {
@@ -428,6 +472,13 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
     }
     if (savingRef.current) return;
     savingRef.current = true;
+    // Saved and closing: the guard stays on, so a second tap while the
+    // sheet slides away cannot save the same entry again.
+    let closing = false;
+    const closeForm = () => {
+      closing = true;
+      navigation.goBack();
+    };
     let tempId: string | null = null;
 
     try {
@@ -501,6 +552,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ...(template.autoPayPeriods
               ? { autoPayPeriods: template.autoPayPeriods }
               : {}),
+            ...(variesOn ? { amountVaries: true } : {}),
           };
           const fresh = TransactionActionsService.createRecurringTemplate(
             {
@@ -546,7 +598,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           ]);
           remindAgain();
           successFeedback();
-          navigation.goBack();
+          closeForm();
         } else if (template) {
           // Part of a repeating series.
           const values = {
@@ -609,11 +661,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             formData.type === "expense"
               ? withPaymentType(moved, formData.paymentType, Date.now())
               : moved;
-          await saveTemplate(withAutoPay(labelled, !!formData.autoPay, Date.now()));
+          await saveTemplate({
+            ...withAutoPay(labelled, !!formData.autoPay, Date.now()),
+            // Off is written as a removal.
+            amountVaries: variesOn ? true : null,
+          });
           remindAgain();
 
           successFeedback();
-          navigation.goBack();
+          closeForm();
         } else if (formData.isRecurring) {
           // A one-off entry that should now repeat.
           const template = TransactionActionsService.createRecurringTemplate(
@@ -637,7 +693,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // money back and show the bill as still to pay.
           const result =
             await TransactionBusinessService.createNewRecurringTransaction(
-              template
+              variesOn ? ({ ...template, amountVaries: true } as typeof template) : template
             );
 
           if (result.success) {
@@ -649,6 +705,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               category: formData.category,
               type: formData.type as "income" | "expense",
               date: atNoon(formData.date),
+              localDate: localDayKey(formData.date),
               updatedAt: Date.now(),
               ...noteField,
               ...paymentField,
@@ -680,7 +737,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ]);
             remindAgain();
             successFeedback();
-            navigation.goBack();
+            closeForm();
           } else {
             Alert.alert("Error", result.message);
           }
@@ -693,25 +750,69 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             category: formData.category,
             type: formData.type as "income" | "expense",
             date: atNoon(formData.date),
+            // The day picked is the day it belongs to (MR-59).
+            localDate: localDayKey(formData.date),
             updatedAt: Date.now(),
             ...noteField,
             ...paymentField,
             ...refundField,
           };
+          // Linked to a bill when it was opened (an Apple Pay purchase, D10).
+          if (linkOnOpen.current && !updatedTransaction.recurringTransactionId) {
+            Object.assign(updatedTransaction, linkOnOpen.current);
+          }
           // A payment moved into another month no longer settles the bill
           // of the month it was made for. Left linked, it would mark the new
           // month paid while the old month went back to unpaid, counting the
-          // bill twice. It becomes an ordinary entry instead.
+          // bill twice. It becomes an ordinary entry instead. One that names
+          // the occurrence it pays (D10) keeps paying it while it stays
+          // within a month of it, as payments made late or early do.
           const before = new Date(transaction.date);
           const after = new Date(updatedTransaction.date);
+          const named = paidForOf(transaction);
+          const namedMonth = named
+            ? Number(named.slice(0, 4)) * 12 + Number(named.slice(5, 7)) - 1
+            : null;
+          const keepsLink =
+            namedMonth !== null &&
+            Math.abs(after.getFullYear() * 12 + after.getMonth() - namedMonth) <= 1;
           if (
             updatedTransaction.recurringTransactionId &&
             (before.getFullYear() !== after.getFullYear() ||
-              before.getMonth() !== after.getMonth())
+              before.getMonth() !== after.getMonth()) &&
+            !keepsLink
           ) {
             delete updatedTransaction.recurringTransactionId;
             delete updatedTransaction.occurrenceKey;
+            delete (updatedTransaction as any).paidFor;
+            delete (updatedTransaction as any).paidRest;
             delete updatedTransaction.paidByCheck;
+          }
+          // README §8.5 P-2: a tick whose day is changed here says when the
+          // money really moved (`actualDay`), kept apart from the day it was
+          // scheduled for and the moment it was confirmed. Unlinked, it is an
+          // ordinary entry dated by its own day.
+          if (!updatedTransaction.recurringTransactionId) {
+            delete (updatedTransaction as any).actualDay;
+          } else if (isTick && localDayKey(updatedTransaction.date) !== localDayKey(atNoon(Number(transaction.date)))) {
+            (updatedTransaction as any).actualDay = localDayKey(updatedTransaction.date);
+          }
+          // The D7 answer given when it was opened (see below).
+          if (balanceAnswer.current !== null) {
+            (updatedTransaction as any).inBalance = balanceAnswer.current;
+          }
+
+          // An Apple Pay purchase has now been looked at. A category put
+          // right for it is remembered for that merchant (by its own
+          // importer), so the next one there gets it with no AI.
+          delete (updatedTransaction as any).unconfirmed;
+          if (
+            (transaction as any).source === "applePay" &&
+            (transaction as any).merchantKey &&
+            transaction.userId === user.uid &&
+            updatedTransaction.category !== transaction.category
+          ) {
+            learnMerchantCategory(user.uid, (transaction as any).merchantKey, updatedTransaction.category).catch(() => {});
           }
 
           // Optimistic update
@@ -739,10 +840,10 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           if (updatedTransaction.description !== transaction.description) {
             changes.name = updatedTransaction.description;
           }
+          // Compared in the currency's own unit (3 decimals for KWD: MR-53).
           if (
-            Math.abs(
-              updatedTransaction.amount - (Number(transaction.amount) || 0)
-            ) >= 0.005
+            toCents(updatedTransaction.amount) !==
+            toCents(Number(transaction.amount) || 0)
           ) {
             changes.amount = updatedTransaction.amount;
           }
@@ -765,7 +866,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                   text: byDays
                     ? t("home.delete_this_one")
                     : t("home.delete_this_month"),
-                  onPress: () => navigation.goBack(),
+                  onPress: () => closeForm(),
                 },
                 {
                   text: byDays
@@ -778,14 +879,14 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                       console.error("Error updating series:", error);
                       Alert.alert(t("common.error"), t("errors.server_error"));
                     });
-                    navigation.goBack();
+                    closeForm();
                   },
                 },
               ],
               { cancelable: false }
             );
           } else {
-            navigation.goBack();
+            closeForm();
           }
         }
       } else if (formData.isRecurring) {
@@ -810,7 +911,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
         const result =
           await TransactionBusinessService.createNewRecurringTransaction(
-            template
+            variesOn ? ({ ...template, amountVaries: true } as typeof template) : template
           );
 
         if (result.success) {
@@ -843,48 +944,52 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           }
 
           successFeedback();
-          navigation.goBack();
+          closeForm();
         } else {
           Alert.alert("Error", result.message);
         }
       } else {
         // Create transaction (regular or recurring)
-        // An entry that is one of this month's repeating items (a bill being
-        // paid, a paycheck arriving) settles it instead of being counted on
-        // top of it. A description left blank is not used for matching.
-        const matchInput = {
-          description: formState.description.trim(),
-          amount: parseFloat(removeCommas(formData.amount)),
-          type: formData.type as "income" | "expense",
-        };
-        let entryDate = atNoon(formData.date);
-        const match = findBillMatch(
+        // An entry that is one of the repeating items (a bill being paid, a
+        // paycheck arriving) settles that occurrence instead of being
+        // counted on top of it (D10): linked at once only when exactly one
+        // fits on name, amount and date; otherwise asked, "Is this Rent for
+        // December?". A description left blank is not used for matching.
+        // The entry keeps its own date (a payment for last month's or next
+        // month's occurrence counts on the day it was made) and names the
+        // occurrence it pays.
+        const entryDate = atNoon(formData.date);
+        const shownAmount = formatCurrency(parseFloat(removeCommas(formData.amount)));
+        // A refund is money back, never pay or a bill: not matched.
+        const match = isRefundEntry ? null : await billLinkFor(
           recurringTransactions,
-          entriesOfMonth(getTransactions(), entryDate),
-          { ...matchInput, date: entryDate }
+          getTransactions(),
+          {
+            description: formState.description.trim(),
+            amount: parseFloat(removeCommas(formData.amount)),
+            type: formData.type as "income" | "expense",
+            date: entryDate,
+            madeAt: Date.now(),
+          },
+          (candidate) =>
+            askIsThisBill(
+              t,
+              i18n.language,
+              candidate.template.name || formData.description,
+              occurrenceDateOf(candidate),
+              `${formData.description} · ${shownAmount}`
+            )
         );
-        let bill = match?.template;
-        // Which payday or due day it settles, for items every week or two.
-        const occurrenceKey = match?.occurrenceKey;
-        // Paid a few days before the month it is for (rent due on the 1st,
-        // paid on the 30th): filed under that month, which then shows paid.
-        let paidEarlyFor: number | null = null;
-        if (!bill) {
-          const early = findEarlyBillMatch(
-            recurringTransactions,
-            getTransactions(),
-            { ...matchInput, date: entryDate }
-          );
-          if (early) {
-            bill = early.template;
-            entryDate = early.date;
-            paidEarlyFor = early.date;
-          }
-        }
+        const bill = match?.template;
+        // Paid in another month than the one it is for (rent due on the 1st
+        // paid on the 30th, or last month's paid late): said in the toast.
+        const paidForOther =
+          match && dayKeyOf(entryDate).slice(0, 7) !== match.paidFor.slice(0, 7)
+            ? occurrenceDateOf(match)
+            : null;
         const newTransaction = {
           id: Date.now().toString(),
-          ...(bill ? { recurringTransactionId: bill.id } : {}),
-          ...(occurrenceKey ? { occurrenceKey } : {}),
+          ...linkFields(match),
           description: formData.description,
           amount: parseFloat(removeCommas(formData.amount)),
           category: formData.category,
@@ -901,6 +1006,17 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ? { paymentType: bill.paymentType }
             : {}),
           ...(isRefundEntry ? { refund: true } : {}),
+          // Round 3 (P-3, Q-A, P-7): marked when it may be the same payment
+          // typed again, or an Apple Pay purchase typed too; asked when opened.
+          ...(match || isRefundEntry
+            ? {}
+            : duplicateFieldsOf(recurringTransactions, getTransactions(), {
+                description: formData.description,
+                amount: parseFloat(removeCommas(formData.amount)),
+                type: formData.type,
+                date: entryDate,
+                createdAt: Date.now(),
+              })),
         };
 
         // A credit card paid from the bank, entered as spending: it is a
@@ -917,9 +1033,27 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           // purchase: only Credit picked here for this entry does.
           ((newTransaction as any).paymentType !== "credit" || !paymentChosen) &&
           cardOwed(getTransactions(), recurringTransactions, new Date()).inUse;
-        const toSave: any = cardPayment
+        const made: any = cardPayment
           ? cardEntry("paid", newTransaction.amount, new Date(), user.uid, new Date(newTransaction.date))
           : newTransaction;
+        // D21: a card payment above what the app knew was owed is asked
+        // about once (a credit on the card, or older debt); not answered,
+        // the extra is a credit on the card.
+        const answered = await withCardExcessAnswer(
+          made,
+          [...getTransactions(), made],
+          recurringTransactions,
+          new Date(),
+          (extra) => askCardExcess(t, formatCurrency(extra), extra)
+        );
+        // D7: made after a balance was given but dated before it: was it
+        // already in that balance?
+        const toSave: any = await withBalanceAnswer(answered, getTransactions(), (givenAt) =>
+          askInBalance(t, i18n.language, givenAt, `${formData.description} · ${shownAmount}`)
+        );
+        const unseen =
+          cardPayment &&
+          showsUnseenDebt(getTransactions(), [...getTransactions(), toSave], recurringTransactions, toSave, new Date());
 
         // Kept on the phone first and sent from there, as a quick add is:
         // the sheet closes at once, and closing the app or losing signal
@@ -955,14 +1089,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             // again when the app is next opened or returned to.
             showToast({ message: t("quick.kept_on_phone"), kind: "offline" });
           });
-        if (cardPayment) {
+        if (unseen) {
+          askForBalance(t);
+        } else if (cardPayment) {
           showToast({ message: t("home.card_saved_as_payment") });
         } else if (bill) {
           showToast({
-            message: paidEarlyFor
+            message: paidForOther
               ? t("home.marked_paid_for", {
                   name: bill.name || formData.description,
-                  month: new Date(paidEarlyFor).toLocaleDateString(
+                  month: new Date(paidForOther).toLocaleDateString(
                     i18n.language,
                     { month: "long" }
                   ),
@@ -975,7 +1111,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
         remindAgain();
         successFeedback();
-        navigation.goBack();
+        closeForm();
       }
     } catch (error) {
       console.error("Error saving transaction:", error);
@@ -990,7 +1126,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         });
       }
     } finally {
-      savingRef.current = false;
+      if (!closing) savingRef.current = false;
       setLoading(false);
     }
   };
@@ -1079,6 +1215,131 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
   // iPhone: the calendar opens inside the form, under the date, on a tap,
   // and closes as soon as a day is picked (nothing pops up over the sheet).
   const [pickingDate, setPickingDate] = useState(false);
+
+  // An Apple Pay purchase opened here has been looked at: its "check this"
+  // dot on Spent goes, whether or not anything is changed.
+  //
+  // D7: an entry that reached the budget after a balance was given but is
+  // dated before it (an Apple Pay purchase added late, a partner's entry
+  // that synced later, or one whose question was dismissed) is asked about
+  // when it is opened, once: "Was this already in the balance you gave on
+  // <date>?". Until then the cautious reading holds.
+  useEffect(() => {
+    const opened: any = editMode ? transaction : null;
+    if (!opened || !user?.uid || isOccurrence(opened) || String(opened.id || "").startsWith("temp-")) return;
+    // Once, even if the effect runs twice.
+    if (askedOnOpen.current) return;
+    askedOnOpen.current = true;
+    const unseen = opened.source === "applePay" && opened.unconfirmed === true;
+    const about = `${opened.description || opened.category} · ${formatCurrency(Number(opened.amount) || 0)}`;
+    // D10: an Apple Pay purchase added automatically may be a bill being
+    // paid. Exactly one fitting occurrence was linked when it came (see
+    // ImportLinker); otherwise it is asked here, once: "Is this Rent for
+    // December?". It keeps its own date.
+    // Round 3 (Q-A, P-3, P-7): marked a possible duplicate when it was
+    // saved: asked here, once ("Is this the same one?"). Same one: a payment
+    // of that occurrence (D11 with the other), or counted with the Apple Pay
+    // purchase. Different: an ordinary entry, linked as D10 says. Dismissed:
+    // nothing stored, the marker stays.
+    // A pay typed again more than once is asked against the pay as it
+    // counts now (the amount kept so far), not the first amount ticked.
+    const asked = isPendingDuplicate(opened) ? getTransactions().find((item: any) => String(item.id) === String(opened.dupOf)) : null;
+    const other = asked ? payAsItCounts(getTransactions(), opened, asked) : null;
+    const dupAsked: Promise<any> = other
+      ? askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency)).then(async (answer) => {
+          if (!answer) return opened;
+          const next = withDuplicateAnswer(opened, answer, other, Date.now());
+          // The user's decision of 2026-12-23: the same pay, another amount:
+          // "Which amount is right?" (D11's question). Dismissed: the cautious
+          // (smaller) amount counts and the choice can be made later.
+          if (!needsAmountChoice(next, other)) return next;
+          const index = await askWhichAmount(t, opened.description || "", [formatCurrency(Number(other.amount) || 0), formatCurrency(Number(opened.amount) || 0)]);
+          return index === null ? next : withDupKeep(next, index === 1 ? "this" : "other", Date.now());
+        })
+      : Promise.resolve(opened);
+    const linked = dupAsked.then((start: any) => {
+      if (start?.dupAnswer === "same") return start;
+      // The user's decision of 2026-12-23: pay answered "No, a separate pay"
+      // counts at its own moment, never linked ahead to a later occurrence.
+      if (start !== opened && start?.dupAnswer === "different" && start?.dupKind === "tick" && start?.type === "income") return start;
+      return isUnlinkedImport(start) || (start !== opened && start?.dupAnswer === "different" && !start.recurringTransactionId)
+      ? billLinkFor(
+          recurringTransactions,
+          getTransactions().filter((item: any) => item.id !== opened.id),
+          {
+            description: start.description || "",
+            amount: Number(start.amount) || 0,
+            type: start.type === "income" ? "income" : "expense",
+            date: Number(start.date) || 0,
+            notDupOf: start.notDupOf,
+            madeAt: Number(start.createdAt) || undefined,
+          },
+          (candidate) =>
+            askIsThisBill(t, i18n.language, candidate.template.name || opened.description, occurrenceDateOf(candidate), about)
+        ).then((match) => (match ? { ...start, ...linkFields(match) } : start))
+      : start;
+    });
+    linked
+      .then((withLink: any) => {
+        if (withLink !== opened) {
+          // Linked now: an edit then saved keeps the link.
+          const { recurringTransactionId, paidFor, occurrenceKey } = withLink;
+          linkOnOpen.current = { recurringTransactionId, paidFor, ...(occurrenceKey ? { occurrenceKey } : {}) };
+        }
+        return withBalanceAnswer(withLink, getTransactions(), (givenAt) => askInBalance(t, i18n.language, givenAt, about));
+      })
+      .then((answered: any) => {
+        if (typeof answered.inBalance === "boolean" && answered.inBalance !== opened.inBalance) {
+          balanceAnswer.current = answered.inBalance;
+        }
+        if (answered !== opened && answered.dupAnswer && answered.recurringTransactionId) {
+          const { recurringTransactionId, paidFor, occurrenceKey } = answered;
+          linkOnOpen.current = { recurringTransactionId, paidFor, ...(occurrenceKey ? { occurrenceKey } : {}) };
+        }
+        if (!unseen && answered === opened) return;
+        const { unconfirmed: _seen, ...looked } = answered;
+        updateDataOptimistically({
+          transactions: (current) =>
+            current.map((item) => (item.id === opened.id ? looked : item)),
+        });
+        updateTransaction(looked).catch(() => {});
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Round 4 decision 1 (the user's, 2026-12-24): a duplicate answer can be
+  // reviewed and corrected ("Change", round3-design §1.5). It asks the same
+  // question again, against the record as it counts now, and for the same
+  // pay with another amount "Which amount is right?" again; dismissed, the
+  // stored answer stays as it was.
+  const storedDup = editMode && transaction ? getTransactions().find((item: any) => String(item.id) === String(transaction.id)) ?? transaction : null;
+  const dupAnswered = !!storedDup?.dupOf && (storedDup.dupAnswer === "same" || storedDup.dupAnswer === "different");
+  const changeDuplicate = async () => {
+    const opened: any = getTransactions().find((item: any) => String(item.id) === String(transaction?.id));
+    if (!opened || !user?.uid) return;
+    const asked = getTransactions().find((item: any) => String(item.id) === String(opened.dupOf));
+    if (!asked) return;
+    const other = payAsItCounts(getTransactions(), opened, asked);
+    const answer = await askDuplicate(t, duplicateQuestionOf(t, i18n.language, opened, other, user.uid, formatCurrency));
+    if (!answer) return;
+    const { dupKeep: _keep, dupKeptAt: _keptAt, ...unkept } = opened;
+    let next: any = withDuplicateAnswer(unkept, answer, other, Date.now());
+    if (needsAmountChoice(next, other)) {
+      const index = await askWhichAmount(t, opened.description || "", [formatCurrency(Number(other.amount) || 0), formatCurrency(Number(opened.amount) || 0)]);
+      next =
+        index !== null
+          ? withDupKeep(next, index === 1 ? "this" : "other", Date.now())
+          : opened.dupKeep !== undefined
+          ? { ...next, dupKeep: opened.dupKeep, dupKeptAt: opened.dupKeptAt }
+          : next;
+    }
+    updateDataOptimistically({
+      transactions: (current) => current.map((item) => (item.id === opened.id ? next : item)),
+    });
+    updateTransaction(next).catch(() => Alert.alert(t("common.error"), t("errors.server_error")));
+  };
+  // Android: the Repeats choices, open in the form (see the Repeats row).
+  const [choosingRepeat, setChoosingRepeat] = useState(false);
 
   // Each row of the form starts with a small icon, as in Settings, so the
   // form can be read at a glance.
@@ -1269,7 +1530,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
         {(!template || seriesPeriod === 0) && (
           <View style={[styles.row, styles.divider]}>
             {rowIcon("calendar-outline")}
-            <Text style={[styles.rowLabel, { flex: 1 }]}>{t("add_transaction.date")}</Text>
+            <Text style={[styles.rowLabel, { flex: 1 }]}>
+              {isTick ? t(formData.type === "income" ? "tick.received_on" : "tick.paid_on") : t("add_transaction.date")}
+            </Text>
             {Platform.OS === "ios" ? (
               <Pressable
                 onPress={() => {
@@ -1331,10 +1594,16 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             ? ["weekly", "biweekly", "semimonthly", "monthly"]
             : [ownRhythm];
           const current: Rhythm = canChangeRhythm ? formData.frequency : ownRhythm;
-          const label = formData.isRecurring
-            ? t(`quick.repeats_${current}`)
-            : t("add_transaction.repeats_none");
-          const labels = [t("add_transaction.repeats_none"), ...rhythms.map((rhythm) => t(`quick.repeats_${rhythm}`))];
+          // A yearly or quarterly item keeps that rhythm (it can't be
+          // changed here): it is named for what it is, not "Monthly".
+          const longRhythm =
+            template?.frequency === "yearly" || template?.frequency === "quarterly"
+              ? t(`export.${template.frequency}`)
+              : null;
+          const nameOf = (rhythm: Rhythm) =>
+            !canChangeRhythm && longRhythm ? longRhythm : t(`quick.repeats_${rhythm}`);
+          const label = formData.isRecurring ? nameOf(current) : t("add_transaction.repeats_none");
+          const labels = [t("add_transaction.repeats_none"), ...rhythms.map(nameOf)];
           const pick = (index: number) => {
             if (index === 0) {
               setFormData((prev) => ({ ...prev, isRecurring: false }));
@@ -1349,6 +1618,7 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
             }));
           };
           return (
+            <>
             <Pressable
               onPress={() => {
                 tapFeedback();
@@ -1365,10 +1635,9 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
                     }
                   );
                 } else {
-                  Alert.alert(t("home.repeats"), undefined, [
-                    ...labels.map((text, index) => ({ text, onPress: () => pick(index) })),
-                    { text: t("common.cancel"), style: "cancel" as const },
-                  ]);
+                  // Android: an alert shows three buttons at most, so the
+                  // choices open in the form instead.
+                  setChoosingRepeat((open) => !open);
                 }
               }}
               accessibilityRole="button"
@@ -1380,6 +1649,29 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               <Text style={styles.frequencyValue}>{label}</Text>
               <Ionicons name="chevron-expand" size={16} color={colors.textTertiary} />
             </Pressable>
+            {Platform.OS !== "ios" && choosingRepeat && (
+              <View style={[styles.repeatChoices, styles.divider]}>
+                {labels.map((text, index) => {
+                  const on = index === 0 ? !formData.isRecurring : formData.isRecurring && rhythms[index - 1] === current;
+                  return (
+                    <Pressable
+                      key={text}
+                      onPress={() => {
+                        tapFeedback();
+                        pick(index);
+                        setChoosingRepeat(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.repeatChoice, on && { backgroundColor: accent + "26", borderColor: accent }]}
+                    >
+                      <Text style={[styles.repeatChoiceText, { color: on ? accent : colors.textSecondary }]}>{text}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+            </>
           );
         })()}
 
@@ -1422,6 +1714,29 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
               onValueChange={(value) => {
                 tapFeedback();
                 setFormData((prev) => ({ ...prev, autoPay: value }));
+              }}
+              trackColor={{ false: colors.border, true: switchOn }}
+            />
+          </View>
+        )}
+
+        {/* Amount varies, for a repeating bill (electricity): a payment of
+            another amount settles it in full (D10). */}
+        {!isPayment && formData.isRecurring && !isIncome && (
+          <View style={[styles.row, styles.divider]}>
+            {rowIcon("swap-vertical-outline")}
+            <Text
+              style={[styles.rowLabel, styles.switchLabel]}
+              numberOfLines={2}
+            >
+              {t("add_transaction.amount_varies")}
+            </Text>
+            <Switch
+              style={styles.switch}
+              value={!!formData.amountVaries}
+              onValueChange={(value) => {
+                tapFeedback();
+                setFormData((prev) => ({ ...prev, amountVaries: value }));
               }}
               trackColor={{ false: colors.border, true: switchOn }}
             />
@@ -1613,6 +1928,18 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
           clear of Save: stopping the series, and deleting. */}
       {editMode && !!transaction && (
         <View style={styles.actions}>
+          {dupAnswered && (
+            <Pressable
+              onPress={changeDuplicate}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.action, styles.divider, pressed && { opacity: 0.5 }]}
+            >
+              <Ionicons name="copy-outline" size={22} color={colors.textSecondary} />
+              <Text style={[styles.actionLabel, { color: colors.text }]}>
+                {`${t("dup.marker")}: ${t(storedDup.dupAnswer === "same" ? "dup.same" : "dup.different")} · ${t("common.change")}`}
+              </Text>
+            </Pressable>
+          )}
           {seriesContinues && (
             <Pressable
               onPress={handleStopRepeating}
@@ -1691,6 +2018,15 @@ export const AddTransactionScreen: React.FC<AddTransactionScreenProps> = ({
 
 const makeStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
+    repeatChoices: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 12 },
+    repeatChoice: {
+      paddingVertical: 7,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    repeatChoiceText: { fontSize: 15, fontWeight: "700" },
     content: { padding: 20, paddingBottom: 48 },
     segment: {
       flexDirection: "row",
@@ -1853,14 +2189,6 @@ const makeStyles = (colors: ThemeColors, isDark: boolean) =>
       marginLeft: 12,
     },
     rowValue: { fontSize: 17, fontWeight: "600", color: colors.primary },
-    rowValueInput: {
-      fontSize: 17,
-      fontWeight: "600",
-      color: colors.text,
-      minWidth: 70,
-      textAlign: "right",
-      paddingVertical: 8,
-    },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
     chip: {
       flexDirection: "row",

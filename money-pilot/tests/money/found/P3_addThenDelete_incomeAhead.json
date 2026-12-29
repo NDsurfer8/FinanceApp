@@ -1,0 +1,122 @@
+{
+ "actual": 36872,
+ "cause": "incomeAhead",
+ "expected": 196303,
+ "field": "addThenDelete",
+ "index": 300,
+ "message": "addThenDelete changes S",
+ "moment": {
+  "day": "2028-09-28",
+  "minute": 5
+ },
+ "mr": "MR-67",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 5,
+  "ms": 1075,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 46
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-09-28",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-09-11",
+     "minute": 508
+    },
+    "body": {
+     "amount": 196303,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2028-09-11",
+     "minute": 508
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-28",
+     "minute": 488
+    },
+    "body": {
+     "amount": 534802,
+     "method": "manual",
+     "name": "Side gig",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2028-09-20",
+     "minute": 823
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-24",
+     "minute": 896
+    },
+    "body": {
+     "amount": 62672,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2028-09-24",
+     "minute": 896
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-25",
+     "minute": 660
+    },
+    "body": {
+     "amount": 159431,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2028-09-25",
+     "minute": 660
+    }
+   },
+   {
+    "at": {
+     "day": "2028-09-25",
+     "minute": 1298
+    },
+    "body": {
+     "eventIndex": 2,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2028-09-25",
+     "minute": 1298
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 300,
+  "note": "budget=infeasible; style=tight; end=2028-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-10",
+  "openingBalance": 604332,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-09-09",
+   "minute": 708
+  }
+ }
+}

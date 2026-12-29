@@ -39,9 +39,10 @@ test("twice a month: the 15th and the last day, each its own occurrence", () => 
 test("a day past the end of a short month falls on its last day", () => {
   assert.deepEqual(days(occurrencesForMonth([pay()], [], 2027, 1)), [15, 28]);
   assert.deepEqual(days(occurrencesForMonth([pay()], [], 2027, 3)), [15, 30]);
-  // Two days that land on the same day in February count once there.
+  // Two days that land on the same day in February: still two, the
+  // earlier the day before (README 2.2, MR-47).
   const late = pay({ semiDays: [30, 31] });
-  assert.deepEqual(days(occurrencesForMonth([late], [], 2027, 1)), [28]);
+  assert.deepEqual(days(occurrencesForMonth([late], [], 2027, 1)), [27, 28]);
 });
 
 test("it starts on its start day and stops on its last", () => {

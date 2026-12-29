@@ -300,7 +300,10 @@ test("income confirmation starts once per budget, at the server's time", async (
   const ann = makePhone(database);
   const first = (await ann.store.load("ann", "ann", new Date(2031, 0, 1))).plan;
   assert.ok(first.incomeFrom! > 0);
-  assert.equal(first.incomeFrom, database.time); // the database's clock, not the phone's
+  // The database's clock, not the phone's (2031). (rolloverFrom is set in a
+  // step of its own after it, §10, so the clock has moved on since.)
+  assert.ok(first.incomeFrom! >= 1_800_000_000_000 && first.incomeFrom! <= database.time);
+  assert.equal(first.incomeFrom, database.get("ann").incomeFrom);
   // Later loads, a partner, a change, another phone: it never moves.
   await makePhone(database).store.save("bob", "ann", saving(DEC, 10), NOW);
   assert.equal((await makePhone(database).store.load("bob", "ann", NOW)).plan.incomeFrom, first.incomeFrom);

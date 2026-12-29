@@ -1,3 +1,5 @@
+import { readLinkQuery } from "../utils/linkQuery";
+import { rootNavigation } from "../utils/rootNavigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -12,6 +14,7 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  StackActions,
   useNavigation,
 } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -27,7 +30,7 @@ import * as NativeSplash from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
-import { displayFontFamily, fontFamily, fontsToLoad } from "../config/fonts";
+import { fontFamily, fontsToLoad } from "../config/fonts";
 import { BottomTabParamList, RootStackParamList } from "../types/navigation";
 import { useAuth } from "../hooks/useAuth";
 import { notificationService } from "../services/notifications";
@@ -46,6 +49,10 @@ import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { CurrencyProvider } from "../contexts/CurrencyContext";
+import { BudgetCurrencyLink } from "./BudgetCurrencyLink";
+import { ImportLinker } from "./ImportLinker";
+import { TickConflictAsker } from "./TickConflictAsker";
+import { SameDayAsker } from "./SameDayAsker";
 import { ScreenSkeleton } from "./ui/Skeleton";
 import { DataPreloader } from "./DataPreloader";
 import { useBiometricAuth } from "../hooks/useBiometricAuth";
@@ -79,6 +86,7 @@ import {
   NotificationSettingsScreen,
   PrivacySecurityScreen,
   AboutScreen,
+  ApplePayScreen,
   HelpSupportScreen,
   ForgotPasswordScreen,
   PrivacyPolicyScreen,
@@ -99,7 +107,6 @@ const NativeTab = createNativeBottomTabNavigator<BottomTabParamList>();
 const JsTab = createBottomTabNavigator<BottomTabParamList>();
 
 const IS_IOS = Platform.OS === "ios";
-const IOS_MAJOR = IS_IOS ? parseInt(String(Platform.Version), 10) : 0;
 
 type AuthScreen = "intro" | "login" | "signup" | "forgot-password";
 
@@ -262,8 +269,10 @@ export const MainApp: React.FC = () => {
   // as it comes back.
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      // Never for a guest (see Privacy & Security): its way out is signing
+      // out, which would lose a guest's budget.
       const lockEnabled =
-        isBiometricEnabled && isAutoLockEnabled && isAuthenticated;
+        isBiometricEnabled && isAutoLockEnabled && isAuthenticated && !user?.isAnonymous;
 
       if (nextAppState === "background") {
         if (lockEnabled && !justLoggedIn.current) {
@@ -286,6 +295,7 @@ export const MainApp: React.FC = () => {
     isBiometricEnabled,
     isAutoLockEnabled,
     isAuthenticated,
+    user?.isAnonymous,
     setBiometricAuthenticated,
   ]);
 
@@ -405,10 +415,14 @@ export const MainApp: React.FC = () => {
         <UserProvider>
           <SubscriptionProvider>
             <DataProvider>
+              <BudgetCurrencyLink />
+              <ImportLinker />
+              <TickConflictAsker />
+              <SameDayAsker />
               <SelectedMonthProvider>
                   {statusBar}
                   <DataPreloader>
-                    <NavigationContainer theme={navigationTheme}>
+                    <NavigationContainer ref={rootNavigation} theme={navigationTheme}>
                       <RootNavigator onLogout={handleSignOut} />
                       <WidgetLinks />
                       <NotificationLinks />
@@ -484,7 +498,11 @@ const sheetWithSteps = (
         screenOptions={{ ...headerOptions, headerTitle: undefined, animation: "fade", animationDuration: 200 }}
       >
         <SheetStack.Screen
-          name={name}
+          // Not the sheet's own name: a screen inside one of the same name
+          // confuses navigation (and React Navigation warns about it). So
+          // "Add again" (a replace to AddTransaction) is done by the stack
+          // outside, which swaps the whole sheet for a fresh one.
+          name={`${name}Main`}
           component={First}
           initialParams={route.params}
           // Closes the whole sheet: a cross on iPhone; on Android the usual
@@ -523,10 +541,6 @@ const SavingsSheet = sheetWithSteps("Savings", SavingsScreen, [
 // the navigator is rebuilt (after signing out and in, say).
 let openedWithLinkHandled = false;
 
-/**
- * Follows the shortcuts on the home-screen widget: straight to the camera
- * for a receipt, to Quick add, or to a new expense.
- */
 /** Keeps the morning notifications in step with the budget. */
 const CheckIns: React.FC = () => {
   useCheckInSchedule();
@@ -553,7 +567,11 @@ const NotificationLinks: React.FC = () => {
     }
     handled.current = id;
     if (setupOpen(navigation.getState())) return;
-    navigation.navigate("MainTabs", { screen: "Budget" });
+    // Back to the tabs already there (closing whatever is open over them),
+    // not a second copy of them. Sent as an action: this sits outside the
+    // navigators, where the navigation object has no popTo of its own (a
+    // call to it crashed the app).
+    navigation.dispatch(StackActions.popTo("MainTabs", { screen: "Budget" }));
   }, [response, navigation]);
   return null;
 };
@@ -566,6 +584,10 @@ const NotificationLinks: React.FC = () => {
 const setupOpen = (state: any): boolean =>
   !!state?.routes?.some((route: any) => route.name === "Setup" || setupOpen(route.state));
 
+/**
+ * Follows the shortcuts on the home-screen widget: straight to the camera
+ * for a receipt, to Quick add, or to a new expense.
+ */
 const WidgetLinks: React.FC = () => {
   const navigation = useNavigation<any>();
   useEffect(() => {
@@ -574,18 +596,44 @@ const WidgetLinks: React.FC = () => {
       if (!url || !url.startsWith(prefix)) return;
       if (setupOpen(navigation.getState())) return;
       const [path, query = ""] = url.slice(prefix.length).split("?");
+      // Whatever is open (a sheet, Settings) is closed first, so a link
+      // always opens a fresh screen over the tabs: never a second copy of
+      // the tabs, nor an old form inside an open sheet. Sent as an action:
+      // this sits outside the navigators, where the navigation object has
+      // no popTo of its own (a call to it crashed the app).
+      navigation.dispatch(StackActions.popTo("MainTabs"));
       if (path === "quick-add") {
+        // Its query: camera=1 from the widget; from the Apple Pay shortcut,
+        // the purchase to check (see services/applePay).
+        const params = readLinkQuery(query);
         navigation.navigate(
           "QuickAdd",
-          query.includes("camera=1")
+          params.get("camera") === "1"
             ? { start: "camera", instant: true }
+            : params.get("src") === "applepay"
+            ? {
+                instant: true,
+                src: "applepay",
+                text: params.get("text") ?? "",
+                pay: params.get("pay") ?? undefined,
+                mk: params.get("mk") ?? undefined,
+                day: params.get("day") ?? undefined,
+              }
             : { instant: true }
+        );
+      } else if (path === "apple-pay") {
+        // From the shortcut when it lost its key: open Apple Pay and connect
+        // again there (unless tracking was turned off).
+        const params = readLinkQuery(query);
+        navigation.navigate(
+          "ApplePay",
+          params.get("reconnect") === "1" ? { reconnect: Date.now() } : undefined
         );
       } else if (path === "afford") {
         navigation.navigate("Afford", { instant: true });
       } else if (path === "today") {
         // The Lock Screen widgets open Today.
-        navigation.navigate("MainTabs", { screen: "Budget" });
+        navigation.dispatch(StackActions.popTo("MainTabs", { screen: "Budget" }));
       } else if (path === "add-expense") {
         navigation.navigate("AddTransaction", {
           type: "expense",
@@ -737,6 +785,7 @@ const RootNavigator: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       />
       <Stack.Screen name="PrivacySecurity" component={PrivacySecurityScreen} />
       <Stack.Screen name="About" component={AboutScreen} />
+      <Stack.Screen name="ApplePay" component={ApplePayScreen} />
       <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
       <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
       <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} />

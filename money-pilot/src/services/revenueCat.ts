@@ -1,7 +1,6 @@
 import Purchases, {
   PurchasesOffering,
   CustomerInfo,
-  PurchasesPackage,
 } from "react-native-purchases";
 import { Platform } from "react-native";
 
@@ -32,13 +31,6 @@ const checkNetworkConnectivity = async (): Promise<boolean> => {
     console.log("Network connectivity check failed:", error);
     return false;
   }
-};
-
-// Product Identifiers
-export const PRODUCT_IDS = {
-  PREMIUM_MONTHLY: "premium_monthly",
-  PREMIUM_YEARLY: "premium_yearly",
-  PREMIUM_LIFETIME: "premium_lifetime",
 };
 
 // Subscription Features
@@ -164,7 +156,16 @@ class RevenueCatService {
     }
 
     try {
+      // A guest who subscribed and then signs in to another account (one
+      // they already had): their purchase belongs to the guest's id. It is
+      // carried over to the account they are signing in to, without asking
+      // them to tap Restore (RevenueCat's transfer setting decides how).
+      const previousId = await Purchases.getAppUserID().catch(() => null);
+      const before =
+        previousId && previousId !== userId ? await Purchases.getCustomerInfo().catch(() => null) : null;
+      const carried = !!before && this.hasPremium(before);
       await Purchases.logIn(userId);
+      if (carried) await Purchases.syncPurchasesForResult().catch(() => {});
     } catch (error: any) {
       console.error("Failed to set RevenueCat user:", {
         error: error.message,
@@ -186,34 +187,13 @@ class RevenueCatService {
     }
   }
 
-  // Get diagnostic information
-  getDiagnosticInfo(): any {
-    return {
-      isInitialized: this.isInitialized,
-      isOfflineMode: this.isOfflineMode,
-      platform: Platform.OS,
-      bundleId:
-        Platform.OS === "ios"
-          ? "com.ndsurf888.vectorfii"
-          : "com.ndsurf888.budgetgeek",
-      apiKey:
-        Platform.OS === "ios"
-          ? `${REVENUECAT_API_KEYS.ios.substring(0, 10)}...`
-          : `${REVENUECAT_API_KEYS.android.substring(0, 10)}...`,
-    };
-  }
-
   async getOfferings(): Promise<PurchasesOffering | null> {
     if (this.isOfflineMode) {
       return null;
     }
 
     try {
-      const startTime = Date.now();
-
       const offerings = await Purchases.getOfferings();
-
-      const fetchTime = Date.now() - startTime;
 
       return offerings.current;
     } catch (error: any) {
@@ -223,21 +203,6 @@ class RevenueCatService {
         userInfo: error.userInfo,
       });
       return null;
-    }
-  }
-
-  async purchasePackage(
-    packageToPurchase: PurchasesPackage
-  ): Promise<CustomerInfo> {
-    try {
-      const { customerInfo } = await Purchases.purchasePackage(
-        packageToPurchase
-      );
-
-      return customerInfo;
-    } catch (error) {
-      console.error("Purchase failed:", error);
-      throw error;
     }
   }
 
@@ -268,7 +233,7 @@ class RevenueCatService {
       console.log("RevenueCat: Handling purchase completion...");
 
       // Force refresh customer info from servers
-      const customerInfo = await this.refreshCustomerInfo();
+      await this.refreshCustomerInfo();
 
       // Check subscription status with the fresh data
       const subscriptionStatus = await this.checkSubscriptionStatus(true);
@@ -409,26 +374,6 @@ class RevenueCatService {
     return features;
   }
 
-  async isFeatureAvailable(feature: string): Promise<boolean> {
-    try {
-      const subscriptionStatus = await this.checkSubscriptionStatus();
-      return subscriptionStatus.features.includes(feature);
-    } catch (error) {
-      console.error("Failed to check feature availability:", error);
-      return false;
-    }
-  }
-
-  async getSubscriptionProducts(): Promise<PurchasesPackage[]> {
-    try {
-      const offering = await this.getOfferings();
-      return offering?.availablePackages || [];
-    } catch (error) {
-      console.error("Failed to get subscription products:", error);
-      return [];
-    }
-  }
-
   // Method to prepare paywall
   async preparePaywall(): Promise<{
     isReady: boolean;
@@ -457,19 +402,6 @@ class RevenueCatService {
         offerings: null,
         loadTime: Date.now() - startTime,
       };
-    }
-  }
-
-  async cancelSubscription(): Promise<void> {
-    try {
-      // Note: RevenueCat doesn't directly cancel subscriptions
-      // Users need to cancel through App Store/Google Play
-      console.log(
-        "Subscription cancellation should be done through App Store/Google Play"
-      );
-    } catch (error) {
-      console.error("Failed to handle subscription cancellation:", error);
-      throw error;
     }
   }
 

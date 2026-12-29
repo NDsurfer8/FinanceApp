@@ -1,0 +1,118 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 856,
+ "moment": {
+  "day": "2026-09-01",
+  "minute": 1080
+ },
+ "expected": "shortfall 539",
+ "actual": "none NaN",
+ "message": "no shortfall shown while the model is short 539",
+ "shrinkInfo": {
+  "steps": 7,
+  "tries": 24,
+  "ms": 16,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 856,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-08-26",
+   "minute": 851
+  },
+  "openingBalance": 621640,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 202867,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 28
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2026-08-01"
+   },
+   {
+    "id": "bill3",
+    "name": "Insurance",
+    "amount": 10945,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-08-28"
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-08-26"
+   },
+   {
+    "id": "bill4",
+    "name": "Electric",
+    "amount": 9930,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-08-26"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-31",
+     "minute": 745
+    },
+    "enteredAt": {
+     "day": "2026-08-31",
+     "minute": 745
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 269476
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-31",
+     "minute": 1161
+    },
+    "enteredAt": {
+     "day": "2026-08-31",
+     "minute": 1178
+    },
+    "body": {
+     "type": "spend",
+     "amount": 24383,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2026-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2026-09; typos=1"
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "kind": "oracle",
+ "reading": "R-6 (model-changes.md, stage fix-1; README §8.5 PROPOSED P-12): a bill by hand due on a version-1 balance's own day in a legacy month, ticked below its scheduled amount before that balance. model.ts (and the app) take the unpaid rest out of B after the balance (§10.3 'for B as well', §10.2 M3 (b) false, A.4.4 'a partly paid bill is not settled'); model2.ts reads the part tick as settling the occurrence (D19 point 1, 'ticked' items are not asked), so B = the typed balance. No model change until the user rules.",
+ "readme": "§10.2 M3 (b), §10.3, §8.4 D19 point 1, A.4.4",
+ "seed": 762764649,
+ "index": 3740,
+ "tz": "America/New_York",
+ "moment": {
+  "day": "2028-05-01",
+  "minute": 1439
+ },
+ "fields": {
+  "B": {
+   "modelTs": 213978,
+   "model2Ts": 214098
+  },
+  "S": {
+   "modelTs": 213978,
+   "model2Ts": 214098
+  }
+ },
+ "foundBy": "final iteration 1, suite 3 (oracle comparison), freeze 2d9b5a90b676; shrunk",
+ "scenario": {
+  "seed": 762764649,
+  "index": 3740,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-04-21",
+   "minute": 970
+  },
+  "openingBalance": 219101,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Car loan",
+    "amount": 2906,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-04-07"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-04-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-04-07",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-04-21",
+     "minute": 970
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2028-04-07",
+     "amount": 2906,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-21",
+     "minute": 1090
+    },
+    "enteredAt": {
+     "day": "2028-04-21",
+     "minute": 1108
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2028-04-21",
+     "amount": 2786,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-21",
+     "minute": 1349
+    },
+    "enteredAt": {
+     "day": "2028-04-21",
+     "minute": 1349
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 214098
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-05-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-05",
+  "rolloverFrom": "2028-05",
+  "migratedAt": {
+   "day": "2028-05-03",
+   "minute": 842
+  }
+ }
+}

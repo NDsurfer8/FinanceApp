@@ -1,0 +1,109 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "unlinkedPayment",
+ "mr": "MR-08",
+ "why": "a bill or pay entered by Quick add, a receipt or Apple Pay is not linked to its occurrence (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 277,
+ "moment": {
+  "day": "2028-06-27",
+  "minute": 5
+ },
+ "expected": "shortfall 207118",
+ "actual": "today 19153",
+ "message": "no shortfall shown while the model is short 207118",
+ "shrinkInfo": {
+  "steps": 23,
+  "tries": 56,
+  "ms": 143,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 277,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-06-01",
+   "minute": 770
+  },
+  "openingBalance": 133671,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 111753,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-06-04"
+    },
+    "directDeposit": false,
+    "from": "2028-06-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 338024,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-06-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-06-18",
+     "minute": 499
+    },
+    "enteredAt": {
+     "day": "2028-06-18",
+     "minute": 512
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-06-18",
+     "amount": 111753,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-25",
+     "minute": 544
+    },
+    "enteredAt": {
+     "day": "2028-06-25",
+     "minute": 970
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-06-25",
+     "amount": 111753,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-06-27",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-06-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

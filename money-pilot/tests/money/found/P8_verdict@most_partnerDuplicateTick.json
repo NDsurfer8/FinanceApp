@@ -1,0 +1,110 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 161,
+ "moment": {
+  "day": "2027-01-01",
+  "minute": 1080
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 568080 (most; today's left 16975 shown as today, model most 568080): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 38,
+  "ms": 312,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 161,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-11",
+   "minute": 855
+  },
+  "openingBalance": 237648,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 330432,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-18"
+    },
+    "directDeposit": false,
+    "from": "2026-12-11"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-01-01",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 656
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-01-01",
+     "amount": 331432,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-01",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 1031
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-01-01",
+     "amount": 330432,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-01",
+     "minute": 1032
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 1032
+    },
+    "body": {
+     "type": "tickConflictIs",
+     "eventIndex": 1
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

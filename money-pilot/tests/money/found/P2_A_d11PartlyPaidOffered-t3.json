@@ -1,0 +1,116 @@
+{
+ "property": "P2",
+ "field": "A",
+ "cause": "d11PartlyPaidOffered",
+ "mr": "D10, D11 (R3 a)",
+ "why": "an Apple Pay payment of the full amount of a bill the partner had part-paid: D10 offered only the later occurrences of the same amount, so both payments counted; now the part-paid occurrence is asked about too and D11 counts one payment (the larger)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4759,
+ "moment": {
+  "day": "2028-01-01",
+  "minute": 790
+ },
+ "expected": -128343,
+ "actual": -129127,
+ "message": "A: model -128343 vs app -129127",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 24,
+  "ms": 914,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4759,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-01",
+   "minute": 772
+  },
+  "openingBalance": 108745,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Phone",
+    "amount": 784,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-01-01"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Internet",
+    "amount": 14800,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-01-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-01",
+     "minute": 785
+    },
+    "enteredAt": {
+     "day": "2028-01-01",
+     "minute": 773
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-01-01",
+     "amount": 774,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-01",
+     "minute": 785
+    },
+    "enteredAt": {
+     "day": "2028-01-01",
+     "minute": 785
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-01-01",
+     "amount": 784,
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-01",
+    "minute": 790
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingSameDay": [
+   {
+    "templateId": "bill4",
+    "occurrence": "2028-01-01",
+    "inBalance": false
+   }
+  ]
+ }
+}

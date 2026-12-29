@@ -51,10 +51,53 @@ test("purchases dated in the future are not owed yet", () => {
   assert.equal(cardOwed([spend(30, 20)], [], clock(10)).owed, 0);
 });
 
-test("paying more than is owed leaves a credit on the card", () => {
-  assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10)).owed, -20);
-  // Later purchases use the credit up first.
+test("paying more than is owed: a credit on the card, unless the person says it paid older debt (D21)", () => {
+  // Not answered: the 20 above the 30 owed is a credit; the next purchase uses it.
+  const open = cardOwed([spend(30, 3), card("paid", 50, 4)], [], clock(10));
+  assert.equal(open.owed, -20);
+  assert.equal(open.beyond, 0);
   assert.equal(cardOwed([spend(30, 3), card("paid", 50, 4), spend(25, 6)], [], clock(10)).owed, 5);
+  // Answered "No, I owed more": nothing owed, no credit on the card.
+  const older = { ...card("paid", 50, 4), cardExcess: "older" };
+  const paidMore = cardOwed([spend(30, 3), older], [], clock(10));
+  assert.equal(paidMore.owed, 0);
+  assert.equal(paidMore.beyond, 20, "the 20 the app never saw");
+  // Later purchases are owed in full: nothing was put aside on the card.
+  assert.equal(cardOwed([spend(30, 3), older, spend(25, 6)], [], clock(10)).owed, 25);
+});
+
+test("a purchase entered late, dated before the payment, is no longer 'older debt'", () => {
+  const late = cardOwed([spend(30, 3), card("paid", 50, 4), spend(20, 2)], [], clock(10));
+  assert.equal(late.owed, 0);
+  assert.equal(late.beyond, 0, "the 50 paid exactly what was bought");
+});
+
+test("payments come off in the order things happened", () => {
+  // Paid 40 on the 4th with 30 owed (10 beyond, said to be older debt,
+  // D21), then 25 bought and 25 paid.
+  const txs = [spend(30, 3), { ...card("paid", 40, 4), cardExcess: "older" }, spend(25, 6), card("paid", 25, 7)];
+  const owed = cardOwed(txs, [], clock(10));
+  assert.equal(owed.owed, 0);
+  assert.equal(owed.beyond, 10);
+  // Not answered, the 10 is a credit and the order no longer matters:
+  // 30 - 40 + 25 - 25 = -10.
+  const open = cardOwed([spend(30, 3), card("paid", 40, 4), spend(25, 6), card("paid", 25, 7)], [], clock(10));
+  assert.equal(open.owed, -10);
+  assert.equal(open.beyond, 0);
+});
+
+test("refunds and a credit set from the card's app still leave a credit", () => {
+  const refund = { ...spend(50, 4), type: "income", refund: true, category: "Refund" };
+  assert.equal(cardOwed([spend(30, 3), refund], [], clock(10)).owed, -20);
+  // Paying while in credit is all extra (D21 point 4): not answered, it
+  // adds to the credit; answered "older debt", the credit is kept as it was.
+  const credit = card("set", -60, 5);
+  const paidOnCredit = cardOwed([credit, card("paid", 20, 6)], [], clock(10));
+  assert.equal(paidOnCredit.owed, -80);
+  assert.equal(paidOnCredit.beyond, 0);
+  const paidOlder = cardOwed([credit, { ...card("paid", 20, 6), cardExcess: "older" }], [], clock(10));
+  assert.equal(paidOlder.owed, -60);
+  assert.equal(paidOlder.beyond, 20);
 });
 
 test("an autopay bill charged to the card is owed from its day", () => {
@@ -80,7 +123,7 @@ test("an autopay bill charged to the card is owed from its day", () => {
   assert.equal(cardOwed([], [gym], clock(10)).owed, 40);
 });
 
-test("card entries never change the month's income, spending or today's amount", () => {
+test("card entries never change the month's income or spending; a set above what was known is older card balance", () => {
   const income = {
     id: "in",
     type: "income",
@@ -95,9 +138,13 @@ test("card entries never change the month's income, spending or today's amount",
   const a = monthFigures(base, [], 0, clock(10));
   const b = monthFigures(withCard, [], 0, clock(10));
   assert.equal(b.month.totalIncome, a.month.totalIncome);
-  assert.equal(b.month.totalExpenses, a.month.totalExpenses);
-  assert.equal(b.left, a.left);
-  assert.equal(b.today?.left, a.today?.left);
+  assert.equal(b.month.spent, a.month.spent);
+  // The 100 paid was known; the set of 400 on the 6th, with nothing owed
+  // then, is 400 of older card balance (README §3 ruling, D15, MR-29): it
+  // lowers the month and today (off rollover first), but is not spending.
+  assert.equal(b.month.totalExpenses, a.month.totalExpenses + 400);
+  assert.equal(b.left, a.left - 400);
+  assert.equal(b.today?.left, a.today!.left - 400);
 });
 
 import { planCorrection } from "../src/services/correction.ts";
@@ -155,9 +202,11 @@ test("a bill moved onto the card owes from that day only, never for months befor
   assert.equal(cardOwed([], [back], new Date(2027, 1, 5, 12)).owed, 1500);
 });
 
-test("a bill added today with an earlier start owes nothing for the months before it was added", () => {
+test("a bill added today with an earlier start owes its charges from its start, never before card tracking", () => {
+  // MR-32: the bank side counts it from its start date, so the card does
+  // too; card tracking (Dec 1) still leaves out the months before.
   const added = gymOnCard({ startDate: noon(8, 0), createdAt: noon(9, DEC) });
-  assert.equal(cardOwed([], [added], clock(10)).owed, 0);
+  assert.equal(cardOwed([], [added], clock(10)).owed, 40);
 });
 
 test("credit, then debit, then credit again: charges from the first stretch stay owed", async () => {

@@ -1,0 +1,49 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "afterMonthEnd",
+ "mr": "D3",
+ "why": "a figure after the first month end",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 48,
+ "moment": {
+  "day": "2027-01-01",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 45886,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 45886",
+ "shrinkInfo": {
+  "steps": 13,
+  "tries": 19,
+  "ms": 175,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 48,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-22",
+   "minute": 1062
+  },
+  "openingBalance": -45886,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-01-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-02-28; card=yes; olderDebt=59918; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

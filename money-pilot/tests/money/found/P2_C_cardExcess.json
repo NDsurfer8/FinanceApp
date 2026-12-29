@@ -1,0 +1,78 @@
+{
+ "property": "P2",
+ "field": "C",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 62,
+ "moment": {
+  "day": "2028-10-31",
+  "minute": 1080
+ },
+ "expected": -443826,
+ "actual": 0,
+ "message": "C: model -443826 vs app 0",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 26,
+  "ms": 81,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 62,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-09-26",
+   "minute": 720
+  },
+  "openingBalance": -4100,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-10-24",
+     "minute": 624
+    },
+    "enteredAt": {
+     "day": "2028-10-24",
+     "minute": 639
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 443826
+    }
+   },
+   {
+    "at": {
+     "day": "2028-10-24",
+     "minute": 640
+    },
+    "enteredAt": {
+     "day": "2028-10-24",
+     "minute": 640
+    },
+    "body": {
+     "type": "cardExcessIs",
+     "answer": "credit"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-10-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-10-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

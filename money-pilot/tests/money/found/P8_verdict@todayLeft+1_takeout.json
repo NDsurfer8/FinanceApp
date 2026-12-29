@@ -1,0 +1,120 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "takeout",
+ "mr": "MR-12",
+ "why": "a take-out from savings (D3, D9)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3760,
+ "moment": {
+  "day": "2028-02-05",
+  "minute": 540
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 2081 (todayLeft+1; today's left 2080 shown as today, model most 0): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 25,
+  "tries": 70,
+  "ms": 553,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3760,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-01-09",
+   "minute": 1138
+  },
+  "openingBalance": 841259,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 394972,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 15
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-09"
+   },
+   {
+    "id": "bill2",
+    "name": "Streaming",
+    "amount": 29375,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-09"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-20",
+     "minute": 814
+    },
+    "enteredAt": {
+     "day": "2028-01-13",
+     "minute": 621
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 17880
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-22",
+     "minute": 1109
+    },
+    "enteredAt": {
+     "day": "2028-01-22",
+     "minute": 1109
+    },
+    "body": {
+     "type": "takeFromSavings",
+     "amount": 41508
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-27",
+     "minute": 643
+    },
+    "enteredAt": {
+     "day": "2028-01-27",
+     "minute": 647
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 9878,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-05",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=50644; setupAutoItems=in-opening-balance"
+ }
+}

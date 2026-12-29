@@ -1,0 +1,117 @@
+{
+ "actual": "short 0",
+ "cause": "payRest",
+ "expected": "shortfall 1161",
+ "field": "noShortfall",
+ "index": 1010,
+ "message": "no shortfall shown while the model is short 1161",
+ "moment": {
+  "day": "2028-03-01",
+  "minute": 540
+ },
+ "mr": "MR-08",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 499,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 32
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 1865,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-02-20",
+    "id": "bill2",
+    "name": "Daycare",
+    "rhythm": {
+     "day": 28,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-01",
+    "minute": 540
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-20",
+     "minute": 810
+    },
+    "body": {
+     "amount": 335969,
+     "method": "manual",
+     "occurrence": "2028-02-20",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-02-20",
+     "minute": 840
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 988
+    },
+    "body": {
+     "amount": 704,
+     "method": "manual",
+     "occurrence": "2028-02-28",
+     "templateId": "bill2",
+     "type": "payRest"
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 996
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1010,
+  "migratedAt": {
+   "day": "2028-03-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-03; typos=1; d6left=2",
+  "openingBalance": 460774,
+  "pay": [
+   {
+    "amount": 335969,
+    "directDeposit": false,
+    "from": "2028-02-20",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "days": [
+      5,
+      20
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2028-03",
+  "seed": 20261216,
+  "start": {
+   "day": "2028-02-20",
+   "minute": 840
+  }
+ }
+}

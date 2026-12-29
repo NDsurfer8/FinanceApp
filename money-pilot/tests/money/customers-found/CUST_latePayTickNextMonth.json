@@ -1,0 +1,66 @@
+{
+ "name": "CUST_latePayTickNextMonth",
+ "from": {
+  "seed": 20261217,
+  "index": 14,
+  "tz": "Pacific/Honolulu"
+ },
+ "moment": {
+  "day": "2027-07-06",
+  "minute": 480
+ },
+ "kind": "field",
+ "field": "Rcv",
+ "scenario": {
+  "seed": 20261217,
+  "index": 14,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-02-02",
+   "minute": 706
+  },
+  "openingBalance": 1006954,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 302700,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-02-02"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-06-30",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-07-03",
+     "minute": 440
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-06-30",
+     "amount": 302700,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-07-06"
+ }
+}

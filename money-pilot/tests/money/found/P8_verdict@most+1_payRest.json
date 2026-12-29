@@ -1,0 +1,164 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 644,
+ "moment": {
+  "day": "2027-01-12",
+  "minute": 1080
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 195963 (most+1; today's left 37353 shown as today, model most 195962): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 33,
+  "ms": 348,
+  "timedOut": false,
+  "events": 5,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 644,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-25",
+   "minute": 549
+  },
+  "openingBalance": 107035,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 212842,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      10,
+      26
+     ]
+    },
+    "directDeposit": true,
+    "from": "2026-12-25"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Electric",
+    "amount": 4220,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-12-03"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-03",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 549
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-12-03",
+     "amount": 4220,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-10",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 549
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-12-10",
+     "amount": 4220,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-17",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 549
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-12-17",
+     "amount": 4220,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 549
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-12-24",
+     "amount": 4220,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-07",
+     "minute": 1016
+    },
+    "enteredAt": {
+     "day": "2027-01-10",
+     "minute": 660
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill2",
+     "occurrence": "2026-12-31",
+     "amount": 967,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-12",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2027-02-28; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-01",
+  "rolloverFrom": "2027-01"
+ }
+}

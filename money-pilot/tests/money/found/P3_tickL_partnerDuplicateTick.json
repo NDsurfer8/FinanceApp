@@ -1,0 +1,468 @@
+{
+ "property": "P3",
+ "field": "tickL",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4140,
+ "moment": {
+  "day": "2028-02-12",
+  "minute": 1080
+ },
+ "expected": -595335,
+ "actual": -589830,
+ "message": "ticking a bill at its amount (8049) leaves L unchanged",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 17,
+  "ms": 4038,
+  "timedOut": true,
+  "events": 14,
+  "checkDays": 28
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4140,
+  "currency": {
+   "code": "OMR",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-11-08",
+   "minute": 1037
+  },
+  "openingBalance": 9455743,
+  "goal": 94000,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 666648,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-11-13"
+    },
+    "directDeposit": false,
+    "from": "2027-11-08"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 848000,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 11
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-11-08"
+   },
+   {
+    "id": "bill2",
+    "name": "Phone",
+    "amount": 13554,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-11-10"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-11-08"
+   },
+   {
+    "id": "bill3",
+    "name": "Streaming",
+    "amount": 20219,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-11-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Internet",
+    "amount": 13363,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-11-18"
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-11-08"
+   },
+   {
+    "id": "bill5",
+    "name": "Insurance",
+    "amount": 16800,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-11-08"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 901
+    },
+    "enteredAt": {
+     "day": "2028-02-01",
+     "minute": 902
+    },
+    "body": {
+     "type": "spend",
+     "amount": 37017,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 1013
+    },
+    "enteredAt": {
+     "day": "2028-02-01",
+     "minute": 1029
+    },
+    "body": {
+     "type": "spend",
+     "amount": 34386,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 1102
+    },
+    "enteredAt": {
+     "day": "2028-02-01",
+     "minute": 1120
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2028-02-01",
+     "amount": 16800,
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-02",
+     "minute": 533
+    },
+    "enteredAt": {
+     "day": "2028-02-02",
+     "minute": 543
+    },
+    "body": {
+     "type": "spend",
+     "amount": 46207,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-02",
+     "minute": 948
+    },
+    "enteredAt": {
+     "day": "2028-02-02",
+     "minute": 950
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-02-02",
+     "amount": 14602,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-02",
+     "minute": 948
+    },
+    "enteredAt": {
+     "day": "2028-02-02",
+     "minute": 1206
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-02-02",
+     "amount": 14602,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-03",
+     "minute": 829
+    },
+    "enteredAt": {
+     "day": "2028-02-03",
+     "minute": 831
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 21080,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-09",
+     "minute": 840
+    },
+    "enteredAt": {
+     "day": "2028-02-09",
+     "minute": 855
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 15656,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-10",
+     "minute": 738
+    },
+    "enteredAt": {
+     "day": "2028-02-10",
+     "minute": 738
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 37462,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-05",
+     "minute": 350
+    },
+    "enteredAt": {
+     "day": "2028-02-10",
+     "minute": 840
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-02-05",
+     "amount": 666648,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-10",
+     "minute": 841
+    },
+    "enteredAt": {
+     "day": "2028-02-10",
+     "minute": 841
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 9,
+     "answer": true
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-09",
+     "minute": 1153
+    },
+    "enteredAt": {
+     "day": "2028-02-10",
+     "minute": 966
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-02-09",
+     "amount": 5505,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-11",
+     "minute": 1003
+    },
+    "enteredAt": {
+     "day": "2028-02-11",
+     "minute": 1006
+    },
+    "body": {
+     "type": "spend",
+     "amount": 41730,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-11",
+     "minute": 1368
+    },
+    "enteredAt": {
+     "day": "2028-02-11",
+     "minute": 1368
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8541,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-08",
+    "minute": 1068
+   },
+   {
+    "day": "2027-11-10",
+    "minute": 540
+   },
+   {
+    "day": "2027-11-16",
+    "minute": 1439
+   },
+   {
+    "day": "2027-11-20",
+    "minute": 5
+   },
+   {
+    "day": "2027-11-26",
+    "minute": 1439
+   },
+   {
+    "day": "2027-11-27",
+    "minute": 5
+   },
+   {
+    "day": "2027-11-30",
+    "minute": 810
+   },
+   {
+    "day": "2027-12-01",
+    "minute": 5
+   },
+   {
+    "day": "2027-12-11",
+    "minute": 5
+   },
+   {
+    "day": "2027-12-16",
+    "minute": 1439
+   },
+   {
+    "day": "2027-12-18",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-29",
+    "minute": 1080
+   },
+   {
+    "day": "2027-12-30",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-31",
+    "minute": 540
+   },
+   {
+    "day": "2028-01-01",
+    "minute": 540
+   },
+   {
+    "day": "2028-01-04",
+    "minute": 540
+   },
+   {
+    "day": "2028-01-10",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-15",
+    "minute": 1439
+   },
+   {
+    "day": "2028-01-18",
+    "minute": 1439
+   },
+   {
+    "day": "2028-01-19",
+    "minute": 1080
+   },
+   {
+    "day": "2028-01-31",
+    "minute": 1080
+   },
+   {
+    "day": "2028-02-01",
+    "minute": 540
+   },
+   {
+    "day": "2028-02-02",
+    "minute": 540
+   },
+   {
+    "day": "2028-02-12",
+    "minute": 1080
+   },
+   {
+    "day": "2028-02-19",
+    "minute": 1080
+   },
+   {
+    "day": "2028-02-23",
+    "minute": 5
+   },
+   {
+    "day": "2028-02-24",
+    "minute": 810
+   },
+   {
+    "day": "2028-02-29",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-12",
+  "rolloverFrom": "2027-12"
+ }
+}

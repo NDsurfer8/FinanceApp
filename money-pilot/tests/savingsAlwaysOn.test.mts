@@ -53,8 +53,10 @@ test("the jar with leftover always on: months, moves and take-outs add up, and a
   // The reset ("start counting from this month") leaves only the moves.
   const reset = applyEdit({ ...EMPTY_PLAN, carry: OCT }, { kind: "carry", value: DEC });
   assert.equal(savingsJar(txs, [], carryStartOf(reset, now), 0, now).total, 100 + 30 - 60);
-  // Today: the take-out raises the day, the move lowers it (December).
-  const base = [txs[7]];
+  // Today: the take-out raises the day, the move lowers it (December). The
+  // jar holds 100 moved in on Dec 2, so the 60 taken out is savings coming
+  // back (D3: a take-out beyond the savings is refused and is not cash).
+  const base = [txs[7], entry("expense", 100, noon(2, 11), { toSavings: true, category: "Savings" })];
   const plain = monthFigures(base, [], 0, now).today!.perDay;
   const withTake = monthFigures([...base, txs[8]], [], 0, now).today!.perDay;
   assert.ok(withTake > plain, "taking out gives more to spend");

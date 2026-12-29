@@ -1,0 +1,94 @@
+{
+ "actual": 0,
+ "cause": "d22Add",
+ "expected": -8997,
+ "field": "delta",
+ "index": 25,
+ "message": "add (event 1) after the balance of event 0: R moved by 0 in the app, by -8997 in the model",
+ "moment": {
+  "day": "2027-05-02",
+  "minute": 648
+ },
+ "mr": "D22 (MR-25)",
+ "property": "P10",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "an entry dated before a balance added after it moves B or another figure the wrong way",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 276,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 25
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 8997,
+    "amountVaries": true,
+    "autoPay": false,
+    "from": "2027-04-01",
+    "id": "bill5",
+    "name": "Internet",
+    "rhythm": {
+     "day": 26,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-04-01",
+    "minute": 1148
+   }
+  ],
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-04-30",
+     "minute": 574
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2155906
+    },
+    "enteredAt": {
+     "day": "2027-04-30",
+     "minute": 574
+    }
+   },
+   {
+    "at": {
+     "day": "2027-05-02",
+     "minute": 646
+    },
+    "body": {
+     "amount": 8997,
+     "method": "applePay",
+     "occurrence": "2027-04-26",
+     "templateId": "bill5",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-05-02",
+     "minute": 648
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 25,
+  "note": "budget=feasible; style=rich; end=2027-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 2066213,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-04-01",
+   "minute": 1135
+  }
+ }
+}

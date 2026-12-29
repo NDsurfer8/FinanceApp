@@ -1,0 +1,62 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "unpaidOldBill",
+ "mr": "MR-24",
+ "why": "an unpaid bill of an ended month (D8)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3,
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 810
+ },
+ "expected": 46953,
+ "actual": 27700,
+ "message": "B: model 46953 vs app 27700",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 16,
+  "ms": 45,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-26",
+   "minute": 443
+  },
+  "openingBalance": 46953,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Car loan",
+    "amount": 19253,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-10-26"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-11-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

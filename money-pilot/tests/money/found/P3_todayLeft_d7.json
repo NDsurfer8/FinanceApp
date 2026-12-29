@@ -1,0 +1,94 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1071,
+ "moment": {
+  "day": "2026-10-31",
+  "minute": 5
+ },
+ "expected": "<= 108176",
+ "actual": 108332,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 20,
+  "tries": 41,
+  "ms": 313,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1071,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-09-19",
+   "minute": 561
+  },
+  "openingBalance": 462511,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Water",
+    "amount": 4364,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-09-19"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-10-01",
+     "minute": 616
+    },
+    "enteredAt": {
+     "day": "2026-10-01",
+     "minute": 616
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 570843
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-30",
+     "minute": 721
+    },
+    "enteredAt": {
+     "day": "2026-10-03",
+     "minute": 1075
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2026-09-30",
+     "amount": 4208,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-10-31",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2026-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

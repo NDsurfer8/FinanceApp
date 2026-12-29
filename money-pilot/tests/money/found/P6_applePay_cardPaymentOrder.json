@@ -1,0 +1,81 @@
+{
+ "property": "P6",
+ "field": "applePay",
+ "cause": "cardPaymentOrder",
+ "mr": "D21",
+ "why": "a card payment above what is owed and a card purchase the same day: the D15 older-balance default makes C depend on the order, and an Apple Pay or partner entry keeps its earlier purchase time",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 15280,
+ "moment": {
+  "day": "2028-01-30",
+  "minute": 5
+ },
+ "expected": 4325,
+ "actual": 0,
+ "message": "event 1 entered via applePay instead of manual changes C",
+ "shrinkInfo": {
+  "steps": 44,
+  "tries": 228,
+  "ms": 12859,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 15280,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-05",
+   "minute": 969
+  },
+  "openingBalance": 168769,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-23",
+     "minute": 889
+    },
+    "enteredAt": {
+     "day": "2028-01-23",
+     "minute": 903
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 93914
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-23",
+     "minute": 895
+    },
+    "enteredAt": {
+     "day": "2028-01-23",
+     "minute": 906
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4325,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-30",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=51950; setupAutoItems=in-opening-balance"
+ }
+}

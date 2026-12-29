@@ -1,0 +1,294 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1503,
+ "moment": {
+  "day": "2027-09-01",
+  "minute": 5
+ },
+ "expected": "<= 0 (model A = -90)",
+ "actual": 166,
+ "message": "app shows 166 (today) while the model's A is -90",
+ "shrinkInfo": {
+  "steps": 19,
+  "tries": 95,
+  "ms": 795,
+  "timedOut": false,
+  "events": 12,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1503,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-07-26",
+   "minute": 1094
+  },
+  "openingBalance": 139999,
+  "goal": 76700,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 208995,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      5,
+      20
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-07-26"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 202754,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 2
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-07-26"
+   },
+   {
+    "id": "bill2",
+    "name": "Phone",
+    "amount": 11199,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-08-03"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-07-26"
+   },
+   {
+    "id": "bill3",
+    "name": "Internet",
+    "amount": 16065,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-07-26"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-08-02",
+     "minute": 585
+    },
+    "enteredAt": {
+     "day": "2027-08-02",
+     "minute": 595
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-08-02",
+     "amount": 108666,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-05",
+     "minute": 444
+    },
+    "enteredAt": {
+     "day": "2027-08-05",
+     "minute": 335
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-08-05",
+     "amount": 198995,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-05",
+     "minute": 444
+    },
+    "enteredAt": {
+     "day": "2027-08-05",
+     "minute": 781
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-08-05",
+     "amount": 208995,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-05",
+     "minute": 950
+    },
+    "enteredAt": {
+     "day": "2027-08-05",
+     "minute": 950
+    },
+    "body": {
+     "type": "tickConflictIs",
+     "eventIndex": 2
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-06",
+     "minute": 1337
+    },
+    "enteredAt": {
+     "day": "2027-08-06",
+     "minute": 1349
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1915,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-10",
+     "minute": 499
+    },
+    "enteredAt": {
+     "day": "2027-08-10",
+     "minute": 499
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 205216
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-13",
+     "minute": 797
+    },
+    "enteredAt": {
+     "day": "2027-08-13",
+     "minute": 797
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 35163
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-18",
+     "minute": 542
+    },
+    "enteredAt": {
+     "day": "2027-08-18",
+     "minute": 544
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2526,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-14",
+     "minute": 784
+    },
+    "enteredAt": {
+     "day": "2027-08-18",
+     "minute": 667
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2422,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-19",
+     "minute": 825
+    },
+    "enteredAt": {
+     "day": "2027-08-19",
+     "minute": 825
+    },
+    "body": {
+     "type": "takeFromSavings",
+     "amount": 50468
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-20",
+     "minute": 356
+    },
+    "enteredAt": {
+     "day": "2027-08-20",
+     "minute": 697
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-08-20",
+     "amount": 208995,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-20",
+     "minute": 907
+    },
+    "enteredAt": {
+     "day": "2027-08-20",
+     "minute": 924
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1454,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-09-01",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

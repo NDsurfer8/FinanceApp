@@ -1,0 +1,80 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "payRest",
+ "mr": "MR-08",
+ "why": "the rest of a partly paid bill is not linked to it (D10)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 77,
+ "moment": {
+  "day": "2028-01-31",
+  "minute": 810
+ },
+ "expected": 140589,
+ "actual": 136361,
+ "message": "L: model 140589 vs app 136361",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 24,
+  "ms": 35,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 77,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-21",
+   "minute": 918
+  },
+  "openingBalance": 160500,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill5",
+    "name": "Water",
+    "amount": 19911,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-21"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-25",
+     "minute": 1199
+    },
+    "enteredAt": {
+     "day": "2028-01-25",
+     "minute": 1200
+    },
+    "body": {
+     "type": "payRest",
+     "templateId": "bill5",
+     "occurrence": "2028-01-23",
+     "amount": 4228,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-31",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

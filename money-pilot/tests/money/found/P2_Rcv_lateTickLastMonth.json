@@ -1,0 +1,79 @@
+{
+ "property": "P2",
+ "field": "Rcv",
+ "cause": "lateTickLastMonth",
+ "mr": "MR-07",
+ "why": "last month's occurrence paid or received late, in this month, is dated on its due day in the ended month",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 325,
+ "moment": {
+  "day": "2028-03-04",
+  "minute": 1080
+ },
+ "expected": 64381,
+ "actual": 0,
+ "message": "Rcv: model 64381 vs app 0",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 32,
+  "ms": 961,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 325,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-12",
+   "minute": 1132
+  },
+  "openingBalance": 201777,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 64381,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-15"
+    },
+    "directDeposit": false,
+    "from": "2028-02-12"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-02",
+     "minute": 666
+    },
+    "enteredAt": {
+     "day": "2028-03-02",
+     "minute": 789
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2028-02-29",
+     "amount": 64381,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-04",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-03-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

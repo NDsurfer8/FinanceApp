@@ -1,0 +1,80 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "incomeAheadShort",
+ "mr": "§4.2",
+ "why": "with one-off income entered ahead still to come and A below 0, Today shows 0 instead of short",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 681,
+ "moment": {
+  "day": "2028-08-29",
+  "minute": 1080
+ },
+ "expected": "<= -281364",
+ "actual": 0,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 31,
+  "tries": 84,
+  "ms": 14243,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 681,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-05-05",
+   "minute": 606
+  },
+  "openingBalance": 108113,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-08-02",
+     "minute": 975
+    },
+    "enteredAt": {
+     "day": "2028-08-02",
+     "minute": 975
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -281364
+    }
+   },
+   {
+    "at": {
+     "day": "2028-08-06",
+     "minute": 990
+    },
+    "enteredAt": {
+     "day": "2028-08-02",
+     "minute": 1214
+    },
+    "body": {
+     "type": "income",
+     "amount": 343220,
+     "name": "Tax return",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-08-29",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-08-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

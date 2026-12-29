@@ -1,0 +1,102 @@
+{
+ "property": "P11",
+ "field": "B",
+ "cause": "d19-billYesSkipThenTick",
+ "mr": "D19 Yes then skip (README gap, triage-2 #4495; PROPOSED P-13)",
+ "why": "a bill answered 'Yes, already in this balance' at Setup, then skipped, then ticked: the app takes the tick out of B (the skip undid the Yes); D19 point 5 says a later tick of an item answered Yes is the same money (B unchanged), as both models read it. Dropping the skip makes it pass",
+ "tz": "America/New_York",
+ "seed": 762764649,
+ "index": 10750,
+ "moment": {
+  "day": "2026-08-09",
+  "minute": 1394
+ },
+ "expected": 0,
+ "actual": -13059,
+ "message": "event 1 (billYes) after the balance at 2026-08-09@1228: B moved by -13059, D19 says 0",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 22,
+  "ms": 155,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 762764649,
+  "index": 10750,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-08-09",
+   "minute": 1228
+  },
+  "openingBalance": 1946214,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Water",
+    "amount": 13059,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-08-09"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-08-09"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-08-09",
+     "minute": 1287
+    },
+    "enteredAt": {
+     "day": "2026-08-09",
+     "minute": 1287
+    },
+    "body": {
+     "type": "skip",
+     "templateId": "bill3",
+     "occurrence": "2026-08-09"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-08-09",
+     "minute": 1394
+    },
+    "enteredAt": {
+     "day": "2026-08-09",
+     "minute": 1394
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2026-08-09",
+     "amount": 13059,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-08-09",
+    "minute": 1252
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-08-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d19wrong=1",
+  "openingSameDay": [
+   {
+    "templateId": "bill3",
+    "occurrence": "2026-08-09",
+    "inBalance": true
+   }
+  ]
+ }
+}

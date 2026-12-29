@@ -1,0 +1,204 @@
+{
+ "property": "P7",
+ "field": "day+9",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2558,
+ "moment": {
+  "day": "2027-12-28",
+  "minute": 0
+ },
+ "expected": "67267",
+ "actual": "83759",
+ "message": "tried 65966 on day +10 (read 2027-12-19): day +9 shows 83759, entering it shows 67267",
+ "shrinkInfo": {
+  "steps": 26,
+  "tries": 215,
+  "ms": 1705,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 24
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2558,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-11-03",
+   "minute": 422
+  },
+  "openingBalance": 219605,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 162219,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      3,
+      28
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-11-03"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 162125,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 10
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-11-03"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-11-03",
+     "minute": 392
+    },
+    "enteredAt": {
+     "day": "2027-11-03",
+     "minute": 422
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-11-03",
+     "amount": 162219,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-12-03",
+     "minute": 451
+    },
+    "enteredAt": {
+     "day": "2027-12-03",
+     "minute": 473
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-12-03",
+     "amount": 162219,
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-03",
+    "minute": 1439
+   },
+   {
+    "day": "2027-11-05",
+    "minute": 810
+   },
+   {
+    "day": "2027-11-12",
+    "minute": 810
+   },
+   {
+    "day": "2027-11-16",
+    "minute": 540
+   },
+   {
+    "day": "2027-11-23",
+    "minute": 5
+   },
+   {
+    "day": "2027-11-28",
+    "minute": 810
+   },
+   {
+    "day": "2027-11-30",
+    "minute": 5
+   },
+   {
+    "day": "2027-12-01",
+    "minute": 540
+   },
+   {
+    "day": "2027-12-03",
+    "minute": 1439
+   },
+   {
+    "day": "2027-12-19",
+    "minute": 5
+   },
+   {
+    "day": "2027-12-21",
+    "minute": 810
+   },
+   {
+    "day": "2027-12-28",
+    "minute": 810
+   },
+   {
+    "day": "2027-12-31",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-01",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-03",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-10",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-18",
+    "minute": 5
+   },
+   {
+    "day": "2028-01-19",
+    "minute": 1080
+   },
+   {
+    "day": "2028-01-26",
+    "minute": 1080
+   },
+   {
+    "day": "2028-01-28",
+    "minute": 540
+   },
+   {
+    "day": "2028-01-31",
+    "minute": 810
+   },
+   {
+    "day": "2028-02-01",
+    "minute": 5
+   },
+   {
+    "day": "2028-02-03",
+    "minute": 810
+   },
+   {
+    "day": "2028-02-06",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

@@ -1,0 +1,141 @@
+{
+ "property": "P5",
+ "field": "todayPositive",
+ "cause": "takeout",
+ "mr": "MR-12",
+ "why": "a take-out from savings (D3, D9)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2563,
+ "moment": {
+  "day": "2027-09-01",
+  "minute": 1439
+ },
+ "expected": "<= 0 (model A = -44847)",
+ "actual": 3108,
+ "message": "app shows 3108 (today) while the model's A is -44847",
+ "shrinkInfo": {
+  "steps": 23,
+  "tries": 73,
+  "ms": 830,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2563,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-07-31",
+   "minute": 786
+  },
+  "openingBalance": 1414681,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 795135,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 24
+    },
+    "directDeposit": false,
+    "from": "2027-07-31"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 1204374,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-07-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Electric",
+    "amount": 47538,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-07-31"
+   },
+   {
+    "id": "bill5",
+    "name": "Car loan",
+    "amount": 66028,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-07-31"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-08-21",
+     "minute": 1116
+    },
+    "enteredAt": {
+     "day": "2027-08-21",
+     "minute": 1116
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 209550
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-25",
+     "minute": 568
+    },
+    "enteredAt": {
+     "day": "2027-08-25",
+     "minute": 568
+    },
+    "body": {
+     "type": "takeFromSavings",
+     "amount": 302355
+    }
+   },
+   {
+    "at": {
+     "day": "2027-08-29",
+     "minute": 1105
+    },
+    "enteredAt": {
+     "day": "2027-08-29",
+     "minute": 1105
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2071476
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-09-01",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-09-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

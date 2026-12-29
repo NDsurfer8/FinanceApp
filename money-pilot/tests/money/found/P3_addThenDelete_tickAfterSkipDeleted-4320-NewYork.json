@@ -1,0 +1,146 @@
+{
+ "actual": 192464,
+ "cause": "partnerDuplicateTick",
+ "expected": 240580,
+ "field": "addThenDelete",
+ "index": 4320,
+ "message": "addThenDelete changes DueBeforeP",
+ "moment": {
+  "day": "2027-02-28",
+  "minute": 5
+ },
+ "mr": "MR-18",
+ "property": "P3",
+ "seed": 762764649,
+ "tz": "America/New_York",
+ "why": "a tick of an occurrence entered after its skip, then deleted: the skip is the newest action again, so the occurrence is skipped as in the history without the tick (README §8.7 item 6, gap #4378 R-4: the newest action wins). The round-4 adapter un-skipped at the tick and never put the skip back when the tick was deleted",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 5,
+  "ms": 4019,
+  "steps": 21,
+  "timedOut": false,
+  "tries": 64
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 48116,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-30",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "days": [
+      1,
+      15
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-02-28",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-02-10",
+     "minute": 1316
+    },
+    "body": {
+     "amount": 48116,
+     "method": "manual",
+     "occurrence": "2027-02-15",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-02-10",
+     "minute": 1316
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-17",
+     "minute": 968
+    },
+    "body": {
+     "amount": 48116,
+     "method": "manual",
+     "occurrence": "2027-02-15",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-02-17",
+     "minute": 976
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-23",
+     "minute": 528
+    },
+    "body": {
+     "occurrence": "2027-03-01",
+     "templateId": "bill1",
+     "type": "skip"
+    },
+    "enteredAt": {
+     "day": "2027-02-23",
+     "minute": 528
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-25",
+     "minute": 460
+    },
+    "body": {
+     "amount": 48116,
+     "method": "manual",
+     "occurrence": "2027-03-01",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-02-25",
+     "minute": 460
+    }
+   },
+   {
+    "at": {
+     "day": "2027-02-26",
+     "minute": 422
+    },
+    "body": {
+     "eventIndex": 3,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-02-26",
+     "minute": 422
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 4320,
+  "note": "budget=feasible; style=rich; end=2027-02-28; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 571630,
+  "pay": [],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-12-30",
+   "minute": 845
+  }
+ }
+}

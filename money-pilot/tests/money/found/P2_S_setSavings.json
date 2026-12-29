@@ -1,0 +1,76 @@
+{
+ "property": "P2",
+ "field": "S",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 196,
+ "moment": {
+  "day": "2027-10-30",
+  "minute": 5
+ },
+ "expected": -1221048,
+ "actual": 0,
+ "message": "S: model -1221048 vs app 0",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 26,
+  "ms": 110,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 196,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-10-23",
+   "minute": 519
+  },
+  "openingBalance": 42804957,
+  "goal": 1221048,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 9433317,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 23
+    },
+    "directDeposit": true,
+    "from": "2027-10-23"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2027-10-29",
+     "minute": 1169
+    },
+    "enteredAt": {
+     "day": "2027-10-29",
+     "minute": 1169
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-10-30",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2027-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

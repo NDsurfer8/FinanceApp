@@ -1,0 +1,112 @@
+{
+ "property": "P9",
+ "field": "interrupted",
+ "cause": "d20-m3AnchorsChain",
+ "mr": "README §10.2 M3, §10.6 (six-checks SC-6, MR-83, fixed)",
+ "why": "M3 worked every balance's anchor out from the data as it was before the step, so a run cut off part-way and finished by the next one (which reads the anchors and v1 readings already written) stored other anchors than one whole run: S differed by 158.509",
+ "tz": "America/New_York",
+ "seed": 762764649,
+ "index": 194,
+ "moment": {
+  "day": "2028-04-18",
+  "minute": 999
+ },
+ "expected": "one whole run",
+ "actual": "cut after 5 of 11 writes, then run again: other stored data",
+ "message": "the migration cut off after 5 of 11 writes and run again stored other data than one whole run (README §10.6)",
+ "shrinkInfo": {
+  "steps": 22,
+  "tries": 50,
+  "ms": 14082,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 762764649,
+  "index": 194,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-01",
+   "minute": 876
+  },
+  "openingBalance": 2033552,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 158509,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-06"
+    },
+    "directDeposit": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-01",
+     "minute": 495
+    },
+    "enteredAt": {
+     "day": "2028-03-01",
+     "minute": 495
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2194856
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-01",
+     "minute": 827
+    },
+    "enteredAt": {
+     "day": "2028-03-01",
+     "minute": 894
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2028-02-27",
+     "amount": 158509,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-20",
+     "minute": 672
+    },
+    "enteredAt": {
+     "day": "2028-03-20",
+     "minute": 672
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 2373407
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 879
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-04",
+  "rolloverFrom": "2028-04",
+  "migratedAt": {
+   "day": "2028-04-18",
+   "minute": 999
+  }
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "balanceDayAutoItem",
+ "mr": "MR-01",
+ "why": "a balance typed on an autopay or direct-deposit day, not asked about (D6)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 37,
+ "moment": {
+  "day": "2026-12-30",
+  "minute": 5
+ },
+ "expected": -2777844,
+ "actual": -2706091,
+ "message": "B: model -2777844 vs app -2706091",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 30,
+  "ms": 66,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 37,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-16",
+   "minute": 734
+  },
+  "openingBalance": -184921,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Electric",
+    "amount": 71753,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 28
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2026-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-28",
+     "minute": 1107
+    },
+    "enteredAt": {
+     "day": "2026-12-28",
+     "minute": 1107
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -2706091
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-30",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

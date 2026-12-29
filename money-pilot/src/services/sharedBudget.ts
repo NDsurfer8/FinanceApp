@@ -15,7 +15,7 @@
 // entry (`ownerPremium`), which the partner already reads.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
-import { get, ref, remove, serverTimestamp, set, update } from "firebase/database";
+import { get, onValue, ref, remove, serverTimestamp, set, update } from "firebase/database";
 import { auth, db } from "./firebase";
 
 export interface JoinedBudget {
@@ -27,6 +27,9 @@ export interface JoinedBudget {
   /** Whether the owner's Premium covers this partner. Taken as yes until
    * the owner's app says otherwise: inviting is itself part of Premium. */
   ownerPremium: boolean;
+  /** When the owner's Premium runs out (ms), when known: past it (and a
+   * week's grace for a renewal not yet reported), it no longer covers. */
+  ownerPremiumUntil?: number;
 }
 
 export interface Partner {
@@ -102,6 +105,7 @@ const readLocal = async (uid: string): Promise<JoinedBudget | null> => {
           owner: value.owner,
           ownerName: value.ownerName || "",
           ownerPremium: value.ownerPremium === true,
+          ...(Number.isFinite(value.ownerPremiumUntil) ? { ownerPremiumUntil: value.ownerPremiumUntil } : {}),
         }
       : null;
   } catch {
@@ -154,6 +158,8 @@ const load = async (uid: string): Promise<void> => {
       } else {
         // Premium through the owner only when the owner's entry says so.
         candidate.ownerPremium = access.val()?.ownerPremium === true;
+        const until = Number(access.val()?.ownerPremiumUntil);
+        if (Number.isFinite(until) && until > 0) candidate.ownerPremiumUntil = until;
       }
     } catch (error) {
       if (isDenied(error)) {
@@ -294,19 +300,30 @@ export const leaveBudget = async (): Promise<void> => {
  * Whether this person shares their own budget with anyone at the moment.
  * One small read; false when it cannot be found out.
  */
-export const sharesOwnBudget = async (uid: string): Promise<boolean> => {
+/**
+ * Whether anyone is on this person's own budget, as it changes: called at
+ * once, and again when a partner joins or leaves. A tiny part of the
+ * database, so the owner's phone knows straight away to start listening
+ * for the partner's changes. Returns the function that stops it.
+ */
+export const watchOwnSharing = (
+  uid: string,
+  onChange: (shared: boolean) => void
+): (() => void) => {
   if (!uid || auth.currentUser?.uid !== uid || auth.currentUser?.isAnonymous) {
-    return false;
+    return () => {};
   }
-  try {
-    return (await withTimeout(get(ref(db, `users/${uid}/sharedWith`)))).exists();
-  } catch {
-    return false;
-  }
+  return onValue(
+    ref(db, `users/${uid}/sharedWith`),
+    (snapshot) => onChange(snapshot.exists()),
+    // Not allowed or cut off: opening the app again tries once more.
+    () => {}
+  );
 };
 
 /** What the store last confirmed about this person's Premium, if anything. */
 let lastPublished: boolean | null = null;
+let lastUntil: number | undefined;
 
 /** The people this person shares their own budget with. */
 export const listPartners = async (): Promise<Partner[]> => {
@@ -345,10 +362,11 @@ export const removePartner = async (partnerUid: string): Promise<void> => {
  * is). Quietly does nothing when there are no partners or it cannot be
  * written; the partner then keeps what they last knew.
  */
-export const publishPremium = async (isPremium: boolean): Promise<void> => {
+export const publishPremium = async (isPremium: boolean, until?: number): Promise<void> => {
   const me = auth.currentUser?.uid;
   if (!me || auth.currentUser?.isAnonymous) return;
   lastPublished = isPremium;
+  if (until !== undefined) lastUntil = until;
   try {
     const value =
       (await withTimeout(get(ref(db, `users/${me}/sharedWith`)))).val() || {};
@@ -359,7 +377,27 @@ export const publishPremium = async (isPremium: boolean): Promise<void> => {
       }
     });
     if (Object.keys(changes).length > 0) await update(ref(db), changes);
+    // When it runs out, written on its own: a database whose rules do not
+    // know this field yet refuses only this, never the Premium flag above.
+    if (isPremium && lastUntil) {
+      const untilChanges: Record<string, number> = {};
+      Object.keys(value).forEach((partner) => {
+        if (value[partner]?.ownerPremiumUntil !== lastUntil) {
+          untilChanges[`users/${me}/sharedWith/${partner}/ownerPremiumUntil`] = lastUntil!;
+        }
+      });
+      if (Object.keys(untilChanges).length > 0) await update(ref(db), untilChanges).catch(() => {});
+    }
   } catch {
     // Offline or slow: said again next time.
   }
 };
+
+/**
+ * Whether the owner's Premium still covers a partner: as the owner's app
+ * last said, and not long past the date it was to run out (a week's grace,
+ * for a renewal the owner's app has not reported yet).
+ */
+export const ownerPremiumNow = (joined: JoinedBudget | null, now: number = Date.now()) =>
+  !!joined?.ownerPremium &&
+  !(joined.ownerPremiumUntil && now > joined.ownerPremiumUntil + 7 * 86400000);

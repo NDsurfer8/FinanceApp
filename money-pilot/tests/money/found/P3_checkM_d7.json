@@ -1,0 +1,81 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 10,
+ "moment": {
+  "day": "2028-03-05",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 84362,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 84362",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 37,
+  "ms": 781,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 10,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-20",
+   "minute": 885
+  },
+  "openingBalance": 241769,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-01",
+     "minute": 666
+    },
+    "enteredAt": {
+     "day": "2028-03-01",
+     "minute": 666
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 26234
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-28",
+     "minute": 521
+    },
+    "enteredAt": {
+     "day": "2028-03-02",
+     "minute": 1052
+    },
+    "body": {
+     "type": "spend",
+     "amount": 84362,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-05",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddMissing=1"
+ }
+}

@@ -1,20 +1,3 @@
-import { Transaction, RecurringTransaction } from "./userData";
-
-export interface TransactionActions {
-  canDelete: boolean;
-  canStopFuture: boolean;
-  canModify: boolean;
-  availableActions: string[];
-  deleteButtonText: string;
-  stopFutureButtonText: string;
-}
-
-export interface MonthOverrideData {
-  amount: number;
-  category: string;
-  name: string;
-}
-
 export interface RecurringTransactionTemplate {
   name: string;
   amount: number;
@@ -36,140 +19,9 @@ export interface RecurringTransactionTemplate {
   createdAt: number;
   updatedAt: number;
   totalOccurrences?: number;
-  // Bank transaction metadata (preserved when converting from bank transaction)
-  bankTransactionId?: string; // ID of original bank transaction
-  sourceAccountId?: string; // Plaid account_id for auto-imported transactions
-  sourceInstitution?: string; // Bank name for auto-imported transactions
-  sourceItemId?: string; // Plaid item_id for auto-imported transactions
-  isAutoImported?: boolean; // Flag to distinguish manual vs auto-imported recurring transactions
 }
 
 export class TransactionActionsService {
-  /**
-   * Checks if a recurring transaction was created from a bank transaction
-   */
-  static isRecurringFromBankTransaction(
-    recurringTransaction: RecurringTransaction
-  ): boolean {
-    return Boolean(
-      recurringTransaction.isAutoImported ||
-        recurringTransaction.bankTransactionId ||
-        recurringTransaction.sourceAccountId
-    );
-  }
-
-  /**
-   * Gets the bank source information for a recurring transaction
-   */
-  static getBankSourceInfo(recurringTransaction: RecurringTransaction): {
-    institution?: string;
-    accountId?: string;
-    itemId?: string;
-    bankTransactionId?: string;
-  } {
-    return {
-      institution: recurringTransaction.sourceInstitution,
-      accountId: recurringTransaction.sourceAccountId,
-      itemId: recurringTransaction.sourceItemId,
-      bankTransactionId: recurringTransaction.bankTransactionId,
-    };
-  }
-
-  /**
-   * Determines what actions are available for a transaction
-   */
-  static getAvailableActions(
-    transaction: Transaction,
-    originalRecurringData?: {
-      amount: number;
-      category: string;
-      name: string;
-    } | null,
-    isEditMode: boolean = false
-  ): TransactionActions {
-    const isRecurring = Boolean(
-      transaction.isRecurring || transaction.recurringTransactionId
-    );
-    const hasEndDate = Boolean(transaction.endDate);
-
-    // Check if transaction has been modified from original (only for recurring transactions)
-    const isModified = isRecurring
-      ? this.isTransactionModified(transaction, originalRecurringData)
-      : false;
-
-    // Determine available actions
-    const canDelete = isEditMode; // Always show delete button in edit mode
-    const canStopFuture = isEditMode && isRecurring && !hasEndDate;
-    const canModify = isEditMode;
-
-    const availableActions: string[] = [];
-    if (canDelete) availableActions.push("delete");
-    if (canStopFuture) availableActions.push("stopFuture");
-    if (canModify) availableActions.push("modify");
-
-    // Get button text
-    const deleteButtonText = this.getButtonText("delete", isRecurring, false);
-    const stopFutureButtonText = this.getButtonText(
-      "stopFuture",
-      isRecurring,
-      false
-    );
-
-    return {
-      canDelete,
-      canStopFuture,
-      canModify,
-      availableActions,
-      deleteButtonText,
-      stopFutureButtonText,
-    };
-  }
-
-  /**
-   * Checks if a transaction has been modified from its original recurring template
-   */
-  static isTransactionModified(
-    transaction: Transaction,
-    originalRecurringData?: {
-      amount: number;
-      category: string;
-      name: string;
-    } | null
-  ): boolean {
-    // If no original data, transaction is not modified
-    if (!originalRecurringData || !transaction.amount) return false;
-
-    const currentAmount =
-      typeof transaction.amount === "string"
-        ? parseFloat(transaction.amount)
-        : transaction.amount;
-
-    return (
-      currentAmount !== originalRecurringData.amount ||
-      transaction.category !== originalRecurringData.category ||
-      transaction.description !== originalRecurringData.name
-    );
-  }
-
-  /**
-   * Determines if a transaction is in a future month
-   */
-  static isFutureMonth(transactionDate: number): boolean {
-    const editDate = new Date(transactionDate);
-    const currentDate = new Date();
-    return editDate > currentDate;
-  }
-
-  /**
-   * Generates a month key for overrides (e.g., "YYYY-MM")
-   */
-  static generateMonthKey(date: number): string {
-    const editDate = new Date(date);
-    return `${editDate.getFullYear()}-${String(
-      editDate.getMonth() + 1
-    ).padStart(2, "0")}`;
-  }
-
   /**
    * Creates a recurring transaction template from form data
    */
@@ -253,28 +105,6 @@ export class TransactionActionsService {
         return "Transaction converted to recurring successfully!";
       default:
         return "Action completed successfully!";
-    }
-  }
-
-  /**
-   * Gets the appropriate button text based on action and context
-   */
-  static getButtonText(
-    action: "delete" | "stopFuture",
-    isRecurring: boolean = false,
-    isFutureMonth: boolean = false
-  ): string {
-    switch (action) {
-      case "delete":
-        if (isRecurring) {
-          return isFutureMonth ? "Delete Custom Amount" : "Delete Recurring";
-        } else {
-          return "Delete";
-        }
-      case "stopFuture":
-        return "Stop Future Recurring";
-      default:
-        return "Action";
     }
   }
 }

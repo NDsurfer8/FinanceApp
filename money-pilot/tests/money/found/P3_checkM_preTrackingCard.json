@@ -1,0 +1,169 @@
+{
+ "property": "P3",
+ "field": "checkM",
+ "cause": "preTrackingCard",
+ "mr": "ruling C1",
+ "why": "a card entry dated before card tracking began (ruling: paid from the bank)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 510,
+ "moment": {
+  "day": "2026-12-01",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 1946,
+ "message": "app: B + Exp - (L + Due + SaveM + S + C + U) = 1946",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 45,
+  "ms": 962,
+  "timedOut": false,
+  "events": 7,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 510,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-11-24",
+   "minute": 627
+  },
+  "openingBalance": 81830,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-11-25",
+     "minute": 1192
+    },
+    "enteredAt": {
+     "day": "2026-11-25",
+     "minute": 1208
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 15279,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-24",
+     "minute": 1163
+    },
+    "enteredAt": {
+     "day": "2026-11-26",
+     "minute": 556
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 7727,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-27",
+     "minute": 429
+    },
+    "enteredAt": {
+     "day": "2026-11-27",
+     "minute": 432
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 6470,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-24",
+     "minute": 790
+    },
+    "enteredAt": {
+     "day": "2026-11-27",
+     "minute": 440
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 9291,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-28",
+     "minute": 851
+    },
+    "enteredAt": {
+     "day": "2026-11-28",
+     "minute": 856
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 7928,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-29",
+     "minute": 1162
+    },
+    "enteredAt": {
+     "day": "2026-11-29",
+     "minute": 1166
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 16127,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-11-28",
+     "minute": 921
+    },
+    "enteredAt": {
+     "day": "2026-11-30",
+     "minute": 1250
+    },
+    "body": {
+     "type": "spend",
+     "amount": 20954,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-01",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2026-12-31; card=yes; olderDebt=67663; setupAutoItems=in-opening-balance"
+ }
+}

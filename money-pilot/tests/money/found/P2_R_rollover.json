@@ -1,0 +1,49 @@
+{
+ "property": "P2",
+ "field": "R",
+ "cause": "rollover",
+ "mr": "D3",
+ "why": "last month's leftover: rollover R vs savings S (D3 not built)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3,
+ "moment": {
+  "day": "2026-11-01",
+  "minute": 810
+ },
+ "expected": 46953,
+ "actual": 0,
+ "message": "R: model 46953 vs app 0",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 31,
+  "ms": 112,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-10-26",
+   "minute": 443
+  },
+  "openingBalance": 46953,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-11-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2026-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

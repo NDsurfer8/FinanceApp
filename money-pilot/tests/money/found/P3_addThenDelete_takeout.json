@@ -1,0 +1,106 @@
+{
+ "actual": 7629,
+ "cause": "takeout",
+ "expected": 51675,
+ "field": "addThenDelete",
+ "index": 1621,
+ "message": "addThenDelete changes S",
+ "moment": {
+  "day": "2026-12-13",
+  "minute": 1439
+ },
+ "mr": "MR-12",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a take-out from savings (D3, D9)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 1758,
+  "steps": 17,
+  "timedOut": false,
+  "tries": 39
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2026-12-13",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 1250
+    },
+    "body": {
+     "amount": 51675,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2026-12-01",
+     "minute": 1250
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-09",
+     "minute": 1272
+    },
+    "body": {
+     "amount": 11247,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2026-12-09",
+     "minute": 1272
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-10",
+     "minute": 1102
+    },
+    "body": {
+     "amount": 44046,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2026-12-10",
+     "minute": 1102
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-11",
+     "minute": 219
+    },
+    "body": {
+     "eventIndex": 1,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2026-12-11",
+     "minute": 219
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1621,
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 587153,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-01",
+   "minute": 521
+  }
+ }
+}

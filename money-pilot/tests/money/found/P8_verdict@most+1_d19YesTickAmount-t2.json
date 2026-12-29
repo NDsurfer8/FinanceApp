@@ -1,0 +1,103 @@
+{
+ "property": "P8",
+ "field": "verdict@most+1",
+ "cause": "d19YesTickAmount",
+ "mr": "D19 point 5",
+ "why": "pay answered Yes, then ticked for another amount on Plan: the tick amount does not replace the scheduled one",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4168,
+ "moment": {
+  "day": "2028-02-12",
+  "minute": 1080
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 370021 (most+1; today's left 120573 shown as today, model most 370020): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 25,
+  "ms": 380,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 4168,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-02-02",
+   "minute": 872
+  },
+  "openingBalance": 148156,
+  "goal": 64094,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 166246,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      12,
+      21
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-12",
+     "minute": 581
+    },
+    "enteredAt": {
+     "day": "2028-02-12",
+     "minute": 581
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 403808,
+     "sameDay": [
+      {
+       "templateId": "pay1",
+       "occurrence": "2028-02-12",
+       "inBalance": true
+      }
+     ]
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-12",
+     "minute": 383
+    },
+    "enteredAt": {
+     "day": "2028-02-12",
+     "minute": 619
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-02-12",
+     "amount": 185341,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-12",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d21cardRefunds=21103; d22dup=1"
+ }
+}

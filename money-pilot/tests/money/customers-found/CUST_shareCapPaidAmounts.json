@@ -1,0 +1,187 @@
+{
+ "name": "CUST_shareCapPaidAmounts",
+ "from": {
+  "seed": 20261217,
+  "index": 1,
+  "tz": "America/New_York"
+ },
+ "moment": {
+  "day": "2027-09-28",
+  "minute": 480
+ },
+ "kind": "field",
+ "field": "SaveHeld",
+ "scenario": {
+  "seed": 20261217,
+  "index": 1,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-05-04",
+   "minute": 937
+  },
+  "openingBalance": 1043469,
+  "goal": 67527,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 346350,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-05-06"
+    },
+    "directDeposit": false,
+    "from": "2027-05-04"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 173504,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-05-04"
+   },
+   {
+    "id": "bill3",
+    "name": "Streaming",
+    "amount": 55355,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-05-04"
+   },
+   {
+    "id": "bill4",
+    "name": "Phone",
+    "amount": 17495,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-05-04"
+   },
+   {
+    "id": "bill5",
+    "name": "Electric",
+    "amount": 45791,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 26
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-05-04"
+   },
+   {
+    "id": "bill6",
+    "name": "Gym",
+    "amount": 27432,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 2
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-05-04"
+   },
+   {
+    "id": "bill7",
+    "name": "Water",
+    "amount": 20051,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 28
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2027-05-04"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-08-26",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-08-26",
+     "minute": 430
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-08-26",
+     "amount": 338962,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-09",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-09-09",
+     "minute": 430
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-09-09",
+     "amount": 361844,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-23",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-09-23",
+     "minute": 430
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-09-23",
+     "amount": 366708,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-26",
+     "minute": 360
+    },
+    "enteredAt": {
+     "day": "2027-09-26",
+     "minute": 433
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill5",
+     "occurrence": "2027-09-26",
+     "amount": 38299,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [],
+  "note": "budget=feasible; customer=feasible; end=2027-09-28"
+ }
+}

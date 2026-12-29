@@ -1,0 +1,97 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1696,
+ "moment": {
+  "day": "2028-02-28",
+  "minute": 810
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 67789 (todayLeft; today's left 67789 shown as today, model most 0): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 29,
+  "ms": 235,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1696,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-02",
+   "minute": 1237
+  },
+  "openingBalance": 168164,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 97864,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 18
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-02"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-18",
+     "minute": 710
+    },
+    "enteredAt": {
+     "day": "2028-02-18",
+     "minute": 1282
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-02-18",
+     "amount": 97864,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-18",
+     "minute": 710
+    },
+    "enteredAt": {
+     "day": "2028-02-19",
+     "minute": 88
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2028-02-18",
+     "amount": 97864,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-28",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

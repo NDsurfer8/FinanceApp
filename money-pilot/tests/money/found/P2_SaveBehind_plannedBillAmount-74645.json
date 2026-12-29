@@ -1,0 +1,153 @@
+{
+ "property": "P2",
+ "field": "SaveBehind",
+ "cause": "plannedBillAmount",
+ "mr": "§3 SaveNow (bills come before saving; Q4: otherwise at its scheduled amount)",
+ "why": "a bill whose amount does not vary, ticked at another amount: its pay period cap must count it at its scheduled amount (Q4 applies the real amount only to amount-varies bills); the app counted the tick amount, so the paycheck share and SaveBehind were off by the difference",
+ "tz": "Pacific/Honolulu",
+ "seed": 762764649,
+ "index": 74645,
+ "moment": {
+  "day": "2026-12-18",
+  "minute": 1080
+ },
+ "expected": 9131,
+ "actual": 8613,
+ "message": "SaveBehind: model 9131 vs app 8613",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 1460,
+  "steps": 15,
+  "timedOut": false,
+  "tries": 55
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 166558,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-12-07",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 18,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 22875,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-07",
+    "id": "bill2",
+    "name": "Electric",
+    "rhythm": {
+     "day": 11,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 6931,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-07",
+    "id": "bill4",
+    "name": "Car loan",
+    "rhythm": {
+     "days": [
+      14,
+      19
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-18",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-12",
+     "minute": 636
+    },
+    "body": {
+     "amount": 38937,
+     "method": "quickAdd",
+     "occurrence": "2026-12-09",
+     "templateId": "pay2",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-12-12",
+     "minute": 746
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-13",
+     "minute": 1150
+    },
+    "body": {
+     "amount": 14253,
+     "method": "quickAdd",
+     "occurrence": "2026-12-11",
+     "templateId": "bill2",
+     "type": "payRest"
+    },
+    "enteredAt": {
+     "day": "2026-12-13",
+     "minute": 1155
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-14",
+     "minute": 931
+    },
+    "body": {
+     "amount": 7449,
+     "method": "manual",
+     "occurrence": "2026-12-14",
+     "templateId": "bill4",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-12-14",
+     "minute": 945
+    }
+   }
+  ],
+  "goal": 85700,
+  "index": 74645,
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 288256,
+  "pay": [
+   {
+    "amount": 38937,
+    "directDeposit": false,
+    "from": "2026-12-07",
+    "id": "pay2",
+    "name": "Side job",
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-12-09"
+    }
+   }
+  ],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-12-07",
+   "minute": 1157
+  }
+ }
+}

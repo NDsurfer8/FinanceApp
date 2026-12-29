@@ -1,0 +1,91 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 140,
+ "moment": {
+  "day": "2028-03-12",
+  "minute": 540
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 348255 (todayLeft+1; today's left 348254 shown as today, model most 241423): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 11,
+  "tries": 24,
+  "ms": 54,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 140,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-03-06",
+   "minute": 696
+  },
+  "openingBalance": 328667,
+  "goal": 232997,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 426330,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-03-12"
+    },
+    "directDeposit": false,
+    "from": "2028-03-06"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Streaming",
+    "amount": 87244,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 18
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-03-06"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-12",
+     "minute": 874
+    },
+    "enteredAt": {
+     "day": "2028-03-06",
+     "minute": 763
+    },
+    "body": {
+     "type": "income",
+     "amount": 32850,
+     "name": "Gift",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-12",
+    "minute": 540
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-03-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

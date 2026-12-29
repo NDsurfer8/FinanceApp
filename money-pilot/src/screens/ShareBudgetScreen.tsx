@@ -13,6 +13,9 @@ import { useTranslation } from "react-i18next";
 import { Text, TextInput } from "../components/ui/Text";
 import { PressableScale } from "../components/ui/PressableScale";
 import { useAuth } from "../hooks/useAuth";
+import { useData } from "../contexts/DataContext";
+import { partnersOnOldApp } from "../services/partnerVersion";
+import { finishSetupFor } from "../components/SetupChecklist";
 import { useIsGuest } from "../hooks/useIsGuest";
 import { useTheme, ThemeColors } from "../contexts/ThemeContext";
 import { Card } from "../components/ui/Card";
@@ -51,6 +54,18 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
   const { presentPaywall } = usePaywall();
   const isPremium = hasPremiumAccess();
 
+  // README §8.5 P-8: who on this budget still writes with an older app (the
+  // permanent line here; Today shows it at most once a week).
+  const { transactions, budgetPlan } = useData();
+  const onOldApp = useMemo(
+    () =>
+      partnersOnOldApp(
+        transactions,
+        user?.uid,
+        typeof budgetPlan?.rolloverFrom === "number" ? budgetPlan.rolloverFrom : null
+      ),
+    [transactions, user?.uid, budgetPlan?.rolloverFrom]
+  );
   const [joined, setJoined] = useState(joinedBudget());
   const [partners, setPartners] = useState<Partner[]>([]);
   const [code, setCode] = useState("");
@@ -119,6 +134,9 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
           setProblem("");
           try {
             setJoined(await joinBudget(typed, myName));
+            // Joined: their partner's budget is set up already, so their
+            // own setup is over (it ends here, not when they came to join).
+            if (user?.uid) finishSetupFor(user.uid);
             setTyped("");
             successFeedback();
           } catch (error: any) {
@@ -236,7 +254,8 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
         {hero("people", t("share.intro_title"), t("share.guest_text"))}
         <PressableScale
           haptic
-          onPress={() => navigation.navigate("CreateAccount")}
+          // Back here once the account exists, to invite or join.
+          onPress={() => navigation.navigate("CreateAccount", { reason: "share" })}
           style={styles.primary}
         >
           <Text style={styles.primaryText}>{t("guest.create_account")}</Text>
@@ -254,6 +273,11 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
             name: joined.ownerName || t("share.partner"),
           }),
           t("share.joined_text")
+        )}
+        {onOldApp.length > 0 && (
+          <Text style={styles.cardNote}>
+            {t("partner.old_version", { name: joined.ownerName || t("partner.your_partner") })}
+          </Text>
         )}
         <Pressable
           onPress={leave}
@@ -291,6 +315,13 @@ export const ShareBudgetScreen: React.FC<{ navigation: any }> = ({
                 </Pressable>
               </View>
             ))}
+            {partners
+              .filter((partner) => onOldApp.includes(partner.uid))
+              .map((partner) => (
+                <Text key={`old-${partner.uid}`} style={styles.cardNote}>
+                  {t("partner.old_version", { name: partner.name || t("partner.your_partner") })}
+                </Text>
+              ))}
           </Card>
         )}
 

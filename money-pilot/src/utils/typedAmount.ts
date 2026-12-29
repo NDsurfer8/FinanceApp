@@ -101,6 +101,16 @@ export const plainFromField = (
   const grew = next.length - shownBefore.length;
   if (Math.abs(grew) > 1) return { text: next, pasted: true };
   let text = next;
+  if (grew === -1) {
+    // Backspace over a thousands mark: the mark comes straight back once
+    // the field is grouped again, so it would seem to do nothing. The
+    // digit in front of it goes instead, as a person means.
+    let at = 0;
+    while (at < next.length && shownBefore[at] === next[at]) at++;
+    const gone = shownBefore[at];
+    const isGroup = gone === marks.group || (isSpace(marks.group) && /[\s\u00a0\u202f]/.test(gone ?? ""));
+    if (isGroup && at > 0) text = next.slice(0, at - 1) + next.slice(at);
+  }
   if (grew === 1) {
     let at = 0;
     while (at < shownBefore.length && shownBefore[at] === next[at]) at++;
@@ -132,3 +142,17 @@ export const readTypedAmount = (
   if (digits === 0) return text.slice(0, point);
   return text.slice(0, point + 1) + text.slice(point + 1).replace(/\./g, "").slice(0, digits);
 };
+
+/**
+ * Plain typed text (a number or a sum) with each number held to the
+ * currency's decimals and one point: "1.250" is 1.25, never read later as
+ * 1,250; "1.5.2" is 1.52. Operators are kept.
+ */
+export const capDecimals = (plain: string, digits: number): string =>
+  String(plain ?? "").replace(/[0-9.]+/g, (number) => {
+    const point = number.indexOf(".");
+    if (point === -1) return number;
+    const whole = number.slice(0, point);
+    if (digits === 0) return whole;
+    return whole + "." + number.slice(point + 1).replace(/\./g, "").slice(0, digits);
+  });

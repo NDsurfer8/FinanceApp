@@ -1,0 +1,113 @@
+{
+ "property": "P2",
+ "field": "P",
+ "cause": "d11TypedForSettled",
+ "mr": "§8.5 P-3 with D11, README gap",
+ "why": "a typed pay entry for an occurrence the other person already ticked with another amount: D10 links it to the next occurrence (the settled one is not open), the models read it as the same occurrence (D11, the smaller pay)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1654,
+ "moment": {
+  "day": "2026-07-24",
+  "minute": 1080
+ },
+ "expected": "2026-07-31",
+ "actual": "2026-08-07",
+ "message": "P: model 2026-07-31 vs app 2026-08-07",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 35,
+  "ms": 1539,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1654,
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-07-14",
+   "minute": 1163
+  },
+  "openingBalance": 140500,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 33595,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-07-17"
+    },
+    "directDeposit": false,
+    "from": "2026-07-14"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-17",
+     "minute": 488
+    },
+    "enteredAt": {
+     "day": "2026-07-17",
+     "minute": 872
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-07-17",
+     "amount": 33595,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-24",
+     "minute": 342
+    },
+    "enteredAt": {
+     "day": "2026-07-24",
+     "minute": 809
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-07-24",
+     "amount": 32595,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-07-24",
+     "minute": 342
+    },
+    "enteredAt": {
+     "day": "2026-07-24",
+     "minute": 889
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2026-07-24",
+     "amount": 33595,
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-07-24",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2026-07-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

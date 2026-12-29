@@ -1,0 +1,87 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "d19-autopayNoMonthEnd",
+ "mr": "D19 point 2 (six-checks SC-2, MR-79, fixed)",
+ "why": "an autopay answered 'not yet' at a balance on a month's last day was paid at the next day's start, after the month's result was read: the bill was neither paid nor owed, B too high by it from the next month on",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 0,
+ "moment": {
+  "day": "2028-03-01",
+  "minute": 0
+ },
+ "expected": 222261,
+ "actual": 226322,
+ "message": "B: model 222261 vs app 226322",
+ "shrinkInfo": {
+  "steps": 10,
+  "tries": 18,
+  "ms": 121,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 0,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-07",
+   "minute": 1134
+  },
+  "openingBalance": 323380,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Phone",
+    "amount": 4061,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      28,
+      31
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2028-02-07"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-29",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-29",
+     "minute": 720
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 226322,
+     "sameDay": [
+      {
+       "templateId": "bill3",
+       "occurrence": "2028-02-29",
+       "inBalance": false
+      }
+     ]
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-01",
+    "minute": 0
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d6left=1"
+ }
+}

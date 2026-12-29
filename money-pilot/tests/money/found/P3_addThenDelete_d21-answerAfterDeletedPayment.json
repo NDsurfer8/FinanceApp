@@ -1,0 +1,106 @@
+{
+ "property": "P3",
+ "field": "addThenDelete",
+ "cause": "d21-answerAfterDeletedPayment",
+ "mr": "D21, Appendix A.2.1 (finish-fixes BR-5, harness, fixed)",
+ "why": "a D21 answer after a card payment was added and deleted: the adapter gave it to the deleted payment, so it was lost (a credit instead of older debt)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 6351,
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 1080
+ },
+ "expected": -483903,
+ "actual": 0,
+ "message": "addThenDelete changes C",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 42,
+  "ms": 1054,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 6351,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-01",
+   "minute": 597
+  },
+  "openingBalance": 2585598,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 490
+    },
+    "enteredAt": {
+     "day": "2026-12-18",
+     "minute": 881
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 483903
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-19",
+     "minute": 1249
+    },
+    "enteredAt": {
+     "day": "2026-12-19",
+     "minute": 1249
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 21696
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-19",
+     "minute": 1279
+    },
+    "enteredAt": {
+     "day": "2026-12-19",
+     "minute": 1279
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 491
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 491
+    },
+    "body": {
+     "type": "cardExcessIs",
+     "answer": "olderBalance"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2026-12-31; card=yes; olderDebt=459476; setupAutoItems=in-opening-balance; d21cardRefunds=160935"
+ }
+}

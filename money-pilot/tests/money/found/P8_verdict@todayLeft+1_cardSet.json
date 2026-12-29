@@ -1,0 +1,64 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "cardSet",
+ "mr": "MR-28",
+ "why": "the card's balance set by hand (D17)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 142,
+ "moment": {
+  "day": "2028-03-04",
+  "minute": 1080
+ },
+ "expected": "no",
+ "actual": "spread",
+ "message": "price 5970 (todayLeft+1; today's left 5969 shown as today, model most 0): app says spread, README §6 says no",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 21,
+  "ms": 97,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 142,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-03-01",
+   "minute": 564
+  },
+  "openingBalance": 46261,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-04",
+     "minute": 815
+    },
+    "enteredAt": {
+     "day": "2028-03-04",
+     "minute": 815
+    },
+    "body": {
+     "type": "cardSet",
+     "owed": 46580
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-04",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=tight; end=2028-03-31; card=yes; olderDebt=45157; setupAutoItems=in-opening-balance"
+ }
+}

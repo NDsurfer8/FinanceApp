@@ -1,0 +1,49 @@
+{
+ "property": "P2",
+ "field": "SaveNow",
+ "cause": "savingWithoutIncome",
+ "mr": "MR-22",
+ "why": "a saving held with no income (a correction counted as income)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 0,
+ "moment": {
+  "day": "2028-02-29",
+  "minute": 1080
+ },
+ "expected": 0,
+ "actual": 70144,
+ "message": "SaveNow: model 0 vs app 70144",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 27,
+  "ms": 173,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 0,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-07",
+   "minute": 1134
+  },
+  "openingBalance": 323380,
+  "goal": 70144,
+  "pay": [],
+  "bills": [],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

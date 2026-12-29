@@ -8,7 +8,19 @@ export type RootStackParamList = {
         transaction?: any;
       }
     | undefined;
-  QuickAdd: { selectedMonth?: number; start?: "camera" } | undefined;
+  QuickAdd:
+    | {
+        selectedMonth?: number;
+        start?: "camera";
+        /** From the Apple Pay shortcut: the purchase to check. */
+        src?: "applepay";
+        text?: string;
+        pay?: string;
+        mk?: string;
+        /** The day it was bought ("YYYY-MM-DD"). */
+        day?: string;
+      }
+    | undefined;
   CatchUp: undefined;
   Afford: { instant?: boolean } | undefined;
   HowToday: undefined;
@@ -28,10 +40,12 @@ export type RootStackParamList = {
   ManageAccount: undefined;
   ShareBudget: undefined;
   /** "join": from Join on sharing; "subscribed": just bought as a guest. Both return there after. */
-  CreateAccount: { reason?: "join" | "subscribed" } | undefined;
+  CreateAccount: { reason?: "join" | "subscribed" | "share" } | undefined;
   SignIn: undefined;
   ResetPassword: undefined;
   About: undefined;
+  /** reconnect: a time, from the shortcut's link when it lost its key. */
+  ApplePay: { reconnect?: number } | undefined;
   HelpSupport: undefined;
   PrivacyPolicy: undefined;
   TermsOfService: undefined;

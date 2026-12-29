@@ -1,0 +1,140 @@
+{
+ "actual": "spread",
+ "cause": "cardRefundD21",
+ "expected": "no",
+ "field": "verdict@most+1",
+ "index": 1870,
+ "message": "price 101746 (most+1; today's left 59543 shown as today, model most 101745): app says spread, README §6 says no",
+ "moment": {
+  "day": "2027-01-18",
+  "minute": 810
+ },
+ "mr": "D21",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a refund to the card comes off what is owed first (D21)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 953,
+  "steps": 13,
+  "timedOut": false,
+  "tries": 36
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 169981,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-31",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-18",
+    "minute": 810
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 832
+    },
+    "body": {
+     "amount": 112573,
+     "method": "manual",
+     "occurrence": "2026-12-31",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 862
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-09",
+     "minute": 723
+    },
+    "body": {
+     "amount": 117633,
+     "method": "manual",
+     "occurrence": "2027-01-01",
+     "templateId": "bill1",
+     "type": "payRest"
+    },
+    "enteredAt": {
+     "day": "2027-01-06",
+     "minute": 856
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-08",
+     "minute": 697
+    },
+    "body": {
+     "amount": 11327,
+     "method": "manual",
+     "name": "Refund",
+     "to": "card",
+     "type": "refund"
+    },
+    "enteredAt": {
+     "day": "2027-01-08",
+     "minute": 706
+    }
+   }
+  ],
+  "goal": 71432,
+  "index": 1870,
+  "note": "budget=feasible; style=normal; end=2027-02-28; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=2",
+  "openingBalance": 301173,
+  "pay": [
+   {
+    "amount": 112573,
+    "directDeposit": false,
+    "from": "2026-12-31",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "days": [
+      30,
+      31
+     ],
+     "kind": "twiceMonthly"
+    }
+   },
+   {
+    "amount": 56267,
+    "directDeposit": true,
+    "from": "2026-12-31",
+    "id": "pay3",
+    "name": "Freelance",
+    "rhythm": {
+     "day": 7,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-31",
+   "minute": 862
+  }
+ }
+}

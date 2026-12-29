@@ -1,0 +1,126 @@
+{
+ "property": "P7",
+ "field": "frozen",
+ "cause": "sc1-pastDaysLaterBalance",
+ "mr": "README §5.5 (six-checks SC-1, MR-78, fixed)",
+ "why": "a balance given later in a month changed the calendar's figures of the days before it: the day was read from the later balance's steps with the later balance's pins (carriedAt), not from the earlier balance as it was",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1,
+ "moment": {
+  "day": "2028-03-19",
+  "minute": 763
+ },
+ "expected": {
+  "day": "2028-03-17",
+  "allowance": 31232,
+  "spent": 0,
+  "leftover": 31232,
+  "rolledOver": 0,
+  "short": 0,
+  "until": null
+ },
+ "actual": {
+  "day": "2028-03-17",
+  "allowance": 30607,
+  "spent": 0,
+  "leftover": 30607,
+  "rolledOver": 0,
+  "short": 0,
+  "until": null
+ },
+ "message": "the balance of event 3 changed 2028-03-17 on the calendar: {\"day\":\"2028-03-17\",\"allowance\":31232,\"spent\":0,\"leftover\":31232,\"rolledOver\":0,\"short\":0,\"until\":null} -> {\"day\":\"2028-03-17\",\"allowance\":30607,\"spent\":0,\"leftover\":30607,\"rolledOver\":0,\"short\":0,\"until\":null} (README §5.5: past days are frozen)",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 20,
+  "ms": 286,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-03-14",
+   "minute": 791
+  },
+  "openingBalance": 471977,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-17",
+     "minute": 1115
+    },
+    "enteredAt": {
+     "day": "2028-03-17",
+     "minute": 1115
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 468477
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-14",
+     "minute": 860
+    },
+    "enteredAt": {
+     "day": "2028-03-17",
+     "minute": 1210
+    },
+    "body": {
+     "type": "spend",
+     "amount": 9379,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-17",
+     "minute": 1211
+    },
+    "enteredAt": {
+     "day": "2028-03-17",
+     "minute": 1211
+    },
+    "body": {
+     "type": "wasInBalance",
+     "eventIndex": 1,
+     "answer": true
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-19",
+     "minute": 763
+    },
+    "enteredAt": {
+     "day": "2028-03-19",
+     "minute": 763
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 468477
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-19",
+    "minute": 763
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1; ddDifferent=1"
+ }
+}

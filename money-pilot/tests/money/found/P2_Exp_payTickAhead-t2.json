@@ -1,0 +1,97 @@
+{
+ "property": "P2",
+ "field": "Exp",
+ "cause": "payTickAhead",
+ "mr": "D1 vs a tick, README gap (G-payTickAhead)",
+ "why": "pay ticked before its day: the app keeps it expected until its day; the models count it received",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 3672,
+ "moment": {
+  "day": "2028-12-29",
+  "minute": 5
+ },
+ "expected": 561390,
+ "actual": 1122781,
+ "message": "Exp: model 561390 vs app 1122781",
+ "shrinkInfo": {
+  "steps": 25,
+  "tries": 65,
+  "ms": 6923,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 3672,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-10-19",
+   "minute": 589
+  },
+  "openingBalance": 693698,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 561390,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      11,
+      29
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-10-19"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-01",
+     "minute": 668
+    },
+    "enteredAt": {
+     "day": "2028-12-01",
+     "minute": 668
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 1291834,
+     "v1Phone": true
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-29",
+     "minute": 357
+    },
+    "enteredAt": {
+     "day": "2028-12-28",
+     "minute": 1296
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-12-29",
+     "amount": 561391,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-12-29",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-12-31; card=yes; olderDebt=83813; setupAutoItems=in-opening-balance; d21cardRefunds=463375"
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "property": "P3",
+ "field": "addThenDelete",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 124,
+ "moment": {
+  "day": "2028-02-29",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": -81613,
+ "message": "addThenDelete changes C",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 38,
+  "ms": 731,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 124,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-09",
+   "minute": 1003
+  },
+  "openingBalance": 362625,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-27",
+     "minute": 1363
+    },
+    "enteredAt": {
+     "day": "2028-02-23",
+     "minute": 1267
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 81613
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 1269
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 1269
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 7860
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-26",
+     "minute": 634
+    },
+    "enteredAt": {
+     "day": "2028-02-26",
+     "minute": 634
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 1
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-27",
+     "minute": 1364
+    },
+    "enteredAt": {
+     "day": "2028-02-27",
+     "minute": 1364
+    },
+    "body": {
+     "type": "cardExcessIs",
+     "answer": "credit"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=yes; olderDebt=44799; setupAutoItems=in-opening-balance"
+ }
+}

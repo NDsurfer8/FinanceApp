@@ -1,0 +1,85 @@
+{
+ "actual": "no",
+ "cause": "migratedMidMonth",
+ "expected": "spread",
+ "field": "verdict@most",
+ "index": 1528,
+ "message": "price 105856 (most; today's left 10861 shown as today, model most 105856): app says no, README §6 says spread",
+ "moment": {
+  "day": "2028-10-05",
+  "minute": 1080
+ },
+ "mr": "D20",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "the migration month, migrated after its first minute",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 2,
+  "ms": 448,
+  "steps": 16,
+  "timedOut": false,
+  "tries": 40
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-10-05",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-09-20",
+     "minute": 577
+    },
+    "body": {
+     "amount": 34320,
+     "method": "quickAdd",
+     "name": "Side gig",
+     "type": "income"
+    },
+    "enteredAt": {
+     "day": "2028-09-16",
+     "minute": 1161
+    }
+   },
+   {
+    "at": {
+     "day": "2028-10-02",
+     "minute": 900
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 105856
+    },
+    "enteredAt": {
+     "day": "2028-10-02",
+     "minute": 900
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1528,
+  "migratedAt": {
+   "day": "2028-10-13",
+   "minute": 1340
+  },
+  "note": "budget=infeasible; style=infeasible; end=2028-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-10",
+  "openingBalance": -9919,
+  "pay": [],
+  "rolloverFrom": "2028-10",
+  "seed": 20261216,
+  "start": {
+   "day": "2028-09-15",
+   "minute": 506
+  }
+ }
+}

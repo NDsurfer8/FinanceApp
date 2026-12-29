@@ -1,0 +1,49 @@
+{
+ "actual": 385051,
+ "cause": "cardCreditD21",
+ "expected": 385754,
+ "field": "cardPayL",
+ "index": 150,
+ "message": "a card payment of 703, 703 above what was owed and not answered, is a card credit: L unchanged (D21)",
+ "moment": {
+  "day": "2026-10-29",
+  "minute": 1080
+ },
+ "mr": "D21 (MR-29, MR-33)",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "a card payment above what was owed, unanswered, is not taken as a card credit (D21)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 0,
+  "ms": 76,
+  "steps": 7,
+  "timedOut": false,
+  "tries": 7
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2026-10-29",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [],
+  "goal": 0,
+  "index": 150,
+  "note": "budget=feasible; style=normal; end=2026-10-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": 385754,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-10-29",
+   "minute": 434
+  }
+ }
+}

@@ -1,0 +1,167 @@
+{
+ "actual": 14953,
+ "cause": "d19WrongAnswer",
+ "expected": "<= 0 (model A = -2576)",
+ "field": "todayPositive",
+ "index": 4153,
+ "message": "app shows 14953 (today) while the model's A is -2576",
+ "moment": {
+  "day": "2026-09-16",
+  "minute": 5
+ },
+ "mr": "D19",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a D19 answer that does not match the real bank",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 227,
+  "steps": 8,
+  "timedOut": false,
+  "tries": 35
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 124051,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-09-12",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 13,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 7159,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-09-12",
+    "id": "bill2",
+    "name": "Insurance",
+    "rhythm": {
+     "days": [
+      15,
+      31
+     ],
+     "kind": "twiceMonthly"
+    }
+   },
+   {
+    "amount": 12348,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-09-12",
+    "id": "bill3",
+    "name": "Streaming",
+    "rhythm": {
+     "day": 29,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-09-16",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-09-13",
+     "minute": 686
+    },
+    "body": {
+     "amount": 124051,
+     "method": "partner",
+     "occurrence": "2026-09-13",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-09-13",
+     "minute": 982
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-13",
+     "minute": 686
+    },
+    "body": {
+     "amount": 124052,
+     "method": "partner",
+     "occurrence": "2026-09-13",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-09-14",
+     "minute": 622
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-14",
+     "minute": 765
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "tickConflictIs"
+    },
+    "enteredAt": {
+     "day": "2026-09-14",
+     "minute": 765
+    }
+   },
+   {
+    "at": {
+     "day": "2026-09-14",
+     "minute": 418
+    },
+    "body": {
+     "amount": 129400,
+     "method": "manual",
+     "occurrence": "2026-09-16",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-09-14",
+     "minute": 818
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 4153,
+  "note": "budget=feasible; style=normal; end=2026-09-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; d19wrong=1; d6left=1",
+  "openingBalance": 137444,
+  "pay": [
+   {
+    "amount": 129400,
+    "directDeposit": false,
+    "from": "2026-09-12",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-09-16"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-09-12",
+   "minute": 945
+  }
+ }
+}

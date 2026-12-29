@@ -1,0 +1,139 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "legacySetupTick",
+ "mr": "§10.2 M3 (a) with the framework note, D19 (version 2 only)",
+ "why": "a pay ticked at a legacy (released-app) setup: the released app asked no D19 question, so its tick is a plain tick inside the opening balance (Rcv, B = the typed figure); the replay saved it as a version-2 \"Yes\" tick with the answer stripped, so the app dropped it (Rcv 0, the pay still expected, then overdue: SaveM 0, no SaveBehind, no shortfall)",
+ "tz": "Pacific/Auckland",
+ "seed": 762764649,
+ "index": 45556,
+ "moment": {
+  "day": "2026-07-01",
+  "minute": 540
+ },
+ "expected": "shortfall 23850",
+ "actual": "today 4989",
+ "message": "no shortfall shown while the model is short 23850",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 1,
+  "ms": 278,
+  "steps": 6,
+  "timedOut": false,
+  "tries": 20
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 1394449,
+    "amountVaries": true,
+    "autoPay": false,
+    "from": "2026-07-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 14,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 75164,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-07-01",
+    "id": "bill3",
+    "name": "Daycare",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 35256,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-07-01",
+    "id": "bill6",
+    "name": "Phone",
+    "rhythm": {
+     "days": [
+      10,
+      24
+     ],
+     "kind": "twiceMonthly"
+    }
+   },
+   {
+    "amount": 28314,
+    "amountVaries": true,
+    "autoPay": false,
+    "from": "2026-07-01",
+    "id": "bill7",
+    "name": "Car loan",
+    "rhythm": {
+     "day": 16,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-07-01",
+    "minute": 540
+   }
+  ],
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-01",
+     "minute": 467
+    },
+    "body": {
+     "amount": 1159803,
+     "method": "manual",
+     "occurrence": "2026-07-01",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-07-01",
+     "minute": 497
+    }
+   }
+  ],
+  "goal": 357000,
+  "index": 45556,
+  "migratedAt": {
+   "day": "2026-08-14",
+   "minute": 431
+  },
+  "note": "budget=infeasible; style=tight; end=2026-07-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2026-08",
+  "openingBalance": 563286,
+  "pay": [
+   {
+    "amount": 1159803,
+    "directDeposit": false,
+    "from": "2026-07-01",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "days": [
+      1,
+      3
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "rolloverFrom": "2026-08",
+  "seed": 762764649,
+  "start": {
+   "day": "2026-07-01",
+   "minute": 497
+  }
+ }
+}

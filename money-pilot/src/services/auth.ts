@@ -38,16 +38,6 @@ export interface UserData {
   displayName?: string;
 }
 
-// Check if Apple Authentication is available
-export const isAppleAuthAvailable = async (): Promise<boolean> => {
-  try {
-    return await AppleAuthentication.isAvailableAsync();
-  } catch (error) {
-    console.error("Error checking Apple Auth availability:", error);
-    return false;
-  }
-};
-
 // Check if email already exists (prevents duplicates)
 export const checkEmailExists = async (email: string): Promise<boolean> => {
   try {
@@ -131,8 +121,11 @@ const requestApple = async () => {
 
 /**
  * `existing` says the person means to open an account they already have
- * (the Sign in screen), not to make one. It only matters for a guest.
+ * (the Sign in screen), not to make one. A guest's Apple ID is attached
+ * first either way (see below), so a new one keeps the guest's budget;
+ * it is kept for the callers that pass it.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const signInWithApple = async (existing = false): Promise<UserData> => {
   try {
     // Check if Apple Authentication is available first
@@ -153,14 +146,13 @@ export const signInWithApple = async (existing = false): Promise<UserData> => {
     //    sign in;
     //  - otherwise attach, and only if the Apple ID turns out to have an
     //    account already, ask and show Apple's sheet a second time.
+    // Also on the Sign in screen: the Apple ID is attached first, so one
+    // that turns out to be new keeps the guest's budget as its own (signing
+    // in straight away would make an empty account and lose it). One that
+    // already has an account is opened after asking, as below.
     const left = await guestToLeave();
     let attach = !!left;
-    if (left && existing) {
-      if (!(await agreeToLeaveGuest(left))) {
-        throw { code: GUEST_KEPT, message: "" };
-      }
-      attach = false;
-    } else if (left && !(await guestHasBudget(left))) {
+    if (left && !(await guestHasBudget(left))) {
       attach = false;
     }
 
@@ -712,40 +704,6 @@ export const reloadCurrentUser = async (): Promise<User | null> => {
   } catch (error) {
     console.error("Error reloading user:", error);
     return auth.currentUser;
-  }
-};
-
-// Refresh user token and validate session
-export const refreshUserToken = async (): Promise<boolean> => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      return false;
-    }
-
-    // Force token refresh
-    await currentUser.getIdToken(true);
-    return true;
-  } catch (error) {
-    console.error("Error refreshing user token:", error);
-    return false;
-  }
-};
-
-// Check if user session is valid
-export const isUserSessionValid = async (): Promise<boolean> => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      return false;
-    }
-
-    // Try to get a fresh token
-    const token = await currentUser.getIdToken(true);
-    return !!token;
-  } catch (error) {
-    console.error("Error validating user session:", error);
-    return false;
   }
 };
 

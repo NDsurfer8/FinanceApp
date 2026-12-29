@@ -1,0 +1,80 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "earlyTickNextMonth",
+ "mr": "MR-30",
+ "why": "next month's occurrence paid or received early is dated on its due day",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 11,
+ "moment": {
+  "day": "2026-07-31",
+  "minute": 1080
+ },
+ "expected": 78360,
+ "actual": 174217,
+ "message": "B: model 78360 vs app 174217",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 21,
+  "ms": 46,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 11,
+  "currency": {
+   "code": "EUR",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-07-28",
+   "minute": 1188
+  },
+  "openingBalance": 174217,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 95857,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-07-28"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-07-30",
+     "minute": 652
+    },
+    "enteredAt": {
+     "day": "2026-07-30",
+     "minute": 657
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2026-08-04",
+     "amount": 95857,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-07-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-07-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

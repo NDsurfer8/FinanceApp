@@ -1,0 +1,74 @@
+{
+ "property": "P2",
+ "field": "DueBeforeP",
+ "cause": "preSetupHistory",
+ "mr": "unfiled (ruling)",
+ "why": "pay or a bill dated before the first day of use counted (ruling: history)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 15,
+ "moment": {
+  "day": "2027-12-08",
+  "minute": 1005
+ },
+ "expected": 0,
+ "actual": 84831,
+ "message": "DueBeforeP: model 0 vs app 84831",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 13,
+  "ms": 121,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 15,
+  "currency": {
+   "code": "BHD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2027-12-08",
+   "minute": 975
+  },
+  "openingBalance": 1613601,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 1491606,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 27
+    },
+    "directDeposit": true,
+    "from": "2027-12-08"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Water",
+    "amount": 84831,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2027-12-08",
+    "minute": 1005
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; ddDifferent=1"
+ }
+}

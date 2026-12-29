@@ -1,0 +1,567 @@
+{
+ "kind": "oracle",
+ "reading": "Same-day share order (fixlog-R2-triage-2, found P2_SaveHeld_sameDayShareOrder-t2.json): two pays on one day, one received and one still expected; their order for the cumulative rounding of saving shares is not set by the README. 1 minor unit at most, never accumulating.",
+ "readme": "§3 rulings (A.1.13, A.2.2)",
+ "seed": 762764649,
+ "index": 6328,
+ "tz": "America/New_York",
+ "moment": {
+  "day": "2026-12-31",
+  "minute": 1439
+ },
+ "fields": {
+  "SaveNow": {
+   "modelTs": 15760,
+   "model2Ts": 15759
+  },
+  "SaveHeld": {
+   "modelTs": 15760,
+   "model2Ts": 15759
+  },
+  "A": {
+   "modelTs": 130094,
+   "model2Ts": 130095
+  },
+  "cash": {
+   "modelTs": [
+    {
+     "day": "2026-12-31",
+     "amount": 171889
+    },
+    {
+     "day": "2027-01-01",
+     "amount": 171889
+    },
+    {
+     "day": "2027-01-02",
+     "amount": 148305
+    },
+    {
+     "day": "2027-01-03",
+     "amount": 145713
+    },
+    {
+     "day": "2027-01-04",
+     "amount": 132686
+    },
+    {
+     "day": "2027-01-05",
+     "amount": 132686
+    },
+    {
+     "day": "2027-01-06",
+     "amount": 132686
+    },
+    {
+     "day": "2027-01-07",
+     "amount": 132686
+    },
+    {
+     "day": "2027-01-08",
+     "amount": 132686
+    },
+    {
+     "day": "2027-01-09",
+     "amount": 132686
+    },
+    {
+     "day": "2027-01-10",
+     "amount": 130094
+    },
+    {
+     "day": "2027-01-11",
+     "amount": 194933
+    },
+    {
+     "day": "2027-01-12",
+     "amount": 194933
+    },
+    {
+     "day": "2027-01-13",
+     "amount": 194933
+    },
+    {
+     "day": "2027-01-14",
+     "amount": 194933
+    },
+    {
+     "day": "2027-01-15",
+     "amount": 194933
+    },
+    {
+     "day": "2027-01-16",
+     "amount": 194933
+    },
+    {
+     "day": "2027-01-17",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-18",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-19",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-20",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-21",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-22",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-23",
+     "amount": 192341
+    },
+    {
+     "day": "2027-01-24",
+     "amount": 189749
+    },
+    {
+     "day": "2027-01-25",
+     "amount": 254588
+    },
+    {
+     "day": "2027-01-26",
+     "amount": 254588
+    },
+    {
+     "day": "2027-01-27",
+     "amount": 254588
+    },
+    {
+     "day": "2027-01-28",
+     "amount": 254588
+    },
+    {
+     "day": "2027-01-29",
+     "amount": 254588
+    },
+    {
+     "day": "2027-01-30",
+     "amount": 465411
+    },
+    {
+     "day": "2027-01-31",
+     "amount": 673232
+    },
+    {
+     "day": "2027-02-01",
+     "amount": 673232
+    },
+    {
+     "day": "2027-02-02",
+     "amount": 649648
+    },
+    {
+     "day": "2027-02-03",
+     "amount": 649648
+    },
+    {
+     "day": "2027-02-04",
+     "amount": 636621
+    },
+    {
+     "day": "2027-02-05",
+     "amount": 636621
+    },
+    {
+     "day": "2027-02-06",
+     "amount": 636621
+    },
+    {
+     "day": "2027-02-07",
+     "amount": 634029
+    },
+    {
+     "day": "2027-02-08",
+     "amount": 698868
+    },
+    {
+     "day": "2027-02-09",
+     "amount": 698868
+    },
+    {
+     "day": "2027-02-10",
+     "amount": 698868
+    },
+    {
+     "day": "2027-02-11",
+     "amount": 698868
+    }
+   ],
+   "model2Ts": [
+    {
+     "day": "2026-12-31",
+     "amount": 171890
+    },
+    {
+     "day": "2027-01-01",
+     "amount": 171890
+    },
+    {
+     "day": "2027-01-02",
+     "amount": 148306
+    },
+    {
+     "day": "2027-01-03",
+     "amount": 145714
+    },
+    {
+     "day": "2027-01-04",
+     "amount": 132687
+    },
+    {
+     "day": "2027-01-05",
+     "amount": 132687
+    },
+    {
+     "day": "2027-01-06",
+     "amount": 132687
+    },
+    {
+     "day": "2027-01-07",
+     "amount": 132687
+    },
+    {
+     "day": "2027-01-08",
+     "amount": 132687
+    },
+    {
+     "day": "2027-01-09",
+     "amount": 132687
+    },
+    {
+     "day": "2027-01-10",
+     "amount": 130095
+    },
+    {
+     "day": "2027-01-11",
+     "amount": 194934
+    },
+    {
+     "day": "2027-01-12",
+     "amount": 194934
+    },
+    {
+     "day": "2027-01-13",
+     "amount": 194934
+    },
+    {
+     "day": "2027-01-14",
+     "amount": 194934
+    },
+    {
+     "day": "2027-01-15",
+     "amount": 194934
+    },
+    {
+     "day": "2027-01-16",
+     "amount": 194934
+    },
+    {
+     "day": "2027-01-17",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-18",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-19",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-20",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-21",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-22",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-23",
+     "amount": 192342
+    },
+    {
+     "day": "2027-01-24",
+     "amount": 189750
+    },
+    {
+     "day": "2027-01-25",
+     "amount": 254589
+    },
+    {
+     "day": "2027-01-26",
+     "amount": 254589
+    },
+    {
+     "day": "2027-01-27",
+     "amount": 254589
+    },
+    {
+     "day": "2027-01-28",
+     "amount": 254589
+    },
+    {
+     "day": "2027-01-29",
+     "amount": 254589
+    },
+    {
+     "day": "2027-01-30",
+     "amount": 465412
+    },
+    {
+     "day": "2027-01-31",
+     "amount": 673233
+    },
+    {
+     "day": "2027-02-01",
+     "amount": 673233
+    },
+    {
+     "day": "2027-02-02",
+     "amount": 649649
+    },
+    {
+     "day": "2027-02-03",
+     "amount": 649649
+    },
+    {
+     "day": "2027-02-04",
+     "amount": 636622
+    },
+    {
+     "day": "2027-02-05",
+     "amount": 636622
+    },
+    {
+     "day": "2027-02-06",
+     "amount": 636622
+    },
+    {
+     "day": "2027-02-07",
+     "amount": 634030
+    },
+    {
+     "day": "2027-02-08",
+     "amount": 698869
+    },
+    {
+     "day": "2027-02-09",
+     "amount": 698869
+    },
+    {
+     "day": "2027-02-10",
+     "amount": 698869
+    },
+    {
+     "day": "2027-02-11",
+     "amount": 698869
+    }
+   ]
+  },
+  "most": {
+   "modelTs": 130094,
+   "model2Ts": 130095
+  }
+ },
+ "foundBy": "final iteration 1, suite 3 (oracle comparison), freeze 2d9b5a90b676; shrunk",
+ "scenario": {
+  "seed": 762764649,
+  "index": 6328,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-01",
+   "minute": 865
+  },
+  "openingBalance": 343280,
+  "goal": 22220,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 175414,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 67452,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-14"
+    },
+    "directDeposit": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "pay3",
+    "name": "Freelance",
+    "amount": 43906,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "directDeposit": true,
+    "from": "2026-12-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill3",
+    "name": "Insurance",
+    "amount": 13027,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 4
+    },
+    "autoPay": true,
+    "amountVaries": true,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Streaming",
+    "amount": 2592,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2026-12-06"
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill6",
+    "name": "Car loan",
+    "amount": 23584,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 2
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill7",
+    "name": "Daycare",
+    "amount": 1491,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 557
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 782
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2026-12-30",
+     "amount": 157409,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 0
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 868
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay3",
+     "occurrence": "2026-12-30",
+     "amount": 49533,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 713
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 713
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 189140,
+     "sameDay": [
+      {
+       "templateId": "pay1",
+       "occurrence": "2026-12-31",
+       "inBalance": true
+      }
+     ]
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 369
+    },
+    "enteredAt": {
+     "day": "2026-12-31",
+     "minute": 875
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2026-12-31",
+     "amount": 175414,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2026-12-31; card=yes; olderDebt=45263; setupAutoItems=in-opening-balance; ddMissing=1; ddDifferent=1; d6left=1; d22dup=1"
+ }
+}

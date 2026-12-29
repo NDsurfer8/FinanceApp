@@ -1,0 +1,79 @@
+{
+ "property": "P2",
+ "field": "Ahead",
+ "cause": "incomeAhead",
+ "mr": "MR-67",
+ "why": "one-off income entered ahead counts on its date without confirmation (D1)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 23,
+ "moment": {
+  "day": "2027-12-23",
+  "minute": 810
+ },
+ "expected": 0,
+ "actual": 423106,
+ "message": "Ahead: model 0 vs app 423106",
+ "shrinkInfo": {
+  "steps": 17,
+  "tries": 34,
+  "ms": 581,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 23,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2027-12-06",
+   "minute": 1048
+  },
+  "openingBalance": 1055378,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 454332,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-12-06"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-12-27",
+     "minute": 544
+    },
+    "enteredAt": {
+     "day": "2027-12-22",
+     "minute": 1281
+    },
+    "body": {
+     "type": "income",
+     "amount": 31226,
+     "name": "Gift",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-12-23",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-12-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

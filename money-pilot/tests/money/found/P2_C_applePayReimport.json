@@ -1,0 +1,81 @@
+{
+ "property": "P2",
+ "field": "C",
+ "cause": "applePayReimport",
+ "mr": "unfiled",
+ "why": "the same Apple Pay purchase delivered twice (§2.3 counted once)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 66,
+ "moment": {
+  "day": "2028-06-26",
+  "minute": 1439
+ },
+ "expected": 8814,
+ "actual": 17628,
+ "message": "C: model 8814 vs app 17628",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 39,
+  "ms": 981,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 66,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-05-14",
+   "minute": 537
+  },
+  "openingBalance": 2151418,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-06-25",
+     "minute": 563
+    },
+    "enteredAt": {
+     "day": "2028-06-25",
+     "minute": 564
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 8814,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-25",
+     "minute": 563
+    },
+    "enteredAt": {
+     "day": "2028-06-25",
+     "minute": 699
+    },
+    "body": {
+     "type": "reimport",
+     "eventIndex": 0
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-06-26",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-06-30; card=yes; olderDebt=22988; setupAutoItems=in-opening-balance"
+ }
+}

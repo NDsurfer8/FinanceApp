@@ -411,9 +411,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     minHeight: 20, // Ensure consistent text height
   },
-  loadingContainer: {
-    minHeight: 20, // Match the text height
-    justifyContent: "center",
-    alignItems: "center",
-  },
 });

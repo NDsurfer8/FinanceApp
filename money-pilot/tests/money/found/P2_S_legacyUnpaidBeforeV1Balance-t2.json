@@ -1,0 +1,82 @@
+{
+ "property": "P2",
+ "field": "S",
+ "cause": "legacyUnpaidBeforeV1Balance",
+ "mr": "§10.3 'for B as well' vs §10.5, README gap",
+ "why": "a legacy bill left unpaid before a version-1 balance of the same month: the released app stored the balance's difference without it and counted it at month end (V 2,942.55, the app); the README's framework stored difference counts it inside the balance (V 3,067.03, the models). A is equal",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1529,
+ "moment": {
+  "day": "2028-02-01",
+  "minute": 5
+ },
+ "expected": 306703,
+ "actual": 294255,
+ "message": "S: model 306703 vs app 294255",
+ "shrinkInfo": {
+  "steps": 16,
+  "tries": 33,
+  "ms": 2361,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1529,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-01-26",
+   "minute": 1135
+  },
+  "openingBalance": 536013,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill8",
+    "name": "Electric",
+    "amount": 12448,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-26"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-31",
+     "minute": 739
+    },
+    "enteredAt": {
+     "day": "2028-01-31",
+     "minute": 739
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 306703
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-02",
+  "rolloverFrom": "2028-02",
+  "migratedAt": {
+   "day": "2028-02-01",
+   "minute": 0
+  }
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "property": "P2",
+ "field": "SaveHeld",
+ "cause": "sameDayShareOrder",
+ "mr": "§3 rulings (cumulative rounding order), README gap",
+ "why": "two pays on one day, one received and one still expected: the order between them for the cumulative rounding of saving shares is not in the README; app and models differ by 1 minor unit",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 1895,
+ "moment": {
+  "day": "2028-02-28",
+  "minute": 810
+ },
+ "expected": 83353,
+ "actual": 83352,
+ "message": "SaveHeld: model 83353 vs app 83352",
+ "shrinkInfo": {
+  "steps": 22,
+  "tries": 57,
+  "ms": 5398,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 1895,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-01-18",
+   "minute": 713
+  },
+  "openingBalance": 31771737,
+  "goal": 290399,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 2365734,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2028-01-01"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 468188,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-01-04"
+    },
+    "directDeposit": true,
+    "from": "2028-01-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-15",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2028-01-18",
+     "minute": 713
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2028-01-15",
+     "amount": 2365734,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-09",
+     "minute": 551
+    },
+    "enteredAt": {
+     "day": "2028-02-09",
+     "minute": 560
+    },
+    "body": {
+     "type": "income",
+     "amount": 220521,
+     "name": "Sold bike",
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-28",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-02",
+  "rolloverFrom": "2028-02",
+  "migratedAt": {
+   "day": "2028-02-10",
+   "minute": 434
+  }
+ }
+}

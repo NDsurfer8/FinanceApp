@@ -1,0 +1,215 @@
+{
+ "actual": "today 7189",
+ "cause": "d19Yes",
+ "expected": "shortfall 46689",
+ "field": "noShortfall",
+ "index": 1803,
+ "message": "no shortfall shown while the model is short 46689",
+ "moment": {
+  "day": "2028-05-30",
+  "minute": 1439
+ },
+ "mr": "D19",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day answered Yes (inside the balance)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 8,
+  "ms": 2794,
+  "steps": 33,
+  "timedOut": true,
+  "tries": 120
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 135198,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-02-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 29,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 24736,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2028-02-14",
+    "id": "bill3",
+    "name": "Water",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-05-30",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-16",
+     "minute": 1141
+    },
+    "body": {
+     "amount": 33922,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2028-02-16",
+     "minute": 1141
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-18",
+     "minute": 507
+    },
+    "body": {
+     "amount": 32234,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2028-02-17",
+     "minute": 1047
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-27",
+     "minute": 501
+    },
+    "body": {
+     "amount": 24736,
+     "method": "applePay",
+     "occurrence": "2028-03-01",
+     "templateId": "bill3",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-02-27",
+     "minute": 503
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-26",
+     "minute": 691
+    },
+    "body": {
+     "amount": 18726,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2028-03-26",
+     "minute": 691
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-07",
+     "minute": 615
+    },
+    "body": {
+     "amount": 27697,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2028-05-07",
+     "minute": 615
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-23",
+     "minute": 1082
+    },
+    "body": {
+     "amount": 37774,
+     "type": "takeFromSavings"
+    },
+    "enteredAt": {
+     "day": "2028-05-23",
+     "minute": 1082
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-29",
+     "minute": 742
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": true,
+       "occurrence": "2028-05-29",
+       "templateId": "bill1"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 247833
+    },
+    "enteredAt": {
+     "day": "2028-05-29",
+     "minute": 742
+    }
+   },
+   {
+    "at": {
+     "day": "2028-05-29",
+     "minute": 519
+    },
+    "body": {
+     "amount": 77085,
+     "method": "partner",
+     "occurrence": "2028-05-29",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-05-29",
+     "minute": 851
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1803,
+  "note": "budget=feasible; style=normal; end=2028-05-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-04; ddMissing=1; ddDifferent=1",
+  "openingBalance": 217433,
+  "pay": [
+   {
+    "amount": 228994,
+    "directDeposit": true,
+    "from": "2028-02-14",
+    "id": "pay1",
+    "name": "Salary",
+    "rhythm": {
+     "days": [
+      30,
+      31
+     ],
+     "kind": "twiceMonthly"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-02-14",
+   "minute": 714
+  }
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "property": "P2",
+ "field": "B",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 54,
+ "moment": {
+  "day": "2028-01-31",
+  "minute": 1080
+ },
+ "expected": 1799786,
+ "actual": 1791015,
+ "message": "B: model 1799786 vs app 1791015",
+ "shrinkInfo": {
+  "steps": 9,
+  "tries": 21,
+  "ms": 121,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 54,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-01-21",
+   "minute": 791
+  },
+  "openingBalance": 1808557,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Insurance",
+    "amount": 8771,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-01-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-31",
+     "minute": 660
+    },
+    "enteredAt": {
+     "day": "2028-01-31",
+     "minute": 733
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2028-01-31",
+     "amount": 8771,
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-31",
+     "minute": 660
+    },
+    "enteredAt": {
+     "day": "2028-01-31",
+     "minute": 1008
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill4",
+     "occurrence": "2028-01-31",
+     "amount": 8771,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-01-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

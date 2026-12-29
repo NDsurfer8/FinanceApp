@@ -1,0 +1,77 @@
+{
+ "property": "P4",
+ "field": "B",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 135,
+ "moment": {
+  "day": "2028-11-01",
+  "minute": 1439
+ },
+ "expected": ">= 0",
+ "actual": -34326,
+ "message": "bank below 0 at the end of 2028-11-01 (the app showed short -34326 that morning; 8412420 spent so far)",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 20,
+  "ms": 543,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 135,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-09-30",
+   "minute": 954
+  },
+  "openingBalance": 8219498,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay3",
+    "name": "Freelance",
+    "amount": 59180,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-10-01"
+    },
+    "directDeposit": true,
+    "from": "2028-09-30"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill7",
+    "name": "Electric",
+    "amount": 34326,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      1,
+      30
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-09-30"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-09-30",
+    "minute": 975
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-11-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-11; ddDifferent=2"
+ }
+}

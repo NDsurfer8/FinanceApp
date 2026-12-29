@@ -1,0 +1,207 @@
+{
+ "actual": "no",
+ "cause": "d19Yes",
+ "expected": "spread",
+ "field": "verdict@todayLeft+1",
+ "index": 881,
+ "message": "price 1 (todayLeft+1; today's left 0 shown as short, model most 30537): app says no, README §6 says spread",
+ "moment": {
+  "day": "2027-01-23",
+  "minute": 1080
+ },
+ "mr": "D19",
+ "property": "P8",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an item due on a balance's day answered Yes (inside the balance)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 1205,
+  "steps": 15,
+  "timedOut": false,
+  "tries": 60
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 132752,
+    "amountVaries": true,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 21921,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill2",
+    "name": "Car loan",
+    "rhythm": {
+     "day": 24,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 32520,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-12-24",
+    "id": "bill3",
+    "name": "Daycare",
+    "rhythm": {
+     "day": 25,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 13558,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-24",
+    "id": "bill4",
+    "name": "Phone",
+    "rhythm": {
+     "day": 16,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 13523,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-12-01",
+    "id": "bill5",
+    "name": "Insurance",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-08"
+    }
+   },
+   {
+    "amount": 10175,
+    "amountVaries": false,
+    "autoPay": true,
+    "from": "2026-12-24",
+    "id": "bill6",
+    "name": "Gym",
+    "rhythm": {
+     "day": 1,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-23",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 720
+    },
+    "body": {
+     "amount": 132752,
+     "method": "manual",
+     "occurrence": "2026-12-01",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 453
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 1030
+    },
+    "body": {
+     "amount": 126180,
+     "method": "quickAdd",
+     "occurrence": "2026-12-26",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2026-12-26",
+     "minute": 80
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 985
+    },
+    "body": {
+     "amount": 132752,
+     "method": "manual",
+     "occurrence": "2027-01-01",
+     "templateId": "bill1",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 117
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-23",
+     "minute": 585
+    },
+    "body": {
+     "sameDay": [
+      {
+       "inBalance": true,
+       "occurrence": "2027-01-23",
+       "templateId": "pay1"
+      }
+     ],
+     "type": "updateBalance",
+     "typed": 295647
+    },
+    "enteredAt": {
+     "day": "2027-01-23",
+     "minute": 585
+    }
+   }
+  ],
+  "goal": 47516,
+  "index": 881,
+  "note": "budget=infeasible; style=normal; end=2027-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; d22dup=1",
+  "openingBalance": 187837,
+  "pay": [
+   {
+    "amount": 126180,
+    "directDeposit": false,
+    "from": "2026-12-24",
+    "id": "pay1",
+    "name": "Paycheck",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-26"
+    }
+   }
+  ],
+  "seed": 20261216,
+  "start": {
+   "day": "2026-12-24",
+   "minute": 453
+  }
+ }
+}

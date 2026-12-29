@@ -1,0 +1,163 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "partnerDuplicateTick",
+ "mr": "MR-18",
+ "why": "two ticks of one occurrence (partners) counted twice or not resolved (D11)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2026,
+ "moment": {
+  "day": "2027-01-31",
+  "minute": 5
+ },
+ "expected": "shortfall 283731",
+ "actual": "today 15326",
+ "message": "no shortfall shown while the model is short 283731",
+ "shrinkInfo": {
+  "steps": 29,
+  "tries": 89,
+  "ms": 1139,
+  "timedOut": false,
+  "events": 5,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2026,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-09",
+   "minute": 802
+  },
+  "openingBalance": 8710,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 312193,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      7,
+      25
+     ]
+    },
+    "directDeposit": false,
+    "from": "2026-12-09"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 229017,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      10,
+      25
+     ]
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-09"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 934
+    },
+    "enteredAt": {
+     "day": "2026-12-26",
+     "minute": 1322
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2026-12-25",
+     "amount": 229017,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-10",
+     "minute": 688
+    },
+    "enteredAt": {
+     "day": "2027-01-10",
+     "minute": 695
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-01-10",
+     "amount": 229017,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-22",
+     "minute": 603
+    },
+    "enteredAt": {
+     "day": "2027-01-22",
+     "minute": 603
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -132005
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-25",
+     "minute": 301
+    },
+    "enteredAt": {
+     "day": "2027-01-25",
+     "minute": 13
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-01-25",
+     "amount": 312193,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-25",
+     "minute": 301
+    },
+    "enteredAt": {
+     "day": "2027-01-25",
+     "minute": 505
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-01-25",
+     "amount": 306308,
+     "method": "quickAdd"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-31",
+    "minute": 5
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2027-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

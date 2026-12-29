@@ -1,0 +1,126 @@
+{
+ "property": "P8",
+ "field": "verdict@most",
+ "cause": "earlyTickNextMonth",
+ "mr": "MR-30",
+ "why": "next month's occurrence paid or received early is dated on its due day",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 881,
+ "moment": {
+  "day": "2027-01-02",
+  "minute": 540
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 181265 (most; today's left 12756 shown as today, model most 181265): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 25,
+  "tries": 62,
+  "ms": 414,
+  "timedOut": false,
+  "events": 3,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 881,
+  "currency": {
+   "code": "JPY",
+   "digits": 0
+  },
+  "start": {
+   "day": "2026-12-24",
+   "minute": 453
+  },
+  "openingBalance": 187837,
+  "goal": 47516,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 126180,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-26"
+    },
+    "directDeposit": false,
+    "from": "2026-12-24"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 132752,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-12-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-01",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 453
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2026-12-01",
+     "amount": 132752,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 1030
+    },
+    "enteredAt": {
+     "day": "2026-12-26",
+     "minute": 80
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2026-12-26",
+     "amount": 126180,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-31",
+     "minute": 985
+    },
+    "enteredAt": {
+     "day": "2027-01-01",
+     "minute": 117
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-01-01",
+     "amount": 132752,
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-02",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2027-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

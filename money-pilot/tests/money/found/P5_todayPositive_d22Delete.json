@@ -1,0 +1,114 @@
+{
+ "actual": 170612,
+ "cause": "d22Delete",
+ "expected": "<= 0 (model A = -9769)",
+ "field": "todayPositive",
+ "index": 1566,
+ "message": "app shows 170612 (today) while the model's A is -9769",
+ "moment": {
+  "day": "2027-06-30",
+  "minute": 1080
+ },
+ "mr": "D22 (MR-25)",
+ "property": "P5",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "an entry deleted after a balance it is inside (class E)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 183,
+  "steps": 14,
+  "timedOut": false,
+  "tries": 39
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-06-30",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2027-06-17",
+     "minute": 974
+    },
+    "body": {
+     "amount": 180381,
+     "category": "Health",
+     "method": "manual",
+     "name": "Pharmacy",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2027-06-17",
+     "minute": 1010
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-21",
+     "minute": 711
+    },
+    "body": {
+     "amount": 42944,
+     "type": "moveToSavings"
+    },
+    "enteredAt": {
+     "day": "2027-06-21",
+     "minute": 711
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-30",
+     "minute": 996
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 33175
+    },
+    "enteredAt": {
+     "day": "2027-06-30",
+     "minute": 996
+    }
+   },
+   {
+    "at": {
+     "day": "2027-06-30",
+     "minute": 1030
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2027-06-30",
+     "minute": 1030
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 1566,
+  "migratedAt": {
+   "day": "2027-07-01",
+   "minute": 0
+  },
+  "note": "budget=feasible; style=normal; end=2027-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-07; d22dup=1",
+  "openingBalance": 222314,
+  "pay": [],
+  "rolloverFrom": "2027-07",
+  "seed": 20261216,
+  "start": {
+   "day": "2027-06-09",
+   "minute": 1245
+  }
+ }
+}

@@ -1,0 +1,197 @@
+{
+ "property": "P7",
+ "field": "day+1",
+ "cause": "graph",
+ "mr": "MR-21",
+ "why": "the graph's coming days differ from entering the spend",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 381,
+ "moment": {
+  "day": "2028-04-25",
+  "minute": 0
+ },
+ "expected": "98862",
+ "actual": "123577",
+ "message": "tried 148292 on day +2 (read 2028-04-24): day +1 shows 123577, entering it shows 98862",
+ "shrinkInfo": {
+  "steps": 22,
+  "tries": 124,
+  "ms": 120,
+  "timedOut": false,
+  "events": 5,
+  "checkDays": 8
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 381,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2028-02-24",
+   "minute": 446
+  },
+  "openingBalance": 411010,
+  "goal": 251720,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 1486365,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 13
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-24"
+   },
+   {
+    "id": "bill2",
+    "name": "Water",
+    "amount": 60830,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-02-24"
+   },
+   {
+    "id": "bill3",
+    "name": "Electric",
+    "amount": 5720,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2028-02-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-01",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2028-02-24",
+     "minute": 446
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill3",
+     "occurrence": "2028-02-01",
+     "amount": 5720,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-16",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2028-04-10",
+     "minute": 651
+    },
+    "body": {
+     "type": "income",
+     "amount": 951146,
+     "name": "Gift",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-12",
+     "minute": 470
+    },
+    "enteredAt": {
+     "day": "2028-04-12",
+     "minute": 484
+    },
+    "body": {
+     "type": "income",
+     "amount": 854765,
+     "name": "Bonus",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-23",
+     "minute": 970
+    },
+    "enteredAt": {
+     "day": "2028-04-23",
+     "minute": 986
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3499,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-04-25",
+     "minute": 1285
+    },
+    "enteredAt": {
+     "day": "2028-04-24",
+     "minute": 766
+    },
+    "body": {
+     "type": "income",
+     "amount": 743686,
+     "name": "Tax return",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-24",
+    "minute": 540
+   },
+   {
+    "day": "2028-02-29",
+    "minute": 5
+   },
+   {
+    "day": "2028-03-01",
+    "minute": 5
+   },
+   {
+    "day": "2028-03-13",
+    "minute": 810
+   },
+   {
+    "day": "2028-03-18",
+    "minute": 5
+   },
+   {
+    "day": "2028-03-30",
+    "minute": 1439
+   },
+   {
+    "day": "2028-03-31",
+    "minute": 1439
+   },
+   {
+    "day": "2028-04-24",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=tight; end=2028-04-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

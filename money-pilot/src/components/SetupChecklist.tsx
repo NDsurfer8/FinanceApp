@@ -39,6 +39,20 @@ export const forgetSetup = (uid: string) => {
 };
 
 /**
+ * Setup is over for this person: they joined someone else's budget, which
+ * has its own pay and bills. Done here, not when "Joining someone's
+ * budget?" is tapped, so backing out of the sharing screen without joining
+ * returns to setup.
+ */
+export const finishSetupFor = (uid: string) => {
+  const key = setupKeyOf(uid);
+  const done: Stored = { state: "done" };
+  cache.set(key, done);
+  AsyncStorage.setItem(key, JSON.stringify(done)).catch(() => {});
+  changed();
+};
+
+/**
  * Getting started: the pay, the bills, debit or credit, and what is in the
  * bank, one slide each (see SetupScreen). Only for a budget that started
  * empty (someone who already had a number never sees it), until it is done.

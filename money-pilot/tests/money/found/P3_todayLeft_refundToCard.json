@@ -1,0 +1,397 @@
+{
+ "property": "P3",
+ "field": "todayLeft",
+ "cause": "refundToCard",
+ "mr": "MR-69",
+ "why": "a refund to the card (D16)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 604,
+ "moment": {
+  "day": "2027-01-31",
+  "minute": 810
+ },
+ "expected": "<= 48523",
+ "actual": 50518,
+ "message": "today's left <= min(L, A)",
+ "shrinkInfo": {
+  "steps": 18,
+  "tries": 106,
+  "ms": 2885,
+  "timedOut": false,
+  "events": 14,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 604,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-12-14",
+   "minute": 572
+  },
+  "openingBalance": 360843,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 323273,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      5,
+      20
+     ]
+    },
+    "directDeposit": false,
+    "from": "2026-12-14"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 170119,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": true,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill2",
+    "name": "Phone",
+    "amount": 23202,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-14"
+   },
+   {
+    "id": "bill3",
+    "name": "Gym",
+    "amount": 6760,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      15,
+      30
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Insurance",
+    "amount": 8756,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-12-14"
+   },
+   {
+    "id": "bill5",
+    "name": "Streaming",
+    "amount": 12211,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 27
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-14"
+   },
+   {
+    "id": "bill6",
+    "name": "Daycare",
+    "amount": 5541,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 30
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill7",
+    "name": "Internet",
+    "amount": 14480,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 12
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-01"
+   },
+   {
+    "id": "bill8",
+    "name": "Electric",
+    "amount": 6819,
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-27"
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-14"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-12",
+     "minute": 720
+    },
+    "enteredAt": {
+     "day": "2026-12-14",
+     "minute": 572
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill7",
+     "occurrence": "2026-12-12",
+     "amount": 14480,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-19",
+     "minute": 674
+    },
+    "enteredAt": {
+     "day": "2026-12-19",
+     "minute": 674
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 31623
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-20",
+     "minute": 513
+    },
+    "enteredAt": {
+     "day": "2026-12-20",
+     "minute": 972
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2026-12-20",
+     "amount": 323273,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 729
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 735
+    },
+    "body": {
+     "type": "spend",
+     "amount": 64116,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-23",
+     "minute": 1303
+    },
+    "enteredAt": {
+     "day": "2026-12-23",
+     "minute": 1305
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5783,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-24",
+     "minute": 610
+    },
+    "enteredAt": {
+     "day": "2026-12-24",
+     "minute": 619
+    },
+    "body": {
+     "type": "spend",
+     "amount": 15258,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-25",
+     "minute": 981
+    },
+    "enteredAt": {
+     "day": "2026-12-25",
+     "minute": 981
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4278,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-26",
+     "minute": 677
+    },
+    "enteredAt": {
+     "day": "2026-12-26",
+     "minute": 678
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7339,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 591
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 596
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 7219,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 942
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 942
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill8",
+     "occurrence": "2026-12-27",
+     "amount": 6819,
+     "method": "applePay"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-28",
+     "minute": 1175
+    },
+    "enteredAt": {
+     "day": "2026-12-28",
+     "minute": 1189
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 3821,
+     "name": "Lunch",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 490
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 503
+    },
+    "body": {
+     "type": "spend",
+     "amount": 14491,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2026-12-30",
+     "minute": 674
+    },
+    "enteredAt": {
+     "day": "2026-12-30",
+     "minute": 674
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 55687
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-02",
+     "minute": 710
+    },
+    "enteredAt": {
+     "day": "2027-01-02",
+     "minute": 728
+    },
+    "body": {
+     "type": "refund",
+     "amount": 50518,
+     "to": "card",
+     "name": "Refund",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-31",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

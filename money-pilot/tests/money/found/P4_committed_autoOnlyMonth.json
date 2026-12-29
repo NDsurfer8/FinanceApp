@@ -1,0 +1,77 @@
+{
+ "property": "P4",
+ "field": "committed",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2770,
+ "moment": {
+  "day": "2028-02-29",
+  "minute": 1439
+ },
+ "expected": ">= 0",
+ "actual": -150001,
+ "message": "the committed saving and the card are not fundable at month end",
+ "shrinkInfo": {
+  "steps": 6,
+  "tries": 12,
+  "ms": 193,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2770,
+  "currency": {
+   "code": "KRW",
+   "digits": 0
+  },
+  "start": {
+   "day": "2028-01-01",
+   "minute": 551
+  },
+  "openingBalance": 30916385,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 6503803,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 3
+    },
+    "directDeposit": false,
+    "from": "2028-01-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill4",
+    "name": "Gym",
+    "amount": 150001,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      30,
+      31
+     ]
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-01-01"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2028-01-01",
+    "minute": 557
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-02"
+ }
+}

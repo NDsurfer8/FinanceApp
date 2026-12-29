@@ -1,0 +1,54 @@
+{
+ "actual": "none",
+ "cause": "migrationNotBuilt",
+ "expected": "M1-M4 and rulesVersion (README §10.2, §11)",
+ "field": "notBuilt",
+ "index": 6,
+ "message": "the app has no migration steps or rulesVersion yet (toApp.ts exports no appMigrate): D20 idempotency cannot hold",
+ "moment": {
+  "day": "2027-06-17",
+  "minute": 1307
+ },
+ "mr": "D20",
+ "property": "P9",
+ "seed": 20261216,
+ "tz": "Pacific/Auckland",
+ "why": "the app has no migration steps M1-M4 or rulesVersion yet",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 0,
+  "ms": 8,
+  "steps": 11,
+  "timedOut": false,
+  "tries": 13
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2027-05-26",
+    "minute": 1093
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [],
+  "goal": 0,
+  "index": 6,
+  "migratedAt": {
+   "day": "2027-06-17",
+   "minute": 1307
+  },
+  "note": "budget=feasible; style=normal; end=2027-05-31; card=yes; olderDebt=95965; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2027-06",
+  "openingBalance": 324760,
+  "pay": [],
+  "rolloverFrom": "2027-06",
+  "seed": 20261216,
+  "start": {
+   "day": "2027-05-26",
+   "minute": 1062
+  }
+ }
+}

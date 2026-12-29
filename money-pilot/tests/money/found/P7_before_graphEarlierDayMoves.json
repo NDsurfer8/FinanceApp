@@ -1,0 +1,53 @@
+{
+ "actual": 9848,
+ "cause": "graphEarlierDayMoves",
+ "expected": 15191,
+ "field": "before",
+ "index": 28,
+ "message": "tried 10330 on day +2 (read 2028-02-15): day +0, before the dragged day, shows 9848 instead of 15191 (D24: a day before d never moves)",
+ "moment": {
+  "day": "2028-02-15",
+  "minute": 0
+ },
+ "mr": "D24 (MR-21)",
+ "property": "P7",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "a day dragged on the graph pulls down today or a day before it (D24: never)",
+ "shrinkInfo": {
+  "checkDays": 2,
+  "events": 0,
+  "ms": 583,
+  "steps": 9,
+  "timedOut": false,
+  "tries": 23
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-02-01",
+    "minute": 540
+   },
+   {
+    "day": "2028-02-15",
+    "minute": 5
+   }
+  ],
+  "currency": {
+   "code": "GBP",
+   "digits": 2
+  },
+  "events": [],
+  "goal": 0,
+  "index": 28,
+  "note": "budget=infeasible; style=tight; end=2028-02-29; card=yes; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-02",
+  "openingBalance": 29370,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2028-01-30",
+   "minute": 981
+  }
+ }
+}

@@ -22,8 +22,10 @@ import {
   tempIdOf,
 } from "../services/outbox";
 import revenueCatService from "../services/revenueCat";
+import { onTheirDays } from "../utils/dateUtils";
 import { loadBudgetPlan } from "../services/savingsPlanSync";
-import { EMPTY_PLAN } from "../services/savingsPlan";
+import { EMPTY_PLAN, expectedIncomeOn, expectedIncomeOnOf, setExpectedIncomeOn } from "../services/savingsPlan";
+import { withBalancesAnchored } from "../services/migrations";
 import {
   incomeConfirmedFrom,
   setIncomeConfirmedFrom,
@@ -46,7 +48,7 @@ import {
   joinedBudget,
   loadSharedBudget,
   onSharedBudgetChange,
-  sharesOwnBudget,
+  watchOwnSharing,
   takeEndedByOwner,
 } from "../services/sharedBudget";
 import { watchSharedBudget } from "../services/liveBudget";
@@ -65,7 +67,14 @@ const tellIfSharingEnded = () => {
 
 interface DataContextType {
   // Data
+  /**
+   * The budget's entries as every figure reads them: balances the released
+   * app saved are read as migrated (anchored) even before the migration's
+   * writes are made or read back (MR-84, migrations.withBalancesAnchored).
+   */
   transactions: any[];
+  /** The entries as stored, for the migration (useBudgetMonth) only. */
+  storedTransactions: any[];
   recurringTransactions: any[];
   /** The budget's financial settings (see services/savingsPlan). */
   budgetPlan: BudgetPlan;
@@ -90,9 +99,6 @@ interface DataContextType {
   // Cache management
   isDataStale: () => boolean;
 
-  // Data setters for optimistic updates
-  setTransactions: (transactions: any[]) => void;
-  setRecurringTransactions: (transactions: any[]) => void;
   // Optimistic update methods
   // Each takes either a whole list or a function of the newest list. Use
   // the function form after any `await`, so a change made in the meantime
@@ -123,7 +129,17 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const { user } = useAuth();
 
   // State for user data
-  const [transactions, setTransactions] = useState<any[]>([]);
+  const [transactions, setTransactionsAsGiven] = useState<any[]>([]);
+  // Every entry is kept on the day it was made for (README §2.2, MR-59):
+  // one made in another time zone, or by a partner abroad, is not moved to
+  // another day or month on this phone (utils/dateUtils, onItsDay).
+  const setTransactions = useCallback(
+    (next: any[] | ((current: any[]) => any[])) =>
+      setTransactionsAsGiven((current) =>
+        onTheirDays(typeof next === "function" ? next(current) : next)
+      ),
+    []
+  );
   const [recurringTransactions, setRecurringTransactions] = useState<any[]>([]);
   const [budgetPlan, setBudgetPlan] = useState<BudgetPlan>(EMPTY_PLAN);
 
@@ -132,9 +148,18 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
   const [hasLoadedData, setHasLoadedData] = useState<boolean>(false);
+  // The account the loaded budget belongs to. "Loaded" is only said for
+  // the account signed in now, so nothing reads an earlier account's
+  // budget (a guest's empty one) as this account's.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   // Refs for tracking staleness
   const lastDataRefresh = useRef<Date | null>(null);
+  // Whose budget is on screen. Signing in from a guest goes straight from
+  // one account to another, with no signed-out moment in between: the
+  // guest's (empty) budget must not stand for the new account's while that
+  // one loads, or it would look like a new, empty budget and start setup.
+  const dataOwner = useRef<string | null>(null);
 
   // Entries kept on the phone because their save was not confirmed (the
   // app was closed, or there was no signal) are added to what the database
@@ -180,7 +205,10 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         loadBudgetPlan(user.uid),
       ]);
 
-      setTransactions(await withOutbox(user.uid, userTransactions));
+      const merged = await withOutbox(user.uid, userTransactions);
+      // Another account signed in meanwhile: this one is not on screen.
+      if (dataOwner.current !== user.uid) return;
+      setTransactions(merged);
       setRecurringTransactions(userRecurringTransactions);
       setBudgetPlan(plan.plan);
       tellIfPlanConflict(plan);
@@ -190,8 +218,13 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     } catch (error) {
       console.error("Error loading user data:", error);
     } finally {
-      setIsLoading(false);
-      setHasLoadedOnce(true);
+      // Only for the account on screen (a load for an earlier one says
+      // nothing about this one).
+      if (dataOwner.current === user.uid) {
+        setIsLoading(false);
+        setHasLoadedOnce(true);
+        setLoadedFor(user.uid);
+      }
     }
   }, [user?.uid, withOutbox]);
 
@@ -241,50 +274,63 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   // A shared budget, while the app is open: changes made on the other
   // phone arrive as they happen (see services/liveBudget). Not for a
-  // budget nobody else is on, and not in the background.
+  // budget nobody else is on, and not in the background. The owner's phone
+  // also watches whether anyone has joined, so a partner who joins while
+  // it is open is listened to straight away.
   useEffect(() => {
     const uid = user?.uid;
     if (!uid || !hasLoadedOnce) return;
-    let cancelled = false;
-    let stop: (() => void) | null = null;
-    let attempt = 0;
-    const end = () => {
-      attempt++;
-      stop?.();
-      stop = null;
+    let stopBudget: (() => void) | null = null;
+    let stopSharing: (() => void) | null = null;
+    const listen = () => {
+      if (!stopBudget) {
+        stopBudget = watchSharedBudget(uid, {
+          onPlan: (plan) => setBudgetPlan(plan),
+          onMonth: (entries, seenBefore) =>
+            setTransactions((current) =>
+              withMonthFromServer(current, seenBefore, entries)
+            ),
+          onRecurring: (items) =>
+            setRecurringTransactions((current) =>
+              withRecurringFromServer(current, items)
+            ),
+        });
+      }
     };
-    const start = async () => {
-      if (stop || AppState.currentState !== "active") return;
-      const mine = ++attempt;
-      const shared = !!joinedBudget() || (await sharesOwnBudget(uid));
-      // Stopped, or started again, while that was being looked up.
-      if (cancelled || !shared || stop || mine !== attempt) return;
-      stop = watchSharedBudget(uid, {
-        onPlan: (plan) => setBudgetPlan(plan),
-        onMonth: (entries, seenBefore) =>
-          setTransactions((current) =>
-            withMonthFromServer(current, seenBefore, entries)
-          ),
-        onRecurring: (items) =>
-          setRecurringTransactions((current) =>
-            withRecurringFromServer(current, items)
-          ),
+    const stopListening = () => {
+      stopBudget?.();
+      stopBudget = null;
+    };
+    const end = () => {
+      stopListening();
+      stopSharing?.();
+      stopSharing = null;
+    };
+    const start = () => {
+      if (stopBudget || stopSharing || AppState.currentState === "background") return;
+      if (joinedBudget()) {
+        // On someone else's budget: it is shared, by definition.
+        listen();
+        return;
+      }
+      stopSharing = watchOwnSharing(uid, (shared) => {
+        if (shared) listen();
+        else stopListening();
       });
     };
     start();
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") start();
-      else end();
+      else if (state === "background") end();
     });
-    const stopListening = onSharedBudgetChange(() => {
+    const stopOnChange = onSharedBudgetChange(() => {
       end();
       start();
     });
     return () => {
-      cancelled = true;
       end();
       subscription.remove();
-      stopListening();
+      stopOnChange();
     };
   }, [user?.uid, hasLoadedOnce]);
 
@@ -329,8 +375,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
 
   const updateTransactionsOptimistically = useCallback(
     (update: ListUpdate) => {
-      const next =
-        typeof update === "function" ? update(transactionsRef.current) : update;
+      const next = onTheirDays(
+        typeof update === "function" ? update(transactionsRef.current) : update
+      );
       transactionsRef.current = next;
       setTransactions(next);
     },
@@ -352,6 +399,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   // Load data when user changes (optimized for app refresh)
   useEffect(() => {
     if (user) {
+      if (dataOwner.current !== user.uid) {
+        if (dataOwner.current !== null) {
+          setTransactions([]);
+          setRecurringTransactions([]);
+          setBudgetPlan(EMPTY_PLAN);
+          setHasLoadedData(false);
+          setHasLoadedOnce(false);
+        }
+        dataOwner.current = user.uid;
+      }
       // Load user data - this is fast from Firebase
       loadAllData();
 
@@ -375,6 +432,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       setBudgetPlan(EMPTY_PLAN);
       setLastUpdated(null);
       setHasLoadedOnce(false);
+      setHasLoadedData(false);
+      dataOwner.current = null;
     }
   }, [user, loadAllData]);
 
@@ -387,28 +446,42 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       ? budgetPlan.incomeFrom
       : null;
   if (incomeConfirmedFrom() !== confirmFrom) setIncomeConfirmedFrom(confirmFrom);
+  // P-5: the day the next income is expected (a budget with no repeating
+  // pay plans until then, never less than a month): the same way, so the
+  // figures are worked out again when it changes.
+  const expectedOn = expectedIncomeOnOf(budgetPlan);
+  if (expectedIncomeOn() !== expectedOn) setExpectedIncomeOn(expectedOn);
   const repeatingForFigures = useMemo(
     () => [...recurringTransactions],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [recurringTransactions, confirmFrom]
+    [recurringTransactions, confirmFrom, expectedOn]
+  );
+
+  // MR-84: one reading for every figure, from the first render. A budget
+  // the released app kept is read with its balances anchored as the
+  // migration anchors them, so nothing on screen (or on the widget) is the
+  // unanchored reading of a budget whose migration has not landed yet:
+  // offline, refused by the database's rules, or written this session.
+  const transactionsForFigures = useMemo(
+    () => withBalancesAnchored({ plan: budgetPlan, transactions, recurringTransactions }),
+    [transactions, recurringTransactions, budgetPlan]
   );
 
   const value: DataContextType = {
-    transactions,
+    transactions: transactionsForFigures,
+    storedTransactions: transactions,
     recurringTransactions: repeatingForFigures,
     budgetPlan,
     savingsPlan: budgetPlan.saving,
     updateBudgetPlan,
     isLoading,
-    hasLoadedOnce,
-    hasLoadedData,
+    hasLoadedOnce: hasLoadedOnce && !!user?.uid && loadedFor === user.uid,
+    hasLoadedData: hasLoadedData && !!user?.uid && loadedFor === user.uid,
     lastUpdated,
     refreshData,
     refreshTransactions,
     refreshRecurringTransactions,
     isDataStale,
-    setTransactions,
-    setRecurringTransactions,
     updateTransactionsOptimistically,
     updateRecurringTransactionsOptimistically,
     getTransactions,

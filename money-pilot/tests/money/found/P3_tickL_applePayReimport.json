@@ -1,0 +1,125 @@
+{
+ "actual": -873310,
+ "cause": "applePayReimport",
+ "expected": -861191,
+ "field": "tickL",
+ "index": 764,
+ "message": "ticking a bill at its amount (19713) leaves L unchanged",
+ "moment": {
+  "day": "2028-03-11",
+  "minute": 810
+ },
+ "mr": "unfiled",
+ "property": "P3",
+ "seed": 20261216,
+ "tz": "America/New_York",
+ "why": "the same Apple Pay purchase delivered twice (§2.3 counted once)",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 10158,
+  "steps": 19,
+  "timedOut": false,
+  "tries": 65
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 31832,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2027-12-21",
+    "id": "bill3",
+    "name": "Car loan",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2027-12-30"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-11",
+    "minute": 810
+   }
+  ],
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-01-24",
+     "minute": 445
+    },
+    "body": {
+     "amount": 2149,
+     "category": "Shopping",
+     "method": "applePay",
+     "name": "Pet food",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-01-24",
+     "minute": 445
+    }
+   },
+   {
+    "at": {
+     "day": "2028-01-24",
+     "minute": 445
+    },
+    "body": {
+     "eventIndex": 0,
+     "type": "reimport"
+    },
+    "enteredAt": {
+     "day": "2028-01-26",
+     "minute": 124
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-09",
+     "minute": 747
+    },
+    "body": {
+     "amount": 12119,
+     "method": "partner",
+     "occurrence": "2028-03-09",
+     "templateId": "bill3",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2028-03-09",
+     "minute": 759
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-10",
+     "minute": 861
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": -650486
+    },
+    "enteredAt": {
+     "day": "2028-03-10",
+     "minute": 861
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 764,
+  "note": "budget=infeasible; style=infeasible; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2028-02; ddMissing=1; ddDifferent=1",
+  "openingBalance": 84046,
+  "pay": [],
+  "seed": 20261216,
+  "start": {
+   "day": "2027-12-21",
+   "minute": 1027
+  }
+ }
+}

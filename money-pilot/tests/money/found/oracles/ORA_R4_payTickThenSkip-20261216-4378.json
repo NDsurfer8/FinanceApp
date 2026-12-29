@@ -1,0 +1,414 @@
+{
+ "kind": "oracle",
+ "reading": "R-4 (model-changes.md, model2 readings): a tick and then a 'didn't come' skip of one pay occurrence. model2.ts counts the tick (a skip removes only an occurrence with no tick); model.ts lets the later skip win. The README has no rule for this.",
+ "readme": "§8.4 D11 (one record per occurrence); no rule",
+ "seed": 20261216,
+ "index": 4378,
+ "tz": "America/New_York",
+ "moment": {
+  "day": "2028-03-31",
+  "minute": 1080
+ },
+ "fields": {
+  "B": {
+   "modelTs": 3189851,
+   "model2Ts": 3237078
+  },
+  "Rcv": {
+   "modelTs": 188908,
+   "model2Ts": 236135
+  },
+  "L": {
+   "modelTs": 3189851,
+   "model2Ts": 3237078
+  },
+  "A": {
+   "modelTs": 3189851,
+   "model2Ts": 3237078
+  },
+  "cash": {
+   "modelTs": [
+    {
+     "day": "2028-03-31",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-01",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-02",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-03",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-04",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-05",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-06",
+     "amount": 3189851
+    },
+    {
+     "day": "2028-04-07",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-08",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-09",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-10",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-11",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-12",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-13",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-14",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-15",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-16",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-17",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-18",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-19",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-20",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-21",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-22",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-23",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-24",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-25",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-26",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-27",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-28",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-29",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-30",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-05-01",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-05-02",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-05-03",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-05-04",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-05-05",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-06",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-07",
+     "amount": 3425986
+    }
+   ],
+   "model2Ts": [
+    {
+     "day": "2028-03-31",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-01",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-02",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-03",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-04",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-05",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-06",
+     "amount": 3237078
+    },
+    {
+     "day": "2028-04-07",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-08",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-09",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-10",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-11",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-12",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-13",
+     "amount": 3284305
+    },
+    {
+     "day": "2028-04-14",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-15",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-16",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-17",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-18",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-19",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-20",
+     "amount": 3331532
+    },
+    {
+     "day": "2028-04-21",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-22",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-23",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-24",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-25",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-26",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-27",
+     "amount": 3378759
+    },
+    {
+     "day": "2028-04-28",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-04-29",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-04-30",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-01",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-02",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-03",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-04",
+     "amount": 3425986
+    },
+    {
+     "day": "2028-05-05",
+     "amount": 3473213
+    },
+    {
+     "day": "2028-05-06",
+     "amount": 3473213
+    },
+    {
+     "day": "2028-05-07",
+     "amount": 3473213
+    }
+   ]
+  },
+  "most": {
+   "modelTs": 3189851,
+   "model2Ts": 3237078
+  }
+ },
+ "foundBy": "final iteration 1, suite 3 (oracle comparison), freeze 2d9b5a90b676; shrunk",
+ "scenario": {
+  "seed": 20261216,
+  "index": 4378,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-09",
+   "minute": 813
+  },
+  "openingBalance": 2859262,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 47227,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-11"
+    },
+    "directDeposit": true,
+    "from": "2028-02-09"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-31",
+     "minute": 729
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 729
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay2",
+     "occurrence": "2028-03-31",
+     "amount": 47227,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-03-31",
+     "minute": 990
+    },
+    "enteredAt": {
+     "day": "2028-03-31",
+     "minute": 990
+    },
+    "body": {
+     "type": "skip",
+     "templateId": "pay2",
+     "occurrence": "2028-03-31"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-03-31",
+    "minute": 1080
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2028-03-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; ddMissing=2; ddDifferent=1; d19later=1"
+ }
+}

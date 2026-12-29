@@ -1,0 +1,86 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft",
+ "cause": "autoOnlyMonth",
+ "mr": "MR-14",
+ "why": "a month with only automatic entries (D14, U)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 709,
+ "moment": {
+  "day": "2026-08-13",
+  "minute": 1439
+ },
+ "expected": "no",
+ "actual": "today",
+ "message": "price 12242 (todayLeft; today's left 12242 shown as today, model most 4929): app says today, README §6 says no",
+ "shrinkInfo": {
+  "steps": 3,
+  "tries": 17,
+  "ms": 23,
+  "timedOut": false,
+  "events": 0,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 709,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2026-07-21",
+   "minute": 914
+  },
+  "openingBalance": -10764,
+  "goal": 34844,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 533223,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 13
+    },
+    "directDeposit": true,
+    "from": "2026-07-21"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 227670,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2026-07-21"
+   },
+   {
+    "id": "bill2",
+    "name": "Car loan",
+    "amount": 13673,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-07-21"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-08-13",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2026-08-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance; quiet=2026-08"
+ }
+}

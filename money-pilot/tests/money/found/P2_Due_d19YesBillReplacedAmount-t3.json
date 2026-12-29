@@ -1,0 +1,30 @@
+{
+ "property": "P2",
+ "field": "Due",
+ "cause": "d19YesBillReplacedAmount",
+ "mr": "D19 point 5",
+ "why": "a bill answered 'already in' a balance, then paid by the partner with another amount (typed, linked by D10): the payment replaces the answer's tick and settles the occurrence at its amount; the app read it as a partial payment and left the difference due (found in #4564 once the adapter typed such a payment, triage-3; scenario cut by hand to its two events)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 4564,
+ "moment": { "day": "2026-11-02", "minute": 720 },
+ "expected": 0,
+ "actual": 520,
+ "message": "Due: model 0 vs app 520",
+ "scenario": {
+  "seed": 20261216,
+  "index": 4564,
+  "currency": { "code": "USD", "digits": 2 },
+  "start": { "day": "2026-10-20", "minute": 540 },
+  "openingBalance": 100000,
+  "goal": 0,
+  "pay": [],
+  "bills": [ { "id": "bill2", "name": "Car loan", "amount": 23318, "rhythm": { "kind": "monthly", "day": 1 }, "autoPay": false, "amountVaries": false, "from": "2026-10-20" } ],
+  "events": [
+   { "at": { "day": "2026-11-01", "minute": 1066 }, "enteredAt": { "day": "2026-11-01", "minute": 1066 }, "body": { "type": "updateBalance", "typed": 719205, "sameDay": [ { "templateId": "bill2", "occurrence": "2026-11-01", "inBalance": true } ] } },
+   { "at": { "day": "2026-11-01", "minute": 771 }, "enteredAt": { "day": "2026-11-02", "minute": 193 }, "body": { "type": "tickBill", "templateId": "bill2", "occurrence": "2026-11-01", "amount": 22798, "method": "partner" } }
+  ],
+  "checkDays": [ { "day": "2026-11-02", "minute": 720 }, { "day": "2026-12-01", "minute": 600 } ],
+  "note": "budget=feasible; hand-cut from #4564 (triage-3)"
+ }
+}

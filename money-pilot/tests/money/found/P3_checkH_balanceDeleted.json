@@ -1,0 +1,481 @@
+{
+ "property": "P3",
+ "field": "checkH",
+ "cause": "balanceDeleted",
+ "mr": "unfiled",
+ "why": "a deleted balance also loses the earlier balance it replaced (planCorrection replaced)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 94,
+ "moment": {
+  "day": "2028-02-26",
+  "minute": 1439
+ },
+ "expected": 0,
+ "actual": -414255,
+ "message": "app: B - (A + DueBeforeP + Ahead + SaveHeld + C+ + S+ + U - LB) = -414255",
+ "shrinkInfo": {
+  "steps": 12,
+  "tries": 116,
+  "ms": 3854,
+  "timedOut": false,
+  "events": 25,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 94,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-01",
+   "minute": 554
+  },
+  "openingBalance": 444460,
+  "goal": 61000,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 103581,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-02-05"
+    },
+    "directDeposit": false,
+    "from": "2028-02-01"
+   }
+  ],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-03",
+     "minute": 889
+    },
+    "enteredAt": {
+     "day": "2028-02-03",
+     "minute": 890
+    },
+    "body": {
+     "type": "spend",
+     "amount": 12641,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-06",
+     "minute": 566
+    },
+    "enteredAt": {
+     "day": "2028-02-06",
+     "minute": 583
+    },
+    "body": {
+     "type": "spend",
+     "amount": 13832,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-10",
+     "minute": 1280
+    },
+    "enteredAt": {
+     "day": "2028-02-06",
+     "minute": 616
+    },
+    "body": {
+     "type": "spend",
+     "amount": 18071,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-06",
+     "minute": 682
+    },
+    "enteredAt": {
+     "day": "2028-02-06",
+     "minute": 702
+    },
+    "body": {
+     "type": "spend",
+     "amount": 11461,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-06",
+     "minute": 1316
+    },
+    "enteredAt": {
+     "day": "2028-02-06",
+     "minute": 1318
+    },
+    "body": {
+     "type": "spend",
+     "amount": 18831,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-11",
+     "minute": 797
+    },
+    "enteredAt": {
+     "day": "2028-02-11",
+     "minute": 816
+    },
+    "body": {
+     "type": "spend",
+     "amount": 9349,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-13",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2028-02-13",
+     "minute": 540
+    },
+    "body": {
+     "type": "spend",
+     "amount": 2776,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-13",
+     "minute": 536
+    },
+    "enteredAt": {
+     "day": "2028-02-13",
+     "minute": 549
+    },
+    "body": {
+     "type": "spend",
+     "amount": 18485,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-14",
+     "minute": 907
+    },
+    "enteredAt": {
+     "day": "2028-02-14",
+     "minute": 927
+    },
+    "body": {
+     "type": "spend",
+     "amount": 11262,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-14",
+     "minute": 1002
+    },
+    "enteredAt": {
+     "day": "2028-02-14",
+     "minute": 1005
+    },
+    "body": {
+     "type": "spend",
+     "amount": 7485,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-15",
+     "minute": 1255
+    },
+    "enteredAt": {
+     "day": "2028-02-15",
+     "minute": 1258
+    },
+    "body": {
+     "type": "spend",
+     "amount": 12858,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-16",
+     "minute": 613
+    },
+    "enteredAt": {
+     "day": "2028-02-16",
+     "minute": 613
+    },
+    "body": {
+     "type": "spend",
+     "amount": 9838,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-17",
+     "minute": 1217
+    },
+    "enteredAt": {
+     "day": "2028-02-17",
+     "minute": 1224
+    },
+    "body": {
+     "type": "spend",
+     "amount": 10560,
+     "name": "Fuel",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-18",
+     "minute": 486
+    },
+    "enteredAt": {
+     "day": "2028-02-18",
+     "minute": 488
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3967,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-19",
+     "minute": 1315
+    },
+    "enteredAt": {
+     "day": "2028-02-19",
+     "minute": 1334
+    },
+    "body": {
+     "type": "spend",
+     "amount": 87526,
+     "name": "Books",
+     "category": "Entertainment",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-20",
+     "minute": 1061
+    },
+    "enteredAt": {
+     "day": "2028-02-20",
+     "minute": 1071
+    },
+    "body": {
+     "type": "spend",
+     "amount": 14366,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-21",
+     "minute": 461
+    },
+    "enteredAt": {
+     "day": "2028-02-21",
+     "minute": 473
+    },
+    "body": {
+     "type": "spend",
+     "amount": 10241,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-21",
+     "minute": 796
+    },
+    "enteredAt": {
+     "day": "2028-02-21",
+     "minute": 796
+    },
+    "body": {
+     "type": "spend",
+     "amount": 15720,
+     "name": "Hardware",
+     "category": "Shopping",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-23",
+     "minute": 865
+    },
+    "enteredAt": {
+     "day": "2028-02-23",
+     "minute": 865
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 117237
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-23",
+     "minute": 884
+    },
+    "enteredAt": {
+     "day": "2028-02-23",
+     "minute": 884
+    },
+    "body": {
+     "type": "delete",
+     "eventIndex": 18
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-24",
+     "minute": 1128
+    },
+    "enteredAt": {
+     "day": "2028-02-24",
+     "minute": 1146
+    },
+    "body": {
+     "type": "spend",
+     "amount": 15565,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 594
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 603
+    },
+    "body": {
+     "type": "spend",
+     "amount": 14919,
+     "name": "Coffee",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 809
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 819
+    },
+    "body": {
+     "type": "spend",
+     "amount": 17583,
+     "name": "Taxi",
+     "category": "Transportation",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-26",
+     "minute": 667
+    },
+    "enteredAt": {
+     "day": "2028-02-26",
+     "minute": 668
+    },
+    "body": {
+     "type": "spend",
+     "amount": 6234,
+     "name": "Dinner out",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-26",
+     "minute": 1014
+    },
+    "enteredAt": {
+     "day": "2028-02-26",
+     "minute": 1014
+    },
+    "body": {
+     "type": "spend",
+     "amount": 9823,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-26",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

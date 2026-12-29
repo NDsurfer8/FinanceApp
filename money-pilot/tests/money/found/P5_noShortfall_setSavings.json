@@ -1,0 +1,197 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "setSavings",
+ "mr": "MR-34",
+ "why": "set savings to an amount (D18; the app only resets)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2573,
+ "moment": {
+  "day": "2027-11-05",
+  "minute": 5
+ },
+ "expected": "shortfall 750",
+ "actual": "today 247",
+ "message": "no shortfall shown while the model is short 750",
+ "shrinkInfo": {
+  "steps": 30,
+  "tries": 98,
+  "ms": 1851,
+  "timedOut": false,
+  "events": 6,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2573,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2027-09-01",
+   "minute": 847
+  },
+  "openingBalance": 303735,
+  "goal": 25308,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Paycheck",
+    "amount": 103602,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      29,
+      31
+     ]
+    },
+    "directDeposit": false,
+    "from": "2027-09-01"
+   },
+   {
+    "id": "pay2",
+    "name": "Side job",
+    "amount": 20496,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2027-09-07"
+    },
+    "directDeposit": false,
+    "from": "2027-09-01"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 98298,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 24
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2027-09-01"
+   },
+   {
+    "id": "bill3",
+    "name": "Internet",
+    "amount": 23722,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2027-09-01"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2027-09-24",
+     "minute": 1061
+    },
+    "enteredAt": {
+     "day": "2027-10-01",
+     "minute": 23
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-09-24",
+     "amount": 98297,
+     "method": "partner"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-09-30",
+     "minute": 370
+    },
+    "enteredAt": {
+     "day": "2027-10-06",
+     "minute": 1043
+    },
+    "body": {
+     "type": "tickPay",
+     "templateId": "pay1",
+     "occurrence": "2027-09-30",
+     "amount": 103602,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-10-09",
+     "minute": 687
+    },
+    "enteredAt": {
+     "day": "2027-10-09",
+     "minute": 687
+    },
+    "body": {
+     "type": "setSavings",
+     "amount": 190691
+    }
+   },
+   {
+    "at": {
+     "day": "2027-10-20",
+     "minute": 1250
+    },
+    "enteredAt": {
+     "day": "2027-10-20",
+     "minute": 1253
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill1",
+     "occurrence": "2027-10-24",
+     "amount": 98298,
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-03",
+     "minute": 1294
+    },
+    "enteredAt": {
+     "day": "2027-11-03",
+     "minute": 1294
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 254672
+    }
+   },
+   {
+    "at": {
+     "day": "2027-11-04",
+     "minute": 1051
+    },
+    "enteredAt": {
+     "day": "2027-11-04",
+     "minute": 1053
+    },
+    "body": {
+     "type": "spend",
+     "amount": 848,
+     "name": "Pet food",
+     "category": "Shopping",
+     "method": "applePay"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-11-05",
+    "minute": 5
+   }
+  ],
+  "note": "budget=feasible; style=normal; end=2027-11-30; card=no; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

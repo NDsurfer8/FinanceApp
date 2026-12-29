@@ -1,0 +1,129 @@
+{
+ "property": "P2",
+ "field": "SaveM",
+ "cause": "legacySetupTick",
+ "mr": "§10.2 M3 (a) with the framework note, D19 (version 2 only)",
+ "why": "a pay ticked at a legacy (released-app) setup: the released app asked no D19 question, so its tick is a plain tick inside the opening balance (Rcv, B = the typed figure); the replay saved it as a version-2 \"Yes\" tick with the answer stripped, so the app dropped it (Rcv 0, the pay still expected, then overdue: SaveM 0, no SaveBehind, no shortfall)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 75503,
+ "moment": {
+  "day": "2028-02-29",
+  "minute": 1080
+ },
+ "expected": 111900,
+ "actual": 0,
+ "message": "SaveM: model 111900 vs app 0",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 4,
+  "ms": 350,
+  "steps": 6,
+  "timedOut": false,
+  "tries": 22
+ },
+ "scenario": {
+  "bills": [],
+  "checkDays": [
+   {
+    "day": "2028-02-29",
+    "minute": 1080
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2028-02-25",
+     "minute": 1193
+    },
+    "body": {
+     "amount": 361976,
+     "method": "manual",
+     "occurrence": "2028-02-25",
+     "templateId": "pay1",
+     "type": "tickPay"
+    },
+    "enteredAt": {
+     "day": "2028-02-25",
+     "minute": 1223
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-28",
+     "minute": 643
+    },
+    "body": {
+     "amount": 21386,
+     "category": "Transportation",
+     "method": "partner",
+     "name": "Fuel",
+     "type": "spend"
+    },
+    "enteredAt": {
+     "day": "2028-02-28",
+     "minute": 653
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-28",
+     "minute": 825
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 236068
+    },
+    "enteredAt": {
+     "day": "2028-02-28",
+     "minute": 825
+    }
+   },
+   {
+    "at": {
+     "day": "2028-02-28",
+     "minute": 1315
+    },
+    "body": {
+     "eventIndex": 1,
+     "type": "delete"
+    },
+    "enteredAt": {
+     "day": "2028-02-28",
+     "minute": 1315
+    }
+   }
+  ],
+  "goal": 111900,
+  "index": 75503,
+  "migratedAt": {
+   "day": "2028-03-20",
+   "minute": 1173
+  },
+  "note": "budget=feasible; style=normal; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; legacy; rolloverFrom=2028-03",
+  "openingBalance": 271600,
+  "pay": [
+   {
+    "amount": 361976,
+    "directDeposit": false,
+    "from": "2028-02-25",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2028-02-25"
+    }
+   }
+  ],
+  "rolloverFrom": "2028-03",
+  "seed": 20261216,
+  "start": {
+   "day": "2028-02-25",
+   "minute": 1223
+  }
+ }
+}

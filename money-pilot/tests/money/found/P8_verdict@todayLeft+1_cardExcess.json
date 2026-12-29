@@ -1,0 +1,109 @@
+{
+ "property": "P8",
+ "field": "verdict@todayLeft+1",
+ "cause": "cardExcess",
+ "mr": "MR-29",
+ "why": "a card payment above what the app knew was owed (D15)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 204,
+ "moment": {
+  "day": "2028-10-31",
+  "minute": 1439
+ },
+ "expected": "spread",
+ "actual": "no",
+ "message": "price 751397 (todayLeft+1; today's left 751396 shown as today, model most 753769): app says no, README §6 says spread",
+ "shrinkInfo": {
+  "steps": 15,
+  "tries": 35,
+  "ms": 78,
+  "timedOut": false,
+  "events": 4,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 204,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-10-15",
+   "minute": 600
+  },
+  "openingBalance": 686407,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-10-20",
+     "minute": 460
+    },
+    "enteredAt": {
+     "day": "2028-10-20",
+     "minute": 472
+    },
+    "body": {
+     "type": "cardPayment",
+     "amount": 7937
+    }
+   },
+   {
+    "at": {
+     "day": "2028-10-20",
+     "minute": 473
+    },
+    "enteredAt": {
+     "day": "2028-10-20",
+     "minute": 473
+    },
+    "body": {
+     "type": "cardExcessIs",
+     "answer": "credit"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-10-27",
+     "minute": 953
+    },
+    "enteredAt": {
+     "day": "2028-10-27",
+     "minute": 953
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 753769
+    }
+   },
+   {
+    "at": {
+     "day": "2028-10-30",
+     "minute": 1327
+    },
+    "enteredAt": {
+     "day": "2028-10-30",
+     "minute": 1336
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 2373,
+     "name": "Cinema",
+     "category": "Entertainment",
+     "method": "receipt"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-10-31",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=rich; end=2028-10-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

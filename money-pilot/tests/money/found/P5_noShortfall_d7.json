@@ -1,0 +1,195 @@
+{
+ "property": "P5",
+ "field": "noShortfall",
+ "cause": "d7",
+ "mr": "MR-25",
+ "why": "an entry made after a balance but dated before it (D7)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 849,
+ "moment": {
+  "day": "2028-06-30",
+  "minute": 540
+ },
+ "expected": "shortfall 1116",
+ "actual": "today 36331",
+ "message": "no shortfall shown while the model is short 1116",
+ "shrinkInfo": {
+  "steps": 8,
+  "tries": 42,
+  "ms": 46,
+  "timedOut": false,
+  "events": 6,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 849,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-06-14",
+   "minute": 1117
+  },
+  "openingBalance": -39290,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Wages",
+    "amount": 109148,
+    "rhythm": {
+     "kind": "weekly",
+     "start": "2028-06-16"
+    },
+    "directDeposit": false,
+    "from": "2028-06-14"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Streaming",
+    "amount": 21780,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-06-14"
+   },
+   {
+    "id": "bill3",
+    "name": "Daycare",
+    "amount": 20929,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 31
+    },
+    "autoPay": true,
+    "amountVaries": false,
+    "from": "2028-06-01"
+   },
+   {
+    "id": "bill4",
+    "name": "Gym",
+    "amount": 15667,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 5
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-06-14"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 540
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 540
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 114603
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-24",
+     "minute": 485
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 649
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4337,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "quickAdd"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 690
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 691
+    },
+    "body": {
+     "type": "cardSpend",
+     "amount": 4482,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "receipt"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 1140
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 1154
+    },
+    "body": {
+     "type": "spend",
+     "amount": 1457,
+     "name": "Pharmacy",
+     "category": "Health",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 1216
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 1223
+    },
+    "body": {
+     "type": "spend",
+     "amount": 5115,
+     "name": "Groceries",
+     "category": "Food",
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-06-26",
+     "minute": 1374
+    },
+    "enteredAt": {
+     "day": "2028-06-26",
+     "minute": 1374
+    },
+    "body": {
+     "type": "moveToSavings",
+     "amount": 41952
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-06-30",
+    "minute": 540
+   }
+  ],
+  "note": "budget=infeasible; style=normal; end=2028-06-30; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

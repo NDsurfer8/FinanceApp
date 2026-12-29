@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "./useAuth";
 import { useRecurring } from "./useRecurring";
 import { useData } from "../contexts/DataContext";
-import { removeTransaction, saveTransaction } from "../services/userData";
+import { removeTransaction, saveTransaction, updateTransaction } from "../services/userData";
+import { occurrenceIdOf, reversedSameDayAnswers, standingYesOf } from "../services/balanceMoment";
 import {
   isOccurrence,
   periodDays,
@@ -26,7 +27,7 @@ export const useDeleteTransaction = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
   const { findTemplate, saveTemplate, removeTemplate } = useRecurring();
-  const { updateTransactionsOptimistically, refreshTransactions } = useData();
+  const { updateTransactionsOptimistically, refreshTransactions, getTransactions } = useData();
 
   return useCallback(
     (transaction: any, onDone?: () => void) => {
@@ -114,28 +115,68 @@ export const useDeleteTransaction = () => {
       // One known by its day (every week or two, or twice a month).
       const byDays = isByDays(template);
 
-      const thisMonthOnly = async () => {
+      // README §8.5 P-13: skipping is not reversing an answer. An item a
+      // balance's screen answered "Yes, already in this balance" is skipped
+      // only after "Skip it anyway?"; Skip it is the explicit reversal (the
+      // answer becomes No, with when it changed), Keep it skips nothing.
+      const occurrenceId = occurrenceIdOf({ ...transaction, recurringTransactionId: template.id });
+      const answeredBy = occurrenceId ? standingYesOf(getTransactions(), occurrenceId) : null;
+
+      const skipMonth = async (reversed: any[]) => {
         try {
           const skipped = withSkippedMonth(template, key);
           successFeedback();
           onDone?.();
+          if (reversed.length) {
+            const byId = new Map(reversed.map((tx) => [String(tx.id), tx]));
+            updateTransactionsOptimistically((current) => current.map((item) => byId.get(String(item.id)) ?? item));
+            await Promise.all(reversed.map((tx) => updateTransaction({ ...tx, userId: tx.userId ?? uid })));
+          }
           await Promise.all([removeSaved(), saveTemplate(skipped)]);
           if (!saved) {
             showToast({
               message: t("home.deleted"),
               actionLabel: t("common.undo"),
-              onAction: () =>
-                saveTemplate(withoutSkippedMonth(skipped, key)).catch(
-                  (error) => {
-                    console.error("Error restoring month:", error);
-                    warningFeedback();
+              onAction: async () => {
+                try {
+                  await saveTemplate(withoutSkippedMonth(skipped, key));
+                  // Undo brings the answer back too: nothing was changed.
+                  if (answeredBy && reversed.length) {
+                    updateTransactionsOptimistically((current) =>
+                      current.map((item) => (String(item.id) === String(answeredBy.id) ? answeredBy : item))
+                    );
+                    await updateTransaction({ ...answeredBy, userId: answeredBy.userId ?? uid });
                   }
-                ),
+                } catch (error) {
+                  console.error("Error restoring month:", error);
+                  warningFeedback();
+                }
+              },
             });
           }
         } catch (error) {
           fail(error);
         }
+      };
+
+      const thisMonthOnly = () => {
+        if (!answeredBy || !occurrenceId) return skipMonth([]);
+        const day = new Date(Number(answeredBy.createdAt) || Number(answeredBy.date) || Date.now());
+        Alert.alert(
+          transaction.description || template.name,
+          t("skip.answered_confirm", {
+            name: transaction.description || template.name,
+            date: day.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+          }),
+          [
+            { text: t("skip.keep"), style: "cancel" },
+            {
+              text: t("skip.skip"),
+              style: "destructive",
+              onPress: () => skipMonth(reversedSameDayAnswers(getTransactions(), occurrenceId, Date.now())),
+            },
+          ]
+        );
       };
 
       const thisAndFuture = async () => {
@@ -185,6 +226,7 @@ export const useDeleteTransaction = () => {
       removeTemplate,
       updateTransactionsOptimistically,
       refreshTransactions,
+      getTransactions,
     ]
   );
 };

@@ -1,0 +1,67 @@
+{
+ "property": "P2",
+ "field": "L",
+ "cause": "laterDated",
+ "mr": "MR-61",
+ "why": "an entry dated a later day (Due, cash(t))",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 82,
+ "moment": {
+  "day": "2028-02-24",
+  "minute": 1439
+ },
+ "expected": -37753,
+ "actual": -34608,
+ "message": "L: model -37753 vs app -34608",
+ "shrinkInfo": {
+  "steps": 14,
+  "tries": 25,
+  "ms": 78,
+  "timedOut": false,
+  "events": 1,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 82,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-02-05",
+   "minute": 613
+  },
+  "openingBalance": -34608,
+  "goal": 0,
+  "pay": [],
+  "bills": [],
+  "events": [
+   {
+    "at": {
+     "day": "2028-03-01",
+     "minute": 784
+    },
+    "enteredAt": {
+     "day": "2028-02-23",
+     "minute": 833
+    },
+    "body": {
+     "type": "spend",
+     "amount": 3145,
+     "name": "Haircut",
+     "category": "Personal Care",
+     "method": "manual"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2028-02-24",
+    "minute": 1439
+   }
+  ],
+  "note": "budget=infeasible; style=infeasible; end=2028-02-29; card=no; olderDebt=0; setupAutoItems=in-opening-balance; typos=1"
+ }
+}

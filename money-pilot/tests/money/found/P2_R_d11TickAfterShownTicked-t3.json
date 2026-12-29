@@ -1,0 +1,97 @@
+{
+ "property": "P2",
+ "field": "R",
+ "cause": "d11TickAfterShownTicked",
+ "mr": "D11, README gap (G-d11Shown)",
+ "why": "the second person ticks an occurrence Plan already shows ticked by the other, with another amount: the app has no way to take that amount (one record per occurrence; the circle is done), the models count the cautious amount (bill: the larger)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 2931,
+ "moment": {
+  "day": "2029-01-01",
+  "minute": 810
+ },
+ "expected": 831952,
+ "actual": 832952,
+ "message": "R: model 831952 vs app 832952",
+ "shrinkInfo": {
+  "steps": 11,
+  "tries": 29,
+  "ms": 679,
+  "timedOut": false,
+  "events": 2,
+  "checkDays": 1
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 2931,
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "start": {
+   "day": "2028-12-18",
+   "minute": 974
+  },
+  "openingBalance": 847786,
+  "goal": 0,
+  "pay": [],
+  "bills": [
+   {
+    "id": "bill2",
+    "name": "Internet",
+    "amount": 14834,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 24
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2028-12-18"
+   }
+  ],
+  "events": [
+   {
+    "at": {
+     "day": "2028-12-24",
+     "minute": 780
+    },
+    "enteredAt": {
+     "day": "2028-12-24",
+     "minute": 789
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-12-24",
+     "amount": 14834,
+     "method": "manual"
+    }
+   },
+   {
+    "at": {
+     "day": "2028-12-24",
+     "minute": 780
+    },
+    "enteredAt": {
+     "day": "2028-12-25",
+     "minute": 1368
+    },
+    "body": {
+     "type": "tickBill",
+     "templateId": "bill2",
+     "occurrence": "2028-12-24",
+     "amount": 15834,
+     "method": "partner"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2029-01-01",
+    "minute": 810
+   }
+  ],
+  "note": "budget=feasible; style=rich; end=2029-01-31; card=yes; olderDebt=0; setupAutoItems=in-opening-balance"
+ }
+}

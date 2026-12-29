@@ -84,8 +84,11 @@ test("logging a small income before payday never lowers today's amount", () => {
   setIncomeConfirmedFrom(null);
   assert.ok(after.left >= before.left, `${after.left} < ${before.left}`);
   // With no history and no balance given, rent paid on the 1st leaves the
-  // month short until payday; the refund makes it 20 less short, never more.
-  assert.equal(before.waiting!.short - after.waiting!.short, 20);
+  // month short until payday; the income makes it less short, never more.
+  // Round 4 decision 3 (the user's, 2026-12-24): its saving share, 300 x 20
+  // / (20 + 4,000) = 1.49, is held though no money covers it, so it is
+  // 20 − 1.49 = 18.51 less short (it was 20 while the share was let go).
+  assert.equal(Math.round((before.waiting!.short - after.waiting!.short) * 100), 1851);
 });
 
 test("a past day in the week strip reads as the card did that day", () => {

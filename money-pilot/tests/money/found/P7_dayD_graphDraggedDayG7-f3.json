@@ -1,0 +1,92 @@
+{
+ "property": "P7",
+ "field": "dayD",
+ "cause": "graphDraggedDayG7",
+ "mr": "G7 (README gap, D24 with the held saving; A.7.10)",
+ "why": "the graph: a spend past the dragged day amount shows 0 short on the dragged day (README gap G7: what the dragged day shows when the overspend is covered by the held saving)",
+ "tz": "America/New_York",
+ "seed": 20261216,
+ "index": 38624,
+ "moment": {
+  "day": "2027-01-03",
+  "minute": 1080
+ },
+ "expected": "-47272 .. -1",
+ "actual": 0,
+ "message": "tried 141816 on day +3 (read 2027-01-03): past the day amount 94544, the dragged day must show below zero and no deeper than -47272, shows 0 short",
+ "shrinkInfo": {
+  "note": "saved by fix-3 from the final validation (runs-r2-examples.md, G7) so the gap has a permanent test"
+ },
+ "scenario": {
+  "seed": 20261216,
+  "index": 38624,
+  "currency": {
+   "code": "KWD",
+   "digits": 3
+  },
+  "start": {
+   "day": "2026-12-31",
+   "minute": 515
+  },
+  "openingBalance": 1084656,
+  "goal": 0,
+  "pay": [
+   {
+    "id": "pay1",
+    "name": "Salary",
+    "amount": 944985,
+    "rhythm": {
+     "kind": "twiceMonthly",
+     "days": [
+      10,
+      25
+     ]
+    },
+    "directDeposit": true,
+    "from": "2026-12-31"
+   }
+  ],
+  "bills": [
+   {
+    "id": "bill1",
+    "name": "Rent",
+    "amount": 942840,
+    "rhythm": {
+     "kind": "monthly",
+     "day": 1
+    },
+    "autoPay": false,
+    "amountVaries": false,
+    "from": "2026-12-31"
+   }
+  ],
+  "events": [],
+  "checkDays": [
+   {
+    "day": "2026-12-31",
+    "minute": 1439
+   },
+   {
+    "day": "2027-01-01",
+    "minute": 540
+   },
+   {
+    "day": "2027-01-03",
+    "minute": 1080
+   },
+   {
+    "day": "2027-01-05",
+    "minute": 1439
+   },
+   {
+    "day": "2027-01-10",
+    "minute": 540
+   },
+   {
+    "day": "2027-01-25",
+    "minute": 5
+   }
+  ],
+  "note": "fix-3: G7 smallest example of Run A (runs-r2-examples.md)"
+ }
+}

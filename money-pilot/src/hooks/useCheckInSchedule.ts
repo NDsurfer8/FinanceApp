@@ -12,7 +12,7 @@ import {
   readCheckInSettings,
 } from "../services/checkInSchedule";
 import { SAMPLE_BUDGET } from "../dev/sampleBudget";
-import { carryInto } from "../services/savings";
+import { carryOf } from "../services/savings";
 import { useCarryOverSetting } from "./useCarryOver";
 
 // Long enough for a run of changes (a save, then its refresh) to settle.
@@ -78,11 +78,14 @@ export const useCheckInSchedule = () => {
             recurringTransactions: recurringTransactions || [],
             goal,
             now: new Date(),
-            // Money from earlier months, as the card counts it.
+            // Money from earlier months, as the card counts it: the split
+            // (savings.carryOf), so legacy savings are never cash here
+            // either (README D20 point 4), not carryInto's total alone.
             carriedFor: (at) =>
-              carryInto(
+              carryOf(
                 list,
                 repeating,
+                goal,
                 carryStart,
                 at.getFullYear() * 12 + at.getMonth(),
                 at

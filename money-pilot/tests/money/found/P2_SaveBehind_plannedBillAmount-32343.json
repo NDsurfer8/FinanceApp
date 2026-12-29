@@ -1,0 +1,147 @@
+{
+ "property": "P2",
+ "field": "SaveBehind",
+ "cause": "plannedBillAmount",
+ "mr": "§3 SaveNow (bills come before saving; Q4: otherwise at its scheduled amount)",
+ "why": "a bill whose amount does not vary, ticked at another amount: its pay period cap must count it at its scheduled amount (Q4 applies the real amount only to amount-varies bills); the app counted the tick amount, so the paycheck share and SaveBehind were off by the difference",
+ "tz": "Pacific/Auckland",
+ "seed": 762764649,
+ "index": 32343,
+ "moment": {
+  "day": "2027-01-25",
+  "minute": 1439
+ },
+ "expected": 170085,
+ "actual": 169427,
+ "message": "SaveBehind: model 170085 vs app 169427",
+ "shrinkInfo": {
+  "checkDays": 1,
+  "events": 3,
+  "ms": 4230,
+  "steps": 24,
+  "timedOut": false,
+  "tries": 78
+ },
+ "scenario": {
+  "bills": [
+   {
+    "amount": 263717,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill1",
+    "name": "Rent",
+    "rhythm": {
+     "days": [
+      4,
+      22
+     ],
+     "kind": "twiceMonthly"
+    }
+   },
+   {
+    "amount": 14756,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill2",
+    "name": "Car loan",
+    "rhythm": {
+     "day": 30,
+     "kind": "monthly"
+    }
+   },
+   {
+    "amount": 5364,
+    "amountVaries": false,
+    "autoPay": false,
+    "from": "2026-12-01",
+    "id": "bill3",
+    "name": "Electric",
+    "rhythm": {
+     "day": 25,
+     "kind": "monthly"
+    }
+   }
+  ],
+  "checkDays": [
+   {
+    "day": "2027-01-25",
+    "minute": 1439
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "digits": 2
+  },
+  "events": [
+   {
+    "at": {
+     "day": "2026-12-27",
+     "minute": 612
+    },
+    "body": {
+     "amount": 177578,
+     "type": "setGoal"
+    },
+    "enteredAt": {
+     "day": "2026-12-27",
+     "minute": 612
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-18",
+     "minute": 601
+    },
+    "body": {
+     "type": "updateBalance",
+     "typed": 54279
+    },
+    "enteredAt": {
+     "day": "2027-01-18",
+     "minute": 601
+    }
+   },
+   {
+    "at": {
+     "day": "2027-01-25",
+     "minute": 981
+    },
+    "body": {
+     "amount": 6022,
+     "method": "manual",
+     "occurrence": "2027-01-25",
+     "templateId": "bill3",
+     "type": "tickBill"
+    },
+    "enteredAt": {
+     "day": "2027-01-25",
+     "minute": 1000
+    }
+   }
+  ],
+  "goal": 0,
+  "index": 32343,
+  "note": "budget=infeasible; style=infeasible; end=2027-01-31; card=no; olderDebt=0; setupAutoItems=in-opening-balance",
+  "openingBalance": -22851,
+  "pay": [
+   {
+    "amount": 365133,
+    "directDeposit": false,
+    "from": "2026-12-01",
+    "id": "pay1",
+    "name": "Wages",
+    "rhythm": {
+     "kind": "biweekly",
+     "start": "2026-12-07"
+    }
+   }
+  ],
+  "seed": 762764649,
+  "start": {
+   "day": "2026-12-01",
+   "minute": 504
+  }
+ }
+}
