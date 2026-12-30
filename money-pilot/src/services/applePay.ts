@@ -1,5 +1,5 @@
 // Apple Pay tracking: an Apple Shortcuts "When I tap Apple Pay" automation
-// on the person's iPhone runs Budget Geek's own "Add Apple Pay purchase"
+// on the person's iPhone runs Budget Geek's own "Add card purchase"
 // action (native/ios/apple-pay). It needs no internet: Ask before adding
 // shows a notification that opens Quick add filled in; Automatically add
 // (Premium) keeps the purchase on the phone and the app adds it when it
@@ -58,7 +58,7 @@ export const NO_SETTINGS: ApplePaySettings = {
 };
 
 /**
- * The shared shortcut for the "Add Apple Pay purchase" action (an iCloud
+ * The shared shortcut for the "Add card purchase" action (an iCloud
  * link made from the steps in APPLE_PAY_SHORTCUT.md). Empty until it is
  * published: the setup screen then says the shortcut is not available yet
  * instead of opening nothing. (The first version's link, which needs

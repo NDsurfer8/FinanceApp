@@ -224,3 +224,16 @@ test("only an Apple Pay question's own link is followed from a notification", ()
   // Signing out stops the action.
   assert.match(app, /clearTodayWidget\(\);\s*\/\/[^\n]*\n\s*clearPhoneSettings\(\);/);
 });
+
+test("the action's Shortcuts wording never says Apple (App Store Connect error 90626)", () => {
+  // Upload 1.1.3 (201) was refused: an App Intent's description "cannot contain apple".
+  const intent = source("../native/ios/apple-pay/AddApplePayPurchaseIntent.swift");
+  const shown = [
+    ...intent.matchAll(/static let title: LocalizedStringResource = "([^"]*)"/g),
+    ...intent.matchAll(/IntentDescription\(\s*"([^"]*)"/g),
+    ...intent.matchAll(/@Parameter\(title: "([^"]*)"/g),
+    ...intent.matchAll(/Summary\("([^"]*)"/g),
+  ].map((match) => match[1]);
+  assert.equal(shown.length, 7, shown.join(" | "));
+  for (const text of shown) assert.doesNotMatch(text, /apple/i, text);
+});

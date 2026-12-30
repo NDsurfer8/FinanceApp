@@ -1,4 +1,4 @@
-// Adds the "Add Apple Pay purchase" Shortcuts action to the app itself
+// Adds the "Add card purchase" Shortcuts action to the app itself
 // (native/ios/apple-pay). An App Intent is listed in Shortcuts only when it
 // is built into the app target, so the Swift files are copied next to the
 // app's own and added to its sources on every prebuild.

@@ -1,6 +1,6 @@
 // Apple Pay tracking, the phone's own part (no internet needed).
 //
-// What "Add Apple Pay purchase" (AddApplePayPurchaseIntent.swift) does with
+// What "Add card purchase" (AddApplePayPurchaseIntent.swift) does with
 // what Wallet gives a shortcut: the amount, the merchant and the card's
 // Wallet name, all as text. Everything here copies functions/applePay.js
 // exactly (textOf, parseAmount, cardIdOf, normalizeMerchant,

@@ -1,7 +1,7 @@
 # Apple Pay tracking: building and shipping the shortcut
 
 Budget Geek's Apple Pay tracking runs through one short Apple Shortcut that
-calls the app's own action, **Add Apple Pay purchase**
+calls the app's own action, **Add card purchase**
 (`native/ios/apple-pay`, built into the app by `plugins/withApplePayIntent.js`).
 The action needs **no internet**: it keeps each tap on the phone and shows a
 notification; the app adds the automatic ones when it next opens
@@ -17,12 +17,12 @@ then the setup screen says the shortcut is not available yet.
 
 You need an iPhone on **iOS 27** with a build of the app that has the action
 (any build made after this change; check that Shortcuts lists
-**Budget Geek → Add Apple Pay purchase**).
+**Budget Geek → Add card purchase**).
 
 1. Shortcuts → **Automation** → **+** → **Wallet** → **When Any Card is
    tapped** (or pick your payment cards; leave out transit cards, keys and
    IDs) → **Run Immediately** → Next.
-2. **New Blank Automation** → add the action **Add Apple Pay purchase**
+2. **New Blank Automation** → add the action **Add card purchase**
    (Budget Geek). Fill its fields from **Shortcut Input** (tap each field,
    choose Shortcut Input, then the property):
    - Amount = Shortcut Input → **Amount**

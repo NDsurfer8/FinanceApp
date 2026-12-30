@@ -28,7 +28,7 @@ import {
 
 /**
  * Apple Pay: purchases tracked through an Apple Shortcuts automation that
- * runs Budget Geek's own "Add Apple Pay purchase" action, with no internet
+ * runs Budget Geek's own "Add card purchase" action, with no internet
  * needed (see services/applePay). One screen: how it should add them, the
  * three setup steps, and which cards are debit or credit.
  *

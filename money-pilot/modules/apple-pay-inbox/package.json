@@ -2,6 +2,6 @@
   "name": "apple-pay-inbox",
   "version": "1.0.0",
   "private": true,
-  "description": "Apple Pay purchases kept on the phone by the Add Apple Pay purchase action, for the app to add (see src/hooks/useApplePayInbox.ts).",
+  "description": "Apple Pay purchases kept on the phone by the Add card purchase action, for the app to add (see src/hooks/useApplePayInbox.ts).",
   "license": "UNLICENSED"
 }

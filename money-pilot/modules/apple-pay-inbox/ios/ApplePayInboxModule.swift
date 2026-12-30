@@ -1,4 +1,4 @@
-// The app's side of the app group storage the "Add Apple Pay purchase"
+// The app's side of the app group storage the "Add card purchase"
 // action writes (native/ios/apple-pay/AddApplePayPurchaseIntent.swift,
 // ApplePayStore): the settings the action reads, and the purchases it kept.
 // The keys here must stay the same as there.

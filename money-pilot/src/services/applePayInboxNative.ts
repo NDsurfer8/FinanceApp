@@ -1,5 +1,5 @@
 // The native side of services/applePayInbox: the app group storage the
-// "Add Apple Pay purchase" action shares with the app
+// "Add card purchase" action shares with the app
 // (modules/apple-pay-inbox). Only in iOS builds made with the action.
 import { requireOptionalNativeModule } from "expo";
 import { PHONE_OFF, parseInboxItem } from "./applePayInbox";

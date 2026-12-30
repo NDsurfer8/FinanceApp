@@ -30,7 +30,7 @@ const within = <T,>(promise: Promise<T>, ms: number) =>
   Promise.race([promise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
 
 /**
- * Apple Pay without internet: keeps the phone's "Add Apple Pay purchase"
+ * Apple Pay without internet: keeps the phone's "Add card purchase"
  * action in step with the person's settings, and adds the purchases it kept
  * (services/applePayInbox). Runs while signed in: when the app opens, when
  * it comes back to the front, and when the action says it kept one while

@@ -1,4 +1,4 @@
-// "Add Apple Pay purchase": the Shortcuts action the shared Apple Pay
+// "Add card purchase": the Shortcuts action the shared Apple Pay
 // shortcut runs when a card is tapped (iOS 27 Wallet automation). It works
 // with no internet: the purchase is kept on the phone, in the app group the
 // widget already uses, and the app adds it to the budget the next time it
@@ -22,9 +22,11 @@ import UserNotifications
 
 @available(iOS 16.0, *)
 struct AddApplePayPurchaseIntent: AppIntent {
-  static let title: LocalizedStringResource = "Add Apple Pay purchase"
+  // App Store Connect refuses an App Intent whose title or description
+  // contains "apple" (error 90626), so neither names Apple Pay.
+  static let title: LocalizedStringResource = "Add card purchase"
   static let description = IntentDescription(
-    "Gives Budget Geek a purchase you made with Apple Pay. Works without internet."
+    "Gives Budget Geek a purchase you just paid for with a card in Wallet. Works without internet."
   )
   /// Runs in the background: the app is not opened at the checkout.
   static let openAppWhenRun: Bool = false
