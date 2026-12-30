@@ -96,6 +96,7 @@
           ]
         }
       ],
+      "./plugins/withApplePayIntent",
       [
         "expo-speech-recognition",
         {

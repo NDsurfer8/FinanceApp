@@ -1,10 +1,61 @@
 # Apple Pay tracking: building and shipping the shortcut
 
-Budget Geek's Apple Pay tracking runs through one Apple Shortcut. Apple only lets a
-person make an iCloud link to a shortcut on their own device, so it is built once,
-by hand, by the app's owner, and its link goes into the app
-(`SHORTCUT_URL` in `src/services/applePay.ts`). Until then the setup screen says
-the shortcut is not available yet.
+Budget Geek's Apple Pay tracking runs through one short Apple Shortcut that
+calls the app's own action, **Add Apple Pay purchase**
+(`native/ios/apple-pay`, built into the app by `plugins/withApplePayIntent.js`).
+The action needs **no internet**: it keeps each tap on the phone and shows a
+notification; the app adds the automatic ones when it next opens
+(`src/hooks/useApplePayInbox.ts`). Nothing is sent to our server at the
+checkout, and there is nothing to connect.
+
+Apple only lets a person make an iCloud link to a shortcut on their own
+device, so the shortcut is built once, by hand, by the app's owner, and its
+link goes into the app (`SHORTCUT_URL` in `src/services/applePay.ts`). Until
+then the setup screen says the shortcut is not available yet.
+
+## Version 2 (no internet): build the shortcut
+
+You need an iPhone on **iOS 27** with a build of the app that has the action
+(any build made after this change; check that Shortcuts lists
+**Budget Geek → Add Apple Pay purchase**).
+
+1. Shortcuts → **Automation** → **+** → **Wallet** → **When Any Card is
+   tapped** (or pick your payment cards; leave out transit cards, keys and
+   IDs) → **Run Immediately** → Next.
+2. **New Blank Automation** → add the action **Add Apple Pay purchase**
+   (Budget Geek). Fill its fields from **Shortcut Input** (tap each field,
+   choose Shortcut Input, then the property):
+   - Amount = Shortcut Input → **Amount**
+   - Merchant = Shortcut Input → **Merchant**
+   - Card = Shortcut Input → **Card**
+   - Name = Shortcut Input → **Name**
+   Check the property names in the editor: Apple does not document them.
+3. Name the shortcut **Budget Geek Apple Pay**.
+4. In the app: Settings → Apple Pay → choose **Ask before adding**, open the
+   app once more, then pay for something small with Apple Pay. A
+   notification should offer to add it. Turn on airplane mode and try
+   again: it should still appear. Then try **Automatically add** (Premium):
+   the notification says the purchase was saved, and opening the app adds it.
+5. Share → **Copy iCloud Link** (automations are included when shared;
+   people who add it turn it on). Put the link in `SHORTCUT_URL` in
+   `src/services/applePay.ts`.
+
+What happens to one tap is decided on the phone, as the server decided it
+for version 1 (`ApplePayPurchase.swift`, checked against
+`functions/applePay.js` by `tests/applePayIntentSwift.test.mts`): no amount,
+a card not yet set as debit or credit, no Premium, or the same purchase again
+within two minutes, and it is asked about, never added on its own.
+
+Getting the new shortcut in the app stops a version 1 shortcut still
+connected to the account (its key is revoked), so one tap is never added
+twice.
+
+## Version 1 (internet, kept working for shortcuts already set up)
+
+The steps below built the first shortcut. It is no longer offered in the
+app, and the app no longer has **Connect** (steps 2 and 4), but the server
+keeps taking the purchases of a shortcut already connected until its key is
+stopped.
 
 Apple does not document what a Wallet transaction gives a shortcut. Community
 reports say **Amount, Merchant, Name and Card**. Check the names in the editor
@@ -94,10 +145,12 @@ run asks to allow sending to `cloudfunctions.net`: choose **Always Allow**.
 
 ## 5. Before release
 
-- App Store privacy label: add **Financial Info → Purchase History** (collected,
-  linked to the user, used for app functionality).
+- App Store privacy label: **Financial Info → Purchase History** (collected,
+  linked to the user, used for app functionality): purchases still reach the
+  budget in the database once added.
 - Privacy policy (website `privacy.html` and `src/content/legalText.ts` via
-  `scripts/legal-from-website.py`): say that Apple Pay tracking, when turned on,
-  sends each tap's amount, merchant and card name to our server, and, with
-  automatic adding, the merchant and amount to our AI provider to pick a
-  category.
+  `scripts/legal-from-website.py`): with version 2, a tap's amount, merchant
+  and card name stay on the phone until the app adds the purchase to the
+  budget; with automatic adding, the merchant and amount go to our AI
+  provider to pick a category. Version 1 shortcuts still send each tap to our
+  server.

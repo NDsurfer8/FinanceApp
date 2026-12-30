@@ -44,6 +44,8 @@ import * as Notifications from "expo-notifications";
 import { useCheckInSchedule } from "../hooks/useCheckInSchedule";
 import { useRemindersFollowBudget } from "../hooks/useRemindersFollowBudget";
 import { clearTodayWidget } from "../hooks/useTodayWidget";
+import { useApplePayInbox } from "../hooks/useApplePayInbox";
+import { clearPhoneSettings } from "../services/applePayInboxNative";
 import { SubscriptionProvider } from "../contexts/SubscriptionContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { SelectedMonthProvider } from "../contexts/SelectedMonthContext";
@@ -345,6 +347,8 @@ export const MainApp: React.FC = () => {
       // just been left.
       Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
       clearTodayWidget();
+      // The Apple Pay action does nothing until someone signs in again.
+      clearPhoneSettings();
       isLocked.current = false;
       setShowBiometricOverlay(false);
       setBiometricAuthenticated(false);
@@ -430,6 +434,7 @@ export const MainApp: React.FC = () => {
                   </DataPreloader>
                   <ToastHost />
                   <CheckIns />
+                  <ApplePayInbox />
 
                   <BiometricAuthOverlay
                     visible={showBiometricOverlay && !isBiometricAuthenticated}
@@ -548,9 +553,17 @@ const CheckIns: React.FC = () => {
   return null;
 };
 
+/** Apple Pay purchases kept on the phone are added (hooks/useApplePayInbox). */
+const ApplePayInbox: React.FC = () => {
+  useApplePayInbox();
+  return null;
+};
+
 /**
- * Tapping a notification opens the Budget screen: every one of them is
- * about today's money or a bill, and that is where both are.
+ * Tapping a notification opens the Budget screen: nearly every one of them
+ * is about today's money or a bill, and that is where both are. The Apple
+ * Pay action's question opens Quick add with the purchase instead, through
+ * the same link the first version's shortcut opened (WidgetLinks).
  */
 const NotificationLinks: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -567,6 +580,11 @@ const NotificationLinks: React.FC = () => {
     }
     handled.current = id;
     if (setupOpen(navigation.getState())) return;
+    const data: any = response.notification.request.content.data;
+    if (data?.applePay && typeof data.url === "string" && data.url.startsWith("budgetgeek://quick-add?")) {
+      Linking.openURL(data.url).catch(() => {});
+      return;
+    }
     // Back to the tabs already there (closing whatever is open over them),
     // not a second copy of them. Sent as an action: this sits outside the
     // navigators, where the navigation object has no popTo of its own (a

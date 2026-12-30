@@ -1,14 +1,20 @@
-// Apple Pay tracking: an Apple Shortcuts "Wallet transaction" automation on
-// the person's iPhone sends each Apple Pay tap to our server
-// (functions/applePay.js), which either adds it to the budget (Automatically
-// add, Premium) or answers with a link that opens Quick add filled in (Ask
-// before adding). Nothing here reads Wallet: Apple gives the shortcut the
-// amount, the merchant and the card's Wallet name, nothing more.
+// Apple Pay tracking: an Apple Shortcuts "When I tap Apple Pay" automation
+// on the person's iPhone runs Budget Geek's own "Add Apple Pay purchase"
+// action (native/ios/apple-pay). It needs no internet: Ask before adding
+// shows a notification that opens Quick add filled in; Automatically add
+// (Premium) keeps the purchase on the phone and the app adds it when it
+// next opens (services/applePayInbox, hooks/useApplePayInbox). Nothing here
+// reads Wallet: Apple gives the shortcut the amount, the merchant and the
+// card's Wallet name, nothing more.
+//
+// The first version's shortcut sent each tap to our server
+// (functions/applePay.js) with a key it fetched when connected. The server
+// still takes those, so a shortcut set up before keeps working until its
+// key is stopped (getting the new shortcut, Off, or deleting the account).
 //
 // The settings live in the person's own part of the database,
-// users/{uid}/applePay, because the server reads them when a purchase comes
-// in (it runs without the app). On a shared budget each person has their
-// own: their own cards, their own shortcut.
+// users/{uid}/applePay. On a shared budget each person has their own:
+// their own cards, their own shortcut.
 import { Platform } from "react-native";
 import { onValue, ref, remove, update } from "firebase/database";
 import { getFunctions, httpsCallable } from "firebase/functions";
@@ -30,10 +36,16 @@ export interface ApplePaySettings {
   mode: ApplePayMode;
   cards: ApplePayCard[];
   hideAmounts: boolean;
-  /** When the server last heard the shortcut's test. */
+  /**
+   * When the server last heard the first version's shortcut: set while
+   * that shortcut is still connected (its key works), cleared when it is
+   * stopped.
+   */
   lastTestAt: number | null;
-  /** When the server last added a purchase. */
+  /** When a purchase was last added automatically. */
   lastImportAt: number | null;
+  /** Merchant key → the category the person chose for that merchant. */
+  merchants: Record<string, string>;
 }
 
 export const NO_SETTINGS: ApplePaySettings = {
@@ -42,16 +54,17 @@ export const NO_SETTINGS: ApplePaySettings = {
   hideAmounts: false,
   lastTestAt: null,
   lastImportAt: null,
+  merchants: {},
 };
 
 /**
- * The shared shortcut (an iCloud link made from the steps in
- * APPLE_PAY_SHORTCUT.md). Empty until it is published: the setup screen
- * then says the shortcut is not available yet instead of opening nothing.
+ * The shared shortcut for the "Add Apple Pay purchase" action (an iCloud
+ * link made from the steps in APPLE_PAY_SHORTCUT.md). Empty until it is
+ * published: the setup screen then says the shortcut is not available yet
+ * instead of opening nothing. (The first version's link, which needs
+ * internet and a key, is not offered any more.)
  */
-export const SHORTCUT_URL = "https://www.icloud.com/shortcuts/22d55675b196479a9e14859b4af48198";
-/** Its name, as the test step runs it by name. */
-export const SHORTCUT_NAME = "Budget Geek Apple Pay";
+export const SHORTCUT_URL = "";
 
 /**
  * iOS 27 and later: the shared shortcut carries its own Wallet trigger and
@@ -80,12 +93,19 @@ export const watchApplePay = (
           seenAt: Number(card?.seenAt) || 0,
         }))
         .sort((a, b) => b.seenAt - a.seenAt);
+      const merchants: Record<string, string> = {};
+      for (const [key, learned] of Object.entries(value.merchants || {}) as [string, any][]) {
+        if (/^[0-9a-f]{16}$/.test(key) && typeof learned?.category === "string" && learned.category) {
+          merchants[key] = learned.category;
+        }
+      }
       onChange({
         mode: value.mode === "ask" || value.mode === "auto" ? value.mode : "off",
         cards,
         hideAmounts: value.hideAmounts === true,
         lastTestAt: Number(value.lastTestAt) || null,
         lastImportAt: Number(value.lastImportAt) || null,
+        merchants,
       });
     },
     () => onChange(NO_SETTINGS)
@@ -105,6 +125,20 @@ export const removeCard = (uid: string, cardId: string) =>
   remove(ref(db, `users/${uid}/applePay/cards/${cardId}`));
 
 /**
+ * A card the phone saw for the first time: listed, so the person can say
+ * whether it is debit or credit (never guessed). Only Wallet's name for it
+ * is kept, as the server keeps it.
+ */
+export const noteCardSeen = (uid: string, cardId: string, name: string, seenAt: number) =>
+  /^[0-9a-f]{16}$/.test(cardId) && name.trim()
+    ? update(ref(db, `users/${uid}/applePay/cards/${cardId}`), { name: name.slice(0, 60), seenAt })
+    : Promise.resolve();
+
+/** When purchases were last added automatically, shown in Apple Pay. */
+export const noteImported = (uid: string, at: number) =>
+  update(node(uid), { lastImportAt: at });
+
+/**
  * What a corrected category teaches: the next purchase at that merchant
  * gets it without asking the AI. Only a key made from the merchant's name
  * is kept with it, never the name.
@@ -115,26 +149,16 @@ export const learnMerchantCategory = (uid: string, merchantKey: string, category
     : Promise.resolve();
 
 const keyCall = () =>
-  httpsCallable<{ action: "pair" | "revoke" }, { code?: string; ok?: boolean }>(
+  httpsCallable<{ action: "revoke" }, { ok?: boolean }>(
     getFunctions(app, "us-central1"),
     "applePayKey",
     { timeout: 20000 }
   );
 
 /**
- * Connects the shortcut, with nothing to copy: the app gets a code that
- * works once, for a few minutes, and opens the shortcut with it. The
- * shortcut trades it with the server for its own key and keeps it (the app
- * never sees the key). Connecting again replaces the key: the old one stops.
+ * Stops the first version's shortcut for good on the server: its key stops
+ * working and it says tracking is off. Harmless when there is none.
  */
-export const connectShortcut = async () => {
-  const result = await keyCall()({ action: "pair" });
-  const code = result.data?.code;
-  if (!code) throw new Error("No code");
-  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(`pair:${code}`)}`;
-};
-
-/** Turns tracking off for good on the server: the key stops working. */
 export const revokeApplePayKey = async () => {
   await keyCall()({ action: "revoke" });
 };

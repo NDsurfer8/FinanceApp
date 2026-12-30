@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Text } from "../components/ui/Text";
@@ -17,7 +18,6 @@ import {
   CardMethod,
   NO_SETTINGS,
   SHORTCUT_URL,
-  connectShortcut,
   removeCard,
   revokeApplePayKey,
   setApplePayHideAmounts,
@@ -27,13 +27,14 @@ import {
 } from "../services/applePay";
 
 /**
- * Apple Pay: purchases tracked through an Apple Shortcuts automation (see
- * services/applePay). One screen: how it should add them, the four setup
- * steps, and which cards are debit or credit.
+ * Apple Pay: purchases tracked through an Apple Shortcuts automation that
+ * runs Budget Geek's own "Add Apple Pay purchase" action, with no internet
+ * needed (see services/applePay). One screen: how it should add them, the
+ * three setup steps, and which cards are debit or credit.
  *
  * Nothing here claims the automation is on: the app cannot see it. What it
- * can say is when the server last heard the shortcut's test, and when it
- * last added a purchase.
+ * can say is when it last added a purchase, and whether notifications,
+ * which every question arrives by, are allowed.
  */
 export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ navigation, route }) => {
   const { colors } = useTheme();
@@ -43,8 +44,10 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
   const { presentPaywall } = usePaywall();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [settings, setSettings] = useState<ApplePaySettings>(NO_SETTINGS);
-  const [connecting, setConnecting] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Notifications allowed: "Ask before adding" and every uncertain
+  // purchase arrive as one. null until known.
+  const [notifying, setNotifying] = useState<boolean | null>(null);
   const uid = user?.uid;
 
   useLayoutEffect(() => {
@@ -59,8 +62,9 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
     });
   }, [uid]);
 
-  // The server writes the notification the shortcut shows: it leaves the
-  // amount out when the lock screen should not show amounts.
+  // The first version's shortcut still reads this from the server: it
+  // leaves the amount out when the lock screen should not show amounts.
+  // (The phone's action reads it from the phone, useApplePayInbox.)
   useEffect(() => {
     if (!uid) return;
     amountsHidden()
@@ -69,6 +73,21 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
       })
       .catch(() => {});
   }, [uid, settings.hideAmounts]);
+
+  // Checked again on coming back from Settings.
+  useEffect(() => {
+    const check = () =>
+      Notifications.getPermissionsAsync()
+        .then(({ granted, ios }) =>
+          setNotifying(granted || ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL)
+        )
+        .catch(() => setNotifying(null));
+    check();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
+    });
+    return () => subscription.remove();
+  }, []);
 
   const when = (at: number | null) =>
     at
@@ -88,75 +107,53 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
       presentPaywall();
       return;
     }
-    const wasConnected = !!settings.lastTestAt;
+    const oldShortcut = !!settings.lastTestAt;
     try {
-      // Off disconnects: the shortcut's key stops working at once, the
-      // shortcut says tracking is off (never offering to reconnect), and
-      // turning it on again starts with Connect.
+      // Off also stops the first version's shortcut, if one is still
+      // connected: it says tracking is off from then on.
       if (mode === "off") await revokeApplePayKey();
       await setApplePayMode(uid, mode);
-      if (mode === "off" && wasConnected) showToast({ message: t("apple_pay.off_done"), long: true });
+      if (mode === "off" && oldShortcut) showToast({ message: t("apple_pay.off_done"), long: true });
     } catch {
       showToast({ message: t("apple_pay.failed"), kind: "problem" });
     }
   };
 
+  // Getting the new shortcut stops the first version's, so one tap is
+  // never added twice (once by each).
   const openShortcut = () => {
     if (!SHORTCUT_URL) {
       Alert.alert(t("apple_pay.shortcut_soon"));
       return;
     }
+    tapFeedback();
+    if (settings.lastTestAt) revokeApplePayKey().catch(() => {});
     Linking.openURL(SHORTCUT_URL).catch(() => {});
   };
 
-  // Opens the shortcut once with a one-time code; it fetches its own key
-  // and the server notes the time, which shows here as "Connected".
-  const connect = async () => {
-    if (connecting) return;
+  const allowNotifications = async () => {
     tapFeedback();
-    setConnecting(true);
     try {
-      const link = await connectShortcut();
-      await Linking.openURL(link);
+      const { canAskAgain } = await Notifications.getPermissionsAsync();
+      if (!canAskAgain) {
+        await Linking.openSettings();
+        return;
+      }
+      const { granted } = await Notifications.requestPermissionsAsync();
+      setNotifying(granted);
     } catch {
-      showToast({ message: t("apple_pay.failed"), kind: "problem" });
-    } finally {
-      setConnecting(false);
+      Linking.openSettings().catch(() => {});
     }
   };
 
-  // The same as choosing Off, said where the connection is shown.
-  const disconnect = () =>
-    Alert.alert(t("apple_pay.disconnect_title"), t("apple_pay.disconnect_message"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("apple_pay.disconnect"),
-        style: "destructive",
-        onPress: async () => {
-          if (!uid) return;
-          try {
-            await revokeApplePayKey();
-            await setApplePayMode(uid, "off");
-          } catch {
-            showToast({ message: t("apple_pay.failed"), kind: "problem" });
-          }
-        },
-      },
-    ]);
-
-  // Opened by the shortcut after it lost its key (a new phone, Shortcuts
-  // reset): connect again straight away. Turned off on purpose: it stays
-  // off, and says how to turn it back on.
+  // Opened by the first version's shortcut after it lost its key: it is
+  // not reconnected any more; the steps here set up the new shortcut.
   const reconnectAsked: number | undefined = route?.params?.reconnect;
   const reconnectHandled = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!reconnectAsked || !loaded || !uid || reconnectHandled.current === reconnectAsked) return;
     reconnectHandled.current = reconnectAsked;
-    if (settings.mode === "off") {
-      showToast({ message: t("apple_pay.off_now") });
-      return;
-    }
-    connect();
+    if (settings.mode === "off") showToast({ message: t("apple_pay.off_now") });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reconnectAsked, loaded, uid, settings.mode]);
 
@@ -171,8 +168,7 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
     number: number,
     title: string,
     note: string,
-    // quiet: an outlined button (Disconnect) rather than a filled one.
-    action: { label: string; onPress: () => void; busy?: boolean; quiet?: boolean } | null,
+    action: { label: string; onPress: () => void } | null,
     done = false,
     last = false
   ) => (
@@ -190,22 +186,19 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
         {action && (
           <Pressable
             onPress={action.onPress}
-            disabled={action.busy}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.stepButton,
-              action.quiet && styles.stepButtonQuiet,
-              (pressed || action.busy) && { opacity: 0.6 },
+              pressed && { opacity: 0.6 },
             ]}
           >
-            <Text style={action.quiet ? styles.stepButtonQuietText : styles.stepButtonText}>{action.label}</Text>
+            <Text style={styles.stepButtonText}>{action.label}</Text>
           </Pressable>
         )}
       </View>
     </View>
   );
 
-  const connected = when(settings.lastTestAt);
   const lastAdded = when(settings.lastImportAt);
 
   return (
@@ -252,21 +245,23 @@ export const ApplePayScreen: React.FC<{ navigation: any; route?: any }> = ({ nav
         <>
           <Text style={styles.heading}>{t("apple_pay.setup")}</Text>
           <Card style={styles.group}>
-            {step(1, t("apple_pay.step_shortcut"), t("apple_pay.step_shortcut_note"), {
-              label: t("apple_pay.get_shortcut"),
-              onPress: openShortcut,
-            })}
             {step(
-              2,
-              t("apple_pay.step_connect"),
-              connected ? t("apple_pay.connected", { when: connected }) : t("apple_pay.step_connect_note"),
-              // One button: Connect, or once connected, Disconnect.
-              connected
-                ? { label: t("apple_pay.disconnect"), onPress: disconnect, quiet: true }
-                : { label: t("apple_pay.connect"), onPress: connect, busy: connecting },
-              !!connected
+              1,
+              t("apple_pay.step_shortcut"),
+              settings.lastTestAt
+                ? `${t("apple_pay.step_shortcut_note")} ${t("apple_pay.old_shortcut_note")}`
+                : t("apple_pay.step_shortcut_note"),
+              { label: t("apple_pay.get_shortcut"), onPress: openShortcut }
             )}
-            {step(3, t("apple_pay.step_automation"), t("apple_pay.step_automation_note"), null, false, true)}
+            {step(2, t("apple_pay.step_automation"), t("apple_pay.step_automation_note"), null)}
+            {step(
+              3,
+              t("apple_pay.step_notifications"),
+              t(notifying === false ? "apple_pay.step_notifications_off" : "apple_pay.step_notifications_note"),
+              notifying === false ? { label: t("apple_pay.allow_notifications"), onPress: allowNotifications } : null,
+              notifying === true,
+              true
+            )}
           </Card>
           {!!lastAdded && <Text style={styles.footnote}>{t("apple_pay.last_added", { when: lastAdded })}</Text>}
 
@@ -373,8 +368,6 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary,
     },
     stepButtonText: { fontSize: 15, fontWeight: "700", color: colors.buttonText },
-    stepButtonQuiet: { backgroundColor: colors.surfaceSecondary },
-    stepButtonQuietText: { fontSize: 15, fontWeight: "600", color: colors.text },
     segment: {
       flexDirection: "row",
       backgroundColor: colors.surfaceSecondary,
